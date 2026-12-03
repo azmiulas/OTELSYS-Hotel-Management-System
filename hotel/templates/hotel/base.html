@@ -20,6 +20,47 @@
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">Çıkış</button></form>
     </div>
   </header>
+  <div class="workspace-navigation">
+    <nav class="workspace-menu" aria-label="Ana menü">
+      <button type="button" disabled title="Henüz kullanılamıyor">Satış</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Kanal Yönetimi</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Ön Büro</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Oda Bakım</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Kasa</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Hareketler</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Gün Sonu</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Raporlar</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Araçlar</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Cari</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Yardım</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Menü</button>
+    </nav>
+    <nav class="workspace-tabs" aria-label="Bölümler">
+      <a href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}>Oda Planı</a>
+      <button type="button" disabled title="Henüz kullanılamıyor">Misafirler</button>
+      <a href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>Rezervasyon</a>
+      <button type="button" disabled title="Henüz kullanılamıyor">Blokaj</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Satışlar</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Aktif Folyolar</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Kasa</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Raporlar</button>
+    </nav>
+    <nav class="workspace-operations" aria-label="Oda işlemleri">
+      <button type="button" disabled title="Henüz kullanılamıyor">Walk-in</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Check-in</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Checkout</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Hızlı Check-in</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Rezervasyon Bilgisi</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Posting</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Ödeme</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Oda Değiştir</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Oda Detay</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Oda Mesaj</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Filtre</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Not</button>
+    </nav>
+    <p class="workspace-note">Soluk görünen menüler henüz kullanıma açık değil.</p>
+  </div>
   <main class="page">
     {% if messages %}
       <div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>

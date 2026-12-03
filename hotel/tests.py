@@ -69,6 +69,15 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("rooms"))
         self.assertRedirects(response, f"{reverse('login')}?next={reverse('rooms')}")
 
+    def test_workspace_navigation_links_and_inactive_draft(self):
+        response = self.client.get(reverse("rooms"))
+        self.assertContains(response, f'href="{reverse("rooms")}" aria-current="page"')
+        self.assertContains(response, f'href="{reverse("reservation_list")}"')
+        self.assertContains(response, '<button type="button" disabled title="Henüz kullanılamıyor">Posting</button>', html=True)
+        self.assertContains(response, "Soluk görünen menüler henüz kullanıma açık değil.")
+        response = self.client.get(reverse("reservation_list"))
+        self.assertContains(response, f'href="{reverse("reservation_list")}" aria-current="page"')
+
     def test_create_reservation_and_reject_overlapping_room_dates(self):
         self.create_reservation()
         response = self.client.post(
