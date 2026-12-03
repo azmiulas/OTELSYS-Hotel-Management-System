@@ -80,6 +80,26 @@ class GuestForm(forms.ModelForm):
             key=lambda choice: choice[1],
         ),
     )
+    document_type = forms.ChoiceField(
+        label="Kimlik tipi",
+        choices=[("", "Seçiniz")] + [
+            (value, value) for value in (
+                "Avrupa Birliği Kimliği", "Diğer", "Ehliyet", "Nüfus Hüviyet Cüzdanı", "Pasaport",
+            )
+        ],
+    )
+    title = forms.ChoiceField(
+        label="Ünvan",
+        choices=[("", "Seçiniz")] + [(value, value) for value in ("Bay", "Bayan", "Mr.", "Mrs.")],
+    )
+    marital_status = forms.ChoiceField(
+        label="Medeni hal",
+        choices=[("", "Seçiniz"), ("Bekar", "Bekar"), ("Evli", "Evli")],
+    )
+    gender = forms.ChoiceField(
+        label="Cinsiyet",
+        choices=[("", "Seçiniz"), ("Erkek", "Erkek"), ("Kadın", "Kadın")],
+    )
 
     class Meta:
         model = Guest

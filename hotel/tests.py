@@ -206,6 +206,45 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
         self.assertFalse(reservation.guests.exists())
 
+    def test_guest_selection_fields_display_options_and_save_selected_values(self):
+        reservation = self.create_reservation()
+        url = reverse("check_in", args=[reservation.pk])
+        response = self.client.get(url)
+        form = response.context["formset"].forms[0]
+        for field, options in {
+            "document_type": ["Avrupa Birliği Kimliği", "Diğer", "Ehliyet", "Nüfus Hüviyet Cüzdanı", "Pasaport"],
+            "title": ["Bay", "Bayan", "Mr.", "Mrs."],
+            "marital_status": ["Bekar", "Evli"],
+            "gender": ["Erkek", "Kadın"],
+        }.items():
+            with self.subTest(field=field):
+                self.assertEqual([value for value, label in form.fields[field].choices], [""] + options)
+                self.assertContains(response, f'<select name="form-0-{field}"')
+
+        response = self.client.post(url, self.guest_formset(self.guest_data(
+            document_type="Avrupa Birliği Kimliği", title="Mrs.", marital_status="Evli", gender="Kadın",
+        )))
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        guest = reservation.guests.get()
+        self.assertEqual(
+            (guest.document_type, guest.title, guest.marital_status, guest.gender),
+            ("Avrupa Birliği Kimliği", "Mrs.", "Evli", "Kadın"),
+        )
+
+    def test_guest_selection_fields_reject_invalid_values(self):
+        reservation = self.create_reservation()
+        url = reverse("check_in", args=[reservation.pk])
+        for field in ("document_type", "title", "marital_status", "gender"):
+            with self.subTest(field=field):
+                response = self.client.post(
+                    url, self.guest_formset(self.guest_data(**{field: "geçersiz"})),
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(field, response.context["formset"].forms[0].errors)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertFalse(reservation.guests.exists())
+
     def test_check_in_opens_one_form_per_person_but_accepts_one_guest(self):
         reservation = self.create_reservation(guest_count=3)
         url = reverse("check_in", args=[reservation.pk])
