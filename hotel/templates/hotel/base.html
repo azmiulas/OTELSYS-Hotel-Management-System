@@ -27,7 +27,7 @@
       <button type="button" disabled title="Henüz kullanılamıyor">Kanal Yönetimi</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Ön Büro</button>
       <a href="{% url 'housekeeping' %}"{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>Oda Bakım</a>
-      <button type="button" disabled title="Henüz kullanılamıyor">Kasa</button>
+      <a href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>Kasa</a>
       <button type="button" disabled title="Henüz kullanılamıyor">Hareketler</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Gün Sonu</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Raporlar</button>
@@ -43,9 +43,22 @@
       <button type="button" disabled title="Henüz kullanılamıyor">Blokaj</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Satışlar</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Aktif Folyolar</button>
-      <button type="button" disabled title="Henüz kullanılamıyor">Kasa</button>
+      <a href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>Kasa</a>
       <button type="button" disabled title="Henüz kullanılamıyor">Raporlar</button>
     </nav>
+    {% if request.resolver_match.url_name == "cash_dashboard" %}
+    <nav class="workspace-operations" aria-label="Kasa işlemleri">
+      <button type="button" disabled title="Henüz kullanılamıyor">Yeni Fiş</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Düzenle</button>
+      <a href="">Yenile</a>
+      <button type="button" disabled title="Henüz kullanılamıyor">Döviz Alış</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Döviz Satış</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Kasa Raporu</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Kasa Durum</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">Not</button>
+      <a href="{% url 'rooms' %}">Kapat</a>
+    </nav>
+    {% else %}
     <nav class="workspace-operations" aria-label="Oda işlemleri">
       <button type="button" disabled title="Henüz kullanılamıyor">Walk-in</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Check-in</button>
@@ -60,6 +73,7 @@
       <button type="button" disabled title="Henüz kullanılamıyor">Filtre</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Not</button>
     </nav>
+    {% endif %}
     <p class="workspace-note">Soluk görünen menüler henüz kullanıma açık değil.</p>
     </div>
   </div>

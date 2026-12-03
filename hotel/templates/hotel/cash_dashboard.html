@@ -1,0 +1,81 @@
+{% extends "hotel/base.html" %}
+{% block title %}Kasa · OTELSYS{% endblock %}
+{% block content %}
+<div class="cash-dashboard">
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">ÖN BÜRO</p>
+    <h1>Kasa</h1>
+    <p class="muted">Günlük oda işlemleri ve kasa hareketleri</p>
+  </div>
+</div>
+<div class="cash-notice" role="status">
+  Oda ödeme ve işlem kayıtları henüz eklenmedi. Kasa tutarları ve hareketleri bu işlemler oluşturulduğunda gösterilecek.
+</div>
+<form method="get" class="cash-filters">
+  <div class="field">
+    <label for="{{ date_form.date.id_for_label }}">Tarih</label>
+    {{ date_form.date }}
+    {% for error in date_form.date.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+  </div>
+  <button type="submit" class="button secondary">Görüntüle</button>
+  <div class="field">
+    <label for="cash-user">Kullanıcı</label>
+    <select id="cash-user" disabled title="İşlem kayıtları eklendiğinde kullanılabilecek"><option>Tüm kullanıcılar</option></select>
+  </div>
+</form>
+<div class="cash-overview">
+  <section class="cash-panel" aria-labelledby="currency-heading">
+    <div class="cash-panel-heading"><h2 id="currency-heading">Döviz Durumları</h2></div>
+    <div class="cash-tabs" aria-label="Döviz durumu bölümleri">
+      <span class="cash-tab-current">Nakit</span>
+      <button type="button" disabled title="Henüz kullanılamıyor">Kredi Kartları</button>
+      <button type="button" disabled title="Henüz kullanılamıyor">POS Nakit Detay</button>
+    </div>
+    <div class="table-wrap cash-table-wrap">
+      <table>
+        <thead><tr><th>Döviz</th><th>Vardiya Açılış</th><th>POS</th><th>Tahsilat</th><th>Döviz Alış</th><th>Döviz Satış</th><th>Ödeme</th><th>M. Gelir</th><th>M. Gider</th><th>F. Tahsilat</th><th>Bakiye</th></tr></thead>
+        <tbody><tr><td colspan="11" class="empty-state">İşlem kayıtları henüz kullanılamıyor.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="cash-panel cash-summary" aria-labelledby="cash-summary-heading">
+    <div class="cash-panel-heading"><h2 id="cash-summary-heading">Kasa Durumu</h2></div>
+    <p class="muted">İşlem kayıtları eklendiğinde hesaplanacak.</p>
+    <dl>
+      <div><dt>Kasa Açılış</dt><dd>—</dd></div>
+      <div><dt>Muhasebe</dt><dd>—</dd></div>
+      <div><dt>Ödeme</dt><dd>—</dd></div>
+      <div><dt>Vardiya Hareket</dt><dd>—</dd></div>
+      <div><dt>Exchange</dt><dd>—</dd></div>
+      <div><dt>Firma Tahsilat</dt><dd>—</dd></div>
+      <div class="cash-total"><dt>Bakiye</dt><dd>—</dd></div>
+      <div><dt>Kredi Kart Gelir</dt><dd>—</dd></div>
+      <div><dt>POS Kredi Kart Gelir</dt><dd>—</dd></div>
+      <div><dt>CL Gelir</dt><dd>—</dd></div>
+      <div><dt>Mail Order</dt><dd>—</dd></div>
+    </dl>
+  </section>
+</div>
+<section class="cash-panel cash-movements" aria-labelledby="movements-heading">
+  <div class="cash-panel-heading"><h2 id="movements-heading">Kasa Hareketleri</h2></div>
+  <div class="cash-tabs" aria-label="Hareket bölümleri">
+    <span class="cash-tab-current">Ön Büro</span>
+    <button type="button" disabled title="Henüz kullanılamıyor">Ön Büro Dövizli Hareketler</button>
+    <button type="button" disabled title="Henüz kullanılamıyor">Exchange</button>
+    <button type="button" disabled title="Henüz kullanılamıyor">Kasa İşlemleri</button>
+    <button type="button" disabled title="Henüz kullanılamıyor">Kredi Hesap Hareketleri</button>
+    <button type="button" disabled title="Henüz kullanılamıyor">Kredi Kartları Hareketleri</button>
+    <button type="button" disabled title="Henüz kullanılamıyor">Firma Tahsilat</button>
+    <button type="button" disabled title="Henüz kullanılamıyor">POS</button>
+    <button type="button" disabled title="Henüz kullanılamıyor">Diğerleri</button>
+  </div>
+  <div class="table-wrap cash-table-wrap">
+    <table>
+      <thead><tr><th>Oda</th><th>Folyo No</th><th>Belge No</th><th>Hesap Kod</th><th>Açıklama</th><th>Hesap Ad</th><th>Borç</th><th>Alacak</th><th>Döviz</th><th>Döviz Tutar</th><th>Saat</th><th>Kullanıcı</th><th>Rez#</th></tr></thead>
+      <tbody><tr><td colspan="13" class="empty-state">Odalara girilen işlemler burada gösterilecek.</td></tr></tbody>
+    </table>
+  </div>
+</section>
+</div>
+{% endblock %}

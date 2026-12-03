@@ -78,6 +78,25 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("reservation_list"))
         self.assertContains(response, f'href="{reverse("reservation_list")}" aria-current="page"')
 
+    def test_cash_dashboard_is_an_authenticated_preview(self):
+        response = self.client.get(reverse("cash_dashboard"))
+        self.assertContains(response, f'href="{reverse("cash_dashboard")}" aria-current="page"', count=2)
+        self.assertContains(response, "Oda ödeme ve işlem kayıtları henüz eklenmedi.")
+        self.assertContains(response, "Odalara girilen işlemler burada gösterilecek.")
+        self.assertContains(response, 'disabled title="Henüz kullanılamıyor">Yeni Fiş')
+        self.assertContains(response, f'value="{self.today.isoformat()}"')
+        self.client.logout()
+        response = self.client.get(reverse("cash_dashboard"))
+        self.assertRedirects(response, f"{reverse('login')}?next={reverse('cash_dashboard')}")
+
+    def test_cash_dashboard_preserves_selected_date_and_reports_invalid_dates(self):
+        response = self.client.get(reverse("cash_dashboard"), {"date": "2025-01-02"})
+        self.assertContains(response, 'value="2025-01-02"')
+        response = self.client.get(reverse("cash_dashboard"), {"date": "not-a-date"})
+        self.assertContains(response, "Geçerli bir tarih seçin.")
+        response = self.client.get(reverse("cash_dashboard"), {"date": ""})
+        self.assertContains(response, "Tarih seçin.")
+
     def test_housekeeping_starts_dirty_and_shows_only_current_hotel_rooms(self):
         response = self.client.get(reverse("housekeeping"))
         self.assertEqual(response.status_code, 200)

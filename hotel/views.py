@@ -4,7 +4,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from .forms import MAX_GUESTS_PER_CHECK_IN, ReservationForm, guest_formset
+from .forms import MAX_GUESTS_PER_CHECK_IN, CashDateForm, ReservationForm, guest_formset
 from .models import Reservation, Room
 from .services import room_reservation_for_today
 
@@ -20,6 +20,12 @@ def rooms_dashboard(request):
         for room in rooms
     ]
     return render(request, "hotel/rooms.html", {"room_cards": room_cards})
+
+
+@login_required
+def cash_dashboard(request):
+    form = CashDateForm(request.GET if "date" in request.GET else None, initial={"date": timezone.localdate()})
+    return render(request, "hotel/cash_dashboard.html", {"date_form": form})
 
 
 @login_required

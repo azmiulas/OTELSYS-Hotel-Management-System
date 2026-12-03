@@ -7,6 +7,14 @@ from django.utils import timezone
 from .models import Guest, Reservation
 
 
+class CashDateForm(forms.Form):
+    date = forms.DateField(
+        label="Tarih",
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+        error_messages={"required": "Tarih seçin.", "invalid": "Geçerli bir tarih seçin."},
+    )
+
+
 class ReservationForm(forms.ModelForm):
     class Meta:
         model = Reservation
