@@ -126,9 +126,6 @@ class GuestForm(forms.ModelForm):
             identity_number = cleaned_data.get("turkish_identity_number", "")
             if len(identity_number) != 11 or not identity_number.isascii() or not identity_number.isdigit():
                 self.add_error("turkish_identity_number", "11 haneli T.C. kimlik numarası girin.")
-            for name in ("registry_province", "registry_district"):
-                if not cleaned_data.get(name):
-                    self.add_error(name, "T.C. vatandaşları için bu alan zorunludur.")
         return cleaned_data
 
     def save(self, commit=True):

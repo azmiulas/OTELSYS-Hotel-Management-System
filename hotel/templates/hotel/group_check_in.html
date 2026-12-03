@@ -7,7 +7,7 @@
 </div>
 <form method="post" class="form-panel check-in-panel" data-check-in-form>
   {% csrf_token %}
-  <p class="muted">T.C. vatandaşları için T.C. kimlik numarası ve nüfus bilgileri zorunludur.</p>
+  <p class="muted">T.C. vatandaşları için T.C. kimlik numarası zorunludur. İkamet adresi, doğum yeri ve nüfus bilgileri isteğe bağlıdır.</p>
   {% for group in groups %}
     <section class="group-check-in-room">
       <input type="hidden" name="reservation" value="{{ group.reservation.pk }}">

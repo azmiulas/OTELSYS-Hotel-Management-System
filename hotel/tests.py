@@ -155,7 +155,6 @@ class ReservationWorkflowTests(TestCase):
             nationality="TC", turkish_identity_number="123",
         )))
         self.assertContains(response, "11 haneli T.C. kimlik numarası girin.")
-        self.assertContains(response, "T.C. vatandaşları için bu alan zorunludur.")
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
         self.assertFalse(reservation.guests.exists())
@@ -163,6 +162,37 @@ class ReservationWorkflowTests(TestCase):
         self.client.post(url, {})
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+
+    def test_check_in_allows_optional_address_birthplace_and_registry(self):
+        reservation = self.create_reservation()
+        url = reverse("check_in", args=[reservation.pk])
+        guest_data = self.guest_data(
+            nationality="TC", turkish_identity_number="12345678901",
+            residence_address="", birthplace="", registry_province="", registry_district="",
+        )
+        response = self.client.post(url, self.guest_formset(guest_data))
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        guest = reservation.guests.get()
+        self.assertEqual(
+            (guest.residence_address, guest.birthplace, guest.registry_province, guest.registry_district),
+            ("", "", "", ""),
+        )
+
+    def test_group_check_in_allows_optional_address_birthplace_and_registry(self):
+        reservation = self.create_reservation()
+        data = {"reservation": [reservation.pk]}
+        data.update(self.guest_formset(
+            self.guest_data(nationality="TC", turkish_identity_number="12345678901",
+                            residence_address="", birthplace="", registry_province="", registry_district=""),
+            prefix=f"reservation-{reservation.pk}", initial_forms=1,
+        ))
+        response = self.client.post(reverse("group_check_in"), data)
+        self.assertRedirects(response, reverse("rooms"))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(reservation.guests.count(), 1)
 
     def test_multiple_guests_at_check_in_and_add_guest_later(self):
         reservation = self.create_reservation()

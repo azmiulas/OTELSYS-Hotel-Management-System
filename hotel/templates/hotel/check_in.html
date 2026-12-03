@@ -12,7 +12,7 @@
 <form class="form-panel check-in-panel" method="post" data-check-in-form>
   {% csrf_token %}
   <h2>Misafir bilgileri</h2>
-  <p class="muted">T.C. vatandaşları için T.C. kimlik numarası ve nüfus bilgileri zorunludur.</p>
+  <p class="muted">T.C. vatandaşları için T.C. kimlik numarası zorunludur. İkamet adresi, doğum yeri ve nüfus bilgileri isteğe bağlıdır.</p>
   {% include "hotel/guest_formset.html" %}
   <div class="form-actions">
     <a class="button secondary" href="{% url 'reservation_detail' reservation.pk %}">İptal</a>
