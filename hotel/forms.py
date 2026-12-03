@@ -1,10 +1,12 @@
 import gettext
+from decimal import Decimal, ROUND_HALF_UP
 
 import pycountry
 from django import forms
+from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from .models import Guest, Reservation
+from .models import CURRENCY_CHOICES, Guest, Reservation, RoomPayment
 
 
 class CashDateForm(forms.Form):
@@ -13,6 +15,61 @@ class CashDateForm(forms.Form):
         widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
         error_messages={"required": "Tarih seçin.", "invalid": "Geçerli bir tarih seçin."},
     )
+    user = forms.ModelChoiceField(
+        label="Kullanıcı",
+        queryset=get_user_model().objects.none(),
+        required=False,
+        empty_label="Tüm kullanıcılar",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["user"].queryset = get_user_model().objects.filter(
+            room_payments__isnull=False
+        ).distinct().order_by("username")
+
+
+class RoomPaymentForm(forms.Form):
+    document_number = forms.CharField(label="Belge No", max_length=50, required=False)
+    method = forms.ChoiceField(label="Hesap Adı", choices=RoomPayment.Method.choices)
+    amount = forms.DecimalField(
+        label="Birim Fiyat", max_digits=12, decimal_places=2, min_value=Decimal("0.01"),
+        widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
+        error_messages={"min_value": "Tutar en az 0,01 olmalıdır."},
+    )
+    currency = forms.ChoiceField(label="Döviz", choices=CURRENCY_CHOICES)
+    exchange_rate = forms.DecimalField(
+        label="Kur", max_digits=12, decimal_places=6, min_value=Decimal("0.000001"),
+        widget=forms.NumberInput(attrs={"min": "0.000001", "step": "0.000001"}),
+        error_messages={"min_value": "Kur sıfırdan büyük olmalıdır."},
+    )
+    discount_percent = forms.DecimalField(
+        label="İskonto Oranı", max_digits=5, decimal_places=2,
+        min_value=0, max_value=100, initial=0,
+        widget=forms.NumberInput(attrs={"min": "0", "max": "100", "step": "0.01"}),
+    )
+    description = forms.CharField(
+        label="Açıklama", max_length=500, required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        amount = cleaned_data.get("amount")
+        currency = cleaned_data.get("currency")
+        exchange_rate = cleaned_data.get("exchange_rate")
+        discount_percent = cleaned_data.get("discount_percent")
+        if currency == "TRY" and exchange_rate not in (None, 1):
+            self.add_error("exchange_rate", "TL işlemlerinde kur 1 olmalıdır.")
+        if amount and discount_percent is not None and discount_percent == 100:
+            self.add_error("discount_percent", "İskonto sonrası tahsilat tutarı sıfır olamaz.")
+        if amount and discount_percent is not None and exchange_rate:
+            total_try = amount * (100 - discount_percent) / 100 * exchange_rate
+            if total_try >= 1_000_000_000_000:
+                self.add_error("exchange_rate", "Hesaplanan TL tutarı izin verilen üst sınırı aşıyor.")
+            elif total_try.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == 0:
+                self.add_error("exchange_rate", "Hesaplanan TL tutarı 0,01 TL'den az olamaz.")
+        return cleaned_data
 
 
 class ReservationForm(forms.ModelForm):

@@ -1,4 +1,16 @@
+from django.conf import settings
 from django.db import models
+
+
+CURRENCY_CHOICES = [
+    ("TRY", "TL"),
+    ("USD", "USD"),
+    ("EUR", "EUR"),
+    ("GBP", "GBP"),
+    ("CHF", "CHF"),
+    ("AUD", "AUD"),
+    ("CAD", "CAD"),
+]
 
 
 class Room(models.Model):
@@ -44,7 +56,7 @@ class Reservation(models.Model):
     children_count = models.PositiveSmallIntegerField("Çocuk sayısı", default=0)
     board = models.CharField("Pansiyon", max_length=40, blank=True)
     price = models.DecimalField("Fiyat", max_digits=10, decimal_places=2, default=0)
-    currency = models.CharField("Para birimi", max_length=3, default="TRY")
+    currency = models.CharField("Para birimi", max_length=3, choices=CURRENCY_CHOICES, default="TRY")
     check_in = models.DateField("Giriş tarihi")
     check_out = models.DateField("Çıkış tarihi")
     status = models.CharField(
@@ -103,3 +115,44 @@ class Guest(models.Model):
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
+
+
+class RoomPayment(models.Model):
+    class Method(models.TextChoices):
+        CASH = "cash", "Nakit"
+        CARD = "card", "Kredi Kartı"
+        BANK = "bank", "Banka Havale"
+
+    reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="payments")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="room_payments")
+    document_number = models.CharField("Belge numarası", max_length=50, blank=True)
+    method = models.CharField("Ödeme türü", max_length=10, choices=Method.choices)
+    currency = models.CharField("Döviz", max_length=3, choices=CURRENCY_CHOICES)
+    amount = models.DecimalField("Birim fiyat", max_digits=12, decimal_places=2)
+    exchange_rate = models.DecimalField("Kur", max_digits=12, decimal_places=6)
+    discount_percent = models.DecimalField("İskonto oranı", max_digits=5, decimal_places=2, default=0)
+    total_currency = models.DecimalField("Toplam döviz", max_digits=14, decimal_places=2)
+    total_try = models.DecimalField("Toplam TL", max_digits=14, decimal_places=2)
+    description = models.CharField("Açıklama", max_length=500, blank=True)
+    created_at = models.DateTimeField("İşlem zamanı", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(amount__gt=0)
+                    & models.Q(exchange_rate__gt=0)
+                    & models.Q(discount_percent__gte=0)
+                    & models.Q(discount_percent__lt=100)
+                    & models.Q(total_currency__gt=0)
+                    & models.Q(total_try__gt=0)
+                ),
+                name="room_payment_valid_amount_rate",
+            ),
+        ]
+        verbose_name = "oda ödemesi"
+        verbose_name_plural = "oda ödemeleri"
+
+    def __str__(self):
+        return f"{self.reservation.room.number} · {self.total_currency} {self.currency}"

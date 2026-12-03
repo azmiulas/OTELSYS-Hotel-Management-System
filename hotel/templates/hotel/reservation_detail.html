@@ -26,8 +26,29 @@
   <ul>{% for guest in reservation.guests.all %}<li>{{ guest.first_name }} {{ guest.last_name }}</li>{% endfor %}</ul>
 </section>
 {% endif %}
+<section class="detail-panel guest-list">
+  <h2>Ödemeler</h2>
+  {% with payments=reservation.payments.all %}
+    {% if payments %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tarih</th><th>Ödeme türü</th><th>Döviz tutarı</th><th>Kur</th><th>TL karşılığı</th><th>Kullanıcı</th></tr></thead>
+        <tbody>{% for payment in payments %}<tr>
+          <td>{{ payment.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ payment.get_method_display }}</td>
+          <td>{{ payment.total_currency|floatformat:2 }} {{ payment.get_currency_display }}</td>
+          <td>{{ payment.exchange_rate|floatformat:4 }}</td>
+          <td>{{ payment.total_try|floatformat:2 }} TL</td>
+          <td>{{ payment.created_by.get_username }}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">Bu rezervasyonda henüz ödeme kaydı yok.</p>{% endif %}
+  {% endwith %}
+</section>
 <div class="form-actions detail-actions">
   <a class="button secondary" href="{% url 'reservation_list' %}">Rezervasyon listesi</a>
+  <a class="button secondary" href="{% url 'room_payment' reservation.pk %}">Ödeme al</a>
   {% if reservation.status == "Rezervasyon" %}
     <a class="button primary" href="{% url 'check_in' reservation.pk %}">Check-in yap</a>
   {% elif reservation.status == "Check-in" %}

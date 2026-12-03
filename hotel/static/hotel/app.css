@@ -147,7 +147,17 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
 .cash-summary dd { margin: 0; font-weight: 700; }
 .cash-summary .cash-total { margin-top: 6px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--ink); font-weight: 700; }
 .cash-movements { margin-top: 16px; }
+.payment-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+.payment-form { max-width: none; }
+.payment-reference { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
+.payment-reference div { display: grid; gap: 5px; padding: 11px 13px; border: 1px solid #c7d6ea; border-radius: 8px; background: #eaf1fa; }
+.payment-reference span { color: var(--muted); font-size: 11px; }
+.payment-reference strong { font-size: 13px; }
+.payment-form input[readonly] { background: #eaf1fa; font-weight: 700; }
+.payment-help-content { padding: 16px; color: #4b5565; font-size: 13px; line-height: 1.55; }
+.payment-help-content a { color: var(--blue); font-weight: 700; }
 @media (max-width: 800px) { .cash-dashboard { padding: 14px; } .cash-overview { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .payment-layout { grid-template-columns: 1fr; } .payment-reference { grid-template-columns: 1fr; } }
 .row-status-button { width: 31px; height: 28px; border: 1px solid #dce1ea; border-radius: 5px; background: #fff; color: #596477; cursor: pointer; }
 .row-status-button:hover { border-color: var(--blue); color: var(--blue); background: #f3f6ff; }
 .messages { margin-bottom: 18px; }.message { border-radius: 8px; padding: 12px 14px; background: #e9f7ef; color: #17653d; font-size: 13px; }.message.error { background: #fff0ef; color: #a52727; }

@@ -11,7 +11,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Guest, Reservation, Room
+from .models import Guest, Reservation, Room, RoomPayment
 from .services import reservation_is_active, room_reservation_for_today
 
 
@@ -81,21 +81,100 @@ class ReservationWorkflowTests(TestCase):
     def test_cash_dashboard_is_an_authenticated_preview(self):
         response = self.client.get(reverse("cash_dashboard"))
         self.assertContains(response, f'href="{reverse("cash_dashboard")}" aria-current="page"', count=2)
-        self.assertContains(response, "Oda ödeme ve işlem kayıtları henüz eklenmedi.")
-        self.assertContains(response, "Odalara girilen işlemler burada gösterilecek.")
-        self.assertContains(response, 'disabled title="Henüz kullanılamıyor">Yeni Fiş')
+        self.assertContains(response, "Seçilen tarihte kayıtlı oda ödemesi yok.")
+        self.assertContains(response, "Toplam Tahsilat")
         self.assertContains(response, f'value="{self.today.isoformat()}"')
         self.client.logout()
         response = self.client.get(reverse("cash_dashboard"))
         self.assertRedirects(response, f"{reverse('login')}?next={reverse('cash_dashboard')}")
 
-    def test_cash_dashboard_preserves_selected_date_and_reports_invalid_dates(self):
+    def test_cash_dashboard_filters_selected_date_and_reports_invalid_dates(self):
         response = self.client.get(reverse("cash_dashboard"), {"date": "2025-01-02"})
         self.assertContains(response, 'value="2025-01-02"')
         response = self.client.get(reverse("cash_dashboard"), {"date": "not-a-date"})
         self.assertContains(response, "Geçerli bir tarih seçin.")
         response = self.client.get(reverse("cash_dashboard"), {"date": ""})
         self.assertContains(response, "Tarih seçin.")
+
+    def test_payment_saves_currency_rate_discount_and_cash_ledger_totals(self):
+        reservation = self.create_reservation()
+        response = self.client.post(
+            reverse("room_payment", args=[reservation.pk]),
+            {
+                "document_number": "PAY-1",
+                "method": RoomPayment.Method.CASH,
+                "amount": "100.00",
+                "currency": "USD",
+                "exchange_rate": "50.7677",
+                "discount_percent": "10",
+                "description": "Kapora",
+            },
+        )
+        payment = RoomPayment.objects.get()
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertEqual(payment.reservation, reservation)
+        self.assertEqual(payment.created_by, self.user)
+        self.assertEqual(payment.total_currency, Decimal("90.00"))
+        self.assertEqual(payment.total_try, Decimal("4569.09"))
+
+        detail = self.client.get(reverse("reservation_detail", args=[reservation.pk]))
+        self.assertContains(detail, "90,00 USD")
+        self.assertContains(detail, "4569,09 TL")
+        self.assertContains(detail, f'href="{reverse("room_payment", args=[reservation.pk])}">Ödeme al')
+        cash = self.client.get(reverse("cash_dashboard"))
+        self.assertContains(cash, "Kapora")
+        self.assertContains(cash, "90,00")
+        self.assertContains(cash, "4569,09 TL")
+        self.assertContains(cash, "Nakit")
+        self.assertContains(cash, "CAD")
+        self.assertEqual(cash.context["total_try"], Decimal("4569.09"))
+
+        historical = self.client.get(reverse("cash_dashboard"), {"date": "2025-01-02"})
+        self.assertContains(historical, "Seçilen tarihte kayıtlı oda ödemesi yok.")
+        self.assertEqual(historical.context["total_try"], Decimal("0"))
+
+    def test_payment_supports_all_configured_currencies_and_user_filter(self):
+        reservation = self.create_reservation()
+        currencies = ["TRY", "USD", "EUR", "GBP", "CHF", "AUD", "CAD"]
+        for index, currency in enumerate(currencies):
+            response = self.client.post(
+                reverse("room_payment", args=[reservation.pk]),
+                {
+                    "method": RoomPayment.Method.CARD if index % 2 else RoomPayment.Method.BANK,
+                    "amount": "10.00",
+                    "currency": currency,
+                    "exchange_rate": "1" if currency == "TRY" else "2.5",
+                    "discount_percent": "0",
+                },
+            )
+            self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        cash = self.client.get(reverse("cash_dashboard"))
+        self.assertEqual(RoomPayment.objects.count(), 7)
+        self.assertEqual(cash.context["total_try"], Decimal("160.00"))
+        card_filter = self.client.get(reverse("cash_dashboard"), {"date": self.today.isoformat(), "user": self.user.pk})
+        self.assertEqual(card_filter.context["total_try"], Decimal("160.00"))
+
+    def test_payment_rejects_zero_amount_or_invalid_lira_exchange_rate(self):
+        reservation = self.create_reservation()
+        invalid_submissions = [
+            {"method": "cash", "amount": "0", "currency": "TRY", "exchange_rate": "1", "discount_percent": "0"},
+            {"method": "cash", "amount": "10", "currency": "TRY", "exchange_rate": "2", "discount_percent": "0"},
+            {"method": "cash", "amount": "10", "currency": "USD", "exchange_rate": "0", "discount_percent": "0"},
+            {"method": "cash", "amount": "10", "currency": "USD", "exchange_rate": "1", "discount_percent": "100"},
+        ]
+        for data in invalid_submissions:
+            response = self.client.post(reverse("room_payment", args=[reservation.pk]), data)
+            self.assertEqual(response.status_code, 200)
+        self.assertEqual(RoomPayment.objects.count(), 0)
+
+    def test_payment_route_requires_login(self):
+        reservation = self.create_reservation()
+        self.client.logout()
+        response = self.client.get(reverse("room_payment", args=[reservation.pk]))
+        self.assertRedirects(
+            response,
+            f"{reverse('login')}?next={reverse('room_payment', args=[reservation.pk])}",
+        )
 
     def test_housekeeping_starts_dirty_and_shows_only_current_hotel_rooms(self):
         response = self.client.get(reverse("housekeeping"))
@@ -531,15 +610,18 @@ class ReservationWorkflowTests(TestCase):
         for menu in (free_menu, reserved_menu, occupied_menu):
             positions = [menu.index(f">{label}") for label in labels]
             self.assertEqual(positions, sorted(positions))
-            for label in ("Oda Blokaj", "Posting", "Ödeme", "Oda Detay", "Müşteri Fotoğrafları"):
+            for label in ("Oda Blokaj", "Posting", "Oda Detay", "Müşteri Fotoğrafları"):
                 self.assertIn(f'disabled title="Henüz kullanılamıyor">{label}', menu)
 
         self.assertIn(f'href="{reverse("reservation_create")}?room=', free_menu)
+        self.assertIn('disabled title="Ödeme için önce rezervasyon oluşturun">Ödeme', free_menu)
         self.assertIn('disabled title="Bu oda için kullanılamıyor">Checkout', free_menu)
         self.assertIn(f'href="{reverse("check_in", args=[reserved.pk])}">Check-in', reserved_menu)
         self.assertIn(f'href="{reverse("group_check_in")}">Grup Check-in', reserved_menu)
+        self.assertIn(f'href="{reverse("room_payment", args=[reserved.pk])}">Ödeme', reserved_menu)
         self.assertIn(f'href="{reverse("reservation_detail", args=[occupied.pk])}">Checkout', occupied_menu)
         self.assertIn(f'href="{reverse("check_in", args=[occupied.pk])}">Misafir ekle', occupied_menu)
+        self.assertIn(f'href="{reverse("room_payment", args=[occupied.pk])}">Ödeme', occupied_menu)
 
     def test_room_state_keeps_checked_in_guest_and_hides_checked_out(self):
         current = self.create_reservation(status=Reservation.Status.CHECKED_IN)

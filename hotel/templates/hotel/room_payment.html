@@ -1,0 +1,76 @@
+{% extends "hotel/base.html" %}
+{% block title %}Ödeme · Oda {{ reservation.room.number }} · OTELSYS{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">ODA ÖDEMESİ</p>
+    <h1>Ödeme</h1>
+    <p class="muted">Oda {{ reservation.room.number }} · {{ reservation.guest_name }} · Folyo {{ reservation.reservation_id }}</p>
+  </div>
+</div>
+<div class="payment-layout">
+  <form method="post" class="form-panel payment-form" data-payment-form>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="payment-reference">
+      <div><span>Folyo</span><strong>{{ reservation.reservation_id }}</strong></div>
+      <div><span>Oda</span><strong>{{ reservation.room.number }}</strong></div>
+      <div><span>Rezervasyon tutarı</span><strong>{{ reservation.price }} {{ reservation.get_currency_display }}</strong></div>
+    </div>
+    <div class="form-grid">
+      {% for field in form %}
+      <div class="field {% if field.name == 'description' %}wide-field{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
+      {% endfor %}
+      <div class="field"><label for="id_total_currency">Toplam Döviz</label><input id="id_total_currency" type="text" readonly value="0.00"></div>
+      <div class="field"><label for="id_total_try">Toplam TL</label><input id="id_total_try" type="text" readonly value="0.00"></div>
+      <div class="field wide-field"><label for="id_posting_amount">Kasaya Yansıyacak Tutar</label><input id="id_posting_amount" type="text" readonly value="0.00 TL"></div>
+    </div>
+    <div class="form-actions">
+      <a class="button secondary" href="{% url 'reservation_detail' reservation.pk %}">Vazgeç</a>
+      <button class="button primary" type="submit">Kaydet</button>
+    </div>
+  </form>
+  <aside class="cash-panel payment-help">
+    <div class="cash-panel-heading"><h2>İşlem bilgisi</h2></div>
+    <div class="payment-help-content">
+      <p>Kaydettiğiniz ödeme bu rezervasyona bağlanır ve işlem tarihiyle Kasa ekranına aktarılır.</p>
+      <p>Kur, 1 birim dövizin TL karşılığıdır. TL ödemelerinde kur 1 olmalıdır.</p>
+      <p>İskonto uygulandığında Kasa'ya net ödeme tutarı yansır.</p>
+      <a href="{% url 'cash_dashboard' %}">Kasa ekranını aç</a>
+    </div>
+  </aside>
+</div>
+<script>
+  (() => {
+    const form = document.querySelector("[data-payment-form]");
+    const amount = form.querySelector("#id_amount");
+    const currency = form.querySelector("#id_currency");
+    const rate = form.querySelector("#id_exchange_rate");
+    const discount = form.querySelector("#id_discount_percent");
+    const totalCurrency = form.querySelector("#id_total_currency");
+    const totalTry = form.querySelector("#id_total_try");
+    const postingAmount = form.querySelector("#id_posting_amount");
+    const calculate = () => {
+      const base = Number(amount.value) || 0;
+      const exchangeRate = Number(rate.value) || 0;
+      const discountRate = Number(discount.value) || 0;
+      const net = Math.round(base * (1 - discountRate / 100) * 100) / 100;
+      const inTry = Math.round(net * exchangeRate * 100) / 100;
+      totalCurrency.value = `${net.toFixed(2)} ${currency.value}`;
+      totalTry.value = `${inTry.toFixed(2)} TL`;
+      postingAmount.value = `${inTry.toFixed(2)} TL`;
+    };
+    currency.addEventListener("change", () => {
+      if (currency.value === "TRY") rate.value = "1";
+      else if (rate.value === "1") rate.value = "";
+      calculate();
+    });
+    form.addEventListener("input", calculate);
+    calculate();
+  })();
+</script>
+{% endblock %}

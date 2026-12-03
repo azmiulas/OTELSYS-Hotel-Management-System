@@ -51,7 +51,7 @@
         <button type="button" disabled title="Henüz kullanılamıyor">Oda Durum Değiştir <span aria-hidden="true">›</span></button>
         <div class="room-actions-divider"></div>
         <button type="button" disabled title="Henüz kullanılamıyor">Posting</button>
-        <button type="button" disabled title="Henüz kullanılamıyor">Ödeme</button>
+        {% if item.reservation %}<a href="{% url 'room_payment' item.reservation.pk %}">Ödeme</a>{% else %}<button type="button" disabled title="Ödeme için önce rezervasyon oluşturun">Ödeme</button>{% endif %}
         <div class="room-actions-divider"></div>
         <button type="button" disabled title="Henüz kullanılamıyor">Oda Detay</button>
         <div class="room-actions-divider"></div>

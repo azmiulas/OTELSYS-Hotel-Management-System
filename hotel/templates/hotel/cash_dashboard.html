@@ -10,7 +10,7 @@
   </div>
 </div>
 <div class="cash-notice" role="status">
-  Oda ödeme ve işlem kayıtları henüz eklenmedi. Kasa tutarları ve hareketleri bu işlemler oluşturulduğunda gösterilecek.
+  Seçilen tarihte kaydedilen oda ödemeleri aşağıda listelenir. Yalnızca kayıtlı işlemler gösterilir.
 </div>
 <form method="get" class="cash-filters">
   <div class="field">
@@ -20,60 +20,53 @@
   </div>
   <button type="submit" class="button secondary">Görüntüle</button>
   <div class="field">
-    <label for="cash-user">Kullanıcı</label>
-    <select id="cash-user" disabled title="İşlem kayıtları eklendiğinde kullanılabilecek"><option>Tüm kullanıcılar</option></select>
+    <label for="{{ date_form.user.id_for_label }}">{{ date_form.user.label }}</label>
+    {{ date_form.user }}
+    {% for error in date_form.user.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
   </div>
 </form>
 <div class="cash-overview">
   <section class="cash-panel" aria-labelledby="currency-heading">
     <div class="cash-panel-heading"><h2 id="currency-heading">Döviz Durumları</h2></div>
-    <div class="cash-tabs" aria-label="Döviz durumu bölümleri">
-      <span class="cash-tab-current">Nakit</span>
-      <button type="button" disabled title="Henüz kullanılamıyor">Kredi Kartları</button>
-      <button type="button" disabled title="Henüz kullanılamıyor">POS Nakit Detay</button>
-    </div>
     <div class="table-wrap cash-table-wrap">
       <table>
-        <thead><tr><th>Döviz</th><th>Vardiya Açılış</th><th>POS</th><th>Tahsilat</th><th>Döviz Alış</th><th>Döviz Satış</th><th>Ödeme</th><th>M. Gelir</th><th>M. Gider</th><th>F. Tahsilat</th><th>Bakiye</th></tr></thead>
-        <tbody><tr><td colspan="11" class="empty-state">İşlem kayıtları henüz kullanılamıyor.</td></tr></tbody>
+        <thead><tr><th>Döviz</th><th>Nakit Tahsilat</th><th>Kredi Kartı</th><th>Banka Havale</th><th>Toplam TL</th></tr></thead>
+        <tbody>
+          {% for row in currency_rows %}
+          <tr><td><strong>{{ row.label }}</strong></td><td>{{ row.cash|floatformat:2 }}</td><td>{{ row.card|floatformat:2 }}</td><td>{{ row.bank|floatformat:2 }}</td><td>{{ row.try|floatformat:2 }} TL</td></tr>
+          {% empty %}<tr><td colspan="5" class="empty-state">Bu tarihte ödeme yok.</td></tr>{% endfor %}
+        </tbody>
       </table>
     </div>
   </section>
   <section class="cash-panel cash-summary" aria-labelledby="cash-summary-heading">
     <div class="cash-panel-heading"><h2 id="cash-summary-heading">Kasa Durumu</h2></div>
-    <p class="muted">İşlem kayıtları eklendiğinde hesaplanacak.</p>
+    <p class="muted">{% if selected_date %}{{ selected_date|date:"d.m.Y" }} tarihli ödeme toplamları{% else %}Tarih seçimini kontrol edin{% endif %}</p>
     <dl>
-      <div><dt>Kasa Açılış</dt><dd>—</dd></div>
-      <div><dt>Muhasebe</dt><dd>—</dd></div>
-      <div><dt>Ödeme</dt><dd>—</dd></div>
-      <div><dt>Vardiya Hareket</dt><dd>—</dd></div>
-      <div><dt>Exchange</dt><dd>—</dd></div>
-      <div><dt>Firma Tahsilat</dt><dd>—</dd></div>
-      <div class="cash-total"><dt>Bakiye</dt><dd>—</dd></div>
-      <div><dt>Kredi Kart Gelir</dt><dd>—</dd></div>
-      <div><dt>POS Kredi Kart Gelir</dt><dd>—</dd></div>
-      <div><dt>CL Gelir</dt><dd>—</dd></div>
-      <div><dt>Mail Order</dt><dd>—</dd></div>
+      <div><dt>Nakit</dt><dd>{{ method_totals.cash|default:0|floatformat:2 }} TL</dd></div>
+      <div><dt>Kredi Kartı</dt><dd>{{ method_totals.card|default:0|floatformat:2 }} TL</dd></div>
+      <div><dt>Banka Havale</dt><dd>{{ method_totals.bank|default:0|floatformat:2 }} TL</dd></div>
+      <div class="cash-total"><dt>Toplam Tahsilat</dt><dd>{{ total_try|floatformat:2 }} TL</dd></div>
     </dl>
   </section>
 </div>
 <section class="cash-panel cash-movements" aria-labelledby="movements-heading">
   <div class="cash-panel-heading"><h2 id="movements-heading">Kasa Hareketleri</h2></div>
-  <div class="cash-tabs" aria-label="Hareket bölümleri">
-    <span class="cash-tab-current">Ön Büro</span>
-    <button type="button" disabled title="Henüz kullanılamıyor">Ön Büro Dövizli Hareketler</button>
-    <button type="button" disabled title="Henüz kullanılamıyor">Exchange</button>
-    <button type="button" disabled title="Henüz kullanılamıyor">Kasa İşlemleri</button>
-    <button type="button" disabled title="Henüz kullanılamıyor">Kredi Hesap Hareketleri</button>
-    <button type="button" disabled title="Henüz kullanılamıyor">Kredi Kartları Hareketleri</button>
-    <button type="button" disabled title="Henüz kullanılamıyor">Firma Tahsilat</button>
-    <button type="button" disabled title="Henüz kullanılamıyor">POS</button>
-    <button type="button" disabled title="Henüz kullanılamıyor">Diğerleri</button>
-  </div>
   <div class="table-wrap cash-table-wrap">
     <table>
-      <thead><tr><th>Oda</th><th>Folyo No</th><th>Belge No</th><th>Hesap Kod</th><th>Açıklama</th><th>Hesap Ad</th><th>Borç</th><th>Alacak</th><th>Döviz</th><th>Döviz Tutar</th><th>Saat</th><th>Kullanıcı</th><th>Rez#</th></tr></thead>
-      <tbody><tr><td colspan="13" class="empty-state">Odalara girilen işlemler burada gösterilecek.</td></tr></tbody>
+      <thead><tr><th>Oda</th><th>Folyo No</th><th>Belge No</th><th>Açıklama</th><th>Hesap Adı</th><th>Döviz</th><th>Kur</th><th>Döviz Tutar</th><th>İskonto</th><th>Toplam TL</th><th>Saat</th><th>Kullanıcı</th></tr></thead>
+      <tbody>
+        {% for payment in payments %}
+        <tr>
+          <td><a class="table-link" href="{% url 'reservation_detail' payment.reservation_id %}">{{ payment.reservation.room.number }}</a></td>
+          <td>{{ payment.reservation.reservation_id }}</td><td>{{ payment.document_number|default:"—" }}</td>
+          <td>{{ payment.description|default:"Oda ödemesi" }}</td><td>{{ payment.get_method_display }}</td>
+          <td>{{ payment.get_currency_display }}</td><td>{{ payment.exchange_rate|floatformat:4 }}</td>
+          <td>{{ payment.total_currency|floatformat:2 }}</td><td>{{ payment.discount_percent|floatformat:2 }}%</td>
+          <td>{{ payment.total_try|floatformat:2 }} TL</td><td>{{ payment.created_at|date:"H:i" }}</td><td>{{ payment.created_by.get_username }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="12" class="empty-state">Seçilen tarihte kayıtlı oda ödemesi yok.</td></tr>{% endfor %}
+      </tbody>
     </table>
   </div>
 </section>

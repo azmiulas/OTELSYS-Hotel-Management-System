@@ -1,11 +1,14 @@
+from collections import defaultdict
+from decimal import Decimal, ROUND_HALF_UP
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from .forms import MAX_GUESTS_PER_CHECK_IN, CashDateForm, ReservationForm, guest_formset
-from .models import Reservation, Room
+from .forms import MAX_GUESTS_PER_CHECK_IN, CashDateForm, ReservationForm, RoomPaymentForm, guest_formset
+from .models import CURRENCY_CHOICES, Reservation, Room, RoomPayment
 from .services import room_reservation_for_today
 
 
@@ -24,8 +27,101 @@ def rooms_dashboard(request):
 
 @login_required
 def cash_dashboard(request):
-    form = CashDateForm(request.GET if "date" in request.GET else None, initial={"date": timezone.localdate()})
-    return render(request, "hotel/cash_dashboard.html", {"date_form": form})
+    has_selected_date = "date" in request.GET
+    form = CashDateForm(
+        request.GET if has_selected_date else None,
+        initial={"date": timezone.localdate()},
+    )
+    valid_form = form.is_valid() if has_selected_date else True
+    selected_date = (
+        form.cleaned_data["date"] if has_selected_date and valid_form
+        else None if has_selected_date else timezone.localdate()
+    )
+    selected_user = form.cleaned_data.get("user") if has_selected_date and valid_form else None
+    payments = RoomPayment.objects.select_related("reservation__room", "created_by")
+    if selected_date:
+        payments = payments.filter(created_at__date=selected_date)
+    else:
+        payments = payments.none()
+    if selected_user:
+        payments = payments.filter(created_by=selected_user)
+
+    totals = defaultdict(
+        lambda: {
+            RoomPayment.Method.CASH: Decimal("0"),
+            RoomPayment.Method.CARD: Decimal("0"),
+            RoomPayment.Method.BANK: Decimal("0"),
+            "try": Decimal("0"),
+        }
+    )
+    method_totals = defaultdict(lambda: Decimal("0"))
+    total_try = Decimal("0")
+    for payment in payments:
+        totals[payment.currency][payment.method] += payment.total_currency
+        totals[payment.currency]["try"] += payment.total_try
+        method_totals[payment.method] += payment.total_try
+        total_try += payment.total_try
+    currency_rows = [
+        {"code": code, "label": label, **totals[code]}
+        for code, label in CURRENCY_CHOICES
+    ]
+    return render(
+        request,
+        "hotel/cash_dashboard.html",
+        {
+            "date_form": form,
+            "selected_date": selected_date,
+            "selected_user": selected_user,
+            "users": form.fields["user"].queryset,
+            "payments": payments,
+            "currency_rows": currency_rows,
+            "method_totals": method_totals,
+            "total_try": total_try,
+        },
+    )
+
+
+@login_required
+def room_payment(request, pk):
+    reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    form = RoomPaymentForm(
+        request.POST if request.method == "POST" else None,
+        initial={
+            "currency": reservation.currency,
+            "exchange_rate": 1 if reservation.currency == "TRY" else None,
+        },
+    )
+    if request.method == "POST" and form.is_valid():
+        cleaned = form.cleaned_data
+        total_currency = (
+            cleaned["amount"] * (Decimal("100") - cleaned["discount_percent"]) / Decimal("100")
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total_try = (total_currency * cleaned["exchange_rate"]).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        with transaction.atomic():
+            locked_reservation = get_object_or_404(
+                Reservation.objects.select_for_update().select_related("room"), pk=pk
+            )
+            payment = RoomPayment.objects.create(
+                reservation=locked_reservation,
+                created_by=request.user,
+                document_number=cleaned["document_number"],
+                method=cleaned["method"],
+                currency=cleaned["currency"],
+                amount=cleaned["amount"],
+                exchange_rate=cleaned["exchange_rate"],
+                discount_percent=cleaned["discount_percent"],
+                total_currency=total_currency,
+                total_try=total_try,
+                description=cleaned["description"],
+            )
+        messages.success(
+            request,
+            f"Ödeme kaydedildi: {payment.total_currency} {payment.get_currency_display()} ({payment.total_try} TL).",
+        )
+        return redirect("reservation_detail", pk=reservation.pk)
+    return render(request, "hotel/room_payment.html", {"reservation": reservation, "form": form})
 
 
 @login_required
@@ -129,7 +225,7 @@ def reservation_create(request):
 @login_required
 def reservation_detail(request, pk):
     reservation = get_object_or_404(
-        Reservation.objects.select_related("room").prefetch_related("guests"), pk=pk
+        Reservation.objects.select_related("room").prefetch_related("guests", "payments__created_by"), pk=pk
     )
     return render(request, "hotel/reservation_detail.html", {"reservation": reservation})
 
