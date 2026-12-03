@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}OTELSYS{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'hotel/app.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'rooms' %}">OTELSYS <span>ÖN BÜRO</span></a>
+    <nav>
+      <a href="{% url 'rooms' %}">Odalar</a>
+      <a href="{% url 'reservation_list' %}">Rezervasyonlar</a>
+      <a class="nav-action" href="{% url 'reservation_create' %}">Yeni rezervasyon</a>
+    </nav>
+    <div class="account">
+      <span>{{ request.user.get_username }}</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">Çıkış</button></form>
+    </div>
+  </header>
+  <main class="page">
+    {% if messages %}
+      <div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

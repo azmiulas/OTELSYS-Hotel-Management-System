@@ -1,0 +1,63 @@
+from django import forms
+from django.utils import timezone
+
+from .models import Reservation
+
+
+class ReservationForm(forms.ModelForm):
+    class Meta:
+        model = Reservation
+        fields = [
+            "guest_first_name",
+            "guest_last_name",
+            "phone",
+            "email",
+            "room",
+            "room_type",
+            "room_count",
+            "guest_count",
+            "children_count",
+            "board",
+            "price",
+            "currency",
+            "check_in",
+            "check_out",
+        ]
+        widgets = {
+            "check_in": forms.DateInput(attrs={"type": "date"}),
+            "check_out": forms.DateInput(attrs={"type": "date"}),
+            "price": forms.NumberInput(attrs={"min": "0", "step": "0.01"}),
+            "room_count": forms.NumberInput(attrs={"min": "1"}),
+            "guest_count": forms.NumberInput(attrs={"min": "1"}),
+            "children_count": forms.NumberInput(attrs={"min": "0"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.data.get("room"):
+            self.fields["room"].initial = self.data["room"]
+        self.fields["room"].queryset = self.fields["room"].queryset.order_by("number")
+
+    def clean(self):
+        cleaned_data = super().clean()
+        check_in = cleaned_data.get("check_in")
+        check_out = cleaned_data.get("check_out")
+        room = cleaned_data.get("room")
+
+        if check_in and check_out and check_out <= check_in:
+            self.add_error("check_out", "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+
+        if check_in and check_out and room and check_out > check_in:
+            overlaps = Reservation.objects.filter(
+                room=room,
+                check_in__lt=check_out,
+                check_out__gte=check_in,
+            ).exclude(status=Reservation.Status.CHECKED_OUT)
+            if self.instance.pk:
+                overlaps = overlaps.exclude(pk=self.instance.pk)
+            if overlaps.exists():
+                self.add_error("room", "Seçilen tarihlerde bu oda için aktif bir rezervasyon var.")
+
+        if check_in and check_in < timezone.localdate():
+            self.add_error("check_in", "Giriş tarihi geçmiş bir tarih olamaz.")
+        return cleaned_data

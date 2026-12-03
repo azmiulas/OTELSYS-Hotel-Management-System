@@ -1,0 +1,22 @@
+{% extends "hotel/base.html" %}
+{% block title %}Yeni rezervasyon · OTELSYS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">REZERVASYONLAR</p><h1>Yeni rezervasyon</h1><p class="muted">Konaklama ve misafir bilgilerini girin.</p></div></div>
+<form method="post" class="form-panel">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+  <h2>Misafir</h2>
+  <div class="form-grid">
+    {% for field in form %}
+      <div class="field {% if field.name == 'board' %}wide-field{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
+      {% if field.name == "email" %}<div class="form-section-title"><h2>Konaklama</h2></div>{% endif %}
+    {% endfor %}
+  </div>
+  <div class="form-actions"><a class="button secondary" href="{% url 'reservation_list' %}">Vazgeç</a><button class="button primary" type="submit">Rezervasyonu kaydet</button></div>
+</form>
+{% endblock %}
