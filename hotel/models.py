@@ -1,0 +1,61 @@
+from django.db import models
+
+
+class Room(models.Model):
+    number = models.CharField("Oda numarası", max_length=10, unique=True)
+    room_type = models.CharField("Oda tipi", max_length=30)
+
+    class Meta:
+        ordering = ["number"]
+        verbose_name = "oda"
+        verbose_name_plural = "odalar"
+
+    def __str__(self):
+        return f"{self.number} · {self.room_type}"
+
+
+class Reservation(models.Model):
+    class Status(models.TextChoices):
+        RESERVED = "Rezervasyon", "Rezervasyon"
+        CHECKED_IN = "Check-in", "Check-in"
+        CHECKED_OUT = "Check-out", "Check-out"
+
+    reservation_id = models.CharField("Rezervasyon numarası", max_length=30, unique=True)
+    guest_first_name = models.CharField("Ad", max_length=100)
+    guest_last_name = models.CharField("Soyad", max_length=100)
+    phone = models.CharField("Telefon", max_length=40, blank=True)
+    email = models.EmailField("E-posta", blank=True)
+    room = models.ForeignKey(Room, on_delete=models.PROTECT, related_name="reservations")
+    room_type = models.CharField("Rezervasyon oda tipi", max_length=30)
+    room_count = models.PositiveSmallIntegerField("Oda sayısı", default=1)
+    guest_count = models.PositiveSmallIntegerField("Kişi sayısı", default=1)
+    children_count = models.PositiveSmallIntegerField("Çocuk sayısı", default=0)
+    board = models.CharField("Pansiyon", max_length=40, blank=True)
+    price = models.DecimalField("Fiyat", max_digits=10, decimal_places=2, default=0)
+    currency = models.CharField("Para birimi", max_length=3, default="TRY")
+    check_in = models.DateField("Giriş tarihi")
+    check_out = models.DateField("Çıkış tarihi")
+    status = models.CharField(
+        "Durum",
+        max_length=20,
+        choices=Status.choices,
+        default=Status.RESERVED,
+    )
+    checked_out_at = models.DateTimeField("Çıkış zamanı", null=True, blank=True)
+    created_at = models.DateTimeField("Oluşturulma zamanı", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["room", "status", "check_out"], name="hotel_room_status_idx"),
+            models.Index(fields=["check_in", "check_out"], name="hotel_stay_dates_idx"),
+        ]
+        verbose_name = "rezervasyon"
+        verbose_name_plural = "rezervasyonlar"
+
+    def __str__(self):
+        return f"{self.reservation_id} · {self.guest_first_name} {self.guest_last_name}"
+
+    @property
+    def guest_name(self):
+        return f"{self.guest_first_name} {self.guest_last_name}".strip()

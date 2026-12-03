@@ -1,0 +1,31 @@
+{% extends "hotel/base.html" %}
+{% block title %}Rezervasyon #{{ reservation.reservation_id }} · OTELSYS{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">REZERVASYON #{{ reservation.reservation_id }}</p><h1>{{ reservation.guest_name }}</h1><p class="muted">{{ reservation.room.number }} · {{ reservation.room_type }}</p></div>
+  <span class="status large {{ reservation.status|slugify }}">{{ reservation.get_status_display }}</span>
+</div>
+<section class="detail-grid">
+  <article class="detail-panel"><p class="eyebrow">KONAKLAMA</p><dl>
+    <dt>Giriş</dt><dd>{{ reservation.check_in|date:"d.m.Y" }}</dd>
+    <dt>Çıkış</dt><dd>{{ reservation.check_out|date:"d.m.Y" }}</dd>
+    <dt>Oda</dt><dd>{{ reservation.room.number }} · {{ reservation.room_type }} ({{ reservation.room_count }})</dd>
+    <dt>Kişi / çocuk</dt><dd>{{ reservation.guest_count }} / {{ reservation.children_count }}</dd>
+    <dt>Pansiyon</dt><dd>{{ reservation.board|default:"—" }}</dd>
+  </dl></article>
+  <article class="detail-panel"><p class="eyebrow">İLETİŞİM VE ÜCRET</p><dl>
+    <dt>Telefon</dt><dd>{{ reservation.phone|default:"—" }}</dd>
+    <dt>E-posta</dt><dd>{{ reservation.email|default:"—" }}</dd>
+    <dt>Fiyat</dt><dd>{{ reservation.price }} {{ reservation.currency }}</dd>
+    {% if reservation.checked_out_at %}<dt>Check-out zamanı</dt><dd>{{ reservation.checked_out_at|date:"d.m.Y H:i" }}</dd>{% endif %}
+  </dl></article>
+</section>
+<div class="form-actions detail-actions">
+  <a class="button secondary" href="{% url 'reservation_list' %}">Rezervasyon listesi</a>
+  {% if reservation.status == "Rezervasyon" %}
+    <form method="post" action="{% url 'check_in' reservation.pk %}">{% csrf_token %}<button class="button primary" type="submit">Check-in yap</button></form>
+  {% elif reservation.status == "Check-in" %}
+    <form method="post" action="{% url 'check_out' reservation.pk %}">{% csrf_token %}<button class="button danger" type="submit">Check-out yap</button></form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "hotel/base.html" %}
+{% block title %}Rezervasyonlar · OTELSYS{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">ÖN BÜRO</p><h1>Rezervasyonlar</h1><p class="muted">Tüm konaklama kayıtları</p></div>
+  <a class="button primary" href="{% url 'reservation_create' %}">+ Yeni rezervasyon</a>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Rez. No</th><th>Misafir</th><th>Oda</th><th>Giriş</th><th>Çıkış</th><th>Durum</th><th></th></tr></thead>
+    <tbody>
+      {% for reservation in reservations %}
+        <tr>
+          <td><a class="table-link" href="{% url 'reservation_detail' reservation.pk %}">#{{ reservation.reservation_id }}</a></td>
+          <td>{{ reservation.guest_name }}</td><td>{{ reservation.room.number }} · {{ reservation.room_type }}</td>
+          <td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
+          <td><span class="status {{ reservation.status|slugify }}">{{ reservation.get_status_display }}</span></td>
+          <td><a class="table-link" href="{% url 'reservation_detail' reservation.pk %}">Aç →</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state">Henüz rezervasyon yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

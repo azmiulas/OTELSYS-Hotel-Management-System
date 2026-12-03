@@ -1,36 +1,36 @@
 # OTELSYS - Hotel Management System
 
-OTELSYS is an end-to-end desktop Property Management System (PMS) engineered specifically for front-office operations, guest profile management, automated night auditing, and multi-currency financial tracking in the hospitality industry.
+OTELSYS is a hotel Property Management System. The existing Tkinter desktop app (`otelsys.py`) is kept intact; this repository now also includes the first Django web milestone for room operations and reservations.
 
-## Features
+## Django web app
 
-- **Relational Database Architecture**: Built on SQLite with normalized tables for guests (`Misafirler`), multi-guest tracking, dynamic status mapping, ledger accounts (`payment`), and departmental expenses (`posting`).
-- **Interactive Room Management**: Real-time room status monitoring supporting cleaning states (Clean, Dirty, Out-of-Order, Blocked) with contextual operational controls.
-- **Financial Control**: Multi-currency handling (TL, EUR, USD, GBP) for automated guest ledger balancing and night audit reporting.
-- **Regulatory Compliance**: Dynamic field validation ensuring accurate guest data collection and statutory reporting integration.
+The web app provides a responsive room dashboard, reservation list/create/detail pages, and authenticated check-in/check-out actions. It uses Django authentication; operational pages require a signed-in staff account. The first migration seeds the 53 room numbers and room types currently present in the desktop app. No desktop database or guest records are imported.
 
-## Architecture
+### Run locally
 
-- **Language**: Python
-- **GUI Framework**: Tkinter
-- **Database**: SQLite3
-- **Data Validation**: `pycountry` for nationality verification, `tkcalendar` for date handling.
+Requires Python 3.10+.
 
-## Installation
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/azmiulas/OTELSYS-Hotel-Management-System.git
-   ```
-2. Navigate to the project directory:
-   ```bash
-   cd OTELSYS-Hotel-Management-System
-   ```
-3. Run the application:
-   ```bash
-   python otelsys.py
-   ```
+Open `http://127.0.0.1:8000/` and sign in with the superuser created above. Local runs use SQLite (`db.sqlite3`).
 
-## Database Schema Overview
+### Supabase PostgreSQL
 
-The system relies on primary and foreign key constraints to maintain data integrity across reservations, guest profiles, and financial ledgers. Relational joins (`JOIN`) ensure seamless data retrieval during shift handovers and night audits.
+Set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`, and `DATABASE_URL` in the deployment environment. `DATABASE_URL` should be the Supabase PostgreSQL connection URI with SSL enabled (for example, `?sslmode=require`). Then run `python manage.py migrate` and serve with a production WSGI/ASGI server. See `.env.example` for variable names; never commit live credentials.
+
+### Tests
+
+```powershell
+python manage.py test
+```
+
+## Migration scope
+
+The desktop app remains runnable with `python otelsys.py`. The web milestone covers room status, reservation create/list/detail, check-in, and check-out. Payments and postings, guest management, invoices, and night audit remain follow-up migration work. Housekeeping and room maintenance states are also not represented in this initial web slice.
