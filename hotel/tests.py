@@ -1,7 +1,12 @@
+import os
 from datetime import timedelta
 from decimal import Decimal
+from io import StringIO
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -125,3 +130,28 @@ class ReservationWorkflowTests(TestCase):
         self.assertTrue(reservation_is_active(reservation, self.today))
         reservation.status = Reservation.Status.CHECKED_OUT
         self.assertFalse(reservation_is_active(reservation, self.today))
+
+
+class BootstrapAdminCommandTests(TestCase):
+    def test_bootstrap_creates_admin_from_environment(self):
+        variables = {
+            "DJANGO_BOOTSTRAP_ADMIN_USERNAME": "firstadmin",
+            "DJANGO_BOOTSTRAP_ADMIN_EMAIL": "admin@example.com",
+            "DJANGO_BOOTSTRAP_ADMIN_PASSWORD": "A-strong-password-935!",
+        }
+        with patch.dict(os.environ, variables):
+            call_command("bootstrap_admin", stdout=StringIO())
+
+        admin = get_user_model().objects.get(username="firstadmin")
+        self.assertTrue(admin.is_superuser)
+        self.assertTrue(admin.check_password(variables["DJANGO_BOOTSTRAP_ADMIN_PASSWORD"]))
+
+    def test_bootstrap_requires_credentials_when_no_admin_exists(self):
+        variables = {
+            "DJANGO_BOOTSTRAP_ADMIN_USERNAME": "",
+            "DJANGO_BOOTSTRAP_ADMIN_EMAIL": "",
+            "DJANGO_BOOTSTRAP_ADMIN_PASSWORD": "",
+        }
+        with patch.dict(os.environ, variables):
+            with self.assertRaises(CommandError):
+                call_command("bootstrap_admin", stdout=StringIO(), stderr=StringIO())

@@ -25,6 +25,12 @@ Open `http://127.0.0.1:8000/` and sign in with the superuser created above. Loca
 
 Set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`, and `DATABASE_URL` in the deployment environment. `DATABASE_URL` should be the Supabase PostgreSQL connection URI with SSL enabled (for example, `?sslmode=require`). Then run `python manage.py migrate` and serve with a production WSGI/ASGI server. See `.env.example` for variable names; never commit live credentials.
 
+### Deploy to Render
+
+The `render.yaml` Blueprint deploys the current Django branch as a web service using the Supabase database URL. In Render, choose **New → Blueprint**, connect this GitHub repository, and select `azmiulas-django-web-migration`. When prompted, enter the Supabase `DATABASE_URL` and a strong initial administrator username, email, and password. These values are stored as Render environment secrets; do not put them in Git or chat. Render generates `DJANGO_SECRET_KEY` automatically.
+
+The first service start applies database migrations and creates the initial administrator. After the first successful deploy, remove the three `DJANGO_BOOTSTRAP_ADMIN_*` values from the service environment; the administrator account remains in the database. Render's free web service may spin down after inactivity, so the first visit can take longer. The deployed operations pages still require login.
+
 ### Tests
 
 ```powershell
