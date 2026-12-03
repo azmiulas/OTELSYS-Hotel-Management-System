@@ -507,6 +507,40 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, reverse("check_in", args=[reservation.pk]))
         self.assertContains(response, "Walk-in (rezervasyon oluştur)")
 
+    def test_room_actions_show_all_options_and_enable_only_available_actions(self):
+        reserved_room = Room.objects.get(number="100B")
+        occupied = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        reserved = self.create_reservation(reservation_id="1001", room=reserved_room)
+        response = self.client.get(reverse("rooms"))
+        cards = response.content.decode().split('<div class="room-card-wrap">')
+
+        def menu_for(number):
+            card = next(card for card in cards if f'aria-label="{number} numaralı oda işlemleri"' in card)
+            return card.split('<div class="room-actions-menu">', 1)[1].split("</details>")[0]
+
+        free_menu = menu_for("100C")
+        reserved_menu = menu_for("100B")
+        occupied_menu = menu_for("100A")
+        labels = [
+            "Walk-in", "Check-in", "Hızlı Check-in", "Grup Check-in", "Oda Blokaj",
+            "Check-in İptal", "Checkout", "Grup Checkout", "Rezervasyondaki Diğer Odaları Seç",
+            "Mesaj Ekle", "İstek Ekle", "İş Emri Ekle", "Emanet Kasa", "Oda Durum Değiştir",
+            "Posting", "Ödeme", "Oda Detay", "Rezervasyonu Aç", "Reg.Kart",
+            "Müşteri Fotoğrafları", "Oda Fotoğrafları",
+        ]
+        for menu in (free_menu, reserved_menu, occupied_menu):
+            positions = [menu.index(f">{label}") for label in labels]
+            self.assertEqual(positions, sorted(positions))
+            for label in ("Oda Blokaj", "Posting", "Ödeme", "Oda Detay", "Müşteri Fotoğrafları"):
+                self.assertIn(f'disabled title="Henüz kullanılamıyor">{label}', menu)
+
+        self.assertIn(f'href="{reverse("reservation_create")}?room=', free_menu)
+        self.assertIn('disabled title="Bu oda için kullanılamıyor">Checkout', free_menu)
+        self.assertIn(f'href="{reverse("check_in", args=[reserved.pk])}">Check-in', reserved_menu)
+        self.assertIn(f'href="{reverse("group_check_in")}">Grup Check-in', reserved_menu)
+        self.assertIn(f'href="{reverse("reservation_detail", args=[occupied.pk])}">Checkout', occupied_menu)
+        self.assertIn(f'href="{reverse("check_in", args=[occupied.pk])}">Misafir ekle', occupied_menu)
+
     def test_room_state_keeps_checked_in_guest_and_hides_checked_out(self):
         current = self.create_reservation(status=Reservation.Status.CHECKED_IN)
         later = self.create_reservation(

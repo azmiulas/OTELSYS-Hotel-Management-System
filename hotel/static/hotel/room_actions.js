@@ -1,5 +1,27 @@
 const roomMenus = document.querySelectorAll(".room-actions");
 
+function positionMenu(menu) {
+  const panel = menu.querySelector(".room-actions-menu");
+  const button = menu.querySelector("summary").getBoundingClientRect();
+  panel.style.position = "fixed";
+  const box = panel.getBoundingClientRect();
+  panel.style.left = `${Math.max(8, Math.min(button.right - box.width, window.innerWidth - box.width - 8))}px`;
+  panel.style.top = `${Math.max(8, Math.min(button.bottom + 4, window.innerHeight - box.height - 8))}px`;
+}
+
+roomMenus.forEach((menu) => {
+  menu.addEventListener("toggle", () => {
+    if (menu.open) positionMenu(menu);
+  });
+});
+
+window.addEventListener("resize", () => {
+  roomMenus.forEach((menu) => { if (menu.open) positionMenu(menu); });
+});
+window.addEventListener("scroll", () => {
+  roomMenus.forEach((menu) => { if (menu.open) positionMenu(menu); });
+});
+
 document.querySelectorAll(".room-card-wrap").forEach((room) => {
   room.addEventListener("contextmenu", (event) => {
     event.preventDefault();

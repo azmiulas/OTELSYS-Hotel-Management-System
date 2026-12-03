@@ -70,8 +70,11 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .room-actions summary { cursor: pointer; color: white; font-weight: 700; list-style: none; padding: 5px 8px; border-radius: 6px; background: #17203388; }
 .room-actions summary::-webkit-details-marker { display: none; }
 .room-actions[open] { z-index: 2; }
-.room-actions-menu { position: absolute; right: 0; top: 100%; min-width: 220px; background: white; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 20px #18274430; padding: 5px; }
-.room-actions-menu a { display: block; padding: 9px 10px; border-radius: 5px; color: var(--ink); }
+.room-actions-menu { position: absolute; right: 0; top: 100%; width: min(260px, calc(100vw - 16px)); max-height: min(70vh, 560px); overflow-y: auto; overscroll-behavior: contain; background: white; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 20px #18274430; padding: 5px; }
+.room-actions-menu a, .room-actions-menu button { display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--ink); font: inherit; text-align: left; }
+.room-actions-menu button:disabled { color: #8992a2; cursor: not-allowed; }
+.room-actions-menu button span { float: right; }
+.room-actions-divider { border-top: 1px solid var(--line); margin: 4px 5px; }
 .room-actions-menu a:hover, .room-actions-menu a:focus { background: #eef1f7; }
 .table-wrap, .form-panel, .detail-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .table-wrap { overflow-x: auto; }
