@@ -1,3 +1,6 @@
+import gettext
+
+import pycountry
 from django import forms
 from django.utils import timezone
 
@@ -63,11 +66,25 @@ class ReservationForm(forms.ModelForm):
         return cleaned_data
 
 
+country_names = gettext.translation("iso3166-1", pycountry.LOCALES_DIR, languages=["tr"], fallback=True)
+
+
 class GuestForm(forms.ModelForm):
+    nationality = forms.ChoiceField(
+        label="Uyruk",
+        choices=[("", "Seçiniz"), ("TC", "TC — Türkiye")] + sorted(
+            (
+                (country.alpha_3, f"{country.alpha_3} — {country_names.gettext(country.name)}")
+                for country in pycountry.countries if country.alpha_2 != "TR"
+            ),
+            key=lambda choice: choice[1],
+        ),
+    )
+
     class Meta:
         model = Guest
         fields = [
-            "citizenship", "nationality", "turkish_identity_number", "document_number",
+            "nationality", "turkish_identity_number", "document_number",
             "document_type", "title", "last_name", "first_name", "birth_date",
             "marital_status", "gender", "residence_address", "birthplace",
             "registry_province", "registry_district",
@@ -85,7 +102,7 @@ class GuestForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        if cleaned_data.get("citizenship") == Guest.Citizenship.TURKISH:
+        if cleaned_data.get("nationality") == "TC":
             identity_number = cleaned_data.get("turkish_identity_number", "")
             if len(identity_number) != 11 or not identity_number.isascii() or not identity_number.isdigit():
                 self.add_error("turkish_identity_number", "11 haneli T.C. kimlik numarası girin.")
@@ -93,6 +110,17 @@ class GuestForm(forms.ModelForm):
                 if not cleaned_data.get(name):
                     self.add_error(name, "T.C. vatandaşları için bu alan zorunludur.")
         return cleaned_data
+
+    def save(self, commit=True):
+        guest = super().save(commit=False)
+        guest.citizenship = (
+            Guest.Citizenship.TURKISH if self.cleaned_data["nationality"] == "TC"
+            else Guest.Citizenship.FOREIGN
+        )
+        if commit:
+            guest.save()
+            self.save_m2m()
+        return guest
 
 
 MAX_GUESTS_PER_CHECK_IN = 50

@@ -38,8 +38,7 @@ class ReservationWorkflowTests(TestCase):
 
     def guest_data(self, **overrides):
         data = {
-            "citizenship": Guest.Citizenship.FOREIGN,
-            "nationality": "Almanya",
+            "nationality": "DEU",
             "document_number": "TEST-DOCUMENT",
             "document_type": "Pasaport",
             "title": "Bay",
@@ -153,7 +152,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(self.client.get(url), "Misafir bilgileri")
 
         response = self.client.post(url, self.guest_formset(self.guest_data(
-            citizenship=Guest.Citizenship.TURKISH, turkish_identity_number="123",
+            nationality="TC", turkish_identity_number="123",
         )))
         self.assertContains(response, "11 haneli T.C. kimlik numarası girin.")
         self.assertContains(response, "T.C. vatandaşları için bu alan zorunludur.")
@@ -170,7 +169,7 @@ class ReservationWorkflowTests(TestCase):
         url = reverse("check_in", args=[reservation.pk])
         response = self.client.post(url, self.guest_formset(
             self.guest_data(),
-            self.guest_data(first_name="Deniz", citizenship=Guest.Citizenship.TURKISH,
+            self.guest_data(first_name="Deniz", nationality="TC",
                             turkish_identity_number="12345678901",
                             registry_province="Ankara", registry_district="Çankaya"),
         ))
@@ -178,6 +177,8 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
         self.assertEqual(reservation.guests.count(), 2)
+        self.assertEqual(reservation.guests.get(first_name="Deniz").citizenship, Guest.Citizenship.TURKISH)
+        self.assertEqual(reservation.guests.get(first_name="Ada").citizenship, Guest.Citizenship.FOREIGN)
 
         response = self.client.post(url, self.guest_formset(self.guest_data(first_name="Mina")))
         self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
@@ -191,6 +192,19 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
         self.assertEqual(reservation.guests.count(), 0)
+
+    def test_check_in_nationality_is_country_selector_and_rejects_invalid_country(self):
+        reservation = self.create_reservation()
+        url = reverse("check_in", args=[reservation.pk])
+        response = self.client.get(url)
+        self.assertContains(response, "TC — Türkiye")
+        self.assertContains(response, "DEU — Almanya")
+        self.assertNotContains(response, "Vatandaşlık durumu")
+        response = self.client.post(url, self.guest_formset(self.guest_data(nationality="INVALID")))
+        self.assertEqual(response.status_code, 200)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertFalse(reservation.guests.exists())
 
     def test_check_in_opens_one_form_per_person_but_accepts_one_guest(self):
         reservation = self.create_reservation(guest_count=3)
