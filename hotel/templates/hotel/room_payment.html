@@ -29,16 +29,17 @@
       <div class="field"><label for="id_total_try">Toplam TL</label><input id="id_total_try" type="text" readonly value="0.00"></div>
       <div class="field wide-field"><label for="id_posting_amount">Kasaya Yansıyacak Tutar</label><input id="id_posting_amount" type="text" readonly value="0.00 TL"></div>
     </div>
+    <p class="cash-notice" data-rate-status role="status">Döviz kuru TCMB döviz alış kurundan otomatik alınır.</p>
     <div class="form-actions">
       <a class="button secondary" href="{% url 'reservation_detail' reservation.pk %}">Vazgeç</a>
-      <button class="button primary" type="submit">Kaydet</button>
+      <button class="button primary" type="submit" data-save-payment>Kaydet</button>
     </div>
   </form>
   <aside class="cash-panel payment-help">
     <div class="cash-panel-heading"><h2>İşlem bilgisi</h2></div>
     <div class="payment-help-content">
       <p>Kaydettiğiniz ödeme bu rezervasyona bağlanır ve işlem tarihiyle Kasa ekranına aktarılır.</p>
-      <p>Kur, 1 birim dövizin TL karşılığıdır. TL ödemelerinde kur 1 olmalıdır.</p>
+      <p>Döviz ödemelerinde TCMB günlük döviz alış kuru kullanılır. TL ödemelerinde kur 1'dir.</p>
       <p>İskonto uygulandığında Kasa'ya net ödeme tutarı yansır.</p>
       <a href="{% url 'cash_dashboard' %}">Kasa ekranını aç</a>
     </div>
@@ -54,6 +55,12 @@
     const totalCurrency = form.querySelector("#id_total_currency");
     const totalTry = form.querySelector("#id_total_try");
     const postingAmount = form.querySelector("#id_posting_amount");
+    const rateStatus = form.querySelector("[data-rate-status]");
+    const saveButton = form.querySelector("[data-save-payment]");
+    const ratesUrl = "{% url 'tcmb_rates' %}";
+    let rates = null;
+    let rateReady = currency.value === "TRY";
+
     const calculate = () => {
       const base = Number(amount.value) || 0;
       const exchangeRate = Number(rate.value) || 0;
@@ -63,13 +70,47 @@
       totalCurrency.value = `${net.toFixed(2)} ${currency.value}`;
       totalTry.value = `${inTry.toFixed(2)} TL`;
       postingAmount.value = `${inTry.toFixed(2)} TL`;
+      saveButton.disabled = currency.value !== "TRY" && !rateReady;
     };
-    currency.addEventListener("change", () => {
-      if (currency.value === "TRY") rate.value = "1";
-      else if (rate.value === "1") rate.value = "";
+
+    const updateRate = async () => {
+      if (currency.value === "TRY") {
+        rate.value = "1";
+        rateReady = true;
+        rateStatus.textContent = "TL ödemelerinde kur 1 olarak uygulanır.";
+        calculate();
+        return;
+      }
+
+      const selectedCurrency = currency.value;
+      rate.value = "";
+      rateReady = false;
+      rateStatus.textContent = "Güncel TCMB döviz alış kuru alınıyor...";
       calculate();
-    });
+
+      try {
+        if (!rates) {
+          const response = await fetch(ratesUrl, {headers: {"Accept": "application/json"}});
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "TCMB kurları alınamadı.");
+          rates = result;
+        }
+        if (currency.value !== selectedCurrency) return;
+        const selectedRate = rates.rates[selectedCurrency];
+        if (!selectedRate) throw new Error(`${selectedCurrency} için TCMB kuru bulunamadı.`);
+        rate.value = selectedRate;
+        rateReady = true;
+        const source = rates.is_fallback ? "Son yayımlanan TCMB kuru" : "TCMB döviz alış kuru";
+        rateStatus.textContent = `${source} · Bülten tarihi: ${rates.published_date.split("-").reverse().join(".")}`;
+      } catch (error) {
+        if (currency.value === selectedCurrency) rateStatus.textContent = error.message;
+      }
+      calculate();
+    };
+
+    currency.addEventListener("change", updateRate);
     form.addEventListener("input", calculate);
+    if (currency.value !== "TRY") updateRate();
     calculate();
   })();
 </script>

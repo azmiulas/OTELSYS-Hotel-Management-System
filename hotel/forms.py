@@ -40,6 +40,7 @@ class RoomPaymentForm(forms.Form):
     currency = forms.ChoiceField(label="Döviz", choices=CURRENCY_CHOICES)
     exchange_rate = forms.DecimalField(
         label="Kur", max_digits=12, decimal_places=6, min_value=Decimal("0.000001"),
+        required=False, disabled=True,
         widget=forms.NumberInput(attrs={"min": "0.000001", "step": "0.000001"}),
         error_messages={"min_value": "Kur sıfırdan büyük olmalıdır."},
     )
@@ -61,6 +62,8 @@ class RoomPaymentForm(forms.Form):
         discount_percent = cleaned_data.get("discount_percent")
         if currency == "TRY" and exchange_rate not in (None, 1):
             self.add_error("exchange_rate", "TL işlemlerinde kur 1 olmalıdır.")
+        elif currency and currency != "TRY" and not exchange_rate:
+            self.add_error("exchange_rate", "Güncel TCMB döviz alış kuru alınamadı; ödeme kaydedilmedi.")
         if amount and discount_percent is not None and discount_percent == 100:
             self.add_error("discount_percent", "İskonto sonrası tahsilat tutarı sıfır olamaz.")
         if amount and discount_percent is not None and exchange_rate:

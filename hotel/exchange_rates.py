@@ -1,0 +1,106 @@
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+from http.client import HTTPException
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+from xml.etree import ElementTree
+
+from django.core.cache import cache
+from django.utils import timezone
+
+from .models import CURRENCY_CHOICES
+
+
+TCMB_RATES_URL = "https://www.tcmb.gov.tr/kurlar/today.xml"
+TCMB_CURRENCIES = {code for code, _label in CURRENCY_CHOICES if code != "TRY"}
+CACHE_SECONDS = 600
+LAST_KNOWN_CACHE_SECONDS = 7 * 24 * 60 * 60
+
+
+class TCMBRateUnavailable(Exception):
+    pass
+
+
+def _cached_fallback(cache_key):
+    last_known = cache.get("tcmb_latest_published_rates")
+    if not last_known:
+        return None
+    result = {**last_known, "is_fallback": True}
+    cache.set(cache_key, result, CACHE_SECONDS)
+    return result
+
+
+def get_tcmb_rates():
+    cache_key = f"tcmb_doviz_alis_{timezone.localdate().isoformat()}"
+    cached = cache.get(cache_key)
+    if cached:
+        return cached
+
+    request = Request(TCMB_RATES_URL, headers={"User-Agent": "OTELSYS/1.0"})
+    try:
+        with urlopen(request, timeout=5) as response:
+            xml_data = response.read(1_000_001)
+    except (HTTPException, URLError, TimeoutError, OSError) as error:
+        fallback = _cached_fallback(cache_key)
+        if fallback:
+            return fallback
+        raise TCMBRateUnavailable("Güncel TCMB kurları alınamadı. İnternet bağlantısını kontrol edip yeniden deneyin.") from error
+
+    if len(xml_data) > 1_000_000:
+        fallback = _cached_fallback(cache_key)
+        if fallback:
+            return fallback
+        raise TCMBRateUnavailable("TCMB kur yanıtı beklenen boyutu aştı.")
+    try:
+        root = ElementTree.fromstring(xml_data)
+        published_date = datetime.strptime(root.attrib["Tarih"], "%d.%m.%Y").date()
+    except (ElementTree.ParseError, KeyError, ValueError) as error:
+        fallback = _cached_fallback(cache_key)
+        if fallback:
+            return fallback
+        raise TCMBRateUnavailable("TCMB kur yanıtı okunamadı.") from error
+
+    rates = {"TRY": Decimal("1")}
+    for currency in root.findall("Currency"):
+        code = currency.attrib.get("CurrencyCode")
+        if code not in TCMB_CURRENCIES:
+            continue
+        value = currency.findtext("ForexBuying")
+        if not value:
+            continue
+        try:
+            rate = Decimal(value.strip())
+        except InvalidOperation:
+            continue
+        if rate.is_finite() and rate > 0:
+            rates[code] = rate
+
+    missing = TCMB_CURRENCIES - rates.keys()
+    if missing:
+        fallback = _cached_fallback(cache_key)
+        if fallback:
+            return fallback
+        raise TCMBRateUnavailable(
+            f"TCMB döviz alış kuru bulunamadı: {', '.join(sorted(missing))}."
+        )
+
+    result = {
+        "rates": rates,
+        "published_date": published_date,
+        "is_fallback": published_date < timezone.localdate(),
+    }
+    cache.set(cache_key, result, CACHE_SECONDS)
+    cache.set("tcmb_latest_published_rates", result, LAST_KNOWN_CACHE_SECONDS)
+    return result
+
+
+def get_tcmb_rate(currency):
+    if currency == "TRY":
+        return Decimal("1"), None
+    if currency not in TCMB_CURRENCIES:
+        raise TCMBRateUnavailable(f"{currency} için TCMB döviz alış kuru bulunamadı.")
+    result = get_tcmb_rates()
+    try:
+        return result["rates"][currency], result["published_date"]
+    except KeyError as error:
+        raise TCMBRateUnavailable(f"{currency} için TCMB döviz alış kuru bulunamadı.") from error

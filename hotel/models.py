@@ -130,6 +130,7 @@ class RoomPayment(models.Model):
     currency = models.CharField("Döviz", max_length=3, choices=CURRENCY_CHOICES)
     amount = models.DecimalField("Birim fiyat", max_digits=12, decimal_places=2)
     exchange_rate = models.DecimalField("Kur", max_digits=12, decimal_places=6)
+    exchange_rate_date = models.DateField("Kur tarihi", null=True, blank=True)
     discount_percent = models.DecimalField("İskonto oranı", max_digits=5, decimal_places=2, default=0)
     total_currency = models.DecimalField("Toplam döviz", max_digits=14, decimal_places=2)
     total_try = models.DecimalField("Toplam TL", max_digits=14, decimal_places=2)

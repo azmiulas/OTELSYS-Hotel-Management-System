@@ -4,10 +4,13 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_GET
 from django.utils import timezone
 
 from .forms import MAX_GUESTS_PER_CHECK_IN, CashDateForm, ReservationForm, RoomPaymentForm, guest_formset
+from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rates
 from .models import CURRENCY_CHOICES, Reservation, Room, RoomPayment
 from .services import room_reservation_for_today
 
@@ -84,13 +87,25 @@ def cash_dashboard(request):
 @login_required
 def room_payment(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    rate_error = None
+    exchange_rate = 1 if reservation.currency == "TRY" else None
+    exchange_rate_date = None
+    if request.method == "POST":
+        currency = request.POST.get("currency", "")
+        try:
+            exchange_rate, exchange_rate_date = get_tcmb_rate(currency)
+        except TCMBRateUnavailable as error:
+            rate_error = str(error)
+
     form = RoomPaymentForm(
         request.POST if request.method == "POST" else None,
         initial={
             "currency": reservation.currency,
-            "exchange_rate": 1 if reservation.currency == "TRY" else None,
+            "exchange_rate": exchange_rate,
         },
     )
+    if rate_error:
+        form.add_error("currency", rate_error)
     if request.method == "POST" and form.is_valid():
         cleaned = form.cleaned_data
         total_currency = (
@@ -111,6 +126,7 @@ def room_payment(request, pk):
                 currency=cleaned["currency"],
                 amount=cleaned["amount"],
                 exchange_rate=cleaned["exchange_rate"],
+                exchange_rate_date=exchange_rate_date,
                 discount_percent=cleaned["discount_percent"],
                 total_currency=total_currency,
                 total_try=total_try,
@@ -122,6 +138,20 @@ def room_payment(request, pk):
         )
         return redirect("reservation_detail", pk=reservation.pk)
     return render(request, "hotel/room_payment.html", {"reservation": reservation, "form": form})
+
+
+@login_required
+@require_GET
+def tcmb_rates(request):
+    try:
+        result = get_tcmb_rates()
+    except TCMBRateUnavailable as error:
+        return JsonResponse({"error": str(error)}, status=503)
+    return JsonResponse({
+        "rates": {code: str(rate) for code, rate in result["rates"].items()},
+        "published_date": result["published_date"].isoformat(),
+        "is_fallback": result.get("is_fallback", False),
+    })
 
 
 @login_required

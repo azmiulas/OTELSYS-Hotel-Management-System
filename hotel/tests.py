@@ -1,18 +1,73 @@
 import os
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
-from io import StringIO
+from io import BytesIO, StringIO
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
 from .models import Guest, Reservation, Room, RoomPayment
 from .services import reservation_is_active, room_reservation_for_today
+
+
+class TCMBRateServiceTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_parses_supported_forex_buying_rates_and_caches_them(self):
+        currencies = {
+            "USD": "35.1234",
+            "EUR": "36.2345",
+            "GBP": "43.3456",
+            "CHF": "38.4567",
+            "AUD": "22.5678",
+            "CAD": "24.6789",
+        }
+        entries = "".join(
+            f'<Currency CurrencyCode="{code}"><ForexBuying>{rate}</ForexBuying></Currency>'
+            for code, rate in currencies.items()
+        )
+        xml_data = f'<Tarih_Date Tarih="02.01.2025">{entries}</Tarih_Date>'.encode()
+        with patch("hotel.exchange_rates.urlopen", return_value=BytesIO(xml_data)) as fetch:
+            result = get_tcmb_rates()
+            cached_result = get_tcmb_rates()
+
+        self.assertEqual(result["rates"]["TRY"], Decimal("1"))
+        self.assertEqual(result["rates"]["USD"], Decimal("35.1234"))
+        self.assertEqual(result["published_date"].isoformat(), "2025-01-02")
+        self.assertTrue(result["is_fallback"])
+        self.assertEqual(cached_result, result)
+        fetch.assert_called_once()
+
+    def test_network_failure_is_reported_without_a_fallback_rate(self):
+        with patch("hotel.exchange_rates.urlopen", side_effect=OSError("offline")):
+            with self.assertRaises(TCMBRateUnavailable):
+                get_tcmb_rates()
+
+    def test_network_failure_uses_recent_rate_with_original_bulletin_date(self):
+        published_date = date(2025, 1, 2)
+        cached_rates = {
+            "rates": {"TRY": Decimal("1"), "USD": Decimal("35.1234")},
+            "published_date": published_date,
+            "is_fallback": False,
+        }
+        cache.set("tcmb_latest_published_rates", cached_rates, 60)
+        with patch("hotel.exchange_rates.urlopen", side_effect=OSError("offline")):
+            result = get_tcmb_rates()
+
+        self.assertEqual(result["rates"]["USD"], Decimal("35.1234"))
+        self.assertEqual(result["published_date"], published_date)
+        self.assertTrue(result["is_fallback"])
 
 
 class ReservationWorkflowTests(TestCase):
@@ -98,24 +153,27 @@ class ReservationWorkflowTests(TestCase):
 
     def test_payment_saves_currency_rate_discount_and_cash_ledger_totals(self):
         reservation = self.create_reservation()
-        response = self.client.post(
-            reverse("room_payment", args=[reservation.pk]),
-            {
-                "document_number": "PAY-1",
-                "method": RoomPayment.Method.CASH,
-                "amount": "100.00",
-                "currency": "USD",
-                "exchange_rate": "50.7677",
-                "discount_percent": "10",
-                "description": "Kapora",
-            },
-        )
+        with patch("hotel.views.get_tcmb_rate", return_value=(Decimal("50.7677"), self.today)):
+            response = self.client.post(
+                reverse("room_payment", args=[reservation.pk]),
+                {
+                    "document_number": "PAY-1",
+                    "method": RoomPayment.Method.CASH,
+                    "amount": "100.00",
+                    "currency": "USD",
+                    "exchange_rate": "1",
+                    "discount_percent": "10",
+                    "description": "Kapora",
+                },
+            )
         payment = RoomPayment.objects.get()
         self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
         self.assertEqual(payment.reservation, reservation)
         self.assertEqual(payment.created_by, self.user)
         self.assertEqual(payment.total_currency, Decimal("90.00"))
         self.assertEqual(payment.total_try, Decimal("4569.09"))
+        self.assertEqual(payment.exchange_rate, Decimal("50.7677"))
+        self.assertEqual(payment.exchange_rate_date, self.today)
 
         detail = self.client.get(reverse("reservation_detail", args=[reservation.pk]))
         self.assertContains(detail, "90,00 USD")
@@ -136,35 +194,42 @@ class ReservationWorkflowTests(TestCase):
     def test_payment_supports_all_configured_currencies_and_user_filter(self):
         reservation = self.create_reservation()
         currencies = ["TRY", "USD", "EUR", "GBP", "CHF", "AUD", "CAD"]
-        for index, currency in enumerate(currencies):
-            response = self.client.post(
-                reverse("room_payment", args=[reservation.pk]),
-                {
-                    "method": RoomPayment.Method.CARD if index % 2 else RoomPayment.Method.BANK,
-                    "amount": "10.00",
-                    "currency": currency,
-                    "exchange_rate": "1" if currency == "TRY" else "2.5",
-                    "discount_percent": "0",
-                },
-            )
-            self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+
+        def fake_rate(currency):
+            return (Decimal("1"), None) if currency == "TRY" else (Decimal("2.5"), self.today)
+
+        with patch("hotel.views.get_tcmb_rate", side_effect=fake_rate):
+            for index, currency in enumerate(currencies):
+                response = self.client.post(
+                    reverse("room_payment", args=[reservation.pk]),
+                    {
+                        "method": RoomPayment.Method.CARD if index % 2 else RoomPayment.Method.BANK,
+                        "amount": "10.00",
+                        "currency": currency,
+                        "exchange_rate": "1" if currency == "TRY" else "2.5",
+                        "discount_percent": "0",
+                    },
+                )
+                self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
         cash = self.client.get(reverse("cash_dashboard"))
         self.assertEqual(RoomPayment.objects.count(), 7)
+        self.assertIsNone(RoomPayment.objects.get(currency="TRY").exchange_rate_date)
+        self.assertEqual(RoomPayment.objects.get(currency="USD").exchange_rate_date, self.today)
         self.assertEqual(cash.context["total_try"], Decimal("160.00"))
         card_filter = self.client.get(reverse("cash_dashboard"), {"date": self.today.isoformat(), "user": self.user.pk})
         self.assertEqual(card_filter.context["total_try"], Decimal("160.00"))
 
-    def test_payment_rejects_zero_amount_or_invalid_lira_exchange_rate(self):
+    def test_payment_rejects_zero_amount_or_invalid_currency(self):
         reservation = self.create_reservation()
         invalid_submissions = [
-            {"method": "cash", "amount": "0", "currency": "TRY", "exchange_rate": "1", "discount_percent": "0"},
-            {"method": "cash", "amount": "10", "currency": "TRY", "exchange_rate": "2", "discount_percent": "0"},
-            {"method": "cash", "amount": "10", "currency": "USD", "exchange_rate": "0", "discount_percent": "0"},
-            {"method": "cash", "amount": "10", "currency": "USD", "exchange_rate": "1", "discount_percent": "100"},
+            {"method": "cash", "amount": "0", "currency": "TRY", "discount_percent": "0"},
+            {"method": "cash", "amount": "10", "currency": "TRY", "discount_percent": "100"},
+            {"method": "cash", "amount": "10", "currency": "not-a-currency", "discount_percent": "0"},
         ]
-        for data in invalid_submissions:
-            response = self.client.post(reverse("room_payment", args=[reservation.pk]), data)
-            self.assertEqual(response.status_code, 200)
+        with patch("hotel.views.get_tcmb_rate", return_value=(Decimal("2.5"), self.today)):
+            for data in invalid_submissions:
+                response = self.client.post(reverse("room_payment", args=[reservation.pk]), data)
+                self.assertEqual(response.status_code, 200)
         self.assertEqual(RoomPayment.objects.count(), 0)
 
     def test_payment_route_requires_login(self):
@@ -175,6 +240,41 @@ class ReservationWorkflowTests(TestCase):
             response,
             f"{reverse('login')}?next={reverse('room_payment', args=[reservation.pk])}",
         )
+
+    def test_tcmb_rates_endpoint_returns_rates_and_published_date(self):
+        rates = {"TRY": Decimal("1"), "USD": Decimal("35.1234")}
+        with patch(
+            "hotel.views.get_tcmb_rates",
+            return_value={"rates": rates, "published_date": self.today},
+        ):
+            response = self.client.get(reverse("tcmb_rates"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "rates": {"TRY": "1", "USD": "35.1234"},
+            "published_date": self.today.isoformat(),
+            "is_fallback": False,
+        })
+
+    def test_tcmb_failure_prevents_foreign_payment_from_being_saved(self):
+        reservation = self.create_reservation()
+        with patch(
+            "hotel.views.get_tcmb_rate",
+            side_effect=TCMBRateUnavailable("Güncel TCMB kurları alınamadı."),
+        ):
+            response = self.client.post(
+                reverse("room_payment", args=[reservation.pk]),
+                {
+                    "method": RoomPayment.Method.CASH,
+                    "amount": "10",
+                    "currency": "USD",
+                    "exchange_rate": "50",
+                    "discount_percent": "0",
+                },
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(RoomPayment.objects.count(), 0)
+        self.assertContains(response, "Güncel TCMB kurları alınamadı.")
 
     def test_housekeeping_starts_dirty_and_shows_only_current_hotel_rooms(self):
         response = self.client.get(reverse("housekeeping"))

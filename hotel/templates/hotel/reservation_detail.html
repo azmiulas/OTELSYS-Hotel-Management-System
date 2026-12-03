@@ -32,12 +32,13 @@
     {% if payments %}
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Tarih</th><th>Ödeme türü</th><th>Döviz tutarı</th><th>Kur</th><th>TL karşılığı</th><th>Kullanıcı</th></tr></thead>
+        <thead><tr><th>Tarih</th><th>Ödeme türü</th><th>Döviz tutarı</th><th>Kur</th><th>Kur tarihi</th><th>TL karşılığı</th><th>Kullanıcı</th></tr></thead>
         <tbody>{% for payment in payments %}<tr>
           <td>{{ payment.created_at|date:"d.m.Y H:i" }}</td>
           <td>{{ payment.get_method_display }}</td>
           <td>{{ payment.total_currency|floatformat:2 }} {{ payment.get_currency_display }}</td>
           <td>{{ payment.exchange_rate|floatformat:4 }}</td>
+          <td>{{ payment.exchange_rate_date|date:"d.m.Y"|default:"—" }}</td>
           <td>{{ payment.total_try|floatformat:2 }} TL</td>
           <td>{{ payment.created_by.get_username }}</td>
         </tr>{% endfor %}</tbody>

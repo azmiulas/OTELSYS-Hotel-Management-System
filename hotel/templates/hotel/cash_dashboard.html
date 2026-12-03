@@ -54,7 +54,7 @@
   <div class="cash-panel-heading"><h2 id="movements-heading">Kasa Hareketleri</h2></div>
   <div class="table-wrap cash-table-wrap">
     <table>
-      <thead><tr><th>Oda</th><th>Folyo No</th><th>Belge No</th><th>Açıklama</th><th>Hesap Adı</th><th>Döviz</th><th>Kur</th><th>Döviz Tutar</th><th>İskonto</th><th>Toplam TL</th><th>Saat</th><th>Kullanıcı</th></tr></thead>
+      <thead><tr><th>Oda</th><th>Folyo No</th><th>Belge No</th><th>Açıklama</th><th>Hesap Adı</th><th>Döviz</th><th>Kur</th><th>Kur Tarihi</th><th>Döviz Tutar</th><th>İskonto</th><th>Toplam TL</th><th>Saat</th><th>Kullanıcı</th></tr></thead>
       <tbody>
         {% for payment in payments %}
         <tr>
@@ -62,10 +62,11 @@
           <td>{{ payment.reservation.reservation_id }}</td><td>{{ payment.document_number|default:"—" }}</td>
           <td>{{ payment.description|default:"Oda ödemesi" }}</td><td>{{ payment.get_method_display }}</td>
           <td>{{ payment.get_currency_display }}</td><td>{{ payment.exchange_rate|floatformat:4 }}</td>
+          <td>{{ payment.exchange_rate_date|date:"d.m.Y"|default:"—" }}</td>
           <td>{{ payment.total_currency|floatformat:2 }}</td><td>{{ payment.discount_percent|floatformat:2 }}%</td>
           <td>{{ payment.total_try|floatformat:2 }} TL</td><td>{{ payment.created_at|date:"H:i" }}</td><td>{{ payment.created_by.get_username }}</td>
         </tr>
-        {% empty %}<tr><td colspan="12" class="empty-state">Seçilen tarihte kayıtlı oda ödemesi yok.</td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="13" class="empty-state">Seçilen tarihte kayıtlı oda ödemesi yok.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
