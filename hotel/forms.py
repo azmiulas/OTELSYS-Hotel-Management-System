@@ -95,6 +95,19 @@ class GuestForm(forms.ModelForm):
         return cleaned_data
 
 
-GuestFormSet = forms.formset_factory(
-    GuestForm, extra=0, min_num=1, validate_min=True, max_num=50, validate_max=True,
-)
+MAX_GUESTS_PER_CHECK_IN = 50
+
+
+def guest_formset(reservation, data=None, prefix="form"):
+    remaining = reservation.guest_count
+    if reservation.status == Reservation.Status.CHECKED_IN:
+        remaining -= reservation.guests.count()
+    form_count = max(1, remaining)
+    formset_class = forms.formset_factory(
+        GuestForm, extra=form_count - 1, min_num=1, validate_min=True,
+        max_num=MAX_GUESTS_PER_CHECK_IN, validate_max=True,
+    )
+    initial = None
+    if reservation.status == Reservation.Status.RESERVED:
+        initial = [{"first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name}]
+    return formset_class(data=data, initial=initial, prefix=prefix)

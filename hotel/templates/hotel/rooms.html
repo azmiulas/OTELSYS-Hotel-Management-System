@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-heading">
   <div><p class="eyebrow">ÖN BÜRO</p><h1>Oda durumu</h1><p class="muted">Bugünün oda görünümü ve aktif konaklamalar</p></div>
-  <a class="button primary" href="{% url 'reservation_create' %}">+ Rezervasyon oluştur</a>
+  <div class="heading-actions"><a class="button secondary" href="{% url 'group_check_in' %}">Grup Check-in</a><a class="button primary" href="{% url 'reservation_create' %}">+ Rezervasyon oluştur</a></div>
 </div>
 <div class="legend">
   <span><i class="dot free"></i> Müsait</span><span><i class="dot reserved"></i> Rezervasyon</span><span><i class="dot occupied"></i> Konaklıyor</span>
@@ -30,6 +30,7 @@
         {% elif item.reservation.status == "Rezervasyon" %}
           <a href="{% url 'check_in' item.reservation.pk %}">Check-in</a>
           <a href="{% url 'check_in' item.reservation.pk %}">Hızlı Check-in</a>
+          <a href="{% url 'group_check_in' %}">Grup Check-in</a>
           <a href="{% url 'reservation_detail' item.reservation.pk %}">Rezervasyonu aç</a>
         {% else %}
           <a href="{% url 'check_in' item.reservation.pk %}">Misafir ekle</a>
