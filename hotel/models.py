@@ -59,3 +59,35 @@ class Reservation(models.Model):
     @property
     def guest_name(self):
         return f"{self.guest_first_name} {self.guest_last_name}".strip()
+
+
+class Guest(models.Model):
+    class Citizenship(models.TextChoices):
+        TURKISH = "TR", "T.C. vatandaşı"
+        FOREIGN = "OTHER", "Yabancı"
+
+    reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="guests")
+    citizenship = models.CharField("Vatandaşlık durumu", max_length=5, choices=Citizenship.choices)
+    nationality = models.CharField("Uyruk", max_length=100)
+    turkish_identity_number = models.CharField("T.C. kimlik numarası", max_length=11, blank=True)
+    document_number = models.CharField("Kimlik / pasaport numarası", max_length=50)
+    document_type = models.CharField("Kimlik tipi", max_length=50)
+    title = models.CharField("Ünvan", max_length=50)
+    last_name = models.CharField("Soyad", max_length=100)
+    first_name = models.CharField("Ad", max_length=100)
+    birth_date = models.DateField("Doğum tarihi")
+    marital_status = models.CharField("Medeni hal", max_length=50)
+    gender = models.CharField("Cinsiyet", max_length=50)
+    residence_address = models.CharField("İkamet adresi", max_length=255)
+    birthplace = models.CharField("Doğum yeri", max_length=100)
+    registry_province = models.CharField("Nüfus ili", max_length=100, blank=True)
+    registry_district = models.CharField("Nüfus ilçesi", max_length=100, blank=True)
+    created_at = models.DateTimeField("Oluşturulma zamanı", auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        verbose_name = "misafir"
+        verbose_name_plural = "misafirler"
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"

@@ -1,0 +1,26 @@
+{% extends "hotel/base.html" %}
+{% block title %}Grup Check-in · OTELSYS{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">ÖN BÜRO</p><h1>Grup Check-in</h1><p class="muted">Check-in yapılacak rezervasyonları seçin.</p></div>
+</div>
+<form method="get" class="form-panel check-in-panel">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Seç</th><th>Oda</th><th>Rezervasyon</th><th>Misafir</th><th>Giriş</th><th>Çıkış</th><th>Kişi</th></tr></thead>
+      <tbody>
+      {% for reservation in reservations %}
+        <tr>
+          <td><input type="checkbox" name="reservation" value="{{ reservation.pk }}" aria-label="{{ reservation.room.number }} numaralı oda, rezervasyon {{ reservation.reservation_id }}"></td>
+          <td>{{ reservation.room.number }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td>
+          <td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>{{ reservation.guest_count }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state">Check-in bekleyen rezervasyon bulunamadı.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="form-actions"><a class="button secondary" href="{% url 'rooms' %}">İptal</a><button type="submit" class="button primary">Misafir bilgilerine devam et</button></div>
+</form>
+{% endblock %}

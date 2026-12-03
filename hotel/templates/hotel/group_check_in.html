@@ -1,0 +1,25 @@
+{% extends "hotel/base.html" %}
+{% load static %}
+{% block title %}Grup Check-in · OTELSYS{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">ÖN BÜRO</p><h1>Grup Check-in</h1><p class="muted">Her oda için en az bir misafir girin. Boş alanları daha sonra doldurabilirsiniz.</p></div>
+</div>
+<form method="post" class="form-panel check-in-panel" data-check-in-form>
+  {% csrf_token %}
+  <p class="muted">T.C. vatandaşları için T.C. kimlik numarası ve nüfus bilgileri zorunludur.</p>
+  {% for group in groups %}
+    <section class="group-check-in-room">
+      <input type="hidden" name="reservation" value="{{ group.reservation.pk }}">
+      <h2>Oda {{ group.reservation.room.number }} · Rezervasyon #{{ group.reservation.reservation_id }}</h2>
+      <p class="muted">{{ group.reservation.check_in|date:"d.m.Y" }} - {{ group.reservation.check_out|date:"d.m.Y" }} · {{ group.reservation.guest_count }} kişi</p>
+      {% include "hotel/guest_formset.html" with formset=group.formset %}
+    </section>
+  {% endfor %}
+  <div class="form-actions">
+    <a class="button secondary" href="{% url 'group_check_in' %}">İptal</a>
+    <button class="button primary" type="submit">Odaların check-in işlemini tamamla</button>
+  </div>
+</form>
+<script src="{% static 'hotel/check_in.js' %}" defer></script>
+{% endblock %}

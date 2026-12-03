@@ -4,7 +4,7 @@ OTELSYS is a hotel Property Management System. The existing Tkinter desktop app 
 
 ## Django web app
 
-The web app provides a responsive room dashboard, reservation list/create/detail pages, and authenticated check-in/check-out actions. It uses Django authentication; operational pages require a signed-in staff account. The first migration seeds the 53 room numbers and room types currently present in the desktop app. No desktop database or guest records are imported.
+The web app provides a responsive room dashboard, reservation list/create/detail pages, and authenticated check-in/check-out actions. The room action menu is available by right-click or the **İşlemler** button. Walk-in opens a new reservation; check-in shows a guest form for each person and requires at least one completed guest per room, with others entered together or added later. Group check-in accepts manually selected reservations in different rooms, validates every room and saves the whole group together. It uses Django authentication; operational pages require a signed-in staff account. The first migration seeds the 53 room numbers and room types currently present in the desktop app. No desktop database or guest records are imported.
 
 ### Run locally
 
@@ -39,4 +39,4 @@ python manage.py test
 
 ## Migration scope
 
-The desktop app remains runnable with `python otelsys.py`. The web milestone covers room status, reservation create/list/detail, check-in, and check-out. Payments and postings, guest management, invoices, and night audit remain follow-up migration work. Housekeeping and room maintenance states are also not represented in this initial web slice.
+The desktop app remains runnable with `python otelsys.py`. The web milestone covers room status, reservation create/list/detail, guest entry at check-in, and check-out. Payments and postings, broader guest management, invoices, and night audit remain follow-up migration work. Housekeeping and room maintenance states are also not represented in this initial web slice.

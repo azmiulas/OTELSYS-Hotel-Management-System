@@ -11,7 +11,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Reservation, Room
+from .models import Guest, Reservation, Room
 from .services import reservation_is_active, room_reservation_for_today
 
 
@@ -35,6 +35,35 @@ class ReservationWorkflowTests(TestCase):
         }
         defaults.update(overrides)
         return Reservation.objects.create(**defaults)
+
+    def guest_data(self, **overrides):
+        data = {
+            "citizenship": Guest.Citizenship.FOREIGN,
+            "nationality": "Almanya",
+            "document_number": "TEST-DOCUMENT",
+            "document_type": "Pasaport",
+            "title": "Bay",
+            "last_name": "Yilmaz",
+            "first_name": "Ada",
+            "birth_date": "1990-01-01",
+            "marital_status": "Bekar",
+            "gender": "Erkek",
+            "residence_address": "Test adresi",
+            "birthplace": "Berlin",
+        }
+        data.update(overrides)
+        return data
+
+    def guest_formset(self, *guests, prefix="form", initial_forms=0):
+        data = {
+            f"{prefix}-TOTAL_FORMS": str(len(guests)),
+            f"{prefix}-INITIAL_FORMS": str(initial_forms),
+            f"{prefix}-MIN_NUM_FORMS": "1",
+            f"{prefix}-MAX_NUM_FORMS": "50",
+        }
+        for index, guest in enumerate(guests):
+            data.update({f"{prefix}-{index}-{key}": value for key, value in guest.items()})
+        return data
 
     def test_operational_pages_require_login(self):
         self.client.logout()
@@ -97,7 +126,10 @@ class ReservationWorkflowTests(TestCase):
 
     def test_check_in_and_check_out_follow_legacy_status_rules(self):
         reservation = self.create_reservation()
-        response = self.client.post(reverse("check_in", args=[reservation.pk]))
+        response = self.client.post(
+            reverse("check_in", args=[reservation.pk]),
+            self.guest_formset(self.guest_data()),
+        )
         self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
@@ -107,9 +139,156 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
         self.assertIsNotNone(reservation.checked_out_at)
 
-        self.client.post(reverse("check_in", args=[reservation.pk]))
+        self.client.post(
+            reverse("check_in", args=[reservation.pk]),
+            self.guest_formset(self.guest_data()),
+        )
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
+        self.assertEqual(reservation.guests.count(), 1)
+
+    def test_check_in_requires_guest_details_and_valid_turkish_identity(self):
+        reservation = self.create_reservation()
+        url = reverse("check_in", args=[reservation.pk])
+        self.assertContains(self.client.get(url), "Misafir bilgileri")
+
+        response = self.client.post(url, self.guest_formset(self.guest_data(
+            citizenship=Guest.Citizenship.TURKISH, turkish_identity_number="123",
+        )))
+        self.assertContains(response, "11 haneli T.C. kimlik numarası girin.")
+        self.assertContains(response, "T.C. vatandaşları için bu alan zorunludur.")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertFalse(reservation.guests.exists())
+
+        self.client.post(url, {})
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+
+    def test_multiple_guests_at_check_in_and_add_guest_later(self):
+        reservation = self.create_reservation()
+        url = reverse("check_in", args=[reservation.pk])
+        response = self.client.post(url, self.guest_formset(
+            self.guest_data(),
+            self.guest_data(first_name="Deniz", citizenship=Guest.Citizenship.TURKISH,
+                            turkish_identity_number="12345678901",
+                            registry_province="Ankara", registry_district="Çankaya"),
+        ))
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(reservation.guests.count(), 2)
+
+        response = self.client.post(url, self.guest_formset(self.guest_data(first_name="Mina")))
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertEqual(reservation.guests.count(), 3)
+
+    def test_guest_batch_is_atomic_when_one_guest_is_invalid(self):
+        reservation = self.create_reservation()
+        self.client.post(reverse("check_in", args=[reservation.pk]), self.guest_formset(
+            self.guest_data(), self.guest_data(first_name=""),
+        ))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertEqual(reservation.guests.count(), 0)
+
+    def test_check_in_opens_one_form_per_person_but_accepts_one_guest(self):
+        reservation = self.create_reservation(guest_count=3)
+        url = reverse("check_in", args=[reservation.pk])
+        response = self.client.get(url)
+        self.assertEqual(len(response.context["formset"].forms), 3)
+        self.assertContains(response, "Misafir 3")
+
+        response = self.client.post(url, self.guest_formset(
+            self.guest_data(), {}, {}, initial_forms=1,
+        ))
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(reservation.guests.count(), 1)
+        self.assertEqual(len(self.client.get(url).context["formset"].forms), 2)
+
+    def test_group_check_in_shows_person_count_and_saves_each_room(self):
+        first = self.create_reservation(guest_count=2)
+        second = self.create_reservation(
+            reservation_id="1001", room=Room.objects.get(number="100B"), guest_count=1,
+        )
+        url = reverse("group_check_in")
+        response = self.client.get(url, {"reservation": [first.pk, second.pk]})
+        self.assertEqual([len(group["formset"].forms) for group in response.context["groups"]], [2, 1])
+
+        data = {"reservation": [first.pk, second.pk]}
+        data.update(self.guest_formset(self.guest_data(), {}, prefix=f"reservation-{first.pk}", initial_forms=1))
+        data.update(self.guest_formset(self.guest_data(first_name="Mina"), prefix=f"reservation-{second.pk}", initial_forms=1))
+        response = self.client.post(url, data)
+        self.assertRedirects(response, reverse("rooms"))
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(first.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(second.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(first.guests.count(), 1)
+        self.assertEqual(second.guests.count(), 1)
+
+    def test_group_check_in_saves_nothing_when_any_room_is_invalid(self):
+        first = self.create_reservation()
+        second = self.create_reservation(reservation_id="1001", room=Room.objects.get(number="100B"))
+        data = {"reservation": [first.pk, second.pk]}
+        data.update(self.guest_formset(self.guest_data(), prefix=f"reservation-{first.pk}", initial_forms=1))
+        data.update(self.guest_formset(self.guest_data(first_name=""), prefix=f"reservation-{second.pk}", initial_forms=1))
+        response = self.client.post(reverse("group_check_in"), data)
+        self.assertEqual(response.status_code, 200)
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(first.status, Reservation.Status.RESERVED)
+        self.assertEqual(second.status, Reservation.Status.RESERVED)
+        self.assertEqual(Guest.objects.count(), 0)
+
+    def test_check_in_rejects_an_occupied_room(self):
+        self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        reservation = self.create_reservation(reservation_id="1001")
+        response = self.client.post(
+            reverse("check_in", args=[reservation.pk]), self.guest_formset(self.guest_data()),
+        )
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertFalse(reservation.guests.exists())
+
+    def test_group_selection_rejects_same_room_twice(self):
+        first = self.create_reservation()
+        second = self.create_reservation(reservation_id="1001")
+        response = self.client.get(
+            reverse("group_check_in"), {"reservation": [first.pk, second.pk]}, follow=True,
+        )
+        self.assertRedirects(response, reverse("group_check_in"))
+        self.assertContains(response, "Aynı odadan yalnızca bir rezervasyon seçebilirsiniz.")
+
+    def test_group_check_in_rejects_occupied_room_without_partial_save(self):
+        self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        first = self.create_reservation(reservation_id="1001")
+        second = self.create_reservation(reservation_id="1002", room=Room.objects.get(number="100B"))
+        data = {"reservation": [first.pk, second.pk]}
+        data.update(self.guest_formset(self.guest_data(), prefix=f"reservation-{first.pk}", initial_forms=1))
+        data.update(self.guest_formset(self.guest_data(), prefix=f"reservation-{second.pk}", initial_forms=1))
+        response = self.client.post(reverse("group_check_in"), data)
+        self.assertRedirects(response, reverse("group_check_in"))
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(first.status, Reservation.Status.RESERVED)
+        self.assertEqual(second.status, Reservation.Status.RESERVED)
+        self.assertFalse(Guest.objects.exists())
+
+    def test_group_check_in_is_not_available_without_login(self):
+        self.client.logout()
+        response = self.client.get(reverse("group_check_in"))
+        self.assertRedirects(response, f"{reverse('login')}?next={reverse('group_check_in')}")
+
+    def test_room_actions_match_reservation_status(self):
+        reservation = self.create_reservation()
+        response = self.client.get(reverse("rooms"))
+        self.assertContains(response, "Hızlı Check-in")
+        self.assertContains(response, reverse("check_in", args=[reservation.pk]))
+        self.assertContains(response, "Walk-in (rezervasyon oluştur)")
 
     def test_room_state_keeps_checked_in_guest_and_hides_checked_out(self):
         current = self.create_reservation(status=Reservation.Status.CHECKED_IN)
