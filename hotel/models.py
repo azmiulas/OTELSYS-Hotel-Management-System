@@ -2,8 +2,20 @@ from django.db import models
 
 
 class Room(models.Model):
+    class HousekeepingStatus(models.TextChoices):
+        CLEAN = "clean", "Temiz"
+        DIRTY = "dirty", "Kirli"
+        DND = "dnd", "DND"
+
     number = models.CharField("Oda numarası", max_length=10, unique=True)
     room_type = models.CharField("Oda tipi", max_length=30)
+    housekeeping_status = models.CharField(
+        "Temizlik durumu",
+        max_length=10,
+        choices=HousekeepingStatus.choices,
+        default=HousekeepingStatus.DIRTY,
+    )
+    housekeeping_updated_at = models.DateTimeField("Son temizlik güncellemesi", null=True, blank=True)
 
     class Meta:
         ordering = ["number"]

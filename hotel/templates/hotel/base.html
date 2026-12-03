@@ -26,7 +26,7 @@
       <button type="button" disabled title="Henüz kullanılamıyor">Satış</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Kanal Yönetimi</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Ön Büro</button>
-      <button type="button" disabled title="Henüz kullanılamıyor">Oda Bakım</button>
+      <a href="{% url 'housekeeping' %}"{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>Oda Bakım</a>
       <button type="button" disabled title="Henüz kullanılamıyor">Kasa</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Hareketler</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Gün Sonu</button>

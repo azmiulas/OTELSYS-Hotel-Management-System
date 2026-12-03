@@ -78,6 +78,59 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("reservation_list"))
         self.assertContains(response, f'href="{reverse("reservation_list")}" aria-current="page"')
 
+    def test_housekeeping_starts_dirty_and_shows_only_current_hotel_rooms(self):
+        response = self.client.get(reverse("housekeeping"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Oda temizliği")
+        self.assertContains(response, "100A")
+        self.assertContains(response, "Temiz")
+        self.assertEqual(response.context["status_counts"][Room.HousekeepingStatus.DIRTY], Room.objects.count())
+        self.assertContains(response, f'href="{reverse("housekeeping")}" aria-current="page"')
+
+    def test_housekeeping_can_set_clean_dirty_and_dnd_for_selected_rooms(self):
+        second_room = Room.objects.get(number="100B")
+        for action, expected in (
+            ("clean", Room.HousekeepingStatus.CLEAN),
+            ("dnd", Room.HousekeepingStatus.DND),
+            ("dirty", Room.HousekeepingStatus.DIRTY),
+        ):
+            response = self.client.post(
+                reverse("housekeeping"), {"action": action, "room": [self.room.pk, second_room.pk]},
+            )
+            self.assertRedirects(response, reverse("housekeeping"))
+            self.room.refresh_from_db()
+            second_room.refresh_from_db()
+            self.assertEqual(self.room.housekeeping_status, expected)
+            self.assertIsNotNone(self.room.housekeeping_updated_at)
+            self.assertEqual(second_room.housekeeping_status, expected)
+
+    def test_all_clean_preserves_manually_selected_dnd_rooms(self):
+        self.room.housekeeping_status = Room.HousekeepingStatus.DND
+        self.room.save(update_fields=["housekeeping_status"])
+        second_room = Room.objects.get(number="100B")
+        response = self.client.post(reverse("housekeeping"), {"action": "all_clean"}, follow=True)
+        self.assertRedirects(response, reverse("housekeeping"))
+        self.room.refresh_from_db()
+        second_room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DND)
+        self.assertEqual(second_room.housekeeping_status, Room.HousekeepingStatus.CLEAN)
+        self.assertContains(response, "DND odaları olduğu gibi bırakıldı.")
+
+    def test_housekeeping_rejects_empty_or_invalid_selection(self):
+        response = self.client.post(
+            reverse("housekeeping"), {"action": "clean"}, follow=True,
+        )
+        self.assertContains(response, "İşlem yapmak için en az bir oda seçin.")
+        response = self.client.post(
+            reverse("housekeeping"), {"action": "clean", "room": ["999999"]}, follow=True,
+        )
+        self.assertContains(response, "Seçilen odalardan biri bulunamadı")
+
+    def test_housekeeping_requires_login(self):
+        self.client.logout()
+        response = self.client.get(reverse("housekeeping"))
+        self.assertRedirects(response, f"{reverse('login')}?next={reverse('housekeeping')}")
+
     def test_create_reservation_and_reject_overlapping_room_dates(self):
         self.create_reservation()
         response = self.client.post(

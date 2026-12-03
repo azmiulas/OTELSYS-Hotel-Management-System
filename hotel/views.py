@@ -23,6 +23,75 @@ def rooms_dashboard(request):
 
 
 @login_required
+def housekeeping(request):
+    if request.method == "POST":
+        action = request.POST.get("action", "")
+        selected_ids = request.POST.getlist("room")
+        status_actions = {
+            "clean": Room.HousekeepingStatus.CLEAN,
+            "dirty": Room.HousekeepingStatus.DIRTY,
+            "dnd": Room.HousekeepingStatus.DND,
+        }
+        if action == "all_clean":
+            updated = Room.objects.filter(
+                housekeeping_status__in=[
+                    Room.HousekeepingStatus.DIRTY,
+                    Room.HousekeepingStatus.CLEAN,
+                ]
+            ).update(
+                housekeeping_status=Room.HousekeepingStatus.CLEAN,
+                housekeeping_updated_at=timezone.now(),
+            )
+            messages.success(
+                request,
+                f"{updated} oda temiz olarak işaretlendi. DND odaları olduğu gibi bırakıldı.",
+            )
+            return redirect("housekeeping")
+
+        if action not in status_actions:
+            messages.error(request, "Geçersiz oda durumu işlemi.")
+            return redirect("housekeeping")
+        if not selected_ids:
+            messages.error(request, "İşlem yapmak için en az bir oda seçin.")
+            return redirect("housekeeping")
+        if (
+            len(selected_ids) > 100 or len(set(selected_ids)) != len(selected_ids)
+            or any(not value.isascii() or not value.isdigit() or len(value) > 18 for value in selected_ids)
+        ):
+            messages.error(request, "Geçerli oda seçimi yapın.")
+            return redirect("housekeeping")
+
+        rooms = Room.objects.filter(pk__in=selected_ids)
+        if rooms.count() != len(selected_ids):
+            messages.error(request, "Seçilen odalardan biri bulunamadı; listeyi yenileyin.")
+            return redirect("housekeeping")
+        updated = rooms.update(
+            housekeeping_status=status_actions[action],
+            housekeeping_updated_at=timezone.now(),
+        )
+        messages.success(request, f"{updated} odanın durumu güncellendi.")
+        return redirect("housekeeping")
+
+    rooms = list(Room.objects.prefetch_related("reservations").all())
+    room_rows = [
+        {
+            "room": room,
+            "reservation": room_reservation_for_today(room.reservations.all()),
+        }
+        for room in rooms
+    ]
+    status_counts = {
+        status: sum(room.housekeeping_status == status for room in rooms)
+        for status, _label in Room.HousekeepingStatus.choices
+    }
+    return render(
+        request,
+        "hotel/housekeeping.html",
+        {"room_rows": room_rows, "status_counts": status_counts},
+    )
+
+
+@login_required
 def reservation_list(request):
     reservations = Reservation.objects.select_related("room")
     return render(request, "hotel/reservation_list.html", {"reservations": reservations})
