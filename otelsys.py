@@ -4,6 +4,10 @@ import sqlite3
 import tkinter as tk
 import tkinter.font as tkfont
 import os
+import threading
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import date, timedelta
 from datetime import datetime
 from tkinter import Button
@@ -74,7 +78,8 @@ def initialize_databases():
             "Kisi_Sayisi TEXT NOT NULL, Cocuk1 TEXT NOT NULL, Cocuk2 TEXT NOT NULL, "
             "Cocuk3 TEXT NOT NULL, Oda_No TEXT NOT NULL, Pansiyon TEXT NOT NULL, "
             "Fiyat TEXT NOT NULL, Birim TEXT NOT NULL, "
-            "Oda_Kilit BOOLEAN NOT NULL DEFAULT 0)"
+            "Oda_Kilit BOOLEAN NOT NULL DEFAULT 0, "
+            "Durum TEXT NOT NULL DEFAULT 'Rezervasyon', Check_Out_At TEXT)"
         )
         reservation_cursor.execute(
             "CREATE TABLE IF NOT EXISTS iletisim "
@@ -93,6 +98,32 @@ def initialize_databases():
             "CREATE TABLE IF NOT EXISTS ReservationNotes "
             "(ID INTEGER PRIMARY KEY, reservation_id TEXT NOT NULL, Note TEXT NOT NULL)"
         )
+        reservation_cursor.execute("""
+            CREATE TABLE IF NOT EXISTS folio_transactions (
+                ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                reservation_id TEXT NOT NULL,
+                room_number TEXT,
+                transaction_type TEXT NOT NULL,
+                department TEXT NOT NULL,
+                amount REAL NOT NULL,
+                currency TEXT NOT NULL,
+                description TEXT,
+                created_at TEXT NOT NULL
+            )
+        """)
+        reservation_cursor.execute("""
+            CREATE TABLE IF NOT EXISTS invoices (
+                ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                reservation_id TEXT NOT NULL UNIQUE,
+                invoice_number TEXT NOT NULL UNIQUE,
+                customer_name TEXT NOT NULL,
+                tax_number TEXT,
+                address TEXT,
+                total REAL NOT NULL,
+                currency TEXT NOT NULL,
+                issued_at TEXT NOT NULL
+            )
+        """)
 
         add_missing_columns(reservation_cursor, "reservation_no", [
             ("reservation_id", "TEXT"), ("Reservation_number", "TEXT"),
@@ -113,6 +144,8 @@ def initialize_databases():
             ("Cocuk1", "TEXT"), ("Cocuk2", "TEXT"), ("Cocuk3", "TEXT"),
             ("Oda_No", "TEXT"), ("Pansiyon", "TEXT"), ("Fiyat", "TEXT"),
             ("Birim", "TEXT"), ("Oda_Kilit", "BOOLEAN"),
+            ("Durum", "TEXT NOT NULL DEFAULT 'Rezervasyon'"),
+            ("Check_Out_At", "TEXT"),
         ])
         add_missing_columns(reservation_cursor, "iletisim", [
             ("reservation_id", "TEXT"), ("Telefon", "TEXT"), ("Email", "TEXT"),
@@ -126,6 +159,166 @@ def initialize_databases():
         add_missing_columns(reservation_cursor, "ReservationNotes", [
             ("reservation_id", "TEXT"), ("Note", "TEXT"),
         ])
+
+        next_reservation_id = reservation_cursor.execute(
+            """SELECT COALESCE(MAX(CAST(reservation_id AS INTEGER)), 999) + 1
+               FROM reservation_no WHERE reservation_id IS NOT NULL AND TRIM(reservation_id) != ''"""
+        ).fetchone()[0]
+        missing_ids = reservation_cursor.execute(
+            """SELECT ID FROM reservation_no
+               WHERE reservation_id IS NULL OR TRIM(reservation_id)='' ORDER BY ID"""
+        ).fetchall()
+        for (row_id,) in missing_ids:
+            reservation_cursor.execute(
+                "UPDATE reservation_no SET reservation_id=? WHERE ID=?",
+                (str(next_reservation_id), row_id),
+            )
+            next_reservation_id += 1
+
+        for table_name in (
+            "Misafirler", "giris_cikis_tarihleri", "rezervasyon", "iletisim", "ReservationNotes",
+        ):
+            reservation_cursor.execute(
+                f"""UPDATE {table_name}
+                    SET reservation_id=(
+                        SELECT reservation_no.reservation_id
+                        FROM reservation_no WHERE reservation_no.ID={table_name}.ID
+                    )
+                    WHERE (reservation_id IS NULL OR TRIM(reservation_id)='')
+                      AND EXISTS (
+                          SELECT 1 FROM reservation_no
+                          WHERE reservation_no.ID={table_name}.ID
+                      )"""
+            )
+
+        reservation_count = reservation_cursor.execute(
+            "SELECT COUNT(*) FROM reservation_no"
+        ).fetchone()[0]
+        if reservation_count == 1:
+            only_reservation_id = reservation_cursor.execute(
+                "SELECT reservation_id FROM reservation_no LIMIT 1"
+            ).fetchone()[0]
+            reservation_cursor.execute(
+                """UPDATE DigerMisafirler SET reservation_id=?
+                   WHERE reservation_id IS NULL OR TRIM(reservation_id)=''""",
+                (only_reservation_id,),
+            )
+
+def make_autocomplete_combobox(combobox, options, placeholder="Seçiniz"):
+    option_list = sorted(set(options), key=str.casefold)
+    combobox._autocomplete_options = option_list
+    combobox._autocomplete_placeholder = placeholder
+    combobox.configure(state="normal", values=option_list)
+
+    if getattr(combobox, "_autocomplete_configured", False):
+        return
+    combobox._autocomplete_configured = True
+    combobox.set(placeholder)
+
+    def filter_countries(event):
+        if event.keysym in {"Up", "Down", "Left", "Right", "Return", "Escape", "Tab"}:
+            return
+
+        typed_text = combobox.get()
+        current_placeholder = combobox._autocomplete_placeholder
+        if typed_text == current_placeholder:
+            typed_text = ""
+        if not typed_text:
+            matches = combobox._autocomplete_options
+        else:
+            query = typed_text.casefold()
+            starts_with = [
+                option for option in combobox._autocomplete_options
+                if option.casefold().startswith(query)
+            ]
+            contains = [
+                option for option in combobox._autocomplete_options
+                if query in option.casefold() and option not in starts_with
+            ]
+            matches = starts_with + contains
+
+        combobox.configure(values=matches)
+        if typed_text and matches and matches[0].casefold().startswith(typed_text.casefold()):
+            suggestion = matches[0]
+            combobox.set(suggestion)
+            if suggestion.casefold() != typed_text.casefold():
+                combobox.selection_range(len(typed_text), tk.END)
+        else:
+            combobox.set(typed_text)
+
+    def restore_countries(_event=None):
+        selected = combobox.get()
+        combobox.configure(values=combobox._autocomplete_options)
+        if selected:
+            combobox.set(selected)
+
+    def clear_placeholder(_event=None):
+        if combobox.get() == combobox._autocomplete_placeholder:
+            combobox.set("")
+
+    def restore_placeholder(_event=None):
+        if not combobox.get():
+            combobox.set(combobox._autocomplete_placeholder)
+        restore_countries()
+
+    combobox.bind("<KeyRelease>", filter_countries, add="+")
+    combobox.bind("<FocusIn>", clear_placeholder, add="+")
+    combobox.bind("<FocusOut>", restore_placeholder, add="+")
+    combobox.bind("<<ComboboxSelected>>", restore_countries, add="+")
+
+
+def parse_date_input(value):
+    value = value.strip()
+    for date_format in ("%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%Y-%m-%d", "%d%m%Y"):
+        try:
+            return datetime.strptime(value, date_format).date()
+        except ValueError:
+            continue
+    raise ValueError("Tarih GG/AA/YYYY biçiminde olmalı.")
+
+
+def set_date_input(entry, value):
+    if isinstance(value, (date, datetime)):
+        parsed_date = value.date() if isinstance(value, datetime) else value
+    else:
+        parsed_date = parse_date_input(str(value))
+    entry.delete(0, tk.END)
+    entry.insert(0, parsed_date.strftime("%d/%m/%Y"))
+
+
+def bind_date_slash_format(entry):
+    def format_digits(digits):
+        formatted_parts = [digits[:2]]
+        if len(digits) > 2:
+            formatted_parts.append(digits[2:4])
+        if len(digits) > 4:
+            formatted_parts.append(digits[4:])
+        return "/".join(formatted_parts)
+
+    def format_input(_event=None):
+        cursor_position = entry.index(tk.INSERT)
+        digits_before_cursor = sum(
+            character.isdigit() for character in entry.get()[:cursor_position]
+        )
+        digits = "".join(character for character in entry.get() if character.isdigit())[:8]
+        formatted = format_digits(digits)
+
+        entry.delete(0, tk.END)
+        entry.insert(0, formatted)
+        cursor_text = format_digits(digits[:digits_before_cursor])
+        entry.icursor(min(len(cursor_text), len(formatted)))
+
+    def on_key_release(event):
+        if event.keysym in {
+            "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "Alt_R",
+            "Left", "Right", "Up", "Down", "Home", "End", "Tab", "Return",
+        } or (event.keysym.lower() == "a" and event.state & 0x4):
+            return
+        format_input()
+
+    entry.bind("<KeyRelease>", on_key_release, add="+")
+    entry.bind("<FocusOut>", format_input, add="+")
+    entry.bind("<<Paste>>", lambda _event: entry.after_idle(format_input), add="+")
 
 
 initialize_databases()
@@ -183,6 +376,7 @@ def authenticate_user(_=None):
         if user is not None:
             lbl_result.config(text="Giriş başarılı!", fg="white")
             logged_in = True  # Giriş başarılı olduğunda bayrağı True yap
+            user_login.withdraw()
             open_hotel_management_interface()  # Giriş başarılı olduğunda yeni arayüzü açacak fonksiyon
 
         else:
@@ -195,6 +389,14 @@ def open_hotel_management_interface():
     main_screen = tk.Toplevel()
     main_screen.title("Otel Yönetim Sistemi")
     main_screen.geometry("1366x768")
+    main_screen.state("zoomed")
+
+    def close_application():
+        conn.close()
+        main_screen.destroy()
+        user_login.destroy()
+
+    main_screen.protocol("WM_DELETE_WINDOW", close_application)
 
     menu_bari = tk.Menu(main_screen)
     main_screen.config(menu=menu_bari)
@@ -384,28 +586,76 @@ def open_hotel_management_interface():
     conn = None
     cursor = None
 
+    def get_reservation_for_room(oda_no):
+        with sqlite3.connect(RESERVATION_DB) as room_conn:
+            rows = room_conn.execute(
+                """SELECT COALESCE(NULLIF(r.reservation_id, ''), rn.reservation_id, CAST(r.ID AS TEXT)),
+                          COALESCE(r.Durum, 'Rezervasyon'), r.Oda_No,
+                          (SELECT g.Check_Out FROM giris_cikis_tarihleri g
+                           WHERE g.reservation_id=COALESCE(NULLIF(r.reservation_id, ''), rn.reservation_id)
+                              OR g.ID=r.ID ORDER BY g.ID DESC LIMIT 1)
+                   FROM rezervasyon r
+                   LEFT JOIN reservation_no rn ON rn.ID=r.ID
+                   WHERE r.Oda_No=? AND COALESCE(r.Durum, 'Rezervasyon') != 'Check-out'
+                   ORDER BY CASE COALESCE(r.Durum, 'Rezervasyon')
+                       WHEN 'Check-in' THEN 0 ELSE 1 END, r.ID DESC""",
+                (str(oda_no),),
+            ).fetchall()
+        for reservation_id, status, room_number, check_out in rows:
+            if reservation_is_active(status, check_out):
+                return reservation_id, status, room_number
+        return None
+
+    def reservation_is_active(status, check_out):
+        if status == "Check-in":
+            return True
+        if status == "Check-out":
+            return False
+        try:
+            return parse_date_input(str(check_out)) >= date.today()
+        except (ValueError, TypeError, AttributeError):
+            return True
+
     def check_rezervasyon(oda_no):
-        # SQLite veritabanı bağlantısı oluştur
-        with sqlite3.connect(RESERVATION_DB) as _conn:
-            _cursor = conn.cursor()
+        return get_reservation_for_room(oda_no) is not None
 
-            # Bağlantı açıldığını kontrol et
-            print("Bağlantı başarılı.")
+    def refresh_room_buttons():
+        with sqlite3.connect(RESERVATION_DB) as room_conn:
+            rows = room_conn.execute(
+                """SELECT r.Oda_No,
+                          COALESCE(NULLIF(r.reservation_id, ''), rn.reservation_id, CAST(r.ID AS TEXT)),
+                          COALESCE(r.Durum, 'Rezervasyon'),
+                          (SELECT g.Check_Out FROM giris_cikis_tarihleri g
+                           WHERE g.reservation_id=COALESCE(NULLIF(r.reservation_id, ''), rn.reservation_id)
+                              OR g.ID=r.ID ORDER BY g.ID DESC LIMIT 1)
+                   FROM rezervasyon r
+                   LEFT JOIN reservation_no rn ON rn.ID=r.ID
+                   ORDER BY r.ID"""
+            ).fetchall()
 
-            # Burada veritabanından rezervasyon durumunu kontrol et
-            query = '''SELECT COUNT(*) FROM rezervasyon r
-                       JOIN giris_cikis_tarihleri gct ON r.ID = gct.ID
-                       WHERE r.Oda_No = ? AND gct.Check_In = ?'''
+        room_states = {}
+        for room_no, reservation_id, status, check_out in rows:
+            if not room_no or not reservation_is_active(status, check_out):
+                continue
+            current = room_states.get(str(room_no))
+            if status == "Check-in" or current is None:
+                room_states[str(room_no)] = (reservation_id, status)
 
-            try:
-                cursor.execute(query, (oda_no, today_date))
-                result = cursor.fetchone()
-                print("Query executed successfully!")
-                print(result)
-                return result[0] > 0  # True if there is a reservation, False otherwise
-            except sqlite3.Error as e:
-                print("Error executing query:", e, query, (oda_no, today_date))
-                return False  # Handle the error and return False
+        for room_no, info in room_buttons.items():
+            state = room_states.get(str(room_no))
+            if state is None:
+                bg_color, fg_color = "#807fff", "white"
+                info["reservation_id"] = None
+                info["status"] = None
+            elif state[1] == "Check-in":
+                bg_color, fg_color = "#02fe04", "white"
+                info["reservation_id"], info["status"] = state
+            else:
+                bg_color, fg_color = "#ff00fd", "white"
+                info["reservation_id"], info["status"] = state
+            info["button"].configure(bg=bg_color, fg=fg_color)
+            info["color"] = bg_color
+        refresh_dashboard_summary()
 
     def on_enter(event):
         event.widget.config()
@@ -661,37 +911,55 @@ def open_hotel_management_interface():
     conn = None
     cursor = None
 
-    def open_payment_window():
+    def open_payment_window(reservation_id=None):
         def submit_payment():
-            global conn, cursor
-            conn = sqlite3.connect(RESERVATIONS_DB)
-            cursor = conn.cursor()
+            room_no = selected_room.get()
+            if reservation_id:
+                active_reservation_id = str(reservation_id)
+                with sqlite3.connect(RESERVATION_DB) as lookup_conn:
+                    room_row = lookup_conn.execute(
+                        "SELECT Oda_No FROM rezervasyon WHERE reservation_id=?",
+                        (active_reservation_id,),
+                    ).fetchone()
+                room_no = room_row[0] if room_row else room_no
+            else:
+                room_reservation = get_reservation_for_room(room_no)
+                active_reservation_id = room_reservation[0] if room_reservation else None
+            if not active_reservation_id:
+                messagebox.showwarning(
+                    "Aktif rezervasyon yok",
+                    "Ödeme eklemek için oda numarasına bağlı aktif bir rezervasyon olmalı.",
+                    parent=payment_window,
+                )
+                return
+            try:
+                amount = float(entry_odeme_miktari.get().replace(",", "."))
+                if amount <= 0:
+                    raise ValueError
+            except ValueError:
+                messagebox.showwarning("Geçersiz tutar", "Pozitif bir ödeme tutarı girin.", parent=payment_window)
+                return
 
-            cursor.execute('''CREATE TABLE IF NOT EXISTS payment 
-                                        (oda_no TEXT,
-                                        odeme_tipi TEXT,
-                                        odeme_miktari TEXT,
-                                        currency TEXT,
-                                        aciklama TEXT)
-                   ''')
+            with sqlite3.connect(RESERVATION_DB) as payment_conn:
+                payment_conn.execute(
+                    """INSERT INTO folio_transactions
+                       (reservation_id, room_number, transaction_type, department, amount,
+                        currency, description, created_at)
+                       VALUES (?, ?, 'Payment', ?, ?, ?, ?, ?)""",
+                    (
+                        active_reservation_id,
+                        room_no,
+                        selected_odeme_tipi.get(),
+                        -amount,
+                        selected_currency.get(),
+                        entry_aciklama.get(),
+                        datetime.now().isoformat(timespec="seconds"),
+                    ),
+                )
+            refresh_dashboard_summary()
+            payment_window.destroy()
 
-            oda_no = selected_room.get()
-            odeme_tipi = selected_odeme_tipi.get()
-            odeme_miktari = entry_odeme_miktari.get()
-            currency = selected_currency.get()
-            aciklama = entry_aciklama.get()
-
-            # Ödeme bilgilerini veritabanına ekleme işlemi
-            cursor.execute("INSERT INTO payment (oda_no, odeme_tipi, odeme_miktari, currency, aciklama) "
-                           "VALUES (?, ?, ?, ?, ?)",
-                           (oda_no, odeme_tipi, odeme_miktari, currency, aciklama))
-            conn.commit()
-            conn.close()
-
-            print("Ödeme bilgileri eklendi:", oda_no, odeme_tipi, odeme_miktari, currency, aciklama)
-            # Ekranı temizle veya işlem sonrası başka bir aksiyon alabilirsiniz.
-
-        payment_window = tk.Tk()
+        payment_window = tk.Toplevel(main_screen)
         payment_window.title("Payment")
         payment_window.geometry("300x250")
         payment_window.configure(bg="#b0c4dd")  # Arka plan rengi
@@ -710,6 +978,14 @@ def open_hotel_management_interface():
 
         dropdown_room = ttk.Combobox(payment_window, textvariable=selected_room, values=rooms_choices)
         dropdown_room.grid(row=0, column=1, padx=10, pady=10)
+        if reservation_id:
+            with sqlite3.connect(RESERVATION_DB) as lookup_conn:
+                room_row = lookup_conn.execute(
+                    "SELECT Oda_No FROM rezervasyon WHERE reservation_id=?",
+                    (str(reservation_id),),
+                ).fetchone()
+            if room_row:
+                selected_room.set(room_row[0])
 
         label_odeme_tipi = tk.Label(payment_window, text="Ödeme Tipi:", bg="#b0c4dd")
         label_odeme_tipi.grid(row=1, column=0, sticky='w')
@@ -746,8 +1022,6 @@ def open_hotel_management_interface():
                                        fg="white", width=21)
 
         btn_submit_payment.grid(row=6, columnspan=2, pady=10, sticky='e')
-
-        submit_payment()
 
     def misafir_ekrani_olustur():
         global conn, cursor
@@ -863,12 +1137,12 @@ def open_hotel_management_interface():
         lbl_uyruk.grid(row=0, column=5)
 
         # Combobox ile ülke seçimi
-        ulkeler = [country.name for country in pycountry.countries]  # pycountry ile ülkelerin isimlerini al
-        combo_uyruk = ttk.Combobox(misafir_ekrani, values=ulkeler, state="readonly")
-        combo_uyruk.current(0)  # Varsayılan olarak ilk ülkeyi seç
+        ulkeler = [country.name for country in pycountry.countries]
+        combo_uyruk = ttk.Combobox(misafir_ekrani)
         combo_uyruk.grid(row=1, column=5)
         combo_uyruk.bind("<<ComboboxSelected>>",
                          uyruk_secildi)  # Combobox seçimi değiştiğinde uyruk_secildi fonksiyonunu çağır
+        make_autocomplete_combobox(combo_uyruk, ulkeler)
 
         lbl_tc_kimlik = tk.Label(misafir_ekrani, text="Tc Kimlik", bg="#b0c4dd")
         lbl_tc_kimlik.grid(row=0, column=6)
@@ -910,8 +1184,8 @@ def open_hotel_management_interface():
         _cursor = connection.cursor()
 
         # En son rezervasyon ID'sini sorgula
-        cursor.execute("SELECT MAX(reservation_id) FROM reservation_no")
-        last_reservation_id = cursor.fetchone()[0]
+        _cursor.execute("SELECT MAX(CAST(reservation_id AS INTEGER)) FROM reservation_no")
+        last_reservation_id = _cursor.fetchone()[0]
 
         connection.close()
 
@@ -1050,8 +1324,10 @@ def open_hotel_management_interface():
 
         # Rezervasyon ID'sini al
         reservation_id_counter = get_last_reservation_id()
+        if reservation_id in (None, ""):
+            reservation_id = str(reservation_id_counter)
 
-        details_window = tk.Toplevel()
+        details_window = tk.Toplevel(main_screen)
         details_window.title("New Reservation")
         details_window.geometry("1366x768")
         details_window.configure(bg="#b0c4dd")
@@ -1097,12 +1373,22 @@ def open_hotel_management_interface():
 
         tree3 = ttk.Treeview(details_window)
 
-        reservation_id_var = tk.StringVar(value=(str(reservation_id_counter) if tree != tree3 else
-                                                 str(tree.item(tree.selection(), "values")[
-                                                         0]) if tree.selection() else ""))
+        reservation_id_var = tk.StringVar(value=str(reservation_id))
 
         def save_to_database():
             global conn, cursor, reservation_id_var
+
+            try:
+                birth_date_value = parse_date_input(birth_date_combobox.get())
+                check_in_value = parse_date_input(check_in_entry.get())
+                check_out_value = parse_date_input(check_out_entry.get())
+            except ValueError:
+                messagebox.showwarning(
+                    "Geçersiz Tarih",
+                    "Tarihleri GG/AA/YYYY biçiminde girin (ör. 03/12/2026).",
+                    parent=details_window,
+                )
+                return
 
             # Veritabanına bağlanma veya oluşturma
             conn = sqlite3.connect(RESERVATION_DB)
@@ -1157,7 +1443,8 @@ def open_hotel_management_interface():
                                   Pansiyon TEXT NOT NULL,
                                   Fiyat TEXT NOT NULL,
                                   Birim TEXT NOT NULL,
-                                  Oda_Kilit BOOLEAN NOT NULL DEFAULT 0
+                                  Oda_Kilit BOOLEAN NOT NULL DEFAULT 0,
+                                  Durum TEXT NOT NULL DEFAULT 'Rezervasyon'
                               )''')
 
             # İletişim Bilgileri Tablosu Oluşturma
@@ -1196,11 +1483,42 @@ def open_hotel_management_interface():
             voucher_number = entry_voucher_number.get()
             agency = agency_combobox.get()
 
-            # Rezervasyon numaraları tablosuna veri ekleme
             cursor.execute(
-                '''INSERT INTO reservation_no (reservation_id, Reservation_number, Voucher_number, Agency) 
-                   VALUES (?, ?, ?, ?)''',
-                (reservation_id, reservation_number, voucher_number, agency))
+                "SELECT ID FROM reservation_no WHERE reservation_id=?",
+                (reservation_id,),
+            )
+            existing_reservation = cursor.fetchone()
+            base_id = existing_reservation[0] if existing_reservation else None
+            existing_status = None
+            if existing_reservation:
+                status_row = cursor.execute(
+                    "SELECT Durum FROM rezervasyon WHERE reservation_id=?",
+                    (reservation_id,),
+                ).fetchone()
+                existing_status = status_row[0] if status_row else None
+                for table_name in (
+                    "reservation_no", "Misafirler", "giris_cikis_tarihleri",
+                    "rezervasyon", "iletisim", "ReservationNotes",
+                ):
+                    cursor.execute(
+                        f"DELETE FROM {table_name} WHERE reservation_id=?",
+                        (reservation_id,),
+                    )
+
+            if base_id is None:
+                cursor.execute(
+                    '''INSERT INTO reservation_no (reservation_id, Reservation_number, Voucher_number, Agency)
+                       VALUES (?, ?, ?, ?)''',
+                    (reservation_id, reservation_number, voucher_number, agency),
+                )
+                base_id = cursor.lastrowid
+            else:
+                cursor.execute(
+                    '''INSERT INTO reservation_no
+                       (ID, reservation_id, Reservation_number, Voucher_number, Agency)
+                       VALUES (?, ?, ?, ?, ?)''',
+                    (base_id, reservation_id, reservation_number, voucher_number, agency),
+                )
 
             # Kullanıcıdan bilgileri alalım
             m_adi = ad_entry.get()
@@ -1209,26 +1527,27 @@ def open_hotel_management_interface():
             uyruk = nationality_combobox.get()
             tc_kimlik = tc_entry.get()
             passport_no = passport_entry.get()
-            dogum_tarihi = birth_date_combobox.get()
+            dogum_tarihi = birth_date_value.strftime("%d/%m/%Y")
             yas = age_entry.get()
 
             # Misafirler tablosuna veri ekleme
-            cursor.execute('''INSERT INTO Misafirler (reservation_id, M_Adi, M_Soyadi, Cinsiyet, Uyruk, TC_Kimlik,
-                               Passport_No, Dogum_Tarihi, Yas) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-                           (reservation_id, m_adi, m_soyadi, cinsiyet, uyruk, tc_kimlik, passport_no,
+            cursor.execute('''INSERT INTO Misafirler (ID, reservation_id, M_Adi, M_Soyadi, Cinsiyet, Uyruk, TC_Kimlik,
+                               Passport_No, Dogum_Tarihi, Yas) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                           (base_id, reservation_id, m_adi, m_soyadi, cinsiyet, uyruk, tc_kimlik, passport_no,
                             dogum_tarihi, yas))
 
             # Kullanıcıdan bilgileri alalım
-            misafir_id = 1
-            check_in = check_in_entry.get_date()
+            misafir_id = base_id
+            check_in = check_in_value.isoformat()
             t_gun = t_day_entry.get()
-            check_out = check_out_entry.get_date()
+            check_out = check_out_value.isoformat()
 
             # Giriş-Çıkış Tarihleri Tablosuna veri ekleme
             cursor.execute(
-                '''INSERT INTO giris_cikis_tarihleri (reservation_id, Misafir_ID, Check_In, T_DAY, Check_Out) VALUES 
-                   (?, ?, ?, ?, ?)''',
-                (reservation_id, misafir_id, check_in, t_gun, check_out))
+                '''INSERT INTO giris_cikis_tarihleri
+                   (ID, reservation_id, Misafir_ID, Check_In, T_DAY, Check_Out)
+                   VALUES (?, ?, ?, ?, ?, ?)''',
+                (base_id, reservation_id, misafir_id, check_in, t_gun, check_out))
 
             # Kullanıcıdan bilgileri alalım
             oda_tipi = room_type_combobox.get()
@@ -1278,12 +1597,15 @@ def open_hotel_management_interface():
                 oda_kilit = bool(oda_kilit)
             else:
                 oda_kilit = False
+            reservation_status = existing_status or ("Check-in" if oda_kilit else "Rezervasyon")
 
-            cursor.execute('''INSERT INTO rezervasyon (reservation_id, Oda_Tipi, Oda_Sayisi, Kisi_Sayisi, 
-               Cocuk1, Cocuk2, Cocuk3, Oda_No, Pansiyon, Fiyat, Birim, Oda_Kilit)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-                           (reservation_id, oda_tipi, oda_sayisi, kisi_sayisi, cocuk1, cocuk2, cocuk3, oda_no,
-                            pansiyon, fiyat, birim, oda_kilit))
+            cursor.execute('''INSERT INTO rezervasyon
+               (ID, reservation_id, Oda_Tipi, Oda_Sayisi, Kisi_Sayisi, Cocuk1, Cocuk2, Cocuk3,
+                Oda_No, Pansiyon, Fiyat, Birim, Oda_Kilit, Durum)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                           (base_id, reservation_id, oda_tipi, oda_sayisi, kisi_sayisi,
+                            cocuk1, cocuk2, cocuk3, oda_no, pansiyon, fiyat, birim,
+                            oda_kilit, reservation_status))
 
             # Kullanıcıdan bilgileri alalım
             telefon = phone_entry.get()
@@ -1291,19 +1613,44 @@ def open_hotel_management_interface():
 
             # İletişim Bilgileri tablosuna veri ekleme
             cursor.execute(
-                '''INSERT INTO iletisim (reservation_id,Telefon, Email) VALUES (?, ?, ?)''',
-                (reservation_id, telefon, email))
+                '''INSERT INTO iletisim (ID, reservation_id, Telefon, Email)
+                   VALUES (?, ?, ?, ?)''',
+                (base_id, reservation_id, telefon, email))
 
             # Kullanıcıdan bilgileri alalım
             entered_text = text_input.get("1.0", "end-1c")
 
             # Misafir Notları tablosuna veri ekleme
-            cursor.execute('''INSERT INTO ReservationNotes (reservation_id, Note) VALUES (?, ?)''',
-                           (reservation_id, entered_text))
+            cursor.execute('''INSERT INTO ReservationNotes (ID, reservation_id, Note)
+                              VALUES (?, ?, ?)''',
+                           (base_id, reservation_id, entered_text))
+
+            for guest_item in tree2.get_children():
+                guest_values = tree2.item(guest_item, "values")
+                guest_active = tree2.item(guest_item, "text") == "Evet"
+                if str(guest_item).startswith("pending-"):
+                    cursor.execute(
+                        """INSERT INTO DigerMisafirler
+                           (reservation_id, Aktif, Sira_No, Ad, Soyad, Cinsiyet, Uyruk,
+                            TC_Kimlik, Passport_No, Dogum_Tarihi, Telefon)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (reservation_id, guest_active, *guest_values),
+                    )
+                    guest_id = str(cursor.lastrowid)
+                    tree2.delete(guest_item)
+                    tree2.insert(
+                        "",
+                        "end",
+                        iid=guest_id,
+                        text="Evet" if guest_active else "Hayır",
+                        values=guest_values,
+                    )
 
             # Veritabanı değişikliklerini kaydetme ve bağlantıyı kapatma
             conn.commit()
             conn.close()
+            refresh_room_buttons()
+            canvas.after_idle(center_dashboard)
 
         # En üstte bir section oluşturma
         top_section = tk.Frame(details_window, borderwidth=2, relief="ridge", bg="#b0c4dd", padx=5, pady=5)
@@ -1347,6 +1694,7 @@ def open_hotel_management_interface():
 
         agency_combobox = ttk.Combobox(top_section, values=agencies)
         agency_combobox.grid(row=0, column=9, padx=5, pady=5, sticky="w")
+        make_autocomplete_combobox(agency_combobox, agencies, placeholder="")
 
         top_section.grid_columnconfigure(6, weight=1)  # Boşluk için bir sütun oluştur
 
@@ -1378,35 +1726,29 @@ def open_hotel_management_interface():
                 label.grid(row=j, column=i * 2, padx=8, pady=10, sticky="w")
 
                 def calculate_age(_):
-                    birth_date = birth_date_combobox.get_date()
+                    try:
+                        birth_date = parse_date_input(birth_date_combobox.get())
+                    except ValueError:
+                        return
 
-                    if birth_date is not None:  # Doğru bir tarih seçildiyse devam et
-                        today = datetime.today()
-
-                        # Doğum günü henüz geçmemişse bir yaş düşür
-                        if (today.month, today.day) < (birth_date.month, birth_date.day):
-                            age = today.year - birth_date.year - 1
-                        else:
-                            age = today.year - birth_date.year
-
-                        age_entry.delete(0, tk.END)
-                        age_entry.insert(0, str(age))
-                    else:
-                        age_entry.delete(0, tk.END)
-                        age_entry.insert(0, "Geçersiz Tarih")
+                    today = date.today()
+                    age = today.year - birth_date.year - (
+                        (today.month, today.day) < (birth_date.month, birth_date.day)
+                    )
+                    age_entry.delete(0, tk.END)
+                    age_entry.insert(0, str(age))
 
                 if label_text == "Cinsiyet:":
                     genders = ["Erkek", "Kadın"]
-                    gender_combobox = ttk.Combobox(entry_frame, values=genders, width=widths[j])
+                    gender_combobox = ttk.Combobox(entry_frame, width=widths[j])
                     gender_combobox.grid(row=j, column=i * 2 + 1, padx=5, pady=10, sticky="w")
-                    gender_combobox.set("Seçiniz")
+                    make_autocomplete_combobox(gender_combobox, genders)
 
                 elif label_text == "Uyruk:":
-                    countries = list(pycountry.countries)
-                    nationalities = [country.name for country in countries]
-                    nationality_combobox = ttk.Combobox(entry_frame, values=nationalities, width=widths[j])
+                    nationalities = [country.name for country in pycountry.countries]
+                    nationality_combobox = ttk.Combobox(entry_frame, width=widths[j])
                     nationality_combobox.grid(row=j, column=i * 2 + 1, padx=5, pady=10, sticky="w")
-                    nationality_combobox.set("Seçiniz")
+                    make_autocomplete_combobox(nationality_combobox, nationalities)
 
                 elif label_text == "M.Adı:":
                     ad_entry = tk.Entry(entry_frame, width=widths[j])
@@ -1425,10 +1767,12 @@ def open_hotel_management_interface():
                     passport_entry.grid(row=j, column=i * 2 + 1, padx=5, pady=10, sticky="w")
 
                 elif label_text == "D.Tarihi:":
-                    birth_date_combobox = DateEntry(entry_frame, width=widths[j], background='darkblue',
-                                                    foreground='white', borderwidth=2, date_pattern='dd/mm/yyyy')
+                    birth_date_combobox = tk.Entry(entry_frame, width=12)
                     birth_date_combobox.grid(row=j, column=i * 2 + 1, padx=5, pady=10, sticky="w")
-                    birth_date_combobox.bind("<<DateEntrySelected>>", calculate_age)
+                    birth_date_combobox.insert(0, date.today().strftime("%d/%m/%Y"))
+                    bind_date_slash_format(birth_date_combobox)
+                    birth_date_combobox.bind("<FocusOut>", calculate_age)
+                    birth_date_combobox.bind("<Return>", calculate_age)
 
                 else:
                     age_entry = tk.Entry(entry_frame, width=widths[j])
@@ -1436,20 +1780,20 @@ def open_hotel_management_interface():
 
         # Sağdaki frame'in içeriği (değişmemiş)
         def update_days(_):
-            check_in_date = check_in_entry.get_date()
-            check_out_date = check_out_entry.get_date()
-
-            # Tarihler arasındaki farkı alıyoruz ve gün cinsinden hesaplıyoruz
-            days_diff = (check_out_date - check_in_date).days
+            try:
+                check_in_date = parse_date_input(check_in_entry.get())
+                check_out_date = parse_date_input(check_out_entry.get())
+            except ValueError:
+                return
 
             t_day_entry.delete(0, "end")
-            t_day_entry.insert(0, str(days_diff))
+            t_day_entry.insert(0, str((check_out_date - check_in_date).days))
 
         check_in_label = tk.Label(right_frame, text="CheckIn:", bg="#b0c4dd")
         check_in_label.grid(row=0, column=0, padx=5, pady=5, sticky="w")
-        check_in_entry = DateEntry(right_frame, width=12, background='darkblue',
-                                   foreground='white', borderwidth=2, date_pattern="dd/mm/yyyy")
+        check_in_entry = tk.Entry(right_frame, width=12)
         check_in_entry.grid(row=0, column=1, padx=5, pady=5, sticky="w")
+        check_in_entry.insert(0, date.today().strftime("%d/%m/%Y"))
 
         check_in_time_label = tk.Label(right_frame, text="Saat:", bg="#b0c4dd")
         check_in_time_label.grid(row=0, column=2, padx=5, pady=5, sticky="w")
@@ -1465,7 +1809,8 @@ def open_hotel_management_interface():
         time_combobox.set(default_time)
         time_combobox.grid(row=0, column=3, padx=5, pady=5, sticky="w")
         time_combobox.configure(state="disabled", foreground="black", background="white")  # Saat kitleme
-        check_in_entry.bind("<<DateEntrySelected>>", update_days)
+        check_in_entry.bind("<FocusOut>", update_days)
+        check_in_entry.bind("<Return>", update_days)
 
         t_day_label = tk.Label(right_frame, text="T. Gün:", bg="#b0c4dd")
         t_day_label.grid(row=1, column=0, padx=5, pady=5, sticky="w")
@@ -1474,10 +1819,12 @@ def open_hotel_management_interface():
 
         check_out_label = tk.Label(right_frame, text="CheckOut:", bg="#b0c4dd")
         check_out_label.grid(row=2, column=0, padx=5, pady=5, sticky="w")
-        check_out_entry = DateEntry(right_frame, width=12, background='darkblue',
-                                    foreground='white', borderwidth=2, date_pattern="dd/mm/yyyy")
+        check_out_entry = tk.Entry(right_frame, width=12)
         check_out_entry.grid(row=2, column=1, padx=5, pady=5, sticky="w")
-        check_out_entry.bind("<<DateEntrySelected>>", update_days)
+        check_out_entry.insert(0, (date.today() + timedelta(days=1)).strftime("%d/%m/%Y"))
+        check_out_entry.bind("<FocusOut>", update_days)
+        check_out_entry.bind("<Return>", update_days)
+        update_days(None)
 
         check_out_time_label = tk.Label(right_frame, text="Saat:", bg="#b0c4dd")
         check_out_time_label.grid(row=2, column=2, padx=5, pady=5, sticky="w")
@@ -1519,13 +1866,74 @@ def open_hotel_management_interface():
         def room_type_selected(_):
             selected_room_type = room_type_combobox.get()
             room_numbers = room_type_to_numbers.get(selected_room_type, [])
-            room_combobox['values'] = room_numbers
+            make_autocomplete_combobox(room_combobox, room_numbers, placeholder="")
             room_combobox.set(room_numbers[0] if room_numbers else '')  # İlk oda numarasını seç
 
         def remove_selected():
-            selected_items = tree2.selection()  # Seçili satırların ID'lerini al
-            for _item in selected_items:
-                tree2.delete(item)  # ID'ye göre satırı kaldır
+            for item_id in tree2.selection():
+                if not str(item_id).startswith("pending-"):
+                    with sqlite3.connect(RESERVATION_DB) as guest_conn:
+                        guest_conn.execute(
+                            "DELETE FROM DigerMisafirler WHERE ID=? AND reservation_id=?",
+                            (item_id, str(reservation_id)),
+                        )
+                tree2.delete(item_id)
+            refresh_dashboard_summary()
+
+        def activate_selected_guest():
+            for item_id in tree2.selection():
+                tree2.item(item_id, text="Evet")
+                if not str(item_id).startswith("pending-"):
+                    with sqlite3.connect(RESERVATION_DB) as guest_conn:
+                        guest_conn.execute(
+                            """UPDATE DigerMisafirler SET Aktif=1
+                               WHERE ID=? AND reservation_id=?""",
+                            (item_id, str(reservation_id)),
+                        )
+            refresh_dashboard_summary()
+
+        def add_guest():
+            guest_window = tk.Toplevel(details_window)
+            guest_window.title("Misafir Ekle")
+            guest_window.configure(bg="#b0c4dd")
+            guest_labels = (
+                "Sıra No", "Adı", "Soyadı", "Cinsiyet", "Uyruk",
+                "Tc Kimlik", "Passport No", "D. Tarihi", "Telefon",
+            )
+            guest_entries = []
+            for row_index, label in enumerate(guest_labels):
+                tk.Label(guest_window, text=label, bg="#b0c4dd").grid(
+                    row=row_index, column=0, sticky="w", padx=8, pady=4
+                )
+                entry = tk.Entry(guest_window, width=28)
+                entry.grid(row=row_index, column=1, padx=8, pady=4)
+                guest_entries.append(entry)
+
+            def add_to_reservation():
+                values = [entry.get().strip() for entry in guest_entries]
+                if not values[1] or not values[2]:
+                    messagebox.showwarning(
+                        "Eksik bilgi", "Misafirin adı ve soyadı zorunludur.", parent=guest_window
+                    )
+                    return
+                try:
+                    values[0] = int(values[0] or len(tree2.get_children()) + 1)
+                except ValueError:
+                    messagebox.showwarning(
+                        "Geçersiz sıra", "Sıra numarası sayısal olmalıdır.", parent=guest_window
+                    )
+                    return
+                guest_iid = f"pending-{len(tree2.get_children())}-{datetime.now().timestamp()}"
+                tree2.insert("", "end", iid=guest_iid, text="Hayır", values=values)
+                guest_window.destroy()
+
+            tk.Button(
+                guest_window,
+                text="Listeye Ekle",
+                command=add_to_reservation,
+                bg="#5281b9",
+                fg="white",
+            ).grid(row=len(guest_labels), column=0, columnspan=2, pady=10)
 
         room_type_to_numbers = {
 
@@ -1567,10 +1975,6 @@ def open_hotel_management_interface():
         labels_bottom = ["Oda Tipi", "Oda Sayısı", "Kişi", "Çocuk", "Çocuk", "Çocuk", "Oda No",
                          "Pansiyon", "Fiyat", "Birim"]
 
-        # Oda tipi ComboBox'ı
-        room_type_combobox = ttk.Combobox(bottom_frame, values=room_types)
-        room_type_combobox.grid(row=1, column=labels_bottom.index("Oda Tipi"), padx=5, pady=5, sticky="w")
-
         labels_bottom = ["Oda Tipi", "Oda Sayısı", "Kişi Sayısı", "Çocuk 1", "Çocuk 2", "Çocuk 3", "Oda No", "Pansiyon",
                          "Fiyat", "Birim"]
 
@@ -1585,11 +1989,13 @@ def open_hotel_management_interface():
                 room_type_combobox = ttk.Combobox(bottom_frame, values=room_types)
                 room_type_combobox.grid(row=1, column=i, padx=5, pady=5, sticky="w")
                 room_type_combobox.bind("<<ComboboxSelected>>", room_type_selected)
+                make_autocomplete_combobox(room_type_combobox, room_types, placeholder="")
                 room_info[label_text] = room_type_combobox  # Sözlüğe ekleyin
 
             elif label_text == "Oda No":
                 room_combobox = ttk.Combobox(bottom_frame, width=8)
                 room_combobox.grid(row=1, column=i, padx=5, pady=5, sticky="w")
+                make_autocomplete_combobox(room_combobox, [], placeholder="")
 
                 checkbox_var = tk.IntVar()  # Odayı Kitleyen işlem
                 room_lock_checkbox = tk.Checkbutton(bottom_frame, text="Odayı Kitle", bg="#b0c4dd",
@@ -1597,8 +2003,6 @@ def open_hotel_management_interface():
                 room_lock_checkbox.grid(row=0, column=11, columnspan=len(labels_bottom), padx=5, pady=10)
 
                 room_combobox.bind("<<ComboboxSelected>>", room_choices)
-
-                checkbox_var.trace("w", lambda *args: room_selected(None))
 
                 # Oda Tipini kitleyen Fonksiyon
                 def lock_room_combobox():
@@ -1608,7 +2012,10 @@ def open_hotel_management_interface():
                         room_type_combobox.configure(state="normal")  # Oda Tipi Combobox'ını aç
 
                 # "Odayı Kitle" butonunun durumunu izle
-                checkbox_var.trace("w", lambda *args: [room_selected(None), lock_room_combobox()])
+                checkbox_var.trace_add(
+                    "write",
+                    lambda *args: [room_selected(None), lock_room_combobox()],
+                )
 
                 # Oda Tipi Combobox'ını kilitle veya aç
                 lock_room_combobox()
@@ -1641,9 +2048,10 @@ def open_hotel_management_interface():
                 room_info[label_text] = entry_kisi_sayisi  # Sözlüğe ekleyin
 
             elif label_text == "Pansiyon":
-                pension_options = ["Seçiniz", "BB", "RO"]  # Pansiyon seçenekleri listesi
-                pension_combobox = ttk.Combobox(bottom_frame, values=pension_options)
+                pension_options = ["BB", "RO"]
+                pension_combobox = ttk.Combobox(bottom_frame)
                 pension_combobox.grid(row=1, column=i, padx=5, pady=5, sticky="w")
+                make_autocomplete_combobox(pension_combobox, pension_options)
                 room_info[label_text] = pension_combobox  # Sözlüğe ekleyin
 
             elif label_text == "Fiyat":  # Yeni eklenen kısım
@@ -1652,9 +2060,10 @@ def open_hotel_management_interface():
                 room_info[label_text] = entry_fiyat  # Sözlüğe ekleyin
 
             elif label_text == "Birim":
-                currency_options = ["TL", "EUR", "USD", "GBP"]  # Para birimi seçenekleri listesi
-                currency_combobox = ttk.Combobox(bottom_frame, values=currency_options)
+                currency_options = ["TL", "EUR", "USD", "GBP"]
+                currency_combobox = ttk.Combobox(bottom_frame)
                 currency_combobox.grid(row=1, column=i, padx=5, pady=5, sticky="w")
+                make_autocomplete_combobox(currency_combobox, currency_options, placeholder="")
                 room_info[label_text] = currency_combobox  # Sözlüğe ekleyin
 
             else:
@@ -1671,7 +2080,12 @@ def open_hotel_management_interface():
 
         # Entry widget'larının genişlikleri
         entry_height = 1
-        payment_button = tk.Button(bottom_frame, text="Ön Ödeme", height=entry_height)
+        payment_button = tk.Button(
+            bottom_frame,
+            text="Ön Ödeme",
+            height=entry_height,
+            command=lambda: open_payment_window(reservation_id),
+        )
         payment_button.grid(row=1, column=11, columnspan=len(labels_bottom), padx=5, pady=10)
 
         # Ana sekme (Notebook)
@@ -1745,27 +2159,39 @@ def open_hotel_management_interface():
         tree2.grid(row=0, column=0, padx=5, pady=5, sticky="w")
         # Yüksekliği sadece üç satır yapma
         tree2["height"] = 3
+        with sqlite3.connect(RESERVATION_DB) as guest_conn:
+            saved_guests = guest_conn.execute(
+                """SELECT ID, Aktif, Sira_No, Ad, Soyad, Cinsiyet, Uyruk,
+                          TC_Kimlik, Passport_No, Dogum_Tarihi, Telefon
+                   FROM DigerMisafirler WHERE reservation_id=? ORDER BY Sira_No""",
+                (str(reservation_id),),
+            ).fetchall()
+        for guest in saved_guests:
+            tree2.insert(
+                "",
+                "end",
+                iid=str(guest[0]),
+                text="Evet" if guest[1] else "Hayır",
+                values=guest[2:],
+            )
 
-        if tree is not None:
-            selected_item = tree.selection()
-        else:
-            print("Error: 'tree' is None.")
+        selected_item = tree.selection() if tree is not None else ()
 
         if selected_item:
-            item = tree.item(selected_item)
+            item = tree.item(selected_item[0])
             __reservation_id = item.get("values", (None,))[0]
 
-            print(f"Double-clicked on a reservation with ID: {reservation_id}")
+            print(f"Double-clicked on a reservation with ID: {__reservation_id}")
 
         button_frame = tk.Frame(diger_misafirler, bg="#b0c4dd")
         button_frame.grid(row=0, column=1, padx=10, pady=10, sticky="w")
         button_frame.grid_columnconfigure(0, minsize=10)  # Sütun 0'un minimum genişliğini ayarla
 
-        ekle_button = tk.Button(button_frame, text="Yeni")
+        ekle_button = tk.Button(button_frame, text="Yeni", command=add_guest)
         ekle_button.grid(row=0, column=0, padx=(0, 0), pady=(5, 2), sticky="w")
         ekle_button.configure(width=10, bg="white")
 
-        degistir_button = tk.Button(button_frame, text="Ekle")
+        degistir_button = tk.Button(button_frame, text="Ekle", command=activate_selected_guest)
         degistir_button.grid(row=1, column=0, padx=(0, 0), pady=2, sticky="w")
         degistir_button.configure(width=10, bg="white")
 
@@ -1814,13 +2240,44 @@ def open_hotel_management_interface():
         print_button = Button(toolbar_frame, text="Print", width=10, bg="#5281b9", fg="white")
         print_button.pack(side="left", padx=10, pady=5)
 
-        print_button = Button(toolbar_frame, text="Check In", width=10, bg="#5281b9", fg="white")
+        print_button = Button(
+            toolbar_frame,
+            text="Check In",
+            width=10,
+            bg="#5281b9",
+            fg="white",
+            command=lambda: check_in_reservation(reservation_id),
+        )
         print_button.pack(side="left", padx=10, pady=5)
 
-        print_button = Button(toolbar_frame, text="Check Out", width=10, bg="#5281b9", fg="white")
-        print_button.pack(side="left", padx=10, pady=5)
+        checkout_button = Button(
+            toolbar_frame,
+            text="Check Out",
+            width=10,
+            bg="#5281b9",
+            fg="white",
+            command=lambda: check_out_reservation(reservation_id),
+        )
+        checkout_button.pack(side="left", padx=10, pady=5)
 
-        cancel_button = Button(toolbar_frame, text="Cancel", width=10, bg="#5281b9", fg="white")
+        posting_button = Button(
+            toolbar_frame,
+            text="Posting",
+            width=10,
+            bg="#5281b9",
+            fg="white",
+            command=lambda: open_posting_window(reservation_id),
+        )
+        posting_button.pack(side="left", padx=10, pady=5)
+
+        cancel_button = Button(
+            toolbar_frame,
+            text="Cancel",
+            width=10,
+            bg="#5281b9",
+            fg="white",
+            command=details_window.destroy,
+        )
         cancel_button.pack(side="right", padx=10, pady=5)
 
         # Ayırıcı çizgi oluşturma
@@ -1866,15 +2323,16 @@ def open_hotel_management_interface():
 
                     elif label_text == "Cinsiyet:":
                         genders = ["Erkek", "Kadın"]
-                        gender_combobox = ttk.Combobox(entry_frame, values=genders, width=widths[j])
+                        gender_combobox = ttk.Combobox(entry_frame, width=widths[j])
                         gender_combobox.grid(row=j, column=i * 2 + 1, padx=5, pady=10, sticky="w")
+                        make_autocomplete_combobox(gender_combobox, genders)
                         gender_combobox.set(guest_data[4])
 
                     elif label_text == "Uyruk:":
-                        countries = list(pycountry.countries)
-                        nationalities = [country.name for country in countries]
-                        nationality_combobox = ttk.Combobox(entry_frame, values=nationalities, width=widths[j])
+                        nationalities = [country.name for country in pycountry.countries]
+                        nationality_combobox = ttk.Combobox(entry_frame, width=widths[j])
                         nationality_combobox.grid(row=j, column=i * 2 + 1, padx=5, pady=10, sticky="w")
+                        make_autocomplete_combobox(nationality_combobox, nationalities)
                         nationality_combobox.set(guest_data[5])
 
                     elif label_text == "TC Kimlik: ":
@@ -1888,19 +2346,19 @@ def open_hotel_management_interface():
                         passport_entry.insert(0, guest_data[7])
 
                     elif label_text == "D.Tarihi:":
-                        birth_date_combobox = DateEntry(entry_frame, width=widths[j], background='darkblue',
-                                                        foreground='white', borderwidth=2, date_pattern='dd/mm/yyyy')
+                        birth_date_combobox = tk.Entry(entry_frame, width=12)
                         birth_date_combobox.grid(row=j, column=i * 2 + 1, padx=5, pady=10, sticky="w")
-                        birth_date_combobox.set_date(datetime.strptime(guest_data[8], '%d/%m/%Y'))
+                        set_date_input(birth_date_combobox, guest_data[8])
+                        bind_date_slash_format(birth_date_combobox)
 
                     else:
                         age_entry = tk.Entry(entry_frame, width=widths[j])
                         age_entry.grid(row=j, column=i * 2 + 1, padx=5, pady=10, sticky="w")
                         age_entry.insert(0, guest_data[9])
 
-            check_in_entry.set_date(datetime.strptime(date_data[3], '%Y-%m-%d'))
+            set_date_input(check_in_entry, date_data[3])
             t_day_entry.insert(0, date_data[4])
-            check_out_entry.set_date(datetime.strptime(date_data[5], '%Y-%m-%d'))
+            set_date_input(check_out_entry, date_data[5])
 
             phone_entry.insert(0, contact_info[2])
             email_entry.insert(0, contact_info[3])
@@ -1911,6 +2369,7 @@ def open_hotel_management_interface():
             for label_text, widget in room_info.items():
                 if label_text == "Oda Tipi":
                     widget.set(reservation_info[2])
+                    room_type_selected(None)
                 elif label_text == "Oda Sayısı":
                     widget.insert(0, reservation_info[3])
                 elif label_text == "Kişi Sayısı":
@@ -1938,57 +2397,69 @@ def open_hotel_management_interface():
                     else:
                         room_lock_checkbox.deselect()  # Değilse seçili olmayan duruma getir
 
-            # Close the database connection after processing the data
-            conn.commit()
             conn.close()
 
-            try:
-                details_window.mainloop()
-            except Exception as e:
-                print("An error occurred while running mainloop:", e)
-
-        else:
-            # Veri eksik, bir hata mesajı gösterelim
+        elif reservation_id not in (None, ""):
             messagebox.showwarning("Warning", "Failed to retrieve complete reservation details.")
 
-        def open_posting_window():
+        def focus_name_on_first_tab(_event):
+            details_window.unbind("<Tab>", first_tab_binding)
+            ad_entry.focus_set()
+            return "break"
 
+        first_tab_binding = details_window.bind("<Tab>", focus_name_on_first_tab)
+        details_window.after_idle(entry_reservation_number.focus_set)
+
+        def open_posting_window(reservation_id=None):
             def submit_posting():
-                global conn, cursor
-                conn = sqlite3.connect(RESERVATIONS_DB)
-                cursor = conn.cursor()
-
-                cursor.execute('''CREATE TABLE IF NOT EXISTS posting 
-                                     (oda_no TEXT,
-                                      department TEXT,
-                                      revenue TEXT,
-                                      currency TEXT,
-                                      currency_amount TEXT,
-                                      tl_amount TEXT,
-                                      aciklama) 
-                ''')
-
                 oda_no = selected_room.get()
                 department = selected_department.get()
-                revenue = selected_department.get()
+                revenue = selected_revenue.get()
                 currency = selected_currency.get()
                 currency_amount = entry_currency_amount.get()
                 tl_amount = entry_tl_amount.get()
                 aciklama = entry_aciklama.get()
 
-                # Ödeme bilgilerini veritabanına ekleme işlemi
-                cursor.execute(
-                    "INSERT INTO posting (oda_no, department, revenue, currency, currency_amount, tl_amount, "
-                    "aciklama) " "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (oda_no, department, revenue, currency, currency_amount, tl_amount, aciklama))
-                conn.commit()
-                conn.close()
+                active_reservation_id = str(reservation_id) if reservation_id else None
+                if not active_reservation_id:
+                    room_reservation = get_reservation_for_room(oda_no)
+                    active_reservation_id = room_reservation[0] if room_reservation else None
+                if not active_reservation_id:
+                    messagebox.showwarning(
+                        "Aktif rezervasyon yok",
+                        "Posting için oda numarasına bağlı aktif bir rezervasyon olmalı.",
+                        parent=posting_window,
+                    )
+                    return
+                try:
+                    amount = float((currency_amount or tl_amount).replace(",", "."))
+                    if amount <= 0:
+                        raise ValueError
+                except ValueError:
+                    messagebox.showwarning(
+                        "Geçersiz tutar", "Pozitif bir harcama tutarı girin.", parent=posting_window
+                    )
+                    return
+                with sqlite3.connect(RESERVATION_DB) as posting_conn:
+                    posting_conn.execute(
+                        """INSERT INTO folio_transactions
+                           (reservation_id, room_number, transaction_type, department, amount,
+                            currency, description, created_at)
+                           VALUES (?, ?, 'Posting', ?, ?, ?, ?, ?)""",
+                        (
+                            active_reservation_id,
+                            oda_no,
+                            f"{department} / {revenue}",
+                            amount,
+                            currency,
+                            aciklama,
+                            datetime.now().isoformat(timespec="seconds"),
+                        ),
+                    )
+                refresh_dashboard_summary()
+                posting_window.destroy()
 
-                print("Harcama bilgileri eklendi:", oda_no, department, revenue, currency, currency_amount, tl_amount,
-                      aciklama)
-                # Ekranı temizle veya işlem sonrası başka bir aksiyon alabilirsiniz.
-
-            posting_window = tk.Toplevel()
+            posting_window = tk.Toplevel(details_window)
             posting_window.title("Posting")
             posting_window.geometry("350x300")
             posting_window.configure(bg="#b0c4dd")  # Arka plan rengi
@@ -2007,6 +2478,14 @@ def open_hotel_management_interface():
 
             dropdown_room = ttk.Combobox(posting_window, textvariable=selected_room, values=rooms_choices)
             dropdown_room.grid(row=0, column=1, padx=10, pady=10)
+            if reservation_id:
+                with sqlite3.connect(RESERVATION_DB) as lookup_conn:
+                    room_row = lookup_conn.execute(
+                        "SELECT Oda_No FROM rezervasyon WHERE reservation_id=?",
+                        (str(reservation_id),),
+                    ).fetchone()
+                if room_row:
+                    selected_room.set(room_row[0])
 
             label_department = tk.Label(posting_window, text="Department:", bg="#b0c4dd")
             label_department.grid(row=1, column=0, sticky='w')
@@ -2025,7 +2504,10 @@ def open_hotel_management_interface():
             label_revenue = tk.Label(posting_window, text="Revenue:", bg="#b0c4dd")
             label_revenue.grid(row=2, column=0, sticky='w')
 
-            dropdown_revenue = ttk.Combobox(posting_window, textvariable=selected_department, values=department_choices)
+            selected_revenue = tk.StringVar(posting_window)
+            dropdown_revenue = ttk.Combobox(
+                posting_window, textvariable=selected_revenue, values=department_choices
+            )
             dropdown_revenue.grid(row=2, column=1, padx=10, pady=10)
 
             label_currency = tk.Label(posting_window, text="Currency:", bg="#b0c4dd")
@@ -2074,106 +2556,246 @@ def open_hotel_management_interface():
         cursor = connection.cursor()
 
     def check_in_reservation(reservation_id):
-        # Check-In işlemini gerçekleştir
-        print(f"Check-In for Reservation ID {reservation_id}")
+        with sqlite3.connect(RESERVATION_DB) as checkin_conn:
+            result = checkin_conn.execute(
+                """UPDATE rezervasyon
+                   SET Oda_Kilit=1, Durum='Check-in'
+                   WHERE (reservation_id=? OR ID=(
+                       SELECT ID FROM reservation_no WHERE reservation_id=?
+                   )) AND COALESCE(Durum, 'Rezervasyon') != 'Check-out'""",
+                (str(reservation_id), str(reservation_id)),
+            )
+            if result.rowcount == 0:
+                messagebox.showwarning("Rezervasyon bulunamadı", "Check-in yapılacak rezervasyon bulunamadı.")
+                return
+        refresh_room_buttons()
 
-        # Veritabanında rezervasyonun durumunu güncelle
-        cursor.execute("UPDATE rezervasyon SET Oda_Kilit = 1 WHERE ID = ?", (reservation_id,))
-        conn.commit()
+    def check_out_reservation(reservation_id):
+        if not messagebox.askyesno(
+            "Check-out",
+            "Check-out yapıp fatura ekranını açmak istiyor musunuz?",
+        ):
+            return
+        with sqlite3.connect(RESERVATION_DB) as checkout_conn:
+            result = checkout_conn.execute(
+                """UPDATE rezervasyon
+                   SET Oda_Kilit=0, Durum='Check-out', Check_Out_At=?
+                   WHERE (reservation_id=? OR ID=(
+                       SELECT ID FROM reservation_no WHERE reservation_id=?
+                   )) AND Durum='Check-in'""",
+                (
+                    datetime.now().isoformat(timespec="seconds"),
+                    str(reservation_id),
+                    str(reservation_id),
+                ),
+            )
+            if result.rowcount == 0:
+                messagebox.showwarning(
+                    "Check-in gerekli",
+                    "Check-out öncesinde rezervasyonun Check-in durumunda olması gerekir.",
+                )
+                return
+        refresh_room_buttons()
+        open_invoice_screen(str(reservation_id))
 
-        # Güncellenen rezervasyon verilerini tekrar çek
-        cursor.execute('''SELECT reservation_no.Reservation_number, reservation_no.Voucher_number, 
-                             reservation_no.Agency, Misafirler.M_Adi, Misafirler.M_Soyadi, 
-                             giris_cikis_tarihleri.Check_In, 
-                             giris_cikis_tarihleri.Check_Out, rezervasyon.Oda_No
-                             FROM reservation_no
-                             JOIN Misafirler ON reservation_no.ID = Misafirler.ID
-                             JOIN giris_cikis_tarihleri ON reservation_no.ID = giris_cikis_tarihleri.ID
-                             JOIN rezervasyon ON reservation_no.ID = rezervasyon.ID
-                             WHERE reservation_no.Reservation_number = ?''',
-                       (reservation_id,))
+    def open_invoice_screen(reservation_id):
+        with sqlite3.connect(RESERVATION_DB) as invoice_conn:
+            reservation = invoice_conn.execute(
+                """SELECT rn.reservation_id, rn.Reservation_number, m.M_Adi, m.M_Soyadi,
+                          g.Check_In, g.Check_Out, r.Oda_No, r.Fiyat, r.Birim
+                   FROM rezervasyon r
+                   LEFT JOIN reservation_no rn ON rn.reservation_id=r.reservation_id
+                   LEFT JOIN Misafirler m ON m.reservation_id=r.reservation_id
+                   LEFT JOIN giris_cikis_tarihleri g ON g.reservation_id=r.reservation_id
+                   WHERE r.reservation_id=?
+                   ORDER BY r.ID DESC LIMIT 1""",
+                (str(reservation_id),),
+            ).fetchone()
+            saved_invoice = invoice_conn.execute(
+                """SELECT invoice_number, customer_name, tax_number, address, total, currency
+                   FROM invoices WHERE reservation_id=?""",
+                (str(reservation_id),),
+            ).fetchone()
+            folio_rows = invoice_conn.execute(
+                """SELECT transaction_type, department, amount, currency, description, created_at
+                   FROM folio_transactions WHERE reservation_id=? ORDER BY ID""",
+                (str(reservation_id),),
+            ).fetchall()
+        if not reservation:
+            messagebox.showerror("Fatura", "Rezervasyon bilgileri bulunamadı.")
+            return
 
-        updated_reservations = cursor.fetchall()
+        check_in_date = parse_date_input(reservation[4])
+        check_out_date = parse_date_input(reservation[5])
+        nights = max((check_out_date - check_in_date).days, 1)
+        try:
+            room_rate = float(str(reservation[7] or "0").replace(",", "."))
+        except ValueError:
+            room_rate = 0.0
+        currency = reservation[8] or "TRY"
+        other_currency_transactions = [
+            row for row in folio_rows if row[3] != currency
+        ]
+        total = room_rate * nights + sum(
+            amount for _, _, amount, transaction_currency, _, _ in folio_rows
+            if transaction_currency == currency
+        )
+        invoice_number = saved_invoice[0] if saved_invoice else (
+            f"INV-{datetime.now().strftime('%Y%m%d%H%M%S')}-{reservation_id}"
+        )
 
-        # Güncellenmiş rezervasyon verilerini yazdır
-        print("Updated Reservations:")
-        for _reservation in updated_reservations:
-            print(reservation)
+        invoice_window = tk.Toplevel(main_screen)
+        invoice_window.title("Fatura")
+        invoice_window.geometry("620x520")
+        invoice_window.configure(bg="#b0c4dd")
+        tk.Label(
+            invoice_window,
+            text="FATURA TASLAĞI (e-Fatura değildir)",
+            font=("Arial", 14, "bold"),
+            bg="#b0c4dd",
+        ).pack(pady=10)
+
+        form = tk.Frame(invoice_window, bg="#b0c4dd")
+        form.pack(fill="x", padx=16)
+        invoice_values = [
+            ("Fatura No", invoice_number),
+            ("Misafir", saved_invoice[1] if saved_invoice else f"{reservation[2] or ''} {reservation[3] or ''}".strip()),
+            ("Vergi / T.C. No", saved_invoice[2] if saved_invoice else ""),
+            ("Adres", saved_invoice[3] if saved_invoice else ""),
+        ]
+        invoice_entries = {}
+        for row_index, (label, value) in enumerate(invoice_values):
+            tk.Label(form, text=label, bg="#b0c4dd").grid(row=row_index, column=0, sticky="w", pady=4)
+            entry = tk.Entry(form, width=55)
+            entry.grid(row=row_index, column=1, sticky="ew", pady=4)
+            entry.insert(0, value or "")
+            invoice_entries[label] = entry
+        tk.Label(
+            invoice_window,
+            text=f"Oda {reservation[6]} | {nights} gece | Toplam: {total:.2f} {currency}",
+            font=("Arial", 12, "bold"),
+            bg="#b0c4dd",
+        ).pack(pady=10)
+        if other_currency_transactions:
+            tk.Label(
+                invoice_window,
+                text="Farklı dövizli işlemler toplam dışında tutuldu; kur girilmesi gerekir.",
+                fg="red",
+                bg="#b0c4dd",
+            ).pack()
+
+        folio_tree = ttk.Treeview(
+            invoice_window,
+            columns=("Tür", "Açıklama", "Tutar", "Döviz"),
+            show="headings",
+            height=8,
+        )
+        for column in ("Tür", "Açıklama", "Tutar", "Döviz"):
+            folio_tree.heading(column, text=column)
+        folio_tree.pack(fill="both", expand=True, padx=16, pady=8)
+        for kind, department, amount, transaction_currency, description, _created_at in folio_rows:
+            folio_tree.insert(
+                "", "end",
+                values=(kind, description or department, f"{amount:.2f}", transaction_currency),
+            )
+
+        def save_invoice():
+            with sqlite3.connect(RESERVATION_DB) as save_conn:
+                save_conn.execute(
+                    """INSERT INTO invoices
+                       (reservation_id, invoice_number, customer_name, tax_number, address,
+                        total, currency, issued_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(reservation_id) DO UPDATE SET
+                           customer_name=excluded.customer_name,
+                           tax_number=excluded.tax_number,
+                           address=excluded.address,
+                           total=excluded.total,
+                           currency=excluded.currency,
+                           issued_at=excluded.issued_at""",
+                    (
+                        str(reservation_id),
+                        invoice_entries["Fatura No"].get(),
+                        invoice_entries["Misafir"].get(),
+                        invoice_entries["Vergi / T.C. No"].get(),
+                        invoice_entries["Adres"].get(),
+                        total,
+                        currency,
+                        datetime.now().isoformat(timespec="seconds"),
+                    ),
+                )
+            messagebox.showinfo("Fatura", "Fatura kaydedildi.", parent=invoice_window)
+            invoice_window.destroy()
+
+        tk.Button(
+            invoice_window,
+            text="Faturayı Kaydet",
+            command=save_invoice,
+            bg="#5281b9",
+            fg="white",
+        ).pack(pady=10)
 
     def show_arrival_screen():
         global tree3
-
-        # Arrival Screen arayüz
-        arrival_screen = tk.Tk()
+        arrival_screen = tk.Toplevel(main_screen)
         arrival_screen.title("Arrival Screen")
         arrival_screen.geometry("1366x768")
-        arrival_screen.configure(background="#b0c4dd")  # Set background color
-
-        # Treeview oluştur
-        tree3 = ttk.Treeview(arrival_screen)
-        arrival_screen.configure(bg="#b0c4dd")
-        tree3["columns"] = ("Reservation_id", "Reservation No", "Voucher No", "Agency", "M.Adi", "M.Soyadi", "CheckIn",
-                            "CheckOut", "Oda No")
-
-        # Treeview sütunları ayarla
-        tree3.column("#0", width=1, stretch=tk.NO)  # Sıfırıncı sütunu küçük bir genişliğe ayarla
-        tree3.heading("#0", text="", anchor=tk.W)
-
-        # Yazı boyutunu al
+        arrival_screen.configure(background="#b0c4dd")
+        tree3 = ttk.Treeview(arrival_screen, show="headings")
+        tree3["columns"] = (
+            "Reservation_id", "Reservation No", "Voucher No", "Agency",
+            "M.Adi", "M.Soyadi", "CheckIn", "CheckOut", "Oda No",
+        )
         font = tkfont.Font()
-
         for col in tree3["columns"]:
-            # Sütun başlıklarını ve genişliklerini yazı boyutlarına eşdeğer yap
             tree3.column(col, anchor=tk.W, width=font.measure(col))
             tree3.heading(col, text=col, anchor=tk.W)
+        with sqlite3.connect(RESERVATION_DB) as arrival_conn:
+            today_arrivals = arrival_conn.execute(
+                """SELECT r.reservation_id, rn.Reservation_number, rn.Voucher_number, rn.Agency,
+                          m.M_Adi, m.M_Soyadi, g.Check_In, g.Check_Out, r.Oda_No
+                   FROM rezervasyon r
+                   LEFT JOIN reservation_no rn ON rn.reservation_id=r.reservation_id
+                   LEFT JOIN Misafirler m ON m.reservation_id=r.reservation_id
+                   LEFT JOIN giris_cikis_tarihleri g ON g.reservation_id=r.reservation_id
+                   WHERE g.Check_In=? AND COALESCE(r.Durum, 'Rezervasyon') != 'Check-out'
+                   ORDER BY r.Oda_No""",
+                (today_date,),
+            ).fetchall()
+        for values in today_arrivals:
+            tree3.insert("", tk.END, values=values)
 
-        _conn = sqlite3.connect(RESERVATION_DB)
-        _cursor = conn.cursor()
-
-        _cursor.execute('''SELECT reservation_no.reservation_id, reservation_no.Reservation_number, 
-                reservation_no.Voucher_number, reservation_no.Agency, Misafirler.M_Adi, Misafirler.M_Soyadi, 
-                giris_cikis_tarihleri.Check_In, giris_cikis_tarihleri.Check_Out, rezervasyon.Oda_No
-                FROM reservation_no 
-                JOIN Misafirler ON reservation_no.ID = Misafirler.ID 
-                JOIN giris_cikis_tarihleri ON reservation_no.ID = giris_cikis_tarihleri.ID 
-                JOIN rezervasyon ON reservation_no.ID = rezervasyon.ID 
-                WHERE giris_cikis_tarihleri.Check_In = ?''', (today_date,))
-
-        _today_reservations = _cursor.fetchall()
-
-        # Treeview'e verileri ekle
-        for reservation in _today_reservations:
-            reservation_values = (reservation[0], reservation[1], reservation[2], reservation[3],
-                                  reservation[4], reservation[5], reservation[6], reservation[7],
-                                  reservation[8])
-            tags = ("ID_" + reservation[8],)
-
-            tree3.insert("", tk.END, values=reservation_values, tags=tags)
-
-        # Sağ tık menüsünü oluştur
         context_menu = tk.Menu(arrival_screen, tearoff=0)
-        context_menu.add_command(label="Check-In", command=lambda: check_in_reservation(
-            tree3.selection()[0].lstrip("ID")) if tree3.selection() else None)
 
         def show_context_menu(local_event):
+            item_id = tree3.identify_row(local_event.y)
+            if not item_id:
+                return
+            tree3.selection_set(item_id)
+            selected_reservation_id = tree3.item(item_id, "values")[0]
+            context_menu.delete(0, "end")
+            context_menu.add_command(
+                label="Rezervasyonu Aç",
+                command=lambda: open_details_window(selected_reservation_id, tree3),
+            )
+            context_menu.add_command(
+                label="Check-In",
+                command=lambda: check_in_reservation(selected_reservation_id),
+            )
             context_menu.post(local_event.x_root, local_event.y_root)
 
-        # Treeview'e sağ tıklama olayını bağla
         tree3.bind("<Button-3>", show_context_menu)
 
         def on_tree_double_click(_event):
-            # Veritabanından ilk kaydı al
-            first_item = tree3.get_children()[0]
-            reservation_id = tree3.item(first_item)["values"][0]
-            open_details_window(reservation_id, tree3)
+            selected = tree3.selection()
+            if selected:
+                selected_reservation_id = tree3.item(selected[0], "values")[0]
+                open_details_window(selected_reservation_id, tree3)
 
-        # Çift tıklama olayını bağla
         tree3.bind("<Double-1>", on_tree_double_click)
-
-        # Treeview paketleme
         tree3.pack(fill=tk.BOTH, expand=True)
 
-    def open_right_click_menu(event):
+    def open_right_click_menu_legacy(event):
         reservation_id= None
         tree = None
 
@@ -2227,17 +2849,98 @@ def open_hotel_management_interface():
         right_click_menu.tk_popup(event.x_root, event.y_root)
         right_click_menu.mainloop()
 
+    def open_right_click_menu(event):
+        room_no = event.widget.cget("text")
+        room_reservation = get_reservation_for_room(room_no)
+        room_info = room_buttons.get(str(room_no), {})
+        reservation_id = room_info.get("reservation_id")
+        status = room_info.get("status")
+        if room_reservation:
+            reservation_id = reservation_id or room_reservation[0]
+            status = status or room_reservation[1]
+        right_click_menu = tk.Menu(inner_frame, tearoff=0)
+        if reservation_id:
+            right_click_menu.add_command(
+                label="Rezervasyonu Aç",
+                command=lambda: open_details_window(reservation_id, None),
+            )
+            right_click_menu.add_command(
+                label="Posting",
+                command=lambda: open_details_window(reservation_id, None),
+            )
+            right_click_menu.add_command(
+                label="Payment",
+                command=lambda: open_payment_window(reservation_id),
+            )
+            if status == "Check-in":
+                right_click_menu.add_command(
+                    label="Check Out",
+                    command=lambda: check_out_reservation(reservation_id),
+                )
+            else:
+                right_click_menu.add_command(
+                    label="Check-in",
+                    command=lambda: check_in_reservation(reservation_id),
+                )
+        else:
+            right_click_menu.add_command(
+                label="Yeni Rezervasyon",
+                command=lambda: open_details_window(None, None),
+            )
+        try:
+            right_click_menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            right_click_menu.grab_release()
+
     canvas = tk.Canvas(main_screen, bg="#b0c4dd")
     canvas.grid(row=0, column=0, sticky="nsew")  # Ekranda yayılmasını sağlamak için sticky="nsew"
 
     main_screen.grid_rowconfigure(0, weight=1)  # Satırın boyutunu ayarlamak için
+    main_screen.grid_rowconfigure(1, weight=0)
     main_screen.grid_columnconfigure(0, weight=1)  # Sütunun boyutunu ayarlamak için
 
     inner_frame = tk.Frame(canvas, bg="#b0c4dd")
-    canvas.create_window((0, 0), window=inner_frame, anchor=tk.NW)
+    inner_frame.pack_propagate(False)
+    room_window_id = canvas.create_window((10, 10), window=inner_frame, anchor=tk.NW)
 
     additional_frame = tk.Frame(canvas, bg="#b0c4dd")  # Renk sadece görsel amaçlı
-    canvas.create_window((1100, 25), window=additional_frame, anchor=tk.NW)
+    summary_window_id = canvas.create_window((0, 0), window=additional_frame, anchor=tk.CENTER)
+    room_buttons = {}
+
+    def center_dashboard(_event=None):
+        canvas_width = canvas.winfo_width()
+        canvas_height = canvas.winfo_height()
+        summary_width = additional_frame.winfo_reqwidth()
+        summary_height = max(1, canvas_height - 40)
+        room_area_width = max(1, canvas_width - summary_width - 80)
+        room_area_height = max(1, canvas_height - 20)
+        canvas.coords(room_window_id, 10, 10)
+        canvas.itemconfigure(
+            room_window_id,
+            width=room_area_width,
+            height=room_area_height,
+        )
+        canvas.itemconfigure(
+            summary_window_id,
+            width=summary_width,
+            height=summary_height,
+        )
+        canvas.coords(
+            summary_window_id,
+            canvas_width - summary_width / 2 - 20,
+            canvas_height / 2,
+        )
+        available_room_width = room_area_width
+        button_pixel_width = max(95, min(145, (available_room_width - 80) / 9))
+        font_size = max(10, min(14, int(canvas_height / 85)))
+        button_width = max(10, min(18, int(button_pixel_width / (font_size * 0.62))))
+        for info in room_buttons.values():
+            info["button"].configure(
+                width=button_width,
+                font=("Arial", font_size, "bold"),
+            )
+
+    canvas.bind("<Configure>", center_dashboard)
 
     table_data = {
         "Kirli Dolu": {"button_color": "red", "text_color": "white"},
@@ -2262,28 +2965,11 @@ def open_hotel_management_interface():
     }
 
     row = 1
+    summary_value_labels = {}
 
     conn = sqlite3.connect(RESERVATION_DB)
     cursor = conn.cursor()
-
-    # Bugünkü rezervasyonları al
     today_date = datetime.today().strftime("%Y-%m-%d")
-    cursor.execute('''SELECT reservation_no.Reservation_number, reservation_no.Voucher_number, 
-                        reservation_no.Agency, Misafirler.M_Adi, Misafirler.M_Soyadi, giris_cikis_tarihleri.Check_In, 
-                        giris_cikis_tarihleri.Check_Out, rezervasyon.Oda_No FROM reservation_no JOIN Misafirler ON 
-                        reservation_no.ID = Misafirler.ID JOIN giris_cikis_tarihleri ON reservation_no.ID = 
-                        giris_cikis_tarihleri.ID JOIN rezervasyon ON reservation_no.ID = rezervasyon.ID WHERE 
-                        giris_cikis_tarihleri.Check_In = ?''', (today_date,))
-    today_reservations = cursor.fetchall()
-
-    total_rooms = 53
-
-    # Bloke, Gelecekler ve Toplam Oda butonlarının value değerlerini güncelle
-    for key, value in table_data.items():
-        if key in ["Bloke", "Gelecekler"]:
-            value["value"] = str(len(today_reservations))
-        elif key == "Toplam Oda":
-            value["value"] = str(total_rooms)
 
     # Diğer butonları oluştur ve güncelle
     for key, value in table_data.items():
@@ -2303,23 +2989,309 @@ def open_hotel_management_interface():
 
         label_value = tk.Button(additional_frame, text=str(value.get("value", "")), bg="white", fg="black",
                                 relief=tk.RIDGE, width=2)
-        label_value.grid(row=row, column=1, padx=0, pady=0, sticky="e")
+        label_value.grid(row=row, column=1, padx=0, pady=0, sticky="nsew")
+        label_name.grid_configure(sticky="nsew")
+        summary_value_labels[key] = label_value
+        additional_frame.grid_rowconfigure(row, weight=1)
 
         row += 1
 
-    conn = sqlite3.connect(RESERVATION_DB)
-    cursor = conn.cursor()
+    additional_frame.grid_columnconfigure(0, weight=5)
+    additional_frame.grid_columnconfigure(1, weight=1)
 
-    today_date = datetime.today().strftime("%Y-%m-%d")
+    def refresh_dashboard_summary():
+        with sqlite3.connect(RESERVATION_DB) as summary_conn:
+            reservations = summary_conn.execute(
+                """SELECT COALESCE(NULLIF(r.reservation_id, ''), rn.reservation_id, CAST(r.ID AS TEXT)),
+                          r.Oda_No, COALESCE(r.Durum, 'Rezervasyon'),
+                          (SELECT g.Check_In FROM giris_cikis_tarihleri g
+                           WHERE g.reservation_id=COALESCE(NULLIF(r.reservation_id, ''), rn.reservation_id)
+                              OR g.ID=r.ID ORDER BY g.ID DESC LIMIT 1),
+                          (SELECT g.Check_Out FROM giris_cikis_tarihleri g
+                           WHERE g.reservation_id=COALESCE(NULLIF(r.reservation_id, ''), rn.reservation_id)
+                              OR g.ID=r.ID ORDER BY g.ID DESC LIMIT 1),
+                          r.Kisi_Sayisi, r.Check_Out_At
+                   FROM rezervasyon r
+                   LEFT JOIN reservation_no rn ON rn.ID=r.ID"""
+            ).fetchall()
 
-    cursor.execute('''SELECT reservation_no.Reservation_number, reservation_no.Voucher_number, 
-        reservation_no.Agency, Misafirler.M_Adi, Misafirler.M_Soyadi, giris_cikis_tarihleri.Check_In, 
-        giris_cikis_tarihleri.Check_Out, rezervasyon.Oda_No FROM reservation_no JOIN Misafirler ON 
-        reservation_no.ID = Misafirler.ID JOIN giris_cikis_tarihleri ON reservation_no.ID = 
-        giris_cikis_tarihleri.ID JOIN rezervasyon ON reservation_no.ID = rezervasyon.ID WHERE 
-        giris_cikis_tarihleri.Check_In = ?''', (today_date,))
+            active_room_ids = []
+            occupied_rooms = set()
+            reserved_rooms = set()
+            pending_arrivals = set()
+            arrivals_today = set()
+            departures_today = set()
+            checked_out_today = set()
+            remaining_rooms = set()
+            people_fallback = 0
+            today = date.today()
 
-    today_reservations = cursor.fetchall()
+            for reservation_id, room_no, status, check_in, check_out, people, checked_out_at in reservations:
+                try:
+                    check_in_day = parse_date_input(str(check_in))
+                except (ValueError, TypeError, AttributeError):
+                    check_in_day = None
+                try:
+                    check_out_day = parse_date_input(str(check_out))
+                except (ValueError, TypeError, AttributeError):
+                    check_out_day = None
+
+                room_key = str(room_no)
+                if status == "Check-in":
+                    occupied_rooms.add(room_key)
+                    active_room_ids.append(str(reservation_id))
+                    if check_in_day == today:
+                        arrivals_today.add(room_key)
+                    if check_out_day == today:
+                        departures_today.add(room_key)
+                    elif check_out_day and check_out_day > today:
+                        remaining_rooms.add(room_key)
+                    try:
+                        people_fallback += max(1, int(people or 1))
+                    except (TypeError, ValueError):
+                        people_fallback += 1
+                elif status == "Check-out":
+                    try:
+                        if datetime.fromisoformat(checked_out_at).date() == today:
+                            checked_out_today.add(room_key)
+                            departures_today.add(room_key)
+                    except (ValueError, TypeError):
+                        pass
+                elif reservation_is_active(status, check_out):
+                    reserved_rooms.add(room_key)
+                    if check_in_day == today:
+                        pending_arrivals.add(room_key)
+
+            active_room_ids = list(set(active_room_ids))
+            if active_room_ids:
+                placeholders = ",".join("?" for _ in active_room_ids)
+                primary_guests = summary_conn.execute(
+                    f"SELECT COUNT(*) FROM Misafirler WHERE reservation_id IN ({placeholders})",
+                    active_room_ids,
+                ).fetchone()[0]
+                extra_guests = summary_conn.execute(
+                    f"""SELECT COUNT(*) FROM DigerMisafirler
+                        WHERE Aktif=1 AND reservation_id IN ({placeholders})""",
+                    active_room_ids,
+                ).fetchone()[0]
+                total_people = primary_guests + extra_guests
+                if not primary_guests:
+                    total_people = people_fallback
+            else:
+                total_people = 0
+
+        total_rooms = 53
+        occupied_count = len(occupied_rooms)
+        values = {
+            "Kirli Dolu": 0,
+            "Kirli Boş": len(checked_out_today),
+            "Temiz Dolu": occupied_count,
+            "Temiz Boş": max(0, total_rooms - occupied_count - len(checked_out_today)),
+            "DND": 0,
+            "Bloke": len(reserved_rooms),
+            "Gidecekler": len(departures_today),
+            "Servis Dışı": 0,
+            "Satışa Kapalı": 0,
+            "House Use": 0,
+            "Comp": 0,
+            "Toplam Oda": total_rooms,
+            "Boş Oda": max(0, total_rooms - occupied_count),
+            "Dolu Oda": occupied_count,
+            "Toplam Kişi": total_people,
+            "Gelecekler": len(pending_arrivals),
+            "Gelenler": len(arrivals_today),
+            "Gidenler": len(departures_today),
+            "Kalanlar": len(remaining_rooms),
+        }
+        for key, label in summary_value_labels.items():
+            label.configure(text=str(values.get(key, 0)))
+        center_dashboard()
+
+    exchange_frame = tk.Frame(main_screen, bg="#d9e0e8", height=76, bd=1, relief=tk.GROOVE)
+    exchange_frame.grid(row=1, column=0, sticky="ew")
+    exchange_frame.grid_propagate(False)
+    for column, weight in enumerate((2, 2, 2, 2, 3, 1)):
+        exchange_frame.grid_columnconfigure(column, weight=weight)
+    exchange_frame.grid_rowconfigure(0, weight=1)
+
+    tk.Label(
+        exchange_frame,
+        text="Günlük Döviz Kurları (TL)",
+        font=("Arial", 11, "bold"),
+        bg="#d9e0e8",
+    ).grid(row=0, column=0, padx=10, sticky="w")
+    exchange_labels = {}
+    for column, currency_code in enumerate(("USD", "EUR", "GBP"), start=1):
+        label = tk.Label(
+            exchange_frame,
+            text=f"{currency_code}  Alış: --  Satış: --",
+            font=("Arial", 10),
+            bg="#d9e0e8",
+            anchor="w",
+        )
+        label.grid(row=0, column=column, padx=8, sticky="ew")
+        exchange_labels[currency_code] = label
+
+    exchange_status = tk.Label(
+        exchange_frame,
+        text="Kaynak: TCMB | Kur bilgisi bekleniyor",
+        bg="#d9e0e8",
+        anchor="w",
+    )
+    exchange_status.grid(row=0, column=4, padx=8, sticky="ew")
+
+    def refresh_daily_rates():
+        refresh_rate_button.configure(state="disabled")
+        exchange_status.configure(text="TCMB kurları alınıyor...")
+
+        def download_rates():
+            try:
+                request = urllib.request.Request(
+                    "https://www.tcmb.gov.tr/kurlar/today.xml",
+                    headers={"User-Agent": "OYS-Hotel-Management/1.0"},
+                )
+                with urllib.request.urlopen(request, timeout=10) as response:
+                    root = ET.fromstring(response.read())
+
+                rates = {}
+                for currency in root.iter("Currency"):
+                    code = currency.get("CurrencyCode") or currency.get("Kod")
+                    if code in exchange_labels:
+                        rates[code] = (
+                            (currency.findtext("ForexBuying") or "").strip(),
+                            (currency.findtext("ForexSelling") or "").strip(),
+                        )
+                if not rates:
+                    raise ValueError("TCMB yanıtında USD/EUR/GBP kurları bulunamadı.")
+                rate_date = root.get("Date") or root.get("Tarih") or "Tarih bilgisi yok"
+                main_screen.after(0, lambda: show_exchange_rates(rates, rate_date))
+            except (urllib.error.URLError, TimeoutError, ET.ParseError, OSError, ValueError) as error:
+                error_text = str(error)
+                main_screen.after(0, lambda text=error_text: show_exchange_rate_error(text))
+
+        threading.Thread(target=download_rates, daemon=True).start()
+
+    def show_exchange_rates(rates, rate_date):
+        for currency_code, label in exchange_labels.items():
+            buying, selling = rates.get(currency_code, ("", ""))
+            label.configure(
+                text=f"{currency_code}  Alış: {buying or '-'}  Satış: {selling or '-'}"
+            )
+        exchange_status.configure(text=f"Kaynak: TCMB | Tarih: {rate_date}")
+        refresh_rate_button.configure(state="normal")
+
+    def show_exchange_rate_error(error_text):
+        exchange_status.configure(text=f"TCMB kur verisi alınamadı: {error_text}")
+        refresh_rate_button.configure(state="normal")
+
+    refresh_rate_button = tk.Button(
+        exchange_frame,
+        text="Kurları Yenile",
+        command=refresh_daily_rates,
+        bg="#5281b9",
+        fg="white",
+    )
+    refresh_rate_button.grid(row=0, column=5, padx=10, sticky="e")
+    main_screen.after(500, refresh_daily_rates)
+
+    hover_after_id = None
+    hover_tooltip = None
+
+    def hide_room_tooltip(_event=None):
+        nonlocal hover_after_id, hover_tooltip
+        if hover_after_id is not None:
+            main_screen.after_cancel(hover_after_id)
+            hover_after_id = None
+        if hover_tooltip is not None:
+            hover_tooltip.destroy()
+            hover_tooltip = None
+
+    def show_room_tooltip(room_no, screen_x, screen_y):
+        nonlocal hover_after_id, hover_tooltip
+        hover_after_id = None
+        room_reservation = get_reservation_for_room(room_no)
+        if not room_reservation or room_reservation[1] != "Check-in":
+            return
+
+        with sqlite3.connect(RESERVATION_DB) as guest_conn:
+            details = guest_conn.execute(
+                """SELECT m.M_Adi, m.M_Soyadi, rn.Agency, g.Check_In, g.Check_Out,
+                          r.Kisi_Sayisi, r.Pansiyon, r.Fiyat, r.Birim
+                   FROM rezervasyon r
+                   LEFT JOIN reservation_no rn ON rn.ID=r.ID
+                   LEFT JOIN Misafirler m ON m.ID=r.ID
+                   LEFT JOIN giris_cikis_tarihleri g ON g.ID=r.ID
+                   WHERE r.Oda_No=? AND r.Durum='Check-in'
+                   ORDER BY r.ID DESC LIMIT 1""",
+                (str(room_no),),
+            ).fetchone()
+        if not details:
+            return
+
+        def display_date(value):
+            try:
+                return parse_date_input(str(value)).strftime("%d/%m/%Y")
+            except (ValueError, TypeError, AttributeError):
+                return value or "-"
+
+        guest_name = f"{details[0] or ''} {details[1] or ''}".strip() or "-"
+        room_price = f"{details[7] or '-'} {details[8] or ''}".strip()
+        rows = (
+            ("Ad soyad", guest_name),
+            ("Acente", details[2] or "-"),
+            ("Giriş", display_date(details[3])),
+            ("Çıkış", display_date(details[4])),
+            ("Kişi sayısı", details[5] or "-"),
+            ("BB or RO", details[6] or "-"),
+            ("Oda fiyatı", room_price),
+        )
+
+        if hover_tooltip is not None:
+            hover_tooltip.destroy()
+        hover_tooltip = tk.Toplevel(main_screen)
+        hover_tooltip.overrideredirect(True)
+        hover_tooltip.attributes("-topmost", True)
+        tooltip_frame = tk.Frame(
+            hover_tooltip,
+            bg="#e4e4e4",
+            bd=1,
+            relief=tk.SOLID,
+            padx=10,
+            pady=6,
+        )
+        tooltip_frame.pack()
+        for row_index, (label, value) in enumerate(rows):
+            tk.Label(
+                tooltip_frame,
+                text=f"{label}:",
+                bg="#e4e4e4",
+                fg="#333333",
+                font=("Arial", 9, "bold"),
+                anchor="w",
+            ).grid(row=row_index, column=0, sticky="w", padx=(0, 8), pady=1)
+            tk.Label(
+                tooltip_frame,
+                text=str(value),
+                bg="#e4e4e4",
+                fg="#333333",
+                font=("Arial", 9),
+                anchor="w",
+            ).grid(row=row_index, column=1, sticky="w", pady=1)
+
+        hover_tooltip.update_idletasks()
+        tooltip_width = hover_tooltip.winfo_reqwidth()
+        tooltip_height = hover_tooltip.winfo_reqheight()
+        x = min(screen_x + 16, main_screen.winfo_screenwidth() - tooltip_width - 8)
+        y = min(screen_y + 16, main_screen.winfo_screenheight() - tooltip_height - 48)
+        hover_tooltip.geometry(f"+{max(0, x)}+{max(0, y)}")
+
+    def schedule_room_tooltip(event, room_no):
+        nonlocal hover_after_id
+        hide_room_tooltip()
+        hover_after_id = main_screen.after(
+            350,
+            lambda room=room_no, x=event.x_root, y=event.y_root: show_room_tooltip(room, x, y),
+        )
 
     # Toplam oda sayısını saklamak için bir değişken
 
@@ -2334,51 +3306,35 @@ def open_hotel_management_interface():
     }
 
     # Create buttons for each room once and store them in a dictionary
-    room_buttons = {}
     for kat, odalar in katlar.items():
         frame_butonlar = tk.Frame(inner_frame, bg="#b0c4dd")
-        frame_butonlar.pack(fill=tk.X, padx=10, pady=10)
+        frame_butonlar.pack(fill=tk.BOTH, expand=True, padx=10, pady=4)
+        room_row = tk.Frame(frame_butonlar, bg="#b0c4dd")
+        room_row.pack(anchor="w", fill=tk.Y, expand=True)
 
         for oda in odalar:
-            btn = tk.Button(frame_butonlar, text=oda, width=10, height=3)
-            btn.config(command=lambda o=oda, b=btn: oda_sec(o, b))
-            btn.config(relief=tk.RAISED, fg="white", font=("Arial", 10, "bold"))
-            btn.pack(side=tk.LEFT, padx=2, pady=0)
+            btn = tk.Button(room_row, text=oda, width=12, height=3)
+            btn.config(command=lambda o=oda, b=btn: click_handler(o, b))
+            btn.config(relief=tk.RAISED, fg="white", font=("Arial", 11, "bold"))
+            btn.pack(side=tk.LEFT, padx=3, fill=tk.Y)
             btn.bind("<Button-3>", lambda event, b=btn: right_click_handler(event, b))
-            btn.bind("<Button-1>", lambda event, b=btn: click_handler(b))
+            btn.bind("<Enter>", lambda event, room=oda: schedule_room_tooltip(event, room))
+            btn.bind("<Leave>", hide_room_tooltip)
 
             room_buttons[oda] = {"button": btn, "color": "#807fff"}  # Store the button and initial color
 
-    # Update button colors based on reservations for today
-    for oda, btn_info in room_buttons.items():
-        btn_color = "#807fff"  # Default color
-        for reservation in today_reservations:
-            if oda in reservation:
-                btn_color = "#ff00fd"  # Change color if there is a reservation for today
-
-        btn_info["button"].config(bg=btn_color)  # Update the button color
-        btn_info["color"] = btn_color  # Update the stored color state
+    refresh_room_buttons()
+    canvas.after_idle(center_dashboard)
 
     # Sağ tık menüsü
     def right_click_handler(event, _button):
         open_right_click_menu(event)
 
     # click_handler fonksiyonu
-    def click_handler(button):
-        try:
-            for _oda, _btn_info in room_buttons.items():
-                if btn_info["button"] == button:
-                    print(f"Oda: {oda}, Renk Öncesi: {btn_info['color']}")
-                    if check_rezervasyon(oda):
-                        _btn_color = "#ff00fd"
-                    else:
-                        _btn_color = "#807fff"
-                    btn_info["button"].config(bg=_btn_color)
-                    btn_info["color"] = btn_color
-                    print(f"Renk Sonrası: {btn_info['color']}")
-                    break
-        except Exception as e:
-            print(f"Hata: {e}")
+    def click_handler(oda_no, _button):
+        room_reservation = get_reservation_for_room(oda_no)
+        if room_reservation:
+            open_details_window(room_reservation[0], None)
 
     menu_bar = tk.Menu(main_screen)
     main_screen.config(menu=menu_bar)
