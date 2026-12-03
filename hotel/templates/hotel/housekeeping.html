@@ -34,7 +34,7 @@
       </thead>
       <tbody>
       {% for row in room_rows %}
-        <tr>
+        <tr{% if row.room.housekeeping_status == 'dirty' %} class="housekeeping-dirty"{% endif %}>
           <td><input type="checkbox" name="room" value="{{ row.room.pk }}" aria-label="{{ row.room.number }} numaralı odayı seç"></td>
           <td>{{ row.room.room_type }}</td>
           <td><strong>{{ row.room.number }}</strong></td>
