@@ -104,6 +104,30 @@ class ReservationWorkflowTests(TestCase):
             self.assertIsNotNone(self.room.housekeeping_updated_at)
             self.assertEqual(second_room.housekeeping_status, expected)
 
+    def test_housekeeping_dnd_changes_dashboard_cards_and_preserves_room_actions(self):
+        reserved_room = Room.objects.get(number="100B")
+        free_room = Room.objects.get(number="100C")
+        occupied = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        reserved = self.create_reservation(reservation_id="1001", room=reserved_room)
+        self.client.post(
+            reverse("housekeeping"),
+            {"action": "dnd", "room": [self.room.pk, reserved_room.pk, free_room.pk]},
+        )
+
+        response = self.client.get(reverse("rooms"))
+        self.assertContains(response, f'class="room-card occupied dnd"\n       href="{reverse("reservation_detail", args=[occupied.pk])}"')
+        self.assertContains(response, f'class="room-card reserved dnd"\n       href="{reverse("reservation_detail", args=[reserved.pk])}"')
+        self.assertContains(response, f'class="room-card free dnd"\n       href="{reverse("reservation_create")}?room={free_room.pk}"')
+        self.assertContains(response, "Ada Yilmaz")
+        self.assertContains(response, "Misafir ekle")
+        self.assertContains(response, "Walk-in (rezervasyon oluştur)")
+        self.assertContains(response, " · DND", count=3)
+
+        self.client.post(reverse("housekeeping"), {"action": "clean", "room": [self.room.pk]})
+        response = self.client.get(reverse("rooms"))
+        self.assertContains(response, f'class="room-card occupied"\n       href="{reverse("reservation_detail", args=[occupied.pk])}"')
+        self.assertContains(response, " · DND", count=2)
+
     def test_all_clean_preserves_manually_selected_dnd_rooms(self):
         self.room.housekeeping_status = Room.HousekeepingStatus.DND
         self.room.save(update_fields=["housekeeping_status"])
