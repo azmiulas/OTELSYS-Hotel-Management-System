@@ -1,9 +1,3 @@
-# -*- coding: utf-8 -*-
-"""OTELSYS - düzeltilmiş sürüm.
-
-Orijinal arayüz ve iş akışları korunarak kritik Tkinter, SQLite ve menü
-bağlantısı hataları giderilmiştir. Gerekli harici paketler: pycountry, tkcalendar.
-"""
 import datetime as dt
 import datetime
 import sqlite3
