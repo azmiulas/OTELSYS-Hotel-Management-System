@@ -1,7 +1,7 @@
 from django import forms
 from django.utils import timezone
 
-from .models import Reservation
+from .models import Guest, Reservation
 
 
 class ReservationForm(forms.ModelForm):
@@ -61,3 +61,40 @@ class ReservationForm(forms.ModelForm):
         if check_in and check_in < timezone.localdate():
             self.add_error("check_in", "Giriş tarihi geçmiş bir tarih olamaz.")
         return cleaned_data
+
+
+class GuestForm(forms.ModelForm):
+    class Meta:
+        model = Guest
+        fields = [
+            "citizenship", "nationality", "turkish_identity_number", "document_number",
+            "document_type", "title", "last_name", "first_name", "birth_date",
+            "marital_status", "gender", "residence_address", "birthplace",
+            "registry_province", "registry_district",
+        ]
+        widgets = {
+            "birth_date": forms.DateInput(attrs={"type": "date"}),
+            "turkish_identity_number": forms.TextInput(attrs={"inputmode": "numeric"}),
+        }
+
+    def clean_birth_date(self):
+        birth_date = self.cleaned_data["birth_date"]
+        if birth_date > timezone.localdate():
+            raise forms.ValidationError("Doğum tarihi gelecekte olamaz.")
+        return birth_date
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get("citizenship") == Guest.Citizenship.TURKISH:
+            identity_number = cleaned_data.get("turkish_identity_number", "")
+            if len(identity_number) != 11 or not identity_number.isascii() or not identity_number.isdigit():
+                self.add_error("turkish_identity_number", "11 haneli T.C. kimlik numarası girin.")
+            for name in ("registry_province", "registry_district"):
+                if not cleaned_data.get(name):
+                    self.add_error(name, "T.C. vatandaşları için bu alan zorunludur.")
+        return cleaned_data
+
+
+GuestFormSet = forms.formset_factory(
+    GuestForm, extra=0, min_num=1, validate_min=True, max_num=50, validate_max=True,
+)

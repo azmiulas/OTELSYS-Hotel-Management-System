@@ -4,7 +4,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from .forms import ReservationForm
+from .forms import GuestFormSet, ReservationForm
 from .models import Reservation, Room
 from .services import room_reservation_for_today
 
@@ -53,23 +53,42 @@ def reservation_create(request):
 
 @login_required
 def reservation_detail(request, pk):
-    reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related("guests"), pk=pk
+    )
     return render(request, "hotel/reservation_detail.html", {"reservation": reservation})
 
 
 @login_required
 def check_in(request, pk):
-    if request.method != "POST":
+    reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    if reservation.status == Reservation.Status.CHECKED_OUT:
+        messages.error(request, "Check-out yapılmış bir rezervasyona misafir eklenemez.")
         return redirect("reservation_detail", pk=pk)
-    with transaction.atomic():
-        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-        if reservation.status != Reservation.Status.RESERVED:
-            messages.error(request, "Yalnızca rezervasyon durumundaki kayıtlar için check-in yapılabilir.")
-        else:
-            reservation.status = Reservation.Status.CHECKED_IN
-            reservation.save(update_fields=["status"])
-            messages.success(request, "Check-in tamamlandı.")
-    return redirect("reservation_detail", pk=pk)
+    formset = GuestFormSet(
+        request.POST if request.method == "POST" else None,
+        initial=[{"first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name}]
+        if reservation.status == Reservation.Status.RESERVED else None,
+    )
+    if request.method == "POST" and formset.is_valid():
+        with transaction.atomic():
+            reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+            if reservation.status == Reservation.Status.CHECKED_OUT:
+                messages.error(request, "Check-out yapılmış bir rezervasyona misafir eklenemez.")
+                return redirect("reservation_detail", pk=pk)
+            for form in formset:
+                if form.cleaned_data:
+                    guest = form.save(commit=False)
+                    guest.reservation = reservation
+                    guest.save()
+            if reservation.status == Reservation.Status.RESERVED:
+                reservation.status = Reservation.Status.CHECKED_IN
+                reservation.save(update_fields=["status"])
+                messages.success(request, "Misafir kaydedildi ve check-in tamamlandı.")
+            else:
+                messages.success(request, "Misafir eklendi.")
+        return redirect("reservation_detail", pk=pk)
+    return render(request, "hotel/check_in.html", {"reservation": reservation, "formset": formset})
 
 
 @login_required

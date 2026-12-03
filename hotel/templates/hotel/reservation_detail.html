@@ -20,11 +20,18 @@
     {% if reservation.checked_out_at %}<dt>Check-out zamanı</dt><dd>{{ reservation.checked_out_at|date:"d.m.Y H:i" }}</dd>{% endif %}
   </dl></article>
 </section>
+{% if reservation.guests.all %}
+<section class="detail-panel guest-list">
+  <h2>Misafirler</h2>
+  <ul>{% for guest in reservation.guests.all %}<li>{{ guest.first_name }} {{ guest.last_name }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
 <div class="form-actions detail-actions">
   <a class="button secondary" href="{% url 'reservation_list' %}">Rezervasyon listesi</a>
   {% if reservation.status == "Rezervasyon" %}
-    <form method="post" action="{% url 'check_in' reservation.pk %}">{% csrf_token %}<button class="button primary" type="submit">Check-in yap</button></form>
+    <a class="button primary" href="{% url 'check_in' reservation.pk %}">Check-in yap</a>
   {% elif reservation.status == "Check-in" %}
+    <a class="button secondary" href="{% url 'check_in' reservation.pk %}">Misafir ekle</a>
     <form method="post" action="{% url 'check_out' reservation.pk %}">{% csrf_token %}<button class="button danger" type="submit">Check-out yap</button></form>
   {% endif %}
 </div>

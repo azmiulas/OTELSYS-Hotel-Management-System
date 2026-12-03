@@ -1,0 +1,31 @@
+{% extends "hotel/base.html" %}
+{% load static %}
+{% block title %}Misafir bilgileri · OTELSYS{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">REZERVASYON #{{ reservation.reservation_id }}</p>
+    <h1>{% if reservation.status == "Check-in" %}Misafir ekle{% else %}Check-in{% endif %}</h1>
+    <p class="muted">Oda {{ reservation.room.number }} · {{ reservation.room_type }} · {{ reservation.check_in|date:"d.m.Y" }} - {{ reservation.check_out|date:"d.m.Y" }} · {{ reservation.guest_count }} kişi · {{ reservation.price }} {{ reservation.currency }}</p>
+  </div>
+</div>
+<form class="form-panel" method="post">
+  {% csrf_token %}
+  <h2>Misafir bilgileri</h2>
+  <p class="muted">T.C. vatandaşları için T.C. kimlik numarası ve nüfus bilgileri zorunludur.</p>
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="form-errors">{{ formset.non_form_errors }}</div>{% endif %}
+  <div id="guest-forms">
+    {% for form in formset %}
+      {% include "hotel/guest_fields.html" with form=form %}
+    {% endfor %}
+  </div>
+  <template id="empty-guest-form">{% include "hotel/guest_fields.html" with form=formset.empty_form %}</template>
+  <button class="button secondary add-guest" type="button" id="add-guest">+ Misafir ekle</button>
+  <div class="form-actions">
+    <a class="button secondary" href="{% url 'reservation_detail' reservation.pk %}">İptal</a>
+    <button class="button primary" type="submit">{% if reservation.status == "Check-in" %}Misafiri kaydet{% else %}Kaydet ve check-in yap{% endif %}</button>
+  </div>
+</form>
+<script src="{% static 'hotel/check_in.js' %}" defer></script>
+{% endblock %}

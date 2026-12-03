@@ -48,6 +48,14 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .room-guest { margin-top: 16px; font-weight: 700; font-size: 14px; }
 .room-dates { margin-top: 4px; color: inherit; font-size: 11px; }
 .room-card.free { background: var(--room-free); }.room-card.reserved { background: var(--room-reserved); }.room-card.occupied { background: var(--room-occupied); }
+.room-card-wrap { position: relative; }
+.room-actions { position: absolute; right: 12px; bottom: 10px; font-size: 12px; }
+.room-actions summary { cursor: pointer; color: white; font-weight: 700; list-style: none; padding: 5px 8px; border-radius: 6px; background: #17203388; }
+.room-actions summary::-webkit-details-marker { display: none; }
+.room-actions[open] { z-index: 2; }
+.room-actions-menu { position: absolute; right: 0; top: 100%; min-width: 220px; background: white; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 20px #18274430; padding: 5px; }
+.room-actions-menu a { display: block; padding: 9px 10px; border-radius: 5px; color: var(--ink); }
+.room-actions-menu a:hover, .room-actions-menu a:focus { background: #eef1f7; }
 .table-wrap, .form-panel, .detail-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
@@ -67,6 +75,10 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
 .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .detail-panel { padding: 24px; }.detail-panel dl { display: grid; grid-template-columns: minmax(110px, .7fr) 1fr; gap: 14px 18px; margin: 20px 0 0; font-size: 13px; }.detail-panel dt { color: var(--muted); }.detail-panel dd { margin: 0; font-weight: 650; }
 .detail-actions { justify-content: flex-start; }.detail-actions form { margin: 0 0 0 auto; }
+.guest-list { margin-top: 16px; }.guest-list ul { margin: 0; padding-left: 20px; }
+.guest-fields { margin: 20px 0 0; padding: 18px; border: 1px solid var(--line); border-radius: 8px; }
+.guest-fields legend { color: #4c5668; font-size: 13px; font-weight: 700; padding: 0 7px; }
+.add-guest { margin-top: 16px; }
 .messages { margin-bottom: 18px; }.message { border-radius: 8px; padding: 12px 14px; background: #e9f7ef; color: #17653d; font-size: 13px; }.message.error { background: #fff0ef; color: #a52727; }
 .login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }.login-card { width: min(100%, 410px); padding: 34px; border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: 0 18px 50px #12203a12; }.login-brand { display: inline-block; margin-bottom: 38px; }.login-card h1 { font-size: 28px; margin-bottom: 9px; }.login-card .field { margin-top: 20px; }.login-submit { width: 100%; margin-top: 24px; }
 @media (max-width: 760px) {

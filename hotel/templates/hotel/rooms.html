@@ -1,4 +1,5 @@
 {% extends "hotel/base.html" %}
+{% load static %}
 {% block title %}Odalar · OTELSYS{% endblock %}
 {% block content %}
 <div class="page-heading">
@@ -10,6 +11,7 @@
 </div>
 <section class="room-grid" aria-label="Oda durumları">
   {% for item in room_cards %}
+  <div class="room-card-wrap">
     <a class="room-card {% if item.reservation.status == 'Check-in' %}occupied{% elif item.reservation %}reserved{% else %}free{% endif %}"
        href="{% if item.reservation %}{% url 'reservation_detail' item.reservation.pk %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}">
       <div class="room-card-top"><strong>{{ item.room.number }}</strong><span>{{ item.room.room_type }}</span></div>
@@ -20,8 +22,25 @@
         <div class="room-guest">Müsait</div><div class="room-dates">Yeni rezervasyon için seç</div>
       {% endif %}
     </a>
+    <details class="room-actions">
+      <summary aria-label="{{ item.room.number }} numaralı oda işlemleri">İşlemler</summary>
+      <div class="room-actions-menu">
+        {% if not item.reservation %}
+          <a href="{% url 'reservation_create' %}?room={{ item.room.pk }}">Walk-in (rezervasyon oluştur)</a>
+        {% elif item.reservation.status == "Rezervasyon" %}
+          <a href="{% url 'check_in' item.reservation.pk %}">Check-in</a>
+          <a href="{% url 'check_in' item.reservation.pk %}">Hızlı Check-in</a>
+          <a href="{% url 'reservation_detail' item.reservation.pk %}">Rezervasyonu aç</a>
+        {% else %}
+          <a href="{% url 'check_in' item.reservation.pk %}">Misafir ekle</a>
+          <a href="{% url 'reservation_detail' item.reservation.pk %}">Rezervasyonu aç / Check-out</a>
+        {% endif %}
+      </div>
+    </details>
+  </div>
   {% empty %}
     <p>Oda kaydı bulunamadı. İlk oda kataloğu veritabanı migrasyonuyla eklenir.</p>
   {% endfor %}
 </section>
+<script src="{% static 'hotel/room_actions.js' %}" defer></script>
 {% endblock %}
