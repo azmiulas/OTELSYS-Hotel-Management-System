@@ -7,7 +7,7 @@
   <title>{% block title %}OTELSYS{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'hotel/app.css' %}">
 </head>
-<body>
+<body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% endif %}>
   <header class="topbar">
     <a class="brand" href="{% url 'rooms' %}">OTELSYS <span>ÖN BÜRO</span></a>
     <nav>
@@ -77,7 +77,7 @@
     <p class="workspace-note">Soluk görünen menüler henüz kullanıma açık değil.</p>
     </div>
   </div>
-  <main class="page">
+  <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% endif %}">
     {% if messages %}
       <div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>
     {% endif %}
