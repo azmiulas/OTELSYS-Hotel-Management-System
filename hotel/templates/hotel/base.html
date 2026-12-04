@@ -39,6 +39,7 @@
       <button class="workspace-tab" type="button" disabled title="Henüz kullanılamıyor">Misafirler</button>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>Rezervasyon</a>
       <button class="workspace-tab" type="button" disabled title="Henüz kullanılamıyor">Blokaj</button>
+      <span class="workspace-row-break" aria-hidden="true"></span>
       <button class="workspace-tab" type="button" disabled title="Henüz kullanılamıyor">Satışlar</button>
       <button class="workspace-tab" type="button" disabled title="Henüz kullanılamıyor">Aktif Folyolar</button>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>Kasa</a>
