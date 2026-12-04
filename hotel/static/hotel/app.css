@@ -17,6 +17,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--canvas); }
+.rooms-view { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 a { color: inherit; text-decoration: none; }
 .topbar { min-height: 72px; display: flex; align-items: center; gap: 42px; padding: 0 5vw; background: var(--surface); border-bottom: 1px solid var(--line); }
 .brand { font-weight: 850; letter-spacing: -.04em; font-size: 19px; white-space: nowrap; }
@@ -29,8 +30,8 @@ a { color: inherit; text-decoration: none; }
 .link-button { border: 0; background: none; padding: 0; color: #4b5565; font: inherit; cursor: pointer; }
 .workspace-navigation { max-width: none; margin: 0; padding: 0; }
 .workspace-inner { padding: 0 5vw; background: var(--surface); color: #4b5565; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
-.workspace-navigation nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 5px 0; }
-.workspace-navigation button, .workspace-navigation a { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-height: 32px; border: 0; border-radius: 0; padding: 4px 0; background: transparent; color: #4b5565; font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.workspace-navigation nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 3px; padding: 5px 0; }
+.workspace-navigation button, .workspace-navigation a { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-height: 32px; border: 0; border-radius: 0; padding: 4px 1px; background: transparent; color: #4b5565; font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; }
 .workspace-navigation button:disabled { color: #798397; opacity: .85; cursor: not-allowed; }
 .workspace-tab:hover { color: var(--blue); }
 .workspace-tab[aria-current="page"], .workspace-flow > a[aria-current="page"] { color: var(--blue); font-weight: 700; }
@@ -41,13 +42,13 @@ a { color: inherit; text-decoration: none; }
 .rooms-view .topbar { min-height: 58px; }
 .rooms-view .workspace-navigation { width: 100%; max-width: none; margin-top: 0; padding: 0; }
 .rooms-view .workspace-navigation nav { padding-top: 5px; padding-bottom: 5px; }
-.rooms-view .workspace-navigation button, .rooms-view .workspace-navigation a { min-height: 30px; padding: 5px 10px; }
+.rooms-view .workspace-navigation button, .rooms-view .workspace-navigation a { min-height: 30px; padding: 4px 1px; }
 .rooms-view .workspace-note { padding-top: 5px; padding-bottom: 6px; }
-.page.rooms-page { display: flex; flex-direction: column; max-width: 1920px; min-height: calc(100vh - 160px); padding: 18px 24px 24px; }
+.page.rooms-page { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: 1920px; padding: 18px 24px 24px; }
 .rooms-page .page-heading { margin-bottom: 12px; }
 .rooms-page .legend { gap: 16px; margin-bottom: 10px; }
 .rooms-page .room-grid { flex: 1; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: minmax(72px, 1fr); align-content: stretch; gap: 8px; }
-.rooms-page .room-card { min-height: 72px; padding: 8px 10px; border-radius: 8px; }
+.rooms-page .room-card { height: 100%; min-height: 72px; padding: 8px 10px; border-radius: 8px; }
 .rooms-page .room-card-top strong { font-size: 16px; }
 .rooms-page .room-card-top span { font-size: 9px; }
 .rooms-page .room-guest { margin-top: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
@@ -61,12 +62,12 @@ a { color: inherit; text-decoration: none; }
   .rooms-view .topbar { min-height: 48px; }
   .rooms-view .workspace-navigation { margin-top: 6px; }
   .rooms-view .workspace-navigation nav { padding-top: 3px; padding-bottom: 3px; }
-  .rooms-view .workspace-navigation button, .rooms-view .workspace-navigation a { min-height: 26px; padding: 4px 8px; }
+  .rooms-view .workspace-navigation button, .rooms-view .workspace-navigation a { min-height: 26px; padding: 4px 1px; }
   .rooms-view .workspace-note { padding-top: 3px; padding-bottom: 4px; }
-  .page.rooms-page { min-height: calc(100vh - 140px); padding-top: 10px; padding-bottom: 12px; }
+  .page.rooms-page { padding-top: 10px; padding-bottom: 12px; }
   .rooms-page .page-heading { margin-bottom: 8px; }
   .rooms-page .legend { margin-bottom: 7px; font-size: 11px; }
-  .rooms-page .room-grid { gap: 6px; }
+  .rooms-page .room-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); grid-auto-rows: minmax(58px, 1fr); gap: 6px; }
   .rooms-page .room-card { min-height: 58px; padding: 6px 8px; }
   .rooms-page .room-card-top strong { font-size: 14px; }
   .rooms-page .room-card-top span { font-size: 8px; }
@@ -199,10 +200,10 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
   .topbar nav { order: 3; width: 100%; gap: 16px; overflow-x: auto; font-size: 12px; padding-top: 9px; }
   .account { margin-left: auto; }.page { padding-top: 28px; }.page-heading { align-items: flex-start; flex-direction: column; }
   .room-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }.room-card { min-height: 116px; padding: 13px; }
+  .rooms-view { display: block; min-height: 0; }
   .rooms-view .topbar { min-height: 0; }
   .rooms-view .workspace-navigation { margin-top: 0; padding: 0; }
   .page.rooms-page { padding: 22px 5vw 32px; }
-  .rooms-page { min-height: 0; }
   .rooms-page .page-heading { align-items: flex-start; flex-direction: column; margin-bottom: 18px; }
   .rooms-page .room-grid { flex: initial; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); grid-auto-rows: auto; gap: 8px; }
   .rooms-page .room-card { min-height: 88px; padding: 10px; }
