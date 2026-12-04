@@ -16,7 +16,7 @@ Tahsilat kayıtları ve seçilen günün oda ücretleri ayrı gösterilir. Oda �
   <div class="field">
     <label for="{{ date_form.date.id_for_label }}">İş günü / rapor tarihi</label>
     {{ date_form.date }}
-    <small>Aktif otel iş günü: {{ business_day.date|date:"d.m.Y" }}</small>
+    <small class="business-day-text">Aktif otel iş günü: {{ business_day.date|date:"d.m.Y" }}</small>
     {% for error in date_form.date.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
   </div>
   <button type="submit" class="button secondary">Görüntüle</button>
