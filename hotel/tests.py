@@ -1335,7 +1335,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
         self.assertEqual(reservation.guests.count(), 1)
 
-    def test_check_in_requires_guest_details_and_valid_turkish_identity(self):
+    def test_check_in_validates_entered_guest_details_and_turkish_identity(self):
         reservation = self.create_reservation()
         url = reverse("check_in", args=[reservation.pk])
         self.assertContains(self.client.get(url), "Misafir bilgileri")
@@ -1351,6 +1351,50 @@ class ReservationWorkflowTests(TestCase):
         self.client.post(url, {})
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+
+    def test_check_in_without_guest_information_can_be_completed_later(self):
+        reservation = self.create_reservation(
+            check_in=self.today - timedelta(days=1),
+            check_out=self.today + timedelta(days=1),
+            guest_count=1,
+        )
+        url = reverse("check_in", args=[reservation.pk])
+        page = self.client.get(url)
+        self.assertContains(page, 'value="check_in_without_guests" formnovalidate')
+        response = self.client.post(url, {"action": "check_in_without_guests"}, follow=True)
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertContains(response, "Misafir bilgilerini daha sonra ekleyin.")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(reservation.guest_count, 1)
+        self.assertFalse(reservation.guests.exists())
+        self.assertContains(self.client.get(reverse("night_audit")), "1 eksik misafir kaydı")
+        self.client.post(reverse("check_out", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+
+        page = self.client.get(url)
+        self.assertNotContains(page, 'value="check_in_without_guests"')
+        response = self.client.post(url, self.guest_formset(self.guest_data()))
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertEqual(reservation.guests.count(), 1)
+        self.assertNotContains(self.client.get(reverse("night_audit")), "1 eksik misafir kaydı")
+        self.client.post(reverse("check_out", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
+
+    def test_check_in_without_guest_information_rejects_occupied_room(self):
+        self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        reservation = self.create_reservation(reservation_id="1001")
+        response = self.client.post(
+            reverse("check_in", args=[reservation.pk]),
+            {"action": "check_in_without_guests"},
+            follow=True,
+        )
+        self.assertContains(response, "Bu odada halen konaklayan bir rezervasyon var.")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertFalse(reservation.guests.exists())
 
     def test_check_in_allows_optional_address_birthplace_and_registry(self):
         reservation = self.create_reservation()
