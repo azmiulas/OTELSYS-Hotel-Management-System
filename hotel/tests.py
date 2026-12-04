@@ -659,17 +659,17 @@ class ReservationWorkflowTests(TestCase):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
         for index in range(4):
             self.create_saved_guest(reservation, first_name=f"Guest{index}")
-        for index in range(7):
+        for index in range(14):
             self.create_payment(reservation, "10.00")
         url = reverse("room_folio", args=[reservation.pk])
         first = self.client.get(url)
         self.assertContains(first, "Guest0")
         self.assertNotContains(first, "Guest3")
-        self.assertEqual(len(first.context["movement_page"]), 6)
+        self.assertEqual(len(first.context["movement_page"]), 13)
         second = self.client.get(url, {"guests": 2, "movements": 2})
         self.assertContains(second, "Guest3")
         self.assertEqual(len(second.context["movement_page"]), 1)
-        self.assertEqual(second.context["payment_total"], Decimal("70.00"))
+        self.assertEqual(second.context["payment_total"], Decimal("140.00"))
         self.assertContains(second, "?guests=1&amp;movements=2")
         self.assertContains(second, "?guests=2&amp;movements=1")
         self.client.logout()
