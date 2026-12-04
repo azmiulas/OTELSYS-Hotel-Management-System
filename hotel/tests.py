@@ -1785,9 +1785,12 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn(f'href="{reverse("check_in", args=[reserved.pk])}">Check-in', reserved_menu)
         self.assertIn(f'href="{reverse("group_check_in")}">Grup Check-in', reserved_menu)
         self.assertIn(f'href="{reverse("room_payment", args=[reserved.pk])}">Ödeme', reserved_menu)
+        self.assertIn(f'href="{reverse("room_folio", args=[reserved.pk])}">Rezervasyonu Aç', reserved_menu)
         self.assertIn(f'href="{reverse("reservation_detail", args=[occupied.pk])}">Checkout', occupied_menu)
         self.assertIn(f'href="{reverse("check_in", args=[occupied.pk])}">Misafir ekle', occupied_menu)
         self.assertIn(f'href="{reverse("room_payment", args=[occupied.pk])}">Ödeme', occupied_menu)
+        self.assertIn(f'href="{reverse("room_folio", args=[occupied.pk])}">Rezervasyonu Aç', occupied_menu)
+        self.assertIn('disabled title="Bu oda için kullanılamıyor">Rezervasyonu Aç', free_menu)
 
     def test_room_state_keeps_checked_in_guest_and_hides_checked_out(self):
         current = self.create_reservation(status=Reservation.Status.CHECKED_IN)
