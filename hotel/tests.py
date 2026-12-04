@@ -1797,7 +1797,10 @@ class ReservationWorkflowTests(TestCase):
         card_link = occupied.split("</a>", 1)[0]
         self.assertNotIn("Ada Yilmaz", card_link)
         self.assertNotIn("Deniz Test", card_link)
-        self.assertNotIn('class="room-info"', free)
+        self.assertIn(f'aria-describedby="room-info-{free_room.pk}"', free)
+        self.assertIn(f'<strong>{free_room.number} {free_room.room_type}</strong>', free)
+        self.assertIn("<div>Pansiyon Tip</div>", free)
+        self.assertNotIn("Rezervasyon sahibi:", free)
         free_card = free.split("</a>", 1)[0]
         self.assertNotIn("Müsait", free_card)
         self.assertNotIn("Yeni rezervasyon için seç", free_card)

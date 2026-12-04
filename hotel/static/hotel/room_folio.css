@@ -84,6 +84,7 @@
 .movement-menu[hidden] { display: none; }
 .movement-menu button { display: block; width: 100%; height: 22px; padding: 0 8px 0 34px; border: 0; background: transparent; color: #777; font: 11px Arial, sans-serif; text-align: left; }
 .movement-menu button:hover, .movement-menu button:focus-visible { background: #b7d6ef; box-shadow: inset 0 0 0 1px #0078d7; }
+.movement-menu button:disabled:hover { background: transparent; }
 .movement-menu hr { margin: 3px 1px 3px 32px; border: 0; border-top: 1px solid #c4c4c4; }
 .folio-ledger-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; padding: 4px 8px; background: #d3d5e0; }
 .folio-ledger-footer strong { background: white; border: 1px solid #9aacc8; padding: 1px 5px; }

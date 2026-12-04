@@ -55,6 +55,8 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
     if (event.detail === 0 || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     selectRoom(card);
+    menu.open = false;
+    showRoomInfo(room);
   });
   card.addEventListener("dblclick", (event) => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
