@@ -316,7 +316,7 @@ def room_payment(request, pk):
         with transaction.atomic():
             business_day = lock_business_day()
             locked_reservation = get_object_or_404(
-                Reservation.objects.select_for_update().select_related("room"), pk=pk
+                Reservation.objects.select_for_update(), pk=pk
             )
             if locked_reservation.status == Reservation.Status.CANCELLED:
                 if modal:

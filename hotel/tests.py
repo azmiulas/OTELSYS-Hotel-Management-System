@@ -1135,6 +1135,15 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(response.headers["X-Frame-Options"], "SAMEORIGIN")
         self.assertFalse(RoomPayment.objects.exists())
 
+    def test_modal_payment_saves_for_reservation_without_room(self):
+        reservation = self.create_reservation(room=None)
+        url = reverse("room_payment", args=[reservation.pk]) + "?modal=1"
+        response = self.client.post(url, {
+            "method": "cash", "amount": "125", "currency": "TRY", "discount_percent": "0",
+        })
+        self.assertRedirects(response, url + "&saved=1")
+        self.assertEqual(reservation.payments.get().total_try, Decimal("125.00"))
+
     def test_payment_supports_all_configured_currencies_and_user_filter(self):
         reservation = self.create_reservation()
         currencies = ["TRY", "USD", "EUR", "GBP", "CHF", "AUD", "CAD"]
