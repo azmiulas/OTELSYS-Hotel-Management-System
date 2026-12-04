@@ -157,6 +157,90 @@ class ReservationWorkflowTests(TestCase):
         self.client.logout()
         response = self.client.get(reverse("rooms"))
         self.assertRedirects(response, f"{reverse('login')}?next={reverse('rooms')}")
+        response = self.client.get(reverse("help_assistant"))
+        self.assertRedirects(response, f"{reverse('login')}?next={reverse('help_assistant')}")
+
+    def test_help_agent_room_changes_require_confirmation(self):
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "send",
+            "message": "Oda 100A'yı temiz yap",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "onaylıyor musunuz?")
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+
+        pending = self.client.session["help_agent_pending"]
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "confirm",
+            "token": pending["token"],
+        })
+        self.assertContains(response, "Oda 100A Temiz olarak güncellendi.")
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.CLEAN)
+
+    def test_help_agent_cancel_leaves_room_unchanged(self):
+        self.client.post(reverse("help_assistant"), {
+            "action": "send",
+            "message": "Oda 100A'yı temiz yap",
+        })
+        pending = self.client.session["help_agent_pending"]
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "confirm",
+            "token": "ı",
+        })
+        self.assertContains(response, "Onay isteği geçersiz")
+        self.assertIn("help_agent_pending", self.client.session)
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "cancel",
+            "token": pending["token"],
+        })
+        self.assertContains(response, "hiçbir değişiklik yapılmadı")
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+        self.assertNotIn("help_agent_pending", self.client.session)
+
+    def test_help_agent_reservation_checkout_requires_confirmation_and_marks_room_dirty(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        self.create_saved_guest(reservation)
+        self.room.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        self.room.save(update_fields=["housekeeping_status"])
+
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "send",
+            "message": f"Rezervasyon {reservation.reservation_id} check-out yap",
+        })
+        self.assertContains(response, "Check-out sonrası oda Kirli işaretlenecek.")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        pending = self.client.session["help_agent_pending"]
+
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "confirm",
+            "token": pending["token"],
+        })
+        self.assertContains(response, "Oda 100A Kirli olarak işaretlendi.")
+        reservation.refresh_from_db()
+        self.room.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
+        self.assertIsNotNone(reservation.checked_out_at)
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+
+    def test_help_agent_checkout_requires_guest_records(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        self.client.post(reverse("help_assistant"), {
+            "action": "send",
+            "message": f"Rezervasyon {reservation.reservation_id} check-out yap",
+        })
+        pending = self.client.session["help_agent_pending"]
+
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "confirm",
+            "token": pending["token"],
+        })
+        self.assertContains(response, "Misafir kayıtları tamamlanmadan check-out yapılamaz.")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
 
     def test_workspace_navigation_links_and_inactive_draft(self):
         response = self.client.get(reverse("rooms"))
@@ -198,7 +282,7 @@ class ReservationWorkflowTests(TestCase):
                 self.assertIn("noopener", link.get("rel", "").split())
 
         rooms = links_for(reverse("rooms"))
-        for name in ("rooms", "cash_dashboard", "housekeeping", "reservation_list", "reservation_create", "group_check_in"):
+        for name in ("rooms", "cash_dashboard", "housekeeping", "help_assistant", "reservation_list", "reservation_create", "group_check_in"):
             assert_new_tab(rooms, reverse(name))
         assert_new_tab(rooms, reverse("reservation_detail", args=[reservation.pk]))
         assert_new_tab(rooms, reverse("room_payment", args=[reservation.pk]))

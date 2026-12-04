@@ -1,3 +1,4 @@
+import secrets
 from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -17,6 +18,7 @@ from .forms import (
     ReservationForm, RoomPaymentForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rates
+from .help_agent import add_message, confirm_pending_action, process_message
 from .models import (
     CURRENCY_CHOICES, NightAudit, NightAuditPosting, Reservation, Room, RoomPayment,
 )
@@ -25,6 +27,53 @@ from .night_audit import (
     reservation_balance,
 )
 from .services import room_reservation_for_today
+
+
+@login_required
+def help_assistant(request):
+    history = request.session.get("help_agent_history", [])
+    pending = request.session.get("help_agent_pending")
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action in ("confirm", "cancel"):
+            token = request.POST.get("token", "")
+            if (
+                not pending or not token.isascii()
+                or not secrets.compare_digest(token, pending.get("token", ""))
+            ):
+                history = add_message(
+                    history, "assistant",
+                    "Onay isteği geçersiz veya süresi dolmuş. İşlemi yeniden başlatın.",
+                )
+            elif action == "cancel":
+                request.session.pop("help_agent_pending", None)
+                pending = None
+                history = add_message(history, "assistant", "İşlem iptal edildi; hiçbir değişiklik yapılmadı.")
+            else:
+                result = confirm_pending_action(pending)
+                request.session.pop("help_agent_pending", None)
+                pending = None
+                history = add_message(history, "assistant", result)
+        elif action == "send":
+            message = request.POST.get("message", "").strip()
+            request.session.pop("help_agent_pending", None)
+            pending = None
+            if not message:
+                history = add_message(history, "assistant", "Mesajınızı yazın.")
+            elif len(message) > 500:
+                history = add_message(history, "assistant", "Mesaj en fazla 500 karakter olabilir.")
+            else:
+                history = add_message(history, "user", message)
+                reply = process_message(message, request.session)
+                history = add_message(history, "assistant", reply)
+                pending = request.session.get("help_agent_pending")
+        request.session["help_agent_history"] = history
+
+    return render(request, "hotel/help_assistant.html", {
+        "history": history,
+        "pending": pending,
+    })
 
 
 @login_required

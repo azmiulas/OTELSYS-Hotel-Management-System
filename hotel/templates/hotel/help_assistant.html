@@ -1,0 +1,47 @@
+{% extends "hotel/base.html" %}
+{% block title %}Yardım Asistanı · OTELSYS{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">YARDIM</p>
+    <h1>Otel asistanı</h1>
+    <p class="muted">Oda ve rezervasyon işlemlerinde yardımcı olan sınırlı prototip.</p>
+  </div>
+</div>
+<section class="assistant-panel" aria-label="Yardım asistanı">
+  <div class="assistant-notice" role="note">
+    Bu anahtarsız prototip, sınırlı komutları tanır; henüz üretken bir yapay zekâ modeline bağlı değildir.
+    Değişiklik yapmadan önce onayınızı ister. Oda durumu ve rezervasyon bilgisi sorabilir, oda durumunu
+    değiştirebilir ve misafir kayıtları uygunsa check-out yapabilir.
+  </div>
+  <div class="assistant-examples">
+    Örnekler: “Oda 100A'nın durumu”, “Oda 100A'yı temiz yap”, “Kirli odalar”,
+    “Rezervasyon 1001” veya “Rezervasyon 1001 check-out yap”.
+  </div>
+  <div class="assistant-history" aria-live="polite">
+    {% for item in history %}
+    <article class="assistant-message {{ item.role }}">
+      <strong>{% if item.role == "user" %}Siz{% else %}Asistan{% endif %}</strong>
+      <p>{{ item.content }}</p>
+      {% if item.link_url %}<a class="button secondary" href="{{ item.link_url }}">{{ item.link_text }}</a>{% endif %}
+    </article>
+    {% empty %}
+    <p class="assistant-empty">Merhaba! Oda veya rezervasyonla ilgili sorunuzu yazabilirsiniz.</p>
+    {% endfor %}
+  </div>
+  {% if pending %}
+  <form method="post" class="assistant-confirm">
+    {% csrf_token %}
+    <input type="hidden" name="token" value="{{ pending.token }}">
+    <button class="button primary" type="submit" name="action" value="confirm">Onayla ve uygula</button>
+    <button class="button secondary" type="submit" name="action" value="cancel">İptal</button>
+  </form>
+  {% endif %}
+  <form method="post" class="assistant-input">
+    {% csrf_token %}
+    <label class="sr-only" for="assistant-message">Mesajınız</label>
+    <textarea id="assistant-message" name="message" rows="2" maxlength="500" required placeholder="Bir soru veya komut yazın..."></textarea>
+    <button class="button primary" type="submit" name="action" value="send">Gönder</button>
+  </form>
+</section>
+{% endblock %}
