@@ -18,6 +18,8 @@ Saved payments appear in the dated Kasa ledger with currency totals and TL equiv
 
 Clicking a room with a reservation opens the compact Misafir Kartı view. It shows saved guests, payments and nightly audit charges, with paging for longer lists; existing payment, check-in, check-out and reservation screens remain available. The other folio controls and fields are visual placeholders, not new operations.
 
+The reservation screen uses a compact desktop-style layout. New reservations retain their existing fields and save validation; the reservation button in Misafir Kartı opens the same layout with existing data read-only. Greyed-out options, tabs and reports are visual placeholders and do not save data; the existing accommodation detail remains accessible.
+
 On Oda Planı, right-click a room and open “Oda Durum Değiştir” to set Temiz, Kirli or DND. Both Oda Planı and Oda Bakım use the same stored status and refresh visible status indicators every 15 seconds, including changes made by another user; connectivity errors are shown on the page.
 
 Yardım ekranındaki çevrimiçi fiyat aracı, Cheya Hotel & Suites Beşiktaş için Google Hotels üzerinden bulunan tekliflerin gecelik TL ortalamasını seçilen tarihler ve yetişkin sayısına göre gösterir. Genel otel fiyat ortalaması oda tiplerinin her birinde referans olarak listelenir; bu değer gerçekleşmiş ADR değildir ve Google Hotels'in kapsadığı kaynaklarla sınırlıdır. SerpApi hesabı/API anahtarı gerekir: sunucu ortamında `SERPAPI_API_KEY` tanımlayın. API anahtarı kaynak koduna veya kullanıcı arayüzüne eklenmemelidir. Sorgu sonuçları 15 dakika önbellekte tutulur.

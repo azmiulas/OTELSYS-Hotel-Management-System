@@ -141,8 +141,8 @@ class ReservationForm(forms.ModelForm):
             "check_out",
         ]
         widgets = {
-            "check_in": forms.DateInput(attrs={"type": "date"}),
-            "check_out": forms.DateInput(attrs={"type": "date"}),
+            "check_in": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+            "check_out": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
             "price": forms.NumberInput(attrs={"min": "0", "step": "0.01"}),
             "room_count": forms.NumberInput(attrs={"min": "1"}),
             "guest_count": forms.NumberInput(attrs={"min": "1"}),
@@ -152,6 +152,7 @@ class ReservationForm(forms.ModelForm):
     def __init__(self, *args, business_date=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.business_date = business_date or timezone.localdate()
+        self.fields["room"].label = "Oda"
         if self.data.get("room"):
             self.fields["room"].initial = self.data["room"]
         self.fields["room"].queryset = self.fields["room"].queryset.order_by("number")

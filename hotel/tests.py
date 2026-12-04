@@ -652,7 +652,7 @@ class ReservationWorkflowTests(TestCase):
             self.assertContains(response, value)
         self.assertContains(response, f'href="{reverse("room_payment", args=[reservation.pk])}"')
         self.assertContains(response, f'action="{reverse("check_out", args=[reservation.pk])}"')
-        self.assertContains(response, f'href="{reverse("reservation_detail", args=[reservation.pk])}"')
+        self.assertContains(response, f'href="{reverse("reservation_screen", args=[reservation.pk])}"')
         self.assertContains(response, 'disabled title="Henüz kullanılamıyor"')
 
     def test_room_folio_paginates_without_losing_other_page_or_totals(self):
@@ -1330,6 +1330,42 @@ class ReservationWorkflowTests(TestCase):
         self.client.logout()
         response = self.client.get(reverse("housekeeping"))
         self.assertRedirects(response, f"{reverse('login')}?next={reverse('housekeeping')}")
+
+    def test_reservation_entry_shows_real_fields_and_preserves_validation(self):
+        url = reverse("reservation_create")
+        response = self.client.get(url, {"room": self.room.pk})
+        self.assertContains(response, "REZERVASYON EKRANI")
+        self.assertContains(response, "Rezervasyon Açıklama")
+        self.assertContains(response, "Günlük Fiyat")
+        self.assertContains(response, '<button type="button" disabled>⌕ Rapor</button>')
+        self.assertEqual(str(response.context["form"]["room"].value()), str(self.room.pk))
+        for field in response.context["form"]:
+            self.assertContains(response, f'name="{field.html_name}"', count=1)
+        response = self.client.post(url, {
+            "guest_first_name": "Mina", "guest_last_name": "Kaya", "room_type": "STD",
+            "room_count": "1", "guest_count": "1", "children_count": "0",
+            "price": "100", "currency": "TRY",
+            "check_in": self.today.isoformat(), "check_out": self.today.isoformat(),
+        })
+        self.assertContains(response, "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+        self.assertFalse(Reservation.objects.exists())
+
+    def test_existing_reservation_screen_is_read_only_and_preserves_detail_link(self):
+        reservation = self.create_reservation()
+        url = reverse("reservation_screen", args=[reservation.pk])
+        response = self.client.get(url)
+        self.assertContains(response, f"Rezervasyon #{reservation.reservation_id}")
+        self.assertContains(response, 'name="guest_first_name" value="Ada"')
+        self.assertTrue(all(field.disabled for field in response.context["form"].fields.values()))
+        self.assertContains(response, f'name="check_in" value="{reservation.check_in.isoformat()}"')
+        self.assertContains(response, f'name="check_out" value="{reservation.check_out.isoformat()}"')
+        self.assertContains(response, f'href="{reverse("reservation_detail", args=[reservation.pk])}"')
+        self.assertContains(response, "Rezervasyon bilgileri salt okunur.")
+        self.assertEqual(self.client.post(url, {"guest_first_name": "Başka"}).status_code, 405)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.guest_first_name, "Ada")
+        self.client.logout()
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
 
     def test_create_reservation_and_reject_overlapping_room_dates(self):
         self.create_reservation()

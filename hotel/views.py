@@ -492,6 +492,16 @@ def reservation_create(request):
 
 
 @login_required
+@require_GET
+def reservation_screen(request, pk):
+    reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    form = ReservationForm(instance=reservation, business_date=current_business_day().date)
+    for field in form.fields.values():
+        field.disabled = True
+    return render(request, "hotel/reservation_form.html", {"form": form, "reservation": reservation})
+
+
+@login_required
 def reservation_detail(request, pk):
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related("guests", "payments__created_by"), pk=pk
