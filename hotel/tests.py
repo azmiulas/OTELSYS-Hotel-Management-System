@@ -367,6 +367,13 @@ class ReservationWorkflowTests(TestCase):
         self.assertTrue(Room.objects.exclude(housekeeping_updated_at=None).exists())
         rooms = self.client.get(reverse("rooms"))
         self.assertContains(rooms, f"İş Günü: {self.today:%d.%m.%Y}")
+        self.assertContains(rooms, 'class="room-card occupied dirty"')
+        housekeeping = self.client.get(reverse("housekeeping"))
+        self.assertEqual(
+            housekeeping.context["status_counts"][Room.HousekeepingStatus.DIRTY],
+            Room.objects.count(),
+        )
+        self.assertContains(housekeeping, '<tr class="housekeeping-dirty">', count=Room.objects.count())
         cash = self.client.get(reverse("cash_dashboard"))
         self.assertContains(cash, f'value="{self.today.isoformat()}"')
         self.assertContains(cash, f"Aktif otel iş günü: {self.today:%d.%m.%Y}")
