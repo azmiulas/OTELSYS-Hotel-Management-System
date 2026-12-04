@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core import signing
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -500,6 +501,36 @@ def reservation_detail(request, pk):
         "has_prepayment": reservation.payments.filter(total_try__gt=0).exists(),
         "balance": reservation_balance(reservation),
         "missing_guests": max(0, reservation.guest_count - reservation.guests.count()),
+    })
+
+
+@login_required
+def room_folio(request, pk):
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related(
+            "guests", "payments__created_by", "audit_postings__audit",
+        ), pk=pk,
+    )
+    payments = list(reservation.payments.all())
+    postings = list(reservation.audit_postings.all())
+    movements = [
+        {"kind": "payment", "date": payment.business_date, "timestamp": payment.created_at,
+         "payment": payment}
+        for payment in payments
+    ] + [
+        {"kind": "posting", "date": posting.audit.date, "timestamp": posting.audit.completed_at,
+         "posting": posting}
+        for posting in postings
+    ]
+    movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
+    return render(request, "hotel/room_folio.html", {
+        "reservation": reservation,
+        "balance": reservation_balance(reservation),
+        "has_prepayment": bool(payments),
+        "guest_page": Paginator(reservation.guests.all(), 3).get_page(request.GET.get("guests")),
+        "movement_page": Paginator(movements, 6).get_page(request.GET.get("movements")),
+        "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
+        "posting_total": sum((posting.total_try for posting in postings), Decimal("0")),
     })
 
 

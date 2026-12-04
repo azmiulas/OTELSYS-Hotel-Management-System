@@ -619,7 +619,7 @@ class ReservationWorkflowTests(TestCase):
         rooms = links_for(reverse("rooms"))
         for name in ("rooms", "cash_dashboard", "housekeeping", "help_assistant", "reservation_list", "reservation_create", "group_check_in"):
             assert_new_tab(rooms, reverse(name))
-        assert_new_tab(rooms, reverse("reservation_detail", args=[reservation.pk]))
+        assert_new_tab(rooms, reverse("room_folio", args=[reservation.pk]))
         assert_new_tab(rooms, reverse("room_payment", args=[reservation.pk]))
         assert_new_tab(rooms, f'{reverse("reservation_create")}?room={Room.objects.exclude(pk=self.room.pk).first().pk}')
 
@@ -636,6 +636,44 @@ class ReservationWorkflowTests(TestCase):
         cancel = [link for link in payment if link.get("href") == reverse("reservation_detail", args=[reservation.pk])]
         self.assertEqual(len(cancel), 1)
         self.assertNotEqual(cancel[0].get("target"), "_blank")
+
+    def test_room_folio_displays_actual_data_and_preserves_existing_actions(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        self.create_saved_guest(reservation)
+        self.create_payment(reservation, "300.00")
+        audit = NightAudit.objects.create(date=self.today - timedelta(days=1), completed_by=self.user)
+        NightAuditPosting.objects.create(
+            audit=audit, reservation=reservation, room_number=self.room.number,
+            guest_name=reservation.guest_name, currency="TRY", amount="120.00",
+            exchange_rate="1", total_try="120.00",
+        )
+        response = self.client.get(reverse("room_folio", args=[reservation.pk]))
+        for value in ("Misafir Kartı", "Ada", "Yilmaz", "300,00", "120,00", "100A", "-180,00 TL"):
+            self.assertContains(response, value)
+        self.assertContains(response, f'href="{reverse("room_payment", args=[reservation.pk])}"')
+        self.assertContains(response, f'action="{reverse("check_out", args=[reservation.pk])}"')
+        self.assertContains(response, f'href="{reverse("reservation_detail", args=[reservation.pk])}"')
+        self.assertContains(response, 'disabled title="Henüz kullanılamıyor"')
+
+    def test_room_folio_paginates_without_losing_other_page_or_totals(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        for index in range(4):
+            self.create_saved_guest(reservation, first_name=f"Guest{index}")
+        for index in range(7):
+            self.create_payment(reservation, "10.00")
+        url = reverse("room_folio", args=[reservation.pk])
+        first = self.client.get(url)
+        self.assertContains(first, "Guest0")
+        self.assertNotContains(first, "Guest3")
+        self.assertEqual(len(first.context["movement_page"]), 6)
+        second = self.client.get(url, {"guests": 2, "movements": 2})
+        self.assertContains(second, "Guest3")
+        self.assertEqual(len(second.context["movement_page"]), 1)
+        self.assertEqual(second.context["payment_total"], Decimal("70.00"))
+        self.assertContains(second, "?guests=1&amp;movements=2")
+        self.assertContains(second, "?guests=2&amp;movements=1")
+        self.client.logout()
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
 
     def test_cash_dashboard_is_an_authenticated_preview(self):
         response = self.client.get(reverse("cash_dashboard"))
@@ -1222,8 +1260,8 @@ class ReservationWorkflowTests(TestCase):
         )
 
         response = self.client.get(reverse("rooms"))
-        self.assertContains(response, f'class="room-card occupied dnd"\n       href="{reverse("reservation_detail", args=[occupied.pk])}"')
-        self.assertContains(response, f'class="room-card reserved dnd"\n       href="{reverse("reservation_detail", args=[reserved.pk])}"')
+        self.assertContains(response, f'class="room-card occupied dnd"\n       href="{reverse("room_folio", args=[occupied.pk])}"')
+        self.assertContains(response, f'class="room-card reserved dnd"\n       href="{reverse("room_folio", args=[reserved.pk])}"')
         self.assertContains(response, f'class="room-card free dnd"\n       href="{reverse("reservation_create")}?room={free_room.pk}"')
         self.assertContains(response, "Ada Yilmaz")
         self.assertContains(response, "Misafir ekle")
@@ -1233,7 +1271,7 @@ class ReservationWorkflowTests(TestCase):
 
         self.client.post(reverse("housekeeping"), {"action": "clean", "room": [self.room.pk]})
         response = self.client.get(reverse("rooms"))
-        self.assertContains(response, f'class="room-card occupied"\n       href="{reverse("reservation_detail", args=[occupied.pk])}"')
+        self.assertContains(response, f'class="room-card occupied"\n       href="{reverse("room_folio", args=[occupied.pk])}"')
         self.assertContains(response, " · DND", count=1)
 
     def test_dirty_rooms_are_marked_on_housekeeping_and_dashboard(self):
@@ -1251,8 +1289,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, '<tr class="housekeeping-dirty">', count=3)
         self.assertContains(response, '<span class="housekeeping-status dirty">Kirli</span>', count=3)
         response = self.client.get(reverse("rooms"))
-        self.assertContains(response, f'class="room-card occupied dirty"\n       href="{reverse("reservation_detail", args=[occupied.pk])}"')
-        self.assertContains(response, f'class="room-card reserved dirty"\n       href="{reverse("reservation_detail", args=[reserved.pk])}"')
+        self.assertContains(response, f'class="room-card occupied dirty"\n       href="{reverse("room_folio", args=[occupied.pk])}"')
+        self.assertContains(response, f'class="room-card reserved dirty"\n       href="{reverse("room_folio", args=[reserved.pk])}"')
         self.assertContains(response, f'class="room-card free dirty"\n       href="{reverse("reservation_create")}?room={free_room.pk}"')
         self.assertContains(response, " · Kirli", count=2)
         self.assertContains(response, '<div class="room-dates">Kirli</div>')
@@ -1261,8 +1299,8 @@ class ReservationWorkflowTests(TestCase):
         self.client.post(reverse("housekeeping"), {"action": "clean", "room": [self.room.pk]})
         self.client.post(reverse("housekeeping"), {"action": "dnd", "room": [reserved_room.pk]})
         response = self.client.get(reverse("rooms"))
-        self.assertContains(response, f'class="room-card occupied"\n       href="{reverse("reservation_detail", args=[occupied.pk])}"')
-        self.assertContains(response, f'class="room-card reserved dnd"\n       href="{reverse("reservation_detail", args=[reserved.pk])}"')
+        self.assertContains(response, f'class="room-card occupied"\n       href="{reverse("room_folio", args=[occupied.pk])}"')
+        self.assertContains(response, f'class="room-card reserved dnd"\n       href="{reverse("room_folio", args=[reserved.pk])}"')
         self.assertContains(response, '<div class="room-dates">Kirli</div>', count=1)
         self.assertContains(self.client.get(reverse("housekeeping")), '<tr class="housekeeping-dirty">', count=1)
 
