@@ -12,6 +12,8 @@ Gün Sonu starts with the previous calendar date and blocks completion while a r
 
 Saved payments appear in the dated Kasa ledger with currency totals and TL equivalents. The room action menu shows the planned options; unavailable actions are disabled, while existing actions remain available according to the room's reservation status. Rooms marked DND appear orange and dirty rooms appear red on Oda Planı regardless of reservation status; their existing reservation details and actions remain available. Dirty rooms also appear red with white text in Oda Bakım.
 
+On Oda Planı, right-click a room and open “Oda Durum Değiştir” to set Temiz, Kirli or DND. Both Oda Planı and Oda Bakım use the same stored status and refresh visible status indicators every 15 seconds, including changes made by another user; connectivity errors are shown on the page.
+
 Yardım ekranındaki çevrimiçi fiyat aracı, Cheya Hotel & Suites Beşiktaş için Google Hotels üzerinden bulunan tekliflerin gecelik TL ortalamasını seçilen tarihler ve yetişkin sayısına göre gösterir. Genel otel fiyat ortalaması oda tiplerinin her birinde referans olarak listelenir; bu değer gerçekleşmiş ADR değildir ve Google Hotels'in kapsadığı kaynaklarla sınırlıdır. SerpApi hesabı/API anahtarı gerekir: sunucu ortamında `SERPAPI_API_KEY` tanımlayın. API anahtarı kaynak koduna veya kullanıcı arayüzüne eklenmemelidir. Sorgu sonuçları 15 dakika önbellekte tutulur.
 
 ### Run locally

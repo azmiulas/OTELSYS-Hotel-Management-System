@@ -949,6 +949,39 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(response.context["status_counts"][Room.HousekeepingStatus.DIRTY], Room.objects.count())
         self.assertContains(response, f'href="{reverse("housekeeping")}" aria-current="page"')
 
+    def test_room_menu_status_changes_are_shared_with_housekeeping(self):
+        response = self.client.get(reverse("rooms"))
+        self.assertContains(response, "Oda Durum Değiştir")
+        self.assertContains(response, f'action="{reverse("room_housekeeping_status", args=[self.room.pk])}"')
+        for action, label in (("clean", "Temiz"), ("dnd", "DND"), ("dirty", "Kirli")):
+            response = self.client.post(
+                reverse("room_housekeeping_status", args=[self.room.pk]), {"status": action},
+            )
+            self.assertRedirects(response, reverse("rooms"), fetch_redirect_response=False)
+            self.room.refresh_from_db()
+            self.assertEqual(self.room.housekeeping_status, action)
+            self.assertIsNotNone(self.room.housekeeping_updated_at)
+            statuses = self.client.get(reverse("housekeeping_statuses")).json()["rooms"]
+            self.assertIn({"id": self.room.pk, "status": action, "label": label}, statuses)
+            housekeeping = self.client.get(reverse("housekeeping"))
+            self.assertContains(housekeeping, f'<span class="housekeeping-status {action}">{label}</span>')
+            dashboard = self.client.get(reverse("rooms"))
+            self.assertEqual(
+                next(item["room"] for item in dashboard.context["room_cards"] if item["room"].pk == self.room.pk).housekeeping_status,
+                action,
+            )
+
+    def test_room_menu_status_update_rejects_invalid_and_unauthenticated_requests(self):
+        url = reverse("room_housekeeping_status", args=[self.room.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        response = self.client.post(url, {"status": "invalid"}, follow=True)
+        self.assertContains(response, "Geçersiz oda durumu")
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+        self.client.logout()
+        self.assertEqual(self.client.post(url, {"status": "clean"}).status_code, 302)
+        self.assertEqual(self.client.get(reverse("housekeeping_statuses")).status_code, 302)
+
     def test_housekeeping_can_set_clean_dirty_and_dnd_for_selected_rooms(self):
         second_room = Room.objects.get(number="100B")
         for action, expected in (
@@ -1362,7 +1395,7 @@ class ReservationWorkflowTests(TestCase):
         )
         free_room = Room.objects.get(number="100B")
         response = self.client.get(reverse("rooms"))
-        cards = response.content.decode().split('<div class="room-card-wrap">')
+        cards = response.content.decode().split('<div class="room-card-wrap"')
         occupied = next(card for card in cards if f'id="room-info-{self.room.pk}"' in card)
         free = next(card for card in cards if f'aria-label="{free_room.number} numaralı oda işlemleri"' in card)
         self.assertIn(f'Rezervasyon No: {reservation.reservation_id}', occupied)
@@ -1384,11 +1417,11 @@ class ReservationWorkflowTests(TestCase):
         occupied = self.create_reservation(status=Reservation.Status.CHECKED_IN)
         reserved = self.create_reservation(reservation_id="1001", room=reserved_room)
         response = self.client.get(reverse("rooms"))
-        cards = response.content.decode().split('<div class="room-card-wrap">')
+        cards = response.content.decode().split('<div class="room-card-wrap"')
 
         def menu_for(number):
             card = next(card for card in cards if f'aria-label="{number} numaralı oda işlemleri"' in card)
-            return card.split('<div class="room-actions-menu">', 1)[1].split("</details>")[0]
+            return card.split('<div class="room-actions-menu">', 1)[1].split("\n      </div>\n    </details>")[0]
 
         free_menu = menu_for("100C")
         reserved_menu = menu_for("100B")

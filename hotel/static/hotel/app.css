@@ -104,14 +104,20 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .room-card-wrap { position: relative; }
 .room-info { position: fixed; z-index: 10; width: min(280px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: 10px 12px; border: 1px solid #8489c4; border-radius: 6px; background: #d6d8ff; color: #172033; box-shadow: 0 4px 12px #17203330; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; pointer-events: none; }
 .room-info strong { display: block; margin-bottom: 4px; }
-.room-actions summary { display: none; }
-.room-actions-menu { position: absolute; right: 0; top: 100%; width: min(260px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden; background: white; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 20px #18274430; padding: 4px; font-size: clamp(8px, 1.5vh, 11px); line-height: 1.15; }
+.room-actions > summary { display: none; }
+.room-actions-menu { position: absolute; right: 0; top: 100%; width: min(260px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; background: white; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 20px #18274430; padding: 4px; font-size: clamp(8px, 1.5vh, 11px); line-height: 1.15; }
 .room-actions[open] .room-actions-menu { z-index: 20; }
 .room-actions-menu a, .room-actions-menu button { display: block; width: 100%; padding: clamp(1px, .4vh, 2.5px) 8px; border: 0; border-radius: 5px; background: transparent; color: var(--ink); font: inherit; text-align: left; }
 .room-actions-menu button:disabled { color: #8992a2; cursor: not-allowed; }
 .room-actions-menu button span { float: right; }
 .room-actions-divider { border-top: 1px solid var(--line); margin: 1px 5px; }
 .room-actions-menu a:hover, .room-actions-menu a:focus { background: #eef1f7; }
+.room-status-submenu summary { display: block; padding: clamp(1px, .4vh, 2.5px) 8px; border-radius: 5px; cursor: pointer; list-style: none; }
+.room-status-submenu summary::-webkit-details-marker { display: none; }
+.room-status-submenu summary span { float: right; }
+.room-status-submenu summary:hover, .room-status-submenu summary:focus, .room-status-submenu button:hover, .room-status-submenu button:focus { background: #eef1f7; }
+.room-status-submenu form { padding-left: 12px; }
+.room-status-submenu button { cursor: pointer; }
 .table-wrap, .form-panel, .detail-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }

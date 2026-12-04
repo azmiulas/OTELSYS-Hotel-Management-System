@@ -9,7 +9,7 @@ from django.core import signing
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 from django.utils import timezone
 
 from .forms import (
@@ -336,6 +336,34 @@ def tcmb_rates(request):
         "published_date": result["published_date"].isoformat(),
         "is_fallback": result.get("is_fallback", False),
     })
+
+
+@login_required
+@require_POST
+def room_housekeeping_status(request, room_id):
+    room = get_object_or_404(Room, pk=room_id)
+    status = request.POST.get("status", "")
+    if status not in Room.HousekeepingStatus.values:
+        messages.error(request, "Geçersiz oda durumu; değişiklik yapılmadı.")
+        return redirect("rooms")
+    room.housekeeping_status = status
+    room.housekeeping_updated_at = timezone.now()
+    room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+    messages.success(request, f"Oda {room.number} {room.get_housekeeping_status_display()} olarak güncellendi.")
+    return redirect("rooms")
+
+
+@login_required
+@require_GET
+def housekeeping_statuses(request):
+    response = JsonResponse({
+        "rooms": [
+            {"id": room.pk, "status": room.housekeeping_status, "label": room.get_housekeeping_status_display()}
+            for room in Room.objects.all()
+        ],
+    })
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @login_required
