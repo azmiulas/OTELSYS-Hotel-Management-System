@@ -10,6 +10,7 @@
   <span><i class="dot free"></i> Müsait</span><span><i class="dot reserved"></i> Rezervasyon</span><span><i class="dot occupied"></i> Konaklıyor</span><span><i class="dot dirty"></i> Kirli</span><span><i class="dot dnd"></i> DND</span>
 </div>
 <p class="field-error" data-status-sync-error role="status" hidden></p>
+<span class="room-selection-status" data-room-selection-status role="status" aria-live="polite"></span>
 <section class="room-grid" aria-label="Oda durumları" data-housekeeping-sync="{% url 'housekeeping_statuses' %}">
   {% for item in room_cards %}
   <div class="room-card-wrap" data-room-id="{{ item.room.pk }}"{% if item.reservation %} data-checkout="{{ item.reservation.check_out|date:'d.m.Y' }}"{% endif %}>

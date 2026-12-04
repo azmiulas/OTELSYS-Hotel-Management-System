@@ -1775,6 +1775,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Hızlı Check-in")
         self.assertContains(response, reverse("check_in", args=[reservation.pk]))
         self.assertContains(response, "Walk-in (rezervasyon oluştur)")
+        self.assertContains(response, 'data-room-selection-status role="status"')
 
     def test_room_hover_details_use_reservation_and_guest_data_only(self):
         reservation = self.create_reservation(

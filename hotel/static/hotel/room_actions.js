@@ -1,4 +1,11 @@
 const roomMenus = document.querySelectorAll(".room-actions");
+const roomSelectionStatus = document.querySelector("[data-room-selection-status]");
+
+function selectRoom(card) {
+  document.querySelector(".room-card.is-selected")?.classList.remove("is-selected");
+  card.classList.add("is-selected");
+  roomSelectionStatus.textContent = `${card.querySelector(".room-card-top strong").textContent} numaralı oda seçildi.`;
+}
 
 function positionMenu(menu) {
   const panel = menu.querySelector(".room-actions-menu");
@@ -44,6 +51,16 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
   card.addEventListener("mouseleave", () => { if (info) info.hidden = true; });
   card.addEventListener("focus", () => showRoomInfo(room));
   card.addEventListener("blur", () => { if (info) info.hidden = true; });
+  card.addEventListener("click", (event) => {
+    if (event.detail === 0 || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    selectRoom(card);
+  });
+  card.addEventListener("dblclick", (event) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    window.open(card.href, "_blank", "noopener");
+  });
   room.addEventListener("contextmenu", (event) => {
     event.preventDefault();
     openMenu();
