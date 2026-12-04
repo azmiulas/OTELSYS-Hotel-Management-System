@@ -1,117 +1,61 @@
-{% extends "hotel/base.html" %}
-{% block title %}Ödeme · Rezervasyon {{ reservation.reservation_id }} · OTELSYS{% endblock %}
-{% block content %}
-<div class="page-heading">
-  <div>
-    <p class="eyebrow">ODA ÖDEMESİ</p>
-    <h1>Ödeme</h1>
-    <p class="muted">{% if reservation.room %}Oda {{ reservation.room.number }} · {% else %}Oda atanmamış ön rezervasyon · {% endif %}{{ reservation.guest_name }} · Folyo {{ reservation.reservation_id }}</p>
-  </div>
-</div>
-<div class="payment-layout">
-  <form method="post" class="form-panel payment-form" data-payment-form>
+{% load static %}
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ödeme · {{ reservation.reservation_id }} · OTELSYS</title>
+  <link rel="stylesheet" href="{% static 'hotel/payment_window.css' %}">
+</head>
+<body>
+<div class="payment-window">
+  <header class="payment-title"><span>♢ &nbsp;Ödeme</span><a href="{% url 'reservation_detail' reservation.pk %}" data-close-payment aria-label="Ödeme penceresini kapat">×</a></header>
+  <form method="post" class="payment-form" data-payment-form data-rates-url="{% url 'tcmb_rates' %}"{% if modal %} action="?modal=1"{% endif %}>
     {% csrf_token %}
-    {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
-    <div class="payment-reference">
-      <div><span>Folyo</span><strong>{{ reservation.reservation_id }}</strong></div>
-      <div><span>Oda</span><strong>{% if reservation.room %}{{ reservation.room.number }}{% else %}Atanmamış{% endif %}</strong></div>
-      <div><span>Rezervasyon tutarı</span><strong>{{ reservation.price }} {{ reservation.get_currency_display }}</strong></div>
-    </div>
-    <div class="form-grid">
-      {% for field in form %}
-      <div class="field {% if field.name == 'description' %}wide-field{% endif %}">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
-      </div>
-      {% endfor %}
-      <div class="field"><label for="id_total_currency">Toplam Döviz</label><input id="id_total_currency" type="text" readonly value="0.00"></div>
-      <div class="field"><label for="id_total_try">Toplam TL</label><input id="id_total_try" type="text" readonly value="0.00"></div>
-      <div class="field wide-field"><label for="id_posting_amount">Kasaya Yansıyacak Tutar</label><input id="id_posting_amount" type="text" readonly value="0.00 TL"></div>
-    </div>
-    <p class="cash-notice" data-rate-status role="status">Döviz kuru TCMB döviz alış kurundan otomatik alınır.</p>
-    <div class="form-actions">
-      <a class="button secondary" href="{% url 'reservation_detail' reservation.pk %}">Vazgeç</a>
-      <button class="button primary" type="submit" data-save-payment>Kaydet</button>
+    <nav class="payment-toolbar" aria-label="Ödeme işlemleri">
+      <button type="button" disabled title="Henüz kullanılamıyor"><span>▤</span> Yeni</button>
+      <button type="submit" data-save-payment><span>▣</span> Kaydet</button>
+      <button type="button" disabled title="Henüz kullanılamıyor"><span>⊗</span> Sil</button>
+      <a href="{% url 'reservation_detail' reservation.pk %}" data-close-payment><span>↶</span> Vazgeç</a>
+      <button type="button" disabled title="Henüz kullanılamıyor"><span>⌕</span> Log</button>
+      <button type="button" disabled title="Henüz kullanılamıyor"><span>▤</span> Not</button>
+      <a href="{% if modal %}?modal=1{% else %}{% url 'room_payment' reservation.pk %}{% endif %}"><span>⟳</span> Yenile</a>
+      <a href="{% url 'reservation_detail' reservation.pk %}" data-close-payment><span>×</span> Kapat</a>
+    </nav>
+    <div class="payment-body">
+      <section class="payment-entry" aria-label="Ödeme bilgileri">
+        <div class="payment-reference">
+          <div><b>Folyo:</b><span>{{ reservation.reservation_id }}</span><span>ODA</span></div>
+          <div><b>Oda</b><span class="room-number">{% if reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</span><b>Bakiye</b><span>{% if balance is None %}Eksik{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
+        </div>
+        {% if form.non_field_errors %}<div class="payment-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="payment-fields">
+          {% include "hotel/payment_field.html" with field=form.document_number %}
+          {% include "hotel/payment_field.html" with field=form.method %}
+          {% include "hotel/payment_field.html" with field=form.amount %}
+          {% include "hotel/payment_field.html" with field=form.currency %}
+          {% include "hotel/payment_field.html" with field=form.exchange_rate %}
+          <div class="payment-field"><label for="id_total_currency">Toplam Döviz</label><input id="id_total_currency" type="text" readonly value="0.00"></div>
+          <div class="payment-field"><label for="id_total_try">Toplam TL</label><input id="id_total_try" type="text" readonly value="0.00"></div>
+          {% include "hotel/payment_field.html" with field=form.discount_percent %}
+          <div class="payment-field"><label for="id_posting_amount">Posting Tutar</label><input id="id_posting_amount" type="text" readonly value="0.00"></div>
+          {% include "hotel/payment_field.html" with field=form.description %}
+        </div>
+        <p class="payment-rate-status" data-rate-status role="status">Döviz kuru TCMB döviz alış kurundan alınır.</p>
+        <div class="payment-actions"><button type="button" disabled title="Henüz kullanılamıyor">⌕ Kaydet / Rapor</button><button type="submit" data-save-payment>▣ Kaydet</button><button type="button" disabled title="Henüz kullanılamıyor">▤ ÖKC</button></div>
+      </section>
+      <section class="payment-history" aria-label="Kayıtlı ödemeler">
+        <div class="payment-history-table">
+          <table>
+            <thead><tr><th>Belge</th><th>Hesap</th><th>Döviz</th><th>Tarih</th><th>D. Tutar</th><th>Tutar TL</th></tr></thead>
+            <tbody>{% for payment in payments %}<tr><td>{{ payment.document_number|default:"—" }}</td><td>{{ payment.get_method_display }}</td><td>{{ payment.currency }}</td><td>{{ payment.business_date|date:"d.m.Y" }}</td><td>{{ payment.total_currency|floatformat:2 }}</td><td>{{ payment.total_try|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="6">Henüz ödeme kaydı yok.</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+        <div class="payment-history-footer">Son 12 ödeme</div>
+      </section>
     </div>
   </form>
-  <aside class="cash-panel payment-help">
-    <div class="cash-panel-heading"><h2>İşlem bilgisi</h2></div>
-    <div class="payment-help-content">
-      <p>Kaydettiğiniz ödeme bu rezervasyona bağlanır ve işlem tarihiyle Kasa ekranına aktarılır.</p>
-      <p>Döviz ödemelerinde TCMB günlük döviz alış kuru kullanılır. TL ödemelerinde kur 1'dir.</p>
-      <p>İskonto uygulandığında Kasa'ya net ödeme tutarı yansır.</p>
-      <a target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}">Kasa ekranını aç</a>
-    </div>
-  </aside>
 </div>
-<script>
-  (() => {
-    const form = document.querySelector("[data-payment-form]");
-    const amount = form.querySelector("#id_amount");
-    const currency = form.querySelector("#id_currency");
-    const rate = form.querySelector("#id_exchange_rate");
-    const discount = form.querySelector("#id_discount_percent");
-    const totalCurrency = form.querySelector("#id_total_currency");
-    const totalTry = form.querySelector("#id_total_try");
-    const postingAmount = form.querySelector("#id_posting_amount");
-    const rateStatus = form.querySelector("[data-rate-status]");
-    const saveButton = form.querySelector("[data-save-payment]");
-    const ratesUrl = "{% url 'tcmb_rates' %}";
-    let rates = null;
-    let rateReady = currency.value === "TRY";
-
-    const calculate = () => {
-      const base = Number(amount.value) || 0;
-      const exchangeRate = Number(rate.value) || 0;
-      const discountRate = Number(discount.value) || 0;
-      const net = Math.round(base * (1 - discountRate / 100) * 100) / 100;
-      const inTry = Math.round(net * exchangeRate * 100) / 100;
-      totalCurrency.value = `${net.toFixed(2)} ${currency.value}`;
-      totalTry.value = `${inTry.toFixed(2)} TL`;
-      postingAmount.value = `${inTry.toFixed(2)} TL`;
-      saveButton.disabled = currency.value !== "TRY" && !rateReady;
-    };
-
-    const updateRate = async () => {
-      if (currency.value === "TRY") {
-        rate.value = "1";
-        rateReady = true;
-        rateStatus.textContent = "TL ödemelerinde kur 1 olarak uygulanır.";
-        calculate();
-        return;
-      }
-
-      const selectedCurrency = currency.value;
-      rate.value = "";
-      rateReady = false;
-      rateStatus.textContent = "Güncel TCMB döviz alış kuru alınıyor...";
-      calculate();
-
-      try {
-        if (!rates) {
-          const response = await fetch(ratesUrl, {headers: {"Accept": "application/json"}});
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.error || "TCMB kurları alınamadı.");
-          rates = result;
-        }
-        if (currency.value !== selectedCurrency) return;
-        const selectedRate = rates.rates[selectedCurrency];
-        if (!selectedRate) throw new Error(`${selectedCurrency} için TCMB kuru bulunamadı.`);
-        rate.value = selectedRate;
-        rateReady = true;
-        const source = rates.is_fallback ? "Son yayımlanan TCMB kuru" : "TCMB döviz alış kuru";
-        rateStatus.textContent = `${source} · Bülten tarihi: ${rates.published_date.split("-").reverse().join(".")}`;
-      } catch (error) {
-        if (currency.value === selectedCurrency) rateStatus.textContent = error.message;
-      }
-      calculate();
-    };
-
-    currency.addEventListener("change", updateRate);
-    form.addEventListener("input", calculate);
-    if (currency.value !== "TRY") updateRate();
-    calculate();
-  })();
-</script>
-{% endblock %}
+<script src="{% static 'hotel/payment_window.js' %}" defer></script>
+</body>
+</html>

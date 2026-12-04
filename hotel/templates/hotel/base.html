@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}OTELSYS{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'hotel/app.css' %}">
+  <link rel="stylesheet" href="{% static 'hotel/payment_dialog.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" %} class="folio-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view"{% endif %}>
@@ -80,5 +81,14 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  <dialog class="payment-dialog" aria-label="Ödeme penceresi">
+    <iframe title="Ödeme penceresi" data-payment-frame></iframe>
+    <div class="payment-dialog-error" data-payment-frame-error role="alert" hidden>
+      Ödeme penceresi yüklenemedi. Oturumunuzu veya bağlantınızı kontrol edin.
+      <a data-payment-fallback>Ödeme sayfasını aç</a>
+      <button type="button" data-payment-dismiss>Kapat</button>
+    </div>
+  </dialog>
+  <script src="{% static 'hotel/payment_dialog.js' %}" defer></script>
 </body>
 </html>

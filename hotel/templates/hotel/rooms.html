@@ -76,7 +76,7 @@
         </details>
         <div class="room-actions-divider"></div>
         <button type="button" disabled title="Henüz kullanılamıyor">Posting</button>
-        {% if item.reservation %}<a target="_blank" rel="noopener" href="{% url 'room_payment' item.reservation.pk %}">Ödeme</a>{% else %}<button type="button" disabled title="Ödeme için önce rezervasyon oluşturun">Ödeme</button>{% endif %}
+        {% if item.reservation %}<a data-payment-modal href="{% url 'room_payment' item.reservation.pk %}">Ödeme</a>{% else %}<button type="button" disabled title="Ödeme için önce rezervasyon oluşturun">Ödeme</button>{% endif %}
         <div class="room-actions-divider"></div>
         <button type="button" disabled title="Henüz kullanılamıyor">Oda Detay</button>
         <div class="room-actions-divider"></div>

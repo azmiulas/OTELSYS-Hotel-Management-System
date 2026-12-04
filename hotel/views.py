@@ -11,6 +11,8 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_POST
 from django.utils import timezone
 
@@ -271,11 +273,19 @@ def cash_dashboard(request):
 
 
 @login_required
+@xframe_options_sameorigin
 def room_payment(request, pk):
+    modal = request.GET.get("modal") == "1"
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
     if reservation.status == Reservation.Status.CANCELLED:
+        if modal:
+            return render(request, "hotel/payment_result.html", {
+                "reservation": reservation, "error": "İptal edilmiş rezervasyona ödeme eklenemez.",
+            }, status=400)
         messages.error(request, "İptal edilmiş rezervasyona ödeme eklenemez.")
         return redirect("reservation_detail", pk=pk)
+    if request.method == "GET" and modal and request.GET.get("saved") == "1":
+        return render(request, "hotel/payment_result.html", {"reservation": reservation, "saved": True})
     rate_error = None
     exchange_rate = 1 if reservation.currency == "TRY" else None
     exchange_rate_date = None
@@ -309,6 +319,10 @@ def room_payment(request, pk):
                 Reservation.objects.select_for_update().select_related("room"), pk=pk
             )
             if locked_reservation.status == Reservation.Status.CANCELLED:
+                if modal:
+                    return render(request, "hotel/payment_result.html", {
+                        "reservation": locked_reservation, "error": "İptal edilmiş rezervasyona ödeme eklenemez.",
+                    }, status=400)
                 messages.error(request, "İptal edilmiş rezervasyona ödeme eklenemez.")
                 return redirect("reservation_detail", pk=pk)
             payment = RoomPayment.objects.create(
@@ -330,8 +344,14 @@ def room_payment(request, pk):
             request,
             f"Ödeme kaydedildi: {payment.total_currency} {payment.get_currency_display()} ({payment.total_try} TL).",
         )
+        if modal:
+            return redirect(f"{reverse('room_payment', args=[reservation.pk])}?modal=1&saved=1")
         return redirect("reservation_detail", pk=reservation.pk)
-    return render(request, "hotel/room_payment.html", {"reservation": reservation, "form": form})
+    return render(request, "hotel/room_payment.html", {
+        "reservation": reservation, "form": form, "modal": modal,
+        "balance": reservation_balance(reservation),
+        "payments": reservation.payments.select_related("created_by")[:12],
+    })
 
 
 @login_required

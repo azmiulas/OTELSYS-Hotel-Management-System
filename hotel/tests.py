@@ -620,7 +620,7 @@ class ReservationWorkflowTests(TestCase):
         for name in ("rooms", "cash_dashboard", "housekeeping", "help_assistant", "reservation_list", "reservation_create", "group_check_in"):
             assert_new_tab(rooms, reverse(name))
         assert_new_tab(rooms, reverse("room_folio", args=[reservation.pk]))
-        assert_new_tab(rooms, reverse("room_payment", args=[reservation.pk]))
+        self.assertTrue(any(link.get("href") == reverse("room_payment", args=[reservation.pk]) and "data-payment-modal" in link and not link.get("target") for link in rooms))
         assert_new_tab(rooms, f'{reverse("reservation_create")}?room={Room.objects.exclude(pk=self.room.pk).first().pk}')
 
         cash = links_for(reverse("cash_dashboard"))
@@ -628,14 +628,13 @@ class ReservationWorkflowTests(TestCase):
         assert_new_tab(cash, reverse("reservation_list"))
 
         detail = links_for(reverse("reservation_detail", args=[reservation.pk]))
-        assert_new_tab(detail, reverse("room_payment", args=[reservation.pk]))
+        self.assertTrue(any(link.get("href") == reverse("room_payment", args=[reservation.pk]) and "data-payment-modal" in link and not link.get("target") for link in detail))
         assert_new_tab(detail, reverse("check_in", args=[reservation.pk]))
 
         payment = links_for(reverse("room_payment", args=[reservation.pk]))
-        assert_new_tab(payment, reverse("cash_dashboard"))
         cancel = [link for link in payment if link.get("href") == reverse("reservation_detail", args=[reservation.pk])]
-        self.assertEqual(len(cancel), 1)
-        self.assertNotEqual(cancel[0].get("target"), "_blank")
+        self.assertTrue(cancel)
+        self.assertTrue(all(not link.get("target") for link in cancel))
 
     def test_room_folio_displays_actual_data_and_preserves_existing_actions(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
@@ -1104,6 +1103,37 @@ class ReservationWorkflowTests(TestCase):
         historical = self.client.get(reverse("cash_dashboard"), {"date": "2025-01-02"})
         self.assertContains(historical, "Seçilen tarihte kayıtlı oda ödemesi yok.")
         self.assertEqual(historical.context["total_try"], Decimal("0"))
+
+    def test_modal_payment_saves_once_and_shows_server_validation(self):
+        reservation = self.create_reservation()
+        url = reverse("room_payment", args=[reservation.pk]) + "?modal=1"
+        page = self.client.get(url)
+        self.assertEqual(page.headers["X-Frame-Options"], "SAMEORIGIN")
+        self.assertContains(page, 'data-payment-form')
+        self.assertContains(page, 'action="?modal=1"')
+        invalid = self.client.post(url, {
+            "method": "cash", "amount": "0", "currency": "TRY", "discount_percent": "0",
+        })
+        self.assertContains(invalid, "Tutar en az 0,01 olmalıdır.")
+        self.assertFalse(RoomPayment.objects.exists())
+        response = self.client.post(url, {
+            "method": "cash", "amount": "125", "currency": "TRY", "discount_percent": "0",
+        })
+        self.assertRedirects(response, url + "&saved=1")
+        self.assertEqual(RoomPayment.objects.count(), 1)
+        self.assertContains(self.client.get(url + "&saved=1"), "data-payment-saved")
+        self.assertEqual(RoomPayment.objects.count(), 1)
+
+    def test_modal_payment_rejects_cancelled_reservation_in_window(self):
+        reservation = self.create_reservation(status=Reservation.Status.CANCELLED)
+        url = reverse("room_payment", args=[reservation.pk]) + "?modal=1"
+        response = self.client.post(url, {
+            "method": "cash", "amount": "125", "currency": "TRY", "discount_percent": "0",
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "İptal edilmiş rezervasyona ödeme eklenemez.", status_code=400)
+        self.assertEqual(response.headers["X-Frame-Options"], "SAMEORIGIN")
+        self.assertFalse(RoomPayment.objects.exists())
 
     def test_payment_supports_all_configured_currencies_and_user_filter(self):
         reservation = self.create_reservation()

@@ -7,7 +7,7 @@
   <div class="folio-title"><strong>Misafir Kartı · Folyo Detay Ekranı</strong><span>Rezervasyon #{{ reservation.reservation_id }} · {{ reservation.get_status_display }}{% if reservation.no_show %} · No-show{% endif %}</span></div>
   <nav class="folio-toolbar" aria-label="Folyo işlemleri">
     <button type="button" disabled title="Henüz kullanılamıyor"><span>▣</span> Posting</button>
-    {% if reservation.status != "Iptal" %}<a target="_blank" rel="noopener" href="{% url 'room_payment' reservation.pk %}"><span>▤</span> Ödeme al</a>{% else %}<button type="button" disabled>▤ Ödeme</button>{% endif %}
+    {% if reservation.status != "Iptal" %}<a data-payment-modal href="{% url 'room_payment' reservation.pk %}"><span>▤</span> Ödeme al</a>{% else %}<button type="button" disabled>▤ Ödeme</button>{% endif %}
     {% if reservation.status == "Check-in" %}<form method="post" action="{% url 'check_out' reservation.pk %}">{% csrf_token %}<button type="submit"><span>▣</span> Check-out yap</button></form>{% elif reservation.status == "Rezervasyon" and reservation.room %}<a target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}"><span>▣</span> Check-in yap</a>{% else %}<button type="button" disabled>▣ Checkout</button>{% endif %}
     <button type="button" disabled title="Henüz kullanılamıyor"><span>⇄</span> Transfer</button>
     <button type="button" disabled title="Henüz kullanılamıyor"><span>▣</span> Folyo İşlem</button>

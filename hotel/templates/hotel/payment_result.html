@@ -1,0 +1,10 @@
+{% load static %}
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ödeme · OTELSYS</title><link rel="stylesheet" href="{% static 'hotel/payment_window.css' %}"></head>
+<body>
+<div class="payment-result" {% if saved %}data-payment-saved{% endif %}>
+  {% if error %}<p role="alert">{{ error }}</p>{% else %}<p>Ödeme kaydedildi.</p>{% endif %}
+  <a href="{% url 'reservation_detail' reservation.pk %}" data-close-payment>Kapat</a>
+</div>
+<script src="{% static 'hotel/payment_window.js' %}" defer></script>
+</body></html>
