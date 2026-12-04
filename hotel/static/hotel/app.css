@@ -100,7 +100,7 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .room-guest { margin-top: 16px; font-weight: 700; font-size: 14px; }
 .room-dates { margin-top: 4px; color: inherit; font-size: 11px; }
 .room-card.free { background: var(--room-free); }.room-card.reserved { background: var(--room-reserved); }.room-card.occupied { background: var(--room-occupied); }
-.room-card.dirty { background: var(--room-dirty); }.room-card.dnd { background: var(--room-dnd); }
+.room-card.dirty { background: var(--room-dirty); color: #fff; }.room-card.dnd { background: var(--room-dnd); }
 .room-card-wrap { position: relative; }
 .room-info { position: fixed; z-index: 10; width: min(280px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: 10px 12px; border: 1px solid #8489c4; border-radius: 6px; background: #d6d8ff; color: #172033; box-shadow: 0 4px 12px #17203330; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; pointer-events: none; }
 .room-info strong { display: block; margin-bottom: 4px; }
