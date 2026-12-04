@@ -17,7 +17,7 @@ from .services import room_reservation_for_today
 
 @login_required
 def rooms_dashboard(request):
-    rooms = Room.objects.prefetch_related("reservations").all()
+    rooms = Room.objects.prefetch_related("reservations__guests").all()
     room_cards = [
         {
             "room": room,

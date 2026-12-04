@@ -2,18 +2,24 @@ const roomMenus = document.querySelectorAll(".room-actions");
 
 function positionMenu(menu) {
   const panel = menu.querySelector(".room-actions-menu");
-  const button = menu.querySelector("summary").getBoundingClientRect();
+  const room = menu.closest(".room-card-wrap").getBoundingClientRect();
   panel.style.position = "fixed";
   const box = panel.getBoundingClientRect();
-  panel.style.left = `${Math.max(8, Math.min(button.right - box.width, window.innerWidth - box.width - 8))}px`;
-  panel.style.top = `${Math.max(8, Math.min(button.bottom + 4, window.innerHeight - box.height - 8))}px`;
+  panel.style.left = `${Math.max(8, Math.min(room.right, window.innerWidth - box.width - 8))}px`;
+  panel.style.top = `${Math.max(8, Math.min(room.top, window.innerHeight - box.height - 8))}px`;
 }
 
-roomMenus.forEach((menu) => {
-  menu.addEventListener("toggle", () => {
-    if (menu.open) positionMenu(menu);
-  });
-});
+function showRoomInfo(room) {
+  const menu = room.querySelector(".room-actions");
+  if (menu.open) return;
+  const info = room.querySelector(".room-info");
+  if (!info) return;
+  const card = room.querySelector(".room-card").getBoundingClientRect();
+  info.hidden = false;
+  const box = info.getBoundingClientRect();
+  info.style.left = `${Math.max(8, Math.min(card.right + 4, window.innerWidth - box.width - 8))}px`;
+  info.style.top = `${Math.max(8, Math.min(card.top, window.innerHeight - box.height - 8))}px`;
+}
 
 window.addEventListener("resize", () => {
   roomMenus.forEach((menu) => { if (menu.open) positionMenu(menu); });
@@ -23,12 +29,31 @@ window.addEventListener("scroll", () => {
 });
 
 document.querySelectorAll(".room-card-wrap").forEach((room) => {
+  const card = room.querySelector(".room-card");
+  const info = room.querySelector(".room-info");
+  const menu = room.querySelector(".room-actions");
+
+  function openMenu() {
+    roomMenus.forEach((other) => { if (other !== menu) other.open = false; });
+    if (info) info.hidden = true;
+    menu.open = true;
+    positionMenu(menu);
+  }
+
+  card.addEventListener("mouseenter", () => showRoomInfo(room));
+  card.addEventListener("mouseleave", () => { if (info) info.hidden = true; });
+  card.addEventListener("focus", () => showRoomInfo(room));
+  card.addEventListener("blur", () => { if (info) info.hidden = true; });
   room.addEventListener("contextmenu", (event) => {
     event.preventDefault();
-    const menu = room.querySelector(".room-actions");
-    roomMenus.forEach((other) => { if (other !== menu) other.open = false; });
-    menu.open = true;
-    menu.querySelector("summary").focus();
+    openMenu();
+  });
+  card.addEventListener("keydown", (event) => {
+    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+      event.preventDefault();
+      openMenu();
+      menu.querySelector(".room-actions-menu a")?.focus();
+    }
   });
 });
 
@@ -40,6 +65,12 @@ document.addEventListener("click", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
-    roomMenus.forEach((menu) => { menu.open = false; });
+    roomMenus.forEach((menu) => {
+      if (menu.open) {
+        menu.open = false;
+        menu.closest(".room-card-wrap").querySelector(".room-card").focus();
+      }
+    });
+    document.querySelectorAll(".room-info").forEach((info) => { info.hidden = true; });
   }
 });

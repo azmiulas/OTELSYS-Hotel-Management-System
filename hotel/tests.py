@@ -690,6 +690,29 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, reverse("check_in", args=[reservation.pk]))
         self.assertContains(response, "Walk-in (rezervasyon oluştur)")
 
+    def test_room_hover_details_use_reservation_and_guest_data_only(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN, guest_count=2, board="Oda Kahvaltı",
+        )
+        Guest.objects.create(
+            reservation=reservation, first_name="Deniz", last_name="Test",
+            citizenship=Guest.Citizenship.FOREIGN, birth_date="1990-01-01",
+        )
+        free_room = Room.objects.get(number="100B")
+        response = self.client.get(reverse("rooms"))
+        cards = response.content.decode().split('<div class="room-card-wrap">')
+        occupied = next(card for card in cards if f'id="room-info-{self.room.pk}"' in card)
+        free = next(card for card in cards if f'aria-label="{free_room.number} numaralı oda işlemleri"' in card)
+        self.assertIn(f'Rezervasyon No: {reservation.reservation_id}', occupied)
+        self.assertIn("Rezervasyon sahibi: Ada Yilmaz", occupied)
+        self.assertIn("Misafirler: Deniz Test", occupied)
+        self.assertIn("Pansiyon: Oda Kahvaltı", occupied)
+        card_link = occupied.split("</a>", 1)[0]
+        self.assertNotIn("Ada Yilmaz", card_link)
+        self.assertNotIn("Deniz Test", card_link)
+        self.assertNotIn('class="room-info"', free)
+        self.assertNotIn(">İşlemler</summary>", response.content.decode())
+
     def test_room_actions_show_all_options_and_enable_only_available_actions(self):
         reserved_room = Room.objects.get(number="100B")
         occupied = self.create_reservation(status=Reservation.Status.CHECKED_IN)
