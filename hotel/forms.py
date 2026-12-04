@@ -150,8 +150,9 @@ class ReservationForm(forms.ModelForm):
             "children_count": forms.NumberInput(attrs={"min": "0"}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, business_date=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.business_date = business_date or timezone.localdate()
         if self.data.get("room"):
             self.fields["room"].initial = self.data["room"]
         self.fields["room"].queryset = self.fields["room"].queryset.order_by("number")
@@ -176,7 +177,7 @@ class ReservationForm(forms.ModelForm):
             if overlaps.exists():
                 self.add_error("room", "Seçilen tarihlerde bu oda için aktif bir rezervasyon var.")
 
-        if check_in and check_in < timezone.localdate():
+        if check_in and check_in < self.business_date:
             self.add_error("check_in", "Giriş tarihi geçmiş bir tarih olamaz.")
         return cleaned_data
 

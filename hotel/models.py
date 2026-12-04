@@ -131,6 +131,7 @@ class RoomPayment(models.Model):
         BANK = "bank", "Banka Havale"
 
     reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="payments")
+    business_date = models.DateField("İş günü")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="room_payments")
     document_number = models.CharField("Belge numarası", max_length=50, blank=True)
     method = models.CharField("Ödeme türü", max_length=10, choices=Method.choices)

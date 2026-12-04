@@ -7,10 +7,15 @@ from django.utils import timezone
 from .models import BusinessDay, Reservation
 
 
-def lock_business_day():
+def current_business_day():
     day, _ = BusinessDay.objects.get_or_create(
         pk=1, defaults={"date": timezone.localdate() - timedelta(days=1)}
     )
+    return day
+
+
+def lock_business_day():
+    day = current_business_day()
     return BusinessDay.objects.select_for_update().get(pk=day.pk)
 
 

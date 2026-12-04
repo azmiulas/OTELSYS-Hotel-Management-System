@@ -9,6 +9,7 @@
   <article class="detail-panel"><p class="eyebrow">KONAKLAMA</p><dl>
     <dt>Giriş</dt><dd>{{ reservation.check_in|date:"d.m.Y" }}</dd>
     <dt>Çıkış</dt><dd>{{ reservation.check_out|date:"d.m.Y" }}</dd>
+    <dt>Rezervasyon zamanı</dt><dd>{{ reservation.created_at|date:"d.m.Y H:i" }}</dd>
     <dt>Oda</dt><dd>{{ reservation.room.number }} · {{ reservation.room_type }} ({{ reservation.room_count }})</dd>
     <dt>Kişi / çocuk</dt><dd>{{ reservation.guest_count }} / {{ reservation.children_count }}</dd>
     {% if reservation.no_show %}<dt>Konaklama</dt><dd>No-show · oda ücreti işlenecek</dd>{% endif %}
@@ -27,7 +28,7 @@
 {% if reservation.guests.all %}
 <section class="detail-panel guest-list">
   <h2>Misafirler</h2>
-  <ul>{% for guest in reservation.guests.all %}<li>{{ guest.first_name }} {{ guest.last_name }}</li>{% endfor %}</ul>
+  <ul>{% for guest in reservation.guests.all %}<li>{{ guest.first_name }} {{ guest.last_name }} · {{ guest.created_at|date:"d.m.Y H:i" }}</li>{% endfor %}</ul>
 </section>
 {% endif %}
 <section class="detail-panel guest-list">
@@ -38,7 +39,7 @@
       <table>
         <thead><tr><th>Tarih</th><th>Ödeme türü</th><th>Döviz tutarı</th><th>Kur</th><th>Kur tarihi</th><th>TL karşılığı</th><th>Kullanıcı</th></tr></thead>
         <tbody>{% for payment in payments %}<tr>
-          <td>{{ payment.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ payment.business_date|date:"d.m.Y" }} · {{ payment.created_at|date:"H:i" }}</td>
           <td>{{ payment.get_method_display }}</td>
           <td>{{ payment.total_currency|floatformat:2 }} {{ payment.get_currency_display }}</td>
           <td>{{ payment.exchange_rate|floatformat:4 }}</td>

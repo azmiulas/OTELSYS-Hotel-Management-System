@@ -18,7 +18,7 @@ from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
 from .models import (
     BusinessDay, Guest, NightAudit, NightAuditPosting, Reservation, Room, RoomPayment,
 )
-from .night_audit import reservation_balance
+from .night_audit import current_business_day, reservation_balance
 from .services import reservation_is_active, room_reservation_for_today
 
 
@@ -132,6 +132,7 @@ class ReservationWorkflowTests(TestCase):
     def create_payment(self, reservation, amount="300.00"):
         return RoomPayment.objects.create(
             reservation=reservation,
+            business_date=current_business_day().date,
             created_by=self.user,
             method=RoomPayment.Method.CASH,
             currency="TRY",
@@ -159,6 +160,7 @@ class ReservationWorkflowTests(TestCase):
 
     def test_workspace_navigation_links_and_inactive_draft(self):
         response = self.client.get(reverse("rooms"))
+        active_day = current_business_day().date
         self.assertContains(response, f'href="{reverse("rooms")}" aria-current="page"')
         self.assertContains(response, '<body class="rooms-view">', html=False)
         self.assertContains(response, '<main class="page rooms-page">', html=False)
@@ -166,6 +168,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "room_rates.js")
         self.assertContains(response, f'href="{reverse("reservation_list")}"')
         self.assertContains(response, f'target="_blank" rel="noopener" href="{reverse("night_audit")}"')
+        self.assertContains(response, f'İş Günü: {active_day:%d.%m.%Y}')
+        self.assertContains(response, f'<strong>{active_day:%d.%m.%Y}</strong>')
         self.assertContains(response, '<button type="button" disabled title="Henüz kullanılamıyor">Posting</button>', html=True)
         self.assertContains(response, "Soluk görünen menüler henüz kullanıma açık değil.")
         response = self.client.get(reverse("reservation_list"))
@@ -221,7 +225,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, f'href="{reverse("cash_dashboard")}" aria-current="page"', count=2)
         self.assertContains(response, "Seçilen tarihte kayıtlı oda ödemesi yok.")
         self.assertContains(response, "Toplam Tahsilat")
-        self.assertContains(response, f'value="{self.today.isoformat()}"')
+        self.assertContains(response, f'value="{(self.today - timedelta(days=1)).isoformat()}"')
         self.client.logout()
         response = self.client.get(reverse("cash_dashboard"))
         self.assertRedirects(response, f"{reverse('login')}?next={reverse('cash_dashboard')}")
@@ -356,7 +360,12 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation_balance(reservation), Decimal("-2000.00"))
         self.assertEqual(BusinessDay.objects.get(pk=1).date, self.today)
-        self.assertContains(self.client.get(reverse("cash_dashboard")), "Gün Sonu Oda Ücretleri")
+        rooms = self.client.get(reverse("rooms"))
+        self.assertContains(rooms, f"İş Günü: {self.today:%d.%m.%Y}")
+        cash = self.client.get(reverse("cash_dashboard"))
+        self.assertContains(cash, f'value="{self.today.isoformat()}"')
+        self.assertContains(cash, f"Aktif otel iş günü: {self.today:%d.%m.%Y}")
+        self.assertContains(cash, "Gün Sonu Oda Ücretleri")
 
     def test_long_stay_balance_moves_from_advance_payment_to_zero_each_night(self):
         reservation = self.create_reservation(
@@ -489,6 +498,10 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "No-show")
 
     def test_cash_dashboard_filters_selected_date_and_reports_invalid_dates(self):
+        active_day = current_business_day().date
+        response = self.client.get(reverse("cash_dashboard"))
+        self.assertContains(response, f'value="{active_day.isoformat()}"')
+        self.assertContains(response, f'Aktif otel iş günü: {active_day:%d.%m.%Y}')
         response = self.client.get(reverse("cash_dashboard"), {"date": "2025-01-02"})
         self.assertContains(response, 'value="2025-01-02"')
         response = self.client.get(reverse("cash_dashboard"), {"date": "not-a-date"})
@@ -514,6 +527,7 @@ class ReservationWorkflowTests(TestCase):
         payment = RoomPayment.objects.get()
         self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
         self.assertEqual(payment.reservation, reservation)
+        self.assertEqual(payment.business_date, self.today - timedelta(days=1))
         self.assertEqual(payment.created_by, self.user)
         self.assertEqual(payment.total_currency, Decimal("90.00"))
         self.assertEqual(payment.total_try, Decimal("4569.09"))
@@ -561,7 +575,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertIsNone(RoomPayment.objects.get(currency="TRY").exchange_rate_date)
         self.assertEqual(RoomPayment.objects.get(currency="USD").exchange_rate_date, self.today)
         self.assertEqual(cash.context["total_try"], Decimal("160.00"))
-        card_filter = self.client.get(reverse("cash_dashboard"), {"date": self.today.isoformat(), "user": self.user.pk})
+        card_filter = self.client.get(reverse("cash_dashboard"), {"date": (self.today - timedelta(days=1)).isoformat(), "user": self.user.pk})
         self.assertEqual(card_filter.context["total_try"], Decimal("160.00"))
 
     def test_payment_rejects_zero_amount_or_invalid_currency(self):

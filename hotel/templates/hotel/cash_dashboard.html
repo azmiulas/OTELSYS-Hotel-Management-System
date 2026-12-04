@@ -14,8 +14,9 @@ Tahsilat kayıtları ve seçilen günün oda ücretleri ayrı gösterilir. Oda �
 </div>
 <form method="get" class="cash-filters">
   <div class="field">
-    <label for="{{ date_form.date.id_for_label }}">Tarih</label>
+    <label for="{{ date_form.date.id_for_label }}">İş günü / rapor tarihi</label>
     {{ date_form.date }}
+    <small>Aktif otel iş günü: {{ business_day.date|date:"d.m.Y" }}</small>
     {% for error in date_form.date.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
   </div>
   <button type="submit" class="button secondary">Görüntüle</button>
@@ -54,13 +55,13 @@ Tahsilat kayıtları ve seçilen günün oda ücretleri ayrı gösterilir. Oda �
   <div class="cash-panel-heading"><h2 id="audit-postings-heading">Gün Sonu Oda Ücretleri</h2></div>
   <div class="table-wrap cash-table-wrap">
     <table>
-      <thead><tr><th>Posting Folyo</th><th>Oda Folyo</th><th>Oda</th><th>Misafir</th><th>Hesap</th><th>Döviz</th><th>Gecelik ücret</th><th>Sabit kur</th><th>Toplam TL</th><th>Gün</th></tr></thead>
+      <thead><tr><th>Posting Folyo</th><th>Oda Folyo</th><th>Oda</th><th>Misafir</th><th>Hesap</th><th>Döviz</th><th>Gecelik ücret</th><th>Sabit kur</th><th>Toplam TL</th><th>İş Günü / Saat</th></tr></thead>
       <tbody>
         {% for posting in audit_postings %}
         <tr><td>AUD-{{ posting.audit.date|date:"Ymd" }}-{{ posting.room_number }}</td><td>{{ posting.reservation.reservation_id }}</td><td>{{ posting.room_number }}</td><td>{{ posting.guest_name }}</td>
           <td>Konaklama Bedeli / Accommodation</td>
           <td>{{ posting.get_currency_display }}</td><td>{{ posting.amount|floatformat:2 }}</td>
-          <td>{{ posting.exchange_rate|floatformat:4 }}</td><td>{{ posting.total_try|floatformat:2 }} TL</td><td>{{ posting.audit.date|date:"d.m.Y" }}</td></tr>
+          <td>{{ posting.exchange_rate|floatformat:4 }}</td><td>{{ posting.total_try|floatformat:2 }} TL</td><td>{{ posting.audit.date|date:"d.m.Y" }} · {{ posting.audit.completed_at|date:"H:i" }}</td></tr>
         {% empty %}<tr><td colspan="10" class="empty-state">Seçilen tarihte gün sonu oda ücreti yok.</td></tr>{% endfor %}
       </tbody>
     </table>
@@ -80,7 +81,7 @@ Tahsilat kayıtları ve seçilen günün oda ücretleri ayrı gösterilir. Oda �
           <td>{{ payment.get_currency_display }}</td><td>{{ payment.exchange_rate|floatformat:4 }}</td>
           <td>{{ payment.exchange_rate_date|date:"d.m.Y"|default:"—" }}</td>
           <td>{{ payment.total_currency|floatformat:2 }}</td><td>{{ payment.discount_percent|floatformat:2 }}%</td>
-          <td>{{ payment.total_try|floatformat:2 }} TL</td><td>{{ payment.created_at|date:"H:i" }}</td><td>{{ payment.created_by.get_username }}</td>
+          <td>{{ payment.total_try|floatformat:2 }} TL</td><td>{{ payment.business_date|date:"d.m.Y" }} · {{ payment.created_at|date:"H:i" }}</td><td>{{ payment.created_by.get_username }}</td>
         </tr>
         {% empty %}<tr><td colspan="13" class="empty-state">Seçilen tarihte kayıtlı oda ödemesi yok.</td></tr>{% endfor %}
       </tbody>

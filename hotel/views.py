@@ -20,40 +20,48 @@ from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rates
 from .models import (
     CURRENCY_CHOICES, NightAudit, NightAuditPosting, Reservation, Room, RoomPayment,
 )
-from .night_audit import audit_signature_data, audit_snapshot, lock_business_day, reservation_balance
+from .night_audit import (
+    audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
+    reservation_balance,
+)
 from .services import room_reservation_for_today
 
 
 @login_required
 def rooms_dashboard(request):
+    business_day = current_business_day()
     rooms = Room.objects.prefetch_related("reservations__guests").all()
     room_cards = [
         {
             "room": room,
-            "reservation": room_reservation_for_today(room.reservations.all()),
+            "reservation": room_reservation_for_today(room.reservations.all(), business_day.date),
         }
         for room in rooms
     ]
-    return render(request, "hotel/rooms.html", {"room_cards": room_cards})
+    return render(request, "hotel/rooms.html", {
+        "room_cards": room_cards,
+        "business_day": business_day,
+    })
 
 
 @login_required
 def cash_dashboard(request):
+    business_day = current_business_day()
     has_selected_date = "date" in request.GET
     form = CashDateForm(
         request.GET if has_selected_date else None,
-        initial={"date": timezone.localdate()},
+        initial={"date": business_day.date},
     )
     valid_form = form.is_valid() if has_selected_date else True
     selected_date = (
         form.cleaned_data["date"] if has_selected_date and valid_form
-        else None if has_selected_date else timezone.localdate()
+        else None if has_selected_date else business_day.date
     )
     selected_user = form.cleaned_data.get("user") if has_selected_date and valid_form else None
     payments = RoomPayment.objects.select_related("reservation__room", "created_by")
     audit_postings = NightAuditPosting.objects.select_related("reservation").filter(audit__date=selected_date) if selected_date else NightAuditPosting.objects.none()
     if selected_date:
-        payments = payments.filter(created_at__date=selected_date)
+        payments = payments.filter(business_date=selected_date)
     else:
         payments = payments.none()
     if selected_user:
@@ -83,6 +91,7 @@ def cash_dashboard(request):
         "hotel/cash_dashboard.html",
         {
             "date_form": form,
+            "business_day": business_day,
             "selected_date": selected_date,
             "selected_user": selected_user,
             "users": form.fields["user"].queryset,
@@ -129,7 +138,7 @@ def room_payment(request, pk):
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
         with transaction.atomic():
-            lock_business_day()
+            business_day = lock_business_day()
             locked_reservation = get_object_or_404(
                 Reservation.objects.select_for_update().select_related("room"), pk=pk
             )
@@ -138,6 +147,7 @@ def room_payment(request, pk):
                 return redirect("reservation_detail", pk=pk)
             payment = RoomPayment.objects.create(
                 reservation=locked_reservation,
+                business_date=business_day.date,
                 created_by=request.user,
                 document_number=cleaned["document_number"],
                 method=cleaned["method"],
@@ -222,11 +232,12 @@ def housekeeping(request):
         messages.success(request, f"{updated} odanın durumu güncellendi.")
         return redirect("housekeeping")
 
+    business_day = current_business_day()
     rooms = list(Room.objects.prefetch_related("reservations").all())
     room_rows = [
         {
             "room": room,
-            "reservation": room_reservation_for_today(room.reservations.all()),
+            "reservation": room_reservation_for_today(room.reservations.all(), business_day.date),
         }
         for room in rooms
     ]
@@ -249,7 +260,11 @@ def reservation_list(request):
 
 @login_required
 def reservation_create(request):
-    form = ReservationForm(request.POST if request.method == "POST" else None)
+    business_day = current_business_day()
+    form = ReservationForm(
+        request.POST if request.method == "POST" else None,
+        business_date=business_day.date,
+    )
     if request.method == "GET" and request.GET.get("room"):
         form.fields["room"].initial = request.GET["room"]
     if request.method == "POST":
@@ -261,12 +276,12 @@ def reservation_create(request):
                 rate_error = str(error)
         room_id = request.POST.get("room")
         with transaction.atomic():
-            lock_business_day()
+            business_day = lock_business_day()
             if room_id and room_id.isdecimal() and Room.objects.filter(pk=room_id).exists():
                 # Serialize reference allocation and same-room availability checks.
                 Room.objects.select_for_update().order_by("pk").first()
                 Room.objects.select_for_update().get(pk=room_id)
-            form = ReservationForm(request.POST)
+            form = ReservationForm(request.POST, business_date=business_day.date)
             if form.is_valid() and exchange_rate is None:
                 form.add_error("currency", rate_error or "Rezervasyon değişti; lütfen tekrar deneyin.")
             if form.is_valid():
