@@ -74,6 +74,25 @@
             {% empty %}<tr><td colspan="12" class="empty-row">Henüz folyo hareketi yok.</td></tr>{% endfor %}
           </tbody>
         </table>
+        <div class="movement-menu" data-movement-menu role="menu" aria-label="Folyo hareket işlemleri" tabindex="-1" hidden>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Ters Kayıt</button>
+          <hr>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Böl</button>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Böl (İşlem İptal)</button>
+          <hr>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Transfer</button>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Tümünü Transfer</button>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Fatura Kes</button>
+          <hr>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Adisyon Görüntüle</button>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Adisyon Ödeme Görüntüle</button>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Posting Görüntüle</button>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Tümünü Seç</button>
+          <hr>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Folyo Yazdır</button>
+          <hr>
+          <button type="button" role="menuitem" disabled title="Henüz kullanılamıyor">Diğer</button>
+        </div>
       </div>
       <div class="folio-ledger-footer"><span data-selection-error role="alert" hidden>Seçimler sayfa değiştirildiğinde korunamıyor.</span><span>{{ movement_page.paginator.count }} hareket · TL</span>{% if movement_page.has_previous %}<a href="?guests={{ guest_page.number }}&amp;movements={{ movement_page.previous_page_number }}">‹ Önceki</a>{% endif %}{% if movement_page.paginator.num_pages > 1 %}<span>{{ movement_page.number }} / {{ movement_page.paginator.num_pages }}</span>{% endif %}{% if movement_page.has_next %}<a href="?guests={{ guest_page.number }}&amp;movements={{ movement_page.next_page_number }}">Sonraki ›</a>{% endif %}<span>Alacak: <strong>{{ payment_total|floatformat:2 }} TL</strong></span><span>Borç: <strong>{{ posting_total|floatformat:2 }} TL</strong></span></div>
     </div>

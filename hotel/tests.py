@@ -660,6 +660,11 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, 'value="payment-')
         self.assertContains(response, 'value="posting-')
         self.assertNotContains(response, 'checked')
+        self.assertContains(response, 'data-movement-menu role="menu"')
+        for label in ("Ters Kayıt", "Böl", "Böl (İşlem İptal)", "Transfer", "Tümünü Transfer",
+                      "Fatura Kes", "Adisyon Görüntüle", "Adisyon Ödeme Görüntüle",
+                      "Posting Görüntüle", "Tümünü Seç", "Folyo Yazdır", "Diğer"):
+            self.assertContains(response, f'disabled title="Henüz kullanılamıyor">{label}</button>')
 
     def test_room_folio_paginates_without_losing_other_page_or_totals(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
