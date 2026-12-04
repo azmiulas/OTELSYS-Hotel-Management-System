@@ -160,7 +160,6 @@ class ReservationWorkflowTests(TestCase):
 
     def test_workspace_navigation_links_and_inactive_draft(self):
         response = self.client.get(reverse("rooms"))
-        active_day = current_business_day().date
         self.assertContains(response, f'href="{reverse("rooms")}" aria-current="page"')
         self.assertContains(response, '<body class="rooms-view">', html=False)
         self.assertContains(response, '<main class="page rooms-page">', html=False)
@@ -168,8 +167,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "room_rates.js")
         self.assertContains(response, f'href="{reverse("reservation_list")}"')
         self.assertContains(response, f'target="_blank" rel="noopener" href="{reverse("night_audit")}"')
-        self.assertContains(response, f'İş Günü: {active_day:%d.%m.%Y}')
-        self.assertContains(response, f'<strong>{active_day:%d.%m.%Y}</strong>')
+        self.assertNotContains(response, "class=\"room-business-day")
         self.assertContains(response, '<button type="button" disabled title="Henüz kullanılamıyor">Posting</button>', html=True)
         self.assertContains(response, "Soluk görünen menüler henüz kullanıma açık değil.")
         response = self.client.get(reverse("reservation_list"))
@@ -336,6 +334,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(self.client.get(url).context["snapshot"]["departures"], [])
 
     def test_night_audit_posts_fixed_price_once_and_updates_balance(self):
+        Room.objects.update(housekeeping_status=Room.HousekeepingStatus.CLEAN)
+        Room.objects.exclude(pk=self.room.pk).update(housekeeping_status=Room.HousekeepingStatus.DND)
         reservation = self.create_reservation(
             check_in=self.today - timedelta(days=1),
             check_out=self.today + timedelta(days=2),
@@ -360,6 +360,11 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation_balance(reservation), Decimal("-2000.00"))
         self.assertEqual(BusinessDay.objects.get(pk=1).date, self.today)
+        self.assertEqual(
+            set(Room.objects.values_list("housekeeping_status", flat=True)),
+            {Room.HousekeepingStatus.DIRTY},
+        )
+        self.assertTrue(Room.objects.exclude(housekeeping_updated_at=None).exists())
         rooms = self.client.get(reverse("rooms"))
         self.assertContains(rooms, f"İş Günü: {self.today:%d.%m.%Y}")
         cash = self.client.get(reverse("cash_dashboard"))

@@ -618,6 +618,10 @@ def night_audit(request):
                             exchange_rate_date=reservation.exchange_rate_date,
                             total_try=total,
                         )
+                    Room.objects.update(
+                        housekeeping_status=Room.HousekeepingStatus.DIRTY,
+                        housekeeping_updated_at=timezone.now(),
+                    )
                     day.date += timedelta(days=1)
                     day.save(update_fields=["date"])
                     messages.success(request, f"{audit.date:%d.%m.%Y} gün sonu tamamlandı.")

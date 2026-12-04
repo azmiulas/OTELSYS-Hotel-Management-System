@@ -91,7 +91,6 @@
 <section class="room-exchange-rates" data-room-rates data-rates-url="{% url 'tcmb_rates' %}" aria-label="TCMB döviz alış kurları">
   <p data-rate-status role="status">TCMB döviz alış kurları yükleniyor...</p>
   <div class="room-rate-list" data-rate-list></div>
-  <p class="room-business-day business-day-text">İş Günü: <strong>{{ business_day.date|date:"d.m.Y" }}</strong></p>
 </section>
 <script src="{% static 'hotel/room_rates.js' %}" defer></script>
 {% endblock %}
