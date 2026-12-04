@@ -23,7 +23,7 @@
       {% endif %}
     </a>
     <details class="room-actions">
-      <summary aria-label="{{ item.room.number }} numaralı oda işlemleri">İşlemler</summary>
+      <summary aria-label="{{ item.room.number }} numaralı oda işlemleri" title="Oda işlemleri"><span aria-hidden="true">⋮</span></summary>
       <div class="room-actions-menu">
         {% if not item.reservation %}<a href="{% url 'reservation_create' %}?room={{ item.room.pk }}">Walk-in (rezervasyon oluştur)</a>{% else %}<button type="button" disabled title="Bu oda için kullanılamıyor">Walk-in</button>{% endif %}
         {% if item.reservation.status == "Rezervasyon" %}
