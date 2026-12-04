@@ -656,7 +656,10 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, 'name="selected-movement"', count=2)
         self.assertContains(response, "Ödeme seç:")
         self.assertContains(response, "Konaklama hareketi seç:")
-        self.assertContains(response, 'checked', count=1)
+        self.assertContains(response, 'type="checkbox" name="selected-movement"', count=2)
+        self.assertContains(response, 'value="payment-')
+        self.assertContains(response, 'value="posting-')
+        self.assertNotContains(response, 'checked')
 
     def test_room_folio_paginates_without_losing_other_page_or_totals(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
