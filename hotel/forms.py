@@ -6,7 +6,10 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from .models import CURRENCY_CHOICES, Guest, Reservation, RoomPayment
+from .models import (
+    CURRENCY_CHOICES, Guest, Reservation, Room, RoomPayment, RoomTypeRate,
+)
+from .room_inventory import tariff_total
 
 
 class CashDateForm(forms.Form):
@@ -179,6 +182,138 @@ class ReservationForm(forms.ModelForm):
 
         if check_in and check_in < self.business_date:
             self.add_error("check_in", "Giriş tarihi geçmiş bir tarih olamaz.")
+        return cleaned_data
+
+
+class RoomTypeRateForm(forms.ModelForm):
+    class Meta:
+        model = RoomTypeRate
+        fields = ["room_type", "valid_from", "valid_to", "nightly_rate"]
+        widgets = {
+            "valid_from": forms.DateInput(attrs={"type": "date"}),
+            "valid_to": forms.DateInput(attrs={"type": "date"}),
+            "nightly_rate": forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        room_types = Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type")
+        self.fields["room_type"] = forms.ChoiceField(
+            label=self.fields["room_type"].label,
+            choices=[(room_type, room_type) for room_type in room_types],
+        )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        room_type = cleaned_data.get("room_type")
+        valid_from = cleaned_data.get("valid_from")
+        valid_to = cleaned_data.get("valid_to")
+        if valid_from and valid_to and valid_to < valid_from:
+            self.add_error("valid_to", "Bitiş tarihi başlangıç tarihinden önce olamaz.")
+        if room_type and valid_from and valid_to:
+            overlapping = RoomTypeRate.objects.filter(
+                room_type__iexact=room_type,
+                valid_from__lte=valid_to,
+                valid_to__gte=valid_from,
+            )
+            if self.instance.pk:
+                overlapping = overlapping.exclude(pk=self.instance.pk)
+            if overlapping.exists():
+                self.add_error("valid_from", "Aynı oda tipi için tarif dönemleri çakışamaz.")
+        return cleaned_data
+
+
+class AssistantAvailabilityForm(forms.Form):
+    room_type = forms.ChoiceField(label="Oda tipi / genel kontrol", initial="ALL")
+    check_in = forms.DateField(
+        label="Giriş tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    check_out = forms.DateField(
+        label="Çıkış tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        room_types = Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type")
+        self.fields["room_type"].choices = [("ALL", "Tüm oda tipleri / otel kısa durumu")] + [
+            (room_type, room_type) for room_type in room_types
+        ]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        check_in = cleaned_data.get("check_in")
+        check_out = cleaned_data.get("check_out")
+        if check_in and check_out and check_out <= check_in:
+            self.add_error("check_out", "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+        if check_in and check_out and (check_out - check_in).days > 365:
+            self.add_error("check_out", "Müsaitlik kontrolü en fazla 365 gece olabilir.")
+        return cleaned_data
+
+
+class AssistantOnlineRateForm(forms.Form):
+    check_in = forms.DateField(
+        label="Giriş tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    check_out = forms.DateField(
+        label="Çıkış tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    adults = forms.IntegerField(
+        label="Yetişkin sayısı", min_value=1, max_value=16, initial=2,
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        check_in = cleaned_data.get("check_in")
+        check_out = cleaned_data.get("check_out")
+        if check_in and check_out and check_out <= check_in:
+            self.add_error("check_out", "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+        if check_in and check_in < timezone.localdate():
+            self.add_error("check_in", "Geçmiş tarih için çevrimiçi fiyat sorgulanamaz.")
+        if check_in and check_out and (check_out - check_in).days > 30:
+            self.add_error("check_out", "Fiyat sorgusu en fazla 30 gece olabilir.")
+        return cleaned_data
+
+
+class AssistantPreReservationForm(forms.Form):
+    guest_first_name = forms.CharField(label="Ad", max_length=100)
+    guest_last_name = forms.CharField(label="Soyad", max_length=100)
+    phone = forms.CharField(label="Telefon", max_length=40, required=False)
+    email = forms.EmailField(label="E-posta", required=False)
+    room_type = forms.ChoiceField(label="İstenen oda tipi")
+    guest_count = forms.IntegerField(label="Kişi sayısı", min_value=1, max_value=50, initial=1)
+    children_count = forms.IntegerField(label="Çocuk sayısı", min_value=0, max_value=20, initial=0)
+    board = forms.CharField(label="Pansiyon", max_length=40, required=False)
+    check_in = forms.DateField(
+        label="Giriş tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    check_out = forms.DateField(
+        label="Çıkış tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+    )
+
+    def __init__(self, *args, business_date=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.business_date = business_date or timezone.localdate()
+        room_types = Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type")
+        self.fields["room_type"].choices = [(room_type, room_type) for room_type in room_types]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        check_in = cleaned_data.get("check_in")
+        check_out = cleaned_data.get("check_out")
+        room_type = cleaned_data.get("room_type")
+        if check_in and check_out and check_out <= check_in:
+            self.add_error("check_out", "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+        if check_in and check_out and (check_out - check_in).days > 365:
+            self.add_error("check_out", "Ön rezervasyon en fazla 365 gece olabilir.")
+        if check_in and check_in < self.business_date:
+            self.add_error("check_in", "Giriş tarihi geçmiş bir iş gününden önce olamaz.")
+        if room_type and check_in and check_out and check_out > check_in:
+            if tariff_total(room_type, check_in, check_out) is None:
+                self.add_error(
+                    "room_type",
+                    "Bu tarih aralığında tüm geceler için tarife tanımlı değil. "
+                    "Önce tarifeleri otel yönetiminde ekleyin.",
+                )
         return cleaned_data
 
 

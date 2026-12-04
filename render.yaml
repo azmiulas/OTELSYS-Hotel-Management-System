@@ -13,6 +13,8 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      - key: SERPAPI_API_KEY
+        sync: false
       - key: DJANGO_BOOTSTRAP_ADMIN_USERNAME
         sync: false
       - key: DJANGO_BOOTSTRAP_ADMIN_EMAIL

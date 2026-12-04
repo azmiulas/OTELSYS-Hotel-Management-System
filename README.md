@@ -12,6 +12,8 @@ Gün Sonu starts with the previous calendar date and blocks completion while a r
 
 Saved payments appear in the dated Kasa ledger with currency totals and TL equivalents. The room action menu shows the planned options; unavailable actions are disabled, while existing actions remain available according to the room's reservation status. Rooms marked DND appear orange and dirty rooms appear red on Oda Planı regardless of reservation status; their existing reservation details and actions remain available. Dirty rooms also appear red with white text in Oda Bakım.
 
+Yardım ekranındaki çevrimiçi fiyat aracı, Cheya Hotel & Suites Beşiktaş için Google Hotels üzerinden bulunan tekliflerin gecelik TL ortalamasını seçilen tarihler ve yetişkin sayısına göre gösterir. Genel otel fiyat ortalaması oda tiplerinin her birinde referans olarak listelenir; bu değer gerçekleşmiş ADR değildir ve Google Hotels'in kapsadığı kaynaklarla sınırlıdır. SerpApi hesabı/API anahtarı gerekir: sunucu ortamında `SERPAPI_API_KEY` tanımlayın. API anahtarı kaynak koduna veya kullanıcı arayüzüne eklenmemelidir. Sorgu sonuçları 15 dakika önbellekte tutulur.
+
 ### Run locally
 
 Requires Python 3.10+.
@@ -29,7 +31,7 @@ Open `http://127.0.0.1:8000/` and sign in with the superuser created above. Loca
 
 ### Supabase PostgreSQL
 
-Set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`, and `DATABASE_URL` in the deployment environment. `DATABASE_URL` should be the Supabase PostgreSQL connection URI with SSL enabled (for example, `?sslmode=require`). Then run `python manage.py migrate` and serve with a production WSGI/ASGI server. See `.env.example` for variable names; never commit live credentials.
+Set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`, and `DATABASE_URL` in the deployment environment. To enable online hotel rate comparisons, also set `SERPAPI_API_KEY` using a key from SerpApi. `DATABASE_URL` should be the Supabase PostgreSQL connection URI with SSL enabled (for example, `?sslmode=require`). Then run `python manage.py migrate` and serve with a production WSGI/ASGI server. See `.env.example` for variable names; never commit live credentials.
 
 ### Deploy to Render
 

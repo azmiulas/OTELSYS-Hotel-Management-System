@@ -26,7 +26,7 @@
             <td>{{ row.reservation.room.number }}</td>
             <td>{{ row.reservation.guest_name }}{% if row.reservation.no_show %} · No-show{% endif %}</td>
             <td>{{ row.reservation.get_currency_display }}</td>
-            <td><input type="number" data-audit-price data-rate="{{ row.rate|unlocalize }}" name="price_{{ row.reservation.pk }}" min="0.01" step="0.01" required value="{{ row.reservation.price|unlocalize }}"></td>
+            <td><input type="number" data-audit-price data-rate="{{ row.rate|unlocalize }}" name="price_{{ row.reservation.pk }}" min="0.01" step="0.01" required value="{{ row.amount|unlocalize }}"></td>
             <td>{{ row.rate }}{% if row.rate_date %}<small>{{ row.rate_date|date:"d.m.Y" }}</small>{% endif %}</td>
             <td data-audit-total>{{ row.total|floatformat:2 }} TL</td>
             <td>Konaklama Bedeli / Accommodation</td>
@@ -59,7 +59,7 @@
       <thead><tr><th>Oda</th><th>Rezervasyon</th><th>Misafir</th><th>Durum</th><th>İşlem</th></tr></thead>
       <tbody>{% for row in missing_rows %}{% with reservation=row.reservation %}
       <tr>
-        <td>{{ reservation.room.number }}</td><td>{{ reservation.reservation_id }}</td>
+        <td>{% if reservation.room %}{{ reservation.room.number }}{% else %}Atanmamış{% endif %}</td><td>{{ reservation.reservation_id }}</td>
         <td>{{ reservation.guest_name }}</td><td>{{ row.reason }}</td>
         <td class="audit-actions">
           {% if reservation.status == "Rezervasyon" %}
@@ -103,7 +103,7 @@
     <div class="table-wrap"><table class="audit-table">
       <thead><tr><th>Oda</th><th>Rezervasyon</th><th>Misafir</th><th>Eksik bilgi</th><th>İşlem</th></tr></thead>
       <tbody>{% for row in problem_rows %}{% with reservation=row.reservation %}
-      <tr><td>{{ reservation.room.number }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ row.problem }}</td><td>
+      <tr><td>{% if reservation.room %}{{ reservation.room.number }}{% else %}Atanmamış{% endif %}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ row.problem }}</td><td>
         {% if row.problem == "Gecelik oda fiyatı girilmemiş." %}
         <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.form.price }}<button class="button secondary" name="action" value="set_audit_price">Fiyatı kaydet</button></form>
         {% elif row.problem == "Başlangıç bakiyesi girilmemiş." %}

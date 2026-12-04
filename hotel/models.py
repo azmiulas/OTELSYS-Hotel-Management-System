@@ -50,7 +50,9 @@ class Reservation(models.Model):
     guest_last_name = models.CharField("Soyad", max_length=100)
     phone = models.CharField("Telefon", max_length=40, blank=True)
     email = models.EmailField("E-posta", blank=True)
-    room = models.ForeignKey(Room, on_delete=models.PROTECT, related_name="reservations")
+    room = models.ForeignKey(
+        Room, on_delete=models.PROTECT, related_name="reservations", null=True, blank=True,
+    )
     room_type = models.CharField("Rezervasyon oda tipi", max_length=30)
     room_count = models.PositiveSmallIntegerField("Oda sayısı", default=1)
     guest_count = models.PositiveSmallIntegerField("Kişi sayısı", default=1)
@@ -90,6 +92,53 @@ class Reservation(models.Model):
     @property
     def guest_name(self):
         return f"{self.guest_first_name} {self.guest_last_name}".strip()
+
+
+class RoomTypeRate(models.Model):
+    room_type = models.CharField("Oda tipi", max_length=30)
+    valid_from = models.DateField("Başlangıç tarihi")
+    valid_to = models.DateField("Bitiş tarihi")
+    nightly_rate = models.DecimalField("Gecelik tarife (TL)", max_digits=10, decimal_places=2)
+
+    class Meta:
+        ordering = ["valid_from", "room_type"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(valid_to__gte=models.F("valid_from")),
+                name="room_type_rate_valid_dates",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(nightly_rate__gt=0),
+                name="room_type_rate_positive",
+            ),
+        ]
+        indexes = [models.Index(fields=["room_type", "valid_from", "valid_to"])]
+        verbose_name = "tarif dönemi"
+        verbose_name_plural = "tarif dönemleri"
+
+    def __str__(self):
+        return f"{self.room_type} · {self.valid_from:%d.%m.%Y}–{self.valid_to:%d.%m.%Y}"
+
+
+class ReservationNightlyRate(models.Model):
+    reservation = models.ForeignKey(
+        Reservation, on_delete=models.CASCADE, related_name="nightly_rates",
+    )
+    service_date = models.DateField("Konaklama gecesi")
+    amount = models.DecimalField("Gecelik ücret", max_digits=10, decimal_places=2)
+
+    class Meta:
+        ordering = ["service_date"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reservation", "service_date"],
+                name="one_reservation_rate_per_night",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0),
+                name="reservation_nightly_rate_positive",
+            ),
+        ]
 
 
 class Guest(models.Model):
@@ -164,7 +213,8 @@ class RoomPayment(models.Model):
         verbose_name_plural = "oda ödemeleri"
 
     def __str__(self):
-        return f"{self.reservation.room.number} · {self.total_currency} {self.currency}"
+        room = self.reservation.room.number if self.reservation.room else "Oda atanmamış"
+        return f"{room} · {self.total_currency} {self.currency}"
 
 
 class BusinessDay(models.Model):

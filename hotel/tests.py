@@ -1,3 +1,4 @@
+import json
 import os
 from datetime import date, timedelta
 from decimal import Decimal
@@ -9,16 +10,20 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .forms import AuditReservationForm
+from .forms import AuditReservationForm, RoomTypeRateForm
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
 from .models import (
-    BusinessDay, Guest, NightAudit, NightAuditPosting, Reservation, Room, RoomPayment,
+    BusinessDay, Guest, NightAudit, NightAuditPosting, Reservation, ReservationNightlyRate,
+    Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import current_business_day, reservation_balance
+from .help_agent import confirm_pending_action, process_message
+from .online_rates import OnlineRateUnavailable, search_online_hotel_rates
+from .room_inventory import availability_options
 from .services import reservation_is_active, room_reservation_for_today
 
 
@@ -73,6 +78,45 @@ class TCMBRateServiceTests(TestCase):
         self.assertEqual(result["rates"]["USD"], Decimal("35.1234"))
         self.assertEqual(result["published_date"], published_date)
         self.assertTrue(result["is_fallback"])
+
+
+class OnlineHotelRateTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+
+    @override_settings(SERPAPI_API_KEY="")
+    def test_online_rate_search_requires_provider_key(self):
+        with self.assertRaisesMessage(OnlineRateUnavailable, "SERPAPI_API_KEY"):
+            search_online_hotel_rates(date(2030, 1, 1), date(2030, 1, 2), 2)
+
+    @override_settings(SERPAPI_API_KEY="test-api-key")
+    def test_averages_offers_and_uses_google_hotels_parameters(self):
+        payload = {
+            "properties": [{
+                "name": "Cheya Hotel & Suites Beşiktaş",
+                "prices": [
+                    {"source": "Booking.com", "rate_per_night": {"extracted_lowest": 140}},
+                    {"source": "Expedia", "rate_per_night": {"extracted_lowest": 180}},
+                    {"source": "Unavailable", "rate_per_night": {"extracted_lowest": None}},
+                ],
+            }],
+        }
+        with patch(
+            "hotel.online_rates.urlopen",
+            return_value=BytesIO(json.dumps(payload).encode()),
+        ) as fetch:
+            result = search_online_hotel_rates(date(2030, 1, 1), date(2030, 1, 3), 2)
+
+        self.assertEqual(result["average_rate"], Decimal("160.00"))
+        self.assertEqual(result["offer_count"], 2)
+        self.assertEqual(result["sources"], ["Booking.com", "Expedia"])
+        query = fetch.call_args.args[0].full_url
+        self.assertIn("engine=google_hotels", query)
+        self.assertIn("check_in_date=2030-01-01", query)
+        self.assertIn("currency=TRY", query)
 
 
 class ReservationWorkflowTests(TestCase):
@@ -160,6 +204,29 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("help_assistant"))
         self.assertRedirects(response, f"{reverse('login')}?next={reverse('help_assistant')}")
 
+    @override_settings(SERPAPI_API_KEY="test-api-key")
+    def test_help_page_shows_online_average_for_each_room_type(self):
+        tomorrow = self.today + timedelta(days=1)
+        with patch("hotel.views.search_online_hotel_rates", return_value={
+            "property_name": "Cheya Hotel & Suites Beşiktaş",
+            "average_rate": Decimal("175.00"),
+            "offer_count": 2,
+            "sources": ["Booking.com", "Expedia"],
+        }):
+            response = self.client.post(reverse("help_assistant"), {
+                "action": "online_rates",
+                "check_in": tomorrow.isoformat(),
+                "check_out": (tomorrow + timedelta(days=1)).isoformat(),
+                "adults": "2",
+            })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Cheya Hotel &amp; Suites Beşiktaş")
+        self.assertContains(response, "Booking.com, Expedia")
+        self.assertContains(response, "175,00 TL")
+        for room_type in Room.objects.values_list("room_type", flat=True).distinct():
+            self.assertContains(response, room_type)
+
     def test_help_agent_room_changes_require_confirmation(self):
         response = self.client.post(reverse("help_assistant"), {
             "action": "send",
@@ -241,6 +308,148 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Misafir kayıtları tamamlanmadan check-out yapılamaz.")
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+
+    def test_room_type_rates_reject_overlapping_seasons(self):
+        RoomTypeRate.objects.create(
+            room_type="STD",
+            valid_from=self.today,
+            valid_to=self.today + timedelta(days=30),
+            nightly_rate=Decimal("100.00"),
+        )
+        form = RoomTypeRateForm(data={
+            "room_type": "STD",
+            "valid_from": (self.today + timedelta(days=20)).isoformat(),
+            "valid_to": (self.today + timedelta(days=40)).isoformat(),
+            "nightly_rate": "120.00",
+        })
+        self.assertFalse(form.is_valid())
+        self.assertIn("valid_from", form.errors)
+
+    def test_availability_excludes_assigned_and_guaranteed_rooms_but_reports_unpaid_prebookings(self):
+        check_in = self.today + timedelta(days=5)
+        check_out = check_in + timedelta(days=2)
+        self.create_reservation(
+            reservation_id="2001",
+            room=self.room,
+            room_type="STD",
+            check_in=check_in,
+            check_out=check_out,
+        )
+        tentative = self.create_reservation(
+            reservation_id="2002",
+            room=None,
+            room_type="STD",
+            check_in=check_in,
+            check_out=check_out,
+        )
+        guaranteed = self.create_reservation(
+            reservation_id="2003",
+            room=None,
+            room_type="STD",
+            check_in=check_in,
+            check_out=check_out,
+        )
+        self.create_payment(guaranteed, amount="10.00")
+
+        result = availability_options("STD", check_in, check_out)
+        standard = next(option for option in result["options"] if option["is_same_rank"])
+        self.assertNotIn("100A", standard["room_numbers"])
+        self.assertNotIn("100B", standard["room_numbers"])
+        self.assertIn(tentative.reservation_id, {
+            booking["reservation_id"] for booking in result["tentative_bookings"]
+        })
+        self.assertNotIn(guaranteed.reservation_id, {
+            booking["reservation_id"] for booking in result["tentative_bookings"]
+        })
+
+    def test_help_agent_creates_unassigned_pre_reservation_only_after_confirmation(self):
+        check_in = self.today + timedelta(days=5)
+        check_out = check_in + timedelta(days=2)
+        RoomTypeRate.objects.create(
+            room_type="STD", valid_from=check_in, valid_to=check_out - timedelta(days=1),
+            nightly_rate=Decimal("100.00"),
+        )
+        data = {
+            "action": "pre_reservation_preview",
+            "guest_first_name": "Mina",
+            "guest_last_name": "Kaya",
+            "phone": "",
+            "email": "",
+            "room_type": "STD",
+            "room_count": "1",
+            "guest_count": "2",
+            "children_count": "0",
+            "board": "",
+            "check_in": check_in.isoformat(),
+            "check_out": check_out.isoformat(),
+        }
+        response = self.client.post(reverse("help_assistant"), data)
+        self.assertContains(response, "ön ödemesiz oluşturulacağı için garantili olmayacak")
+        self.assertFalse(Reservation.objects.exists())
+        pending = self.client.session["help_agent_pending"]
+
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "confirm",
+            "token": pending["token"],
+        })
+        reservation = Reservation.objects.get()
+        self.assertContains(response, f"Ön rezervasyon #{reservation.reservation_id} oluşturuldu")
+        self.assertIsNone(reservation.room_id)
+        self.assertEqual(reservation.nightly_rates.count(), 2)
+        self.assertEqual(reservation.price, Decimal("100.00"))
+
+    def test_room_move_offer_can_be_declined_or_applied_as_complimentary_upgrade(self):
+        check_in = self.today + timedelta(days=5)
+        check_out = check_in + timedelta(days=2)
+        reservation = self.create_reservation(
+            check_in=check_in, check_out=check_out,
+            status=Reservation.Status.CHECKED_IN, room_type="STD",
+            price=Decimal("100.00"),
+        )
+        for room_type, nightly_rate in (("STD", "100.00"), ("SUIT", "200.00")):
+            RoomTypeRate.objects.create(
+                room_type=room_type,
+                valid_from=check_in,
+                valid_to=check_out - timedelta(days=1),
+                nightly_rate=Decimal(nightly_rate),
+            )
+        session = {}
+        reply = process_message(
+            f"Rezervasyon {reservation.reservation_id} oda 100D yap",
+            session,
+        )
+        self.assertIn("Toplam tarife farkı 200.00 TL", reply)
+        self.assertIn("Ücretli yükseltme mi, ücretsiz upgrade mi", reply)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.room, self.room)
+
+        result = confirm_pending_action(session["help_agent_pending"], decision="confirm_free")
+        reservation.refresh_from_db()
+        self.assertIn("Ücretsiz upgrade yapıldı", result)
+        self.assertEqual(reservation.room.number, "100D")
+        self.assertEqual(reservation.price, Decimal("100.00"))
+
+    def test_room_move_confirmation_is_rejected_if_reservation_dates_changed(self):
+        check_in = self.today + timedelta(days=5)
+        reservation = self.create_reservation(
+            check_in=check_in,
+            check_out=check_in + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            room_type="STD",
+        )
+        session = {}
+        process_message(
+            f"Rezervasyon {reservation.reservation_id} oda 100D yap",
+            session,
+        )
+        reservation.check_out += timedelta(days=1)
+        reservation.save(update_fields=["check_out"])
+
+        result = confirm_pending_action(session["help_agent_pending"])
+
+        reservation.refresh_from_db()
+        self.assertIn("Rezervasyon bilgileri bu sırada değişmiş", result)
+        self.assertEqual(reservation.room, self.room)
 
     def test_workspace_navigation_links_and_inactive_draft(self):
         response = self.client.get(reverse("rooms"))

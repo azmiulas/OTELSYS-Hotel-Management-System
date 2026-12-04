@@ -1,11 +1,11 @@
 {% extends "hotel/base.html" %}
-{% block title %}Ödeme · Oda {{ reservation.room.number }} · OTELSYS{% endblock %}
+{% block title %}Ödeme · Rezervasyon {{ reservation.reservation_id }} · OTELSYS{% endblock %}
 {% block content %}
 <div class="page-heading">
   <div>
     <p class="eyebrow">ODA ÖDEMESİ</p>
     <h1>Ödeme</h1>
-    <p class="muted">Oda {{ reservation.room.number }} · {{ reservation.guest_name }} · Folyo {{ reservation.reservation_id }}</p>
+    <p class="muted">{% if reservation.room %}Oda {{ reservation.room.number }} · {% else %}Oda atanmamış ön rezervasyon · {% endif %}{{ reservation.guest_name }} · Folyo {{ reservation.reservation_id }}</p>
   </div>
 </div>
 <div class="payment-layout">
@@ -14,7 +14,7 @@
     {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
     <div class="payment-reference">
       <div><span>Folyo</span><strong>{{ reservation.reservation_id }}</strong></div>
-      <div><span>Oda</span><strong>{{ reservation.room.number }}</strong></div>
+      <div><span>Oda</span><strong>{% if reservation.room %}{{ reservation.room.number }}{% else %}Atanmamış{% endif %}</strong></div>
       <div><span>Rezervasyon tutarı</span><strong>{{ reservation.price }} {{ reservation.get_currency_display }}</strong></div>
     </div>
     <div class="form-grid">

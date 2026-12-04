@@ -37,9 +37,15 @@ def audit_snapshot(day):
     reservations = Reservation.objects.filter(
         check_in__lte=day.date,
         status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
-    ).select_related("room").prefetch_related("guests").order_by("room__number", "pk")
+    ).select_related("room").prefetch_related("guests", "nightly_rates").order_by("room__number", "pk")
     missing, departures, problems, postings = [], [], [], []
     for reservation in reservations:
+        if reservation.room_id is None:
+            if reservation.status == Reservation.Status.RESERVED:
+                missing.append((reservation, "Ön rezervasyona oda atanmamış"))
+            else:
+                problems.append((reservation, "Check-in/check-out kaydında oda atanmamış."))
+            continue
         if reservation.status == Reservation.Status.RESERVED:
             missing.append((reservation, "Check-in yapılmadı"))
             continue
@@ -59,7 +65,11 @@ def audit_snapshot(day):
             ):
                 departures.append(reservation)
                 continue
-        if reservation.price <= 0:
+        nightly_rates = {
+            rate.service_date: rate.amount for rate in reservation.nightly_rates.all()
+        }
+        charge_amount = nightly_rates.get(day.date, reservation.price)
+        if charge_amount <= 0:
             problems.append((reservation, "Gecelik oda fiyatı girilmemiş."))
         if reservation.currency != "TRY" and not reservation.exchange_rate:
             problems.append((reservation, "Rezervasyon kuru sabitlenmemiş."))
@@ -67,14 +77,15 @@ def audit_snapshot(day):
         if balance is None:
             problems.append((reservation, "Başlangıç bakiyesi girilmemiş."))
         rate = Decimal("1") if reservation.currency == "TRY" else reservation.exchange_rate
-        if reservation.price > 0 and rate:
-            total = (reservation.price * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if charge_amount > 0 and rate:
+            total = (charge_amount * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             if total <= 0 or total >= Decimal("1000000000000"):
                 problems.append((reservation, "Hesaplanan TL tutarı geçersiz."))
             else:
                 postings.append({
                     "reservation": reservation,
                     "rate": rate,
+                    "amount": charge_amount,
                     "total": total,
                     "balance": balance,
                 })
@@ -90,7 +101,7 @@ def audit_signature_data(day, snapshot):
                 row["reservation"].room.number,
                 row["reservation"].guest_name,
                 row["reservation"].currency,
-                str(row["reservation"].price),
+                str(row["amount"]),
                 row["reservation"].check_in.isoformat(),
                 row["reservation"].check_out.isoformat(),
                 row["reservation"].status,

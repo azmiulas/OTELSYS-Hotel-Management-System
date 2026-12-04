@@ -5,18 +5,19 @@
   <div>
     <p class="eyebrow">YARDIM</p>
     <h1>Otel asistanı</h1>
-    <p class="muted">Oda ve rezervasyon işlemlerinde yardımcı olan sınırlı prototip.</p>
+    <p class="muted">Müsaitlik, oda blokajı, ön rezervasyon ve oda değişikliği desteği.</p>
   </div>
 </div>
 <section class="assistant-panel" aria-label="Yardım asistanı">
   <div class="assistant-notice" role="note">
-    Bu anahtarsız prototip, sınırlı komutları tanır; henüz üretken bir yapay zekâ modeline bağlı değildir.
-    Değişiklik yapmadan önce onayınızı ister. Oda durumu ve rezervasyon bilgisi sorabilir, oda durumunu
-    değiştirebilir ve misafir kayıtları uygunsa check-out yapabilir.
+    Asistan şu an güvenli, kural tabanlı komutlarla çalışır; serbest metin üreten bir yapay zekâ modeline bağlı değildir.
+    Müsaitlik ve blokajları kontrol eder, oda/rezervasyon bilgisi verir, ön rezervasyon hazırlar ve uygun oda değişiklikleri önerir.
+    Hiçbir oda veya rezervasyon değişikliğini açık onayınız olmadan uygulamaz.
   </div>
   <div class="assistant-examples">
     Örnekler: “Oda 100A'nın durumu”, “Oda 100A'yı temiz yap”, “Kirli odalar”,
-    “Rezervasyon 1001” veya “Rezervasyon 1001 check-out yap”.
+    “STD müsaitlik 10.01.2027 12.01.2027”, “Rezervasyon 1001 oda değiştir”
+    veya “Rezervasyon 1001 check-out yap”.
   </div>
   <div class="assistant-history" aria-live="polite">
     {% for item in history %}
@@ -33,7 +34,12 @@
   <form method="post" class="assistant-confirm">
     {% csrf_token %}
     <input type="hidden" name="token" value="{{ pending.token }}">
+    {% if pending.kind == "room_assignment" and pending.requires_upgrade_decision %}
+      <button class="button primary" type="submit" name="action" value="confirm_paid">Ücretli yükseltmeyi onayla</button>
+      <button class="button secondary" type="submit" name="action" value="confirm_free">Ücretsiz upgrade onayla</button>
+    {% else %}
     <button class="button primary" type="submit" name="action" value="confirm">Onayla ve uygula</button>
+    {% endif %}
     <button class="button secondary" type="submit" name="action" value="cancel">İptal</button>
   </form>
   {% endif %}
@@ -43,5 +49,71 @@
     <textarea id="assistant-message" name="message" rows="2" maxlength="500" required placeholder="Bir soru veya komut yazın..."></textarea>
     <button class="button primary" type="submit" name="action" value="send">Gönder</button>
   </form>
+</section>
+<section class="assistant-tools" aria-label="Müsaitlik ve ön rezervasyon">
+  <article class="assistant-tool-panel">
+    <h2>Oda müsaitliği / kısa kontrolü</h2>
+    <p class="muted">Tarih aralığında oda atamaları ve garantili ön rezervasyonlar sayılır. Ön ödemesiz atanmamış kayıtlar ayrıca uyarı olarak gösterilir.</p>
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      {% if availability_form.non_field_errors %}<div class="form-errors wide-field">{{ availability_form.non_field_errors }}</div>{% endif %}
+      {% for field in availability_form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
+      {% endfor %}
+      <div class="form-actions wide-field"><button class="button secondary" type="submit" name="action" value="availability">Müsaitliği kontrol et</button></div>
+    </form>
+  </article>
+  <article class="assistant-tool-panel">
+    <h2>Çevrimiçi fiyat ortalaması</h2>
+    <p class="muted">Cheya Hotel &amp; Suites Beşiktaş için Google Hotels'te bulunan kaynaklardan ilan edilen gecelik fiyatları karşılaştırır. Bu, gerçekleşmiş ADR değil; seçilen tarih ve yetişkin sayısı için piyasa fiyatı tahminidir.</p>
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      {% if online_rate_form.non_field_errors %}<div class="form-errors wide-field">{{ online_rate_form.non_field_errors }}</div>{% endif %}
+      {% for field in online_rate_form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
+      {% endfor %}
+      <div class="form-actions wide-field"><button class="button secondary" type="submit" name="action" value="online_rates">Ortalama fiyatı getir</button></div>
+    </form>
+    {% if online_rate_error %}<p class="field-error" role="alert">{{ online_rate_error }}</p>{% endif %}
+    {% if online_rate_result %}
+    <div class="online-rate-result" role="status">
+      <p class="muted">{{ online_rate_result.property_name }} · {{ online_rate_result.check_in|date:"d.m.Y" }}–{{ online_rate_result.check_out|date:"d.m.Y" }} · {{ online_rate_result.adults }} yetişkin</p>
+      <p><strong>{{ online_rate_result.average_rate|floatformat:2 }} TL</strong> / oda / gece ortalaması ({{ online_rate_result.offer_count }} teklif)</p>
+      <ul>
+        {% for room_type in room_types %}
+        <li><span>{{ room_type }}</span><strong>{{ online_rate_result.average_rate|floatformat:2 }} TL</strong></li>
+        {% empty %}
+        <li>Henüz oda tipi tanımlanmamış.</li>
+        {% endfor %}
+      </ul>
+      {% if online_rate_result.sources %}<small>Kaynaklar: {{ online_rate_result.sources|join:", " }}</small>{% endif %}
+      <small>Son sorgu: {{ online_rate_result.fetched_at|date:"d.m.Y H:i" }} · Sonuçlar 15 dakika önbellekte tutulur.</small>
+    </div>
+    {% endif %}
+  </article>
+  <article class="assistant-tool-panel">
+    <h2>Ön rezervasyon aç</h2>
+    <p class="muted">Oda atanmadan tek odalı talebi kaydeder. Tarife dönemleri Yönetim → Tarifeler bölümünden tanımlanır. Ön ödeme kaydedilene kadar garanti sayılmaz; çok odalı talepleri ayrı ayrı açın.</p>
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      {% if pre_reservation_form.non_field_errors %}<div class="form-errors wide-field">{{ pre_reservation_form.non_field_errors }}</div>{% endif %}
+      {% for field in pre_reservation_form %}
+      <div class="field {% if field.name == 'board' %}wide-field{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
+      {% endfor %}
+      <div class="form-actions wide-field"><button class="button primary" type="submit" name="action" value="pre_reservation_preview">Ön rezervasyonu hazırla</button></div>
+    </form>
+  </article>
 </section>
 {% endblock %}
