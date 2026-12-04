@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static %}
 {% block title %}Misafir Kartı · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}"><script src="{% static 'hotel/room_folio.js' %}" defer></script>{% endblock %}
 {% block content %}
 <section class="folio" aria-label="Misafir kartı">
   <div class="folio-title"><strong>Misafir Kartı · Folyo Detay Ekranı</strong><span>Rezervasyon #{{ reservation.reservation_id }} · {{ reservation.get_status_display }}{% if reservation.no_show %} · No-show{% endif %}</span></div>
@@ -69,8 +69,8 @@
           <thead><tr><th>Tarih</th><th>Saat</th><th>Kod</th><th>Posting Id</th><th>Belge No</th><th>Hesap</th><th>Açıklama</th><th>Alacak</th><th>Seç</th><th>Borç</th><th>Faturasız Mı</th><th>Ref Oda No</th></tr></thead>
           <tbody>
             {% for row in movement_page %}
-            {% if row.kind == "payment" %}<tr class="payment-row"><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.timestamp|date:"H:i" }}</td><td>—</td><td>—</td><td>{{ row.payment.document_number|default:"—" }}</td><td>{{ row.payment.get_method_display }}</td><td title="{{ row.payment.description }}">{{ row.payment.description|default:"Oda ödemesi" }} · {{ row.payment.total_currency|floatformat:2 }} {{ row.payment.currency }}</td><td>{{ row.payment.total_try|floatformat:2 }}</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-            {% else %}<tr><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.timestamp|date:"H:i" }}</td><td>—</td><td>{{ row.posting.pk }}</td><td>—</td><td>Konaklama Bedeli</td><td>{{ row.posting.amount|floatformat:2 }} {{ row.posting.currency }} · {{ row.posting.guest_name }}</td><td>—</td><td>—</td><td>{{ row.posting.total_try|floatformat:2 }}</td><td>—</td><td>{{ row.posting.room_number }}</td></tr>{% endif %}
+            {% if row.kind == "payment" %}<tr class="payment-row"><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.timestamp|date:"H:i" }}</td><td>—</td><td>—</td><td>{{ row.payment.document_number|default:"—" }}</td><td>{{ row.payment.get_method_display }}</td><td title="{{ row.payment.description }}">{{ row.payment.description|default:"Oda ödemesi" }} · {{ row.payment.total_currency|floatformat:2 }} {{ row.payment.currency }}</td><td>{{ row.payment.total_try|floatformat:2 }}</td><td><input class="movement-select" type="radio" name="selected-movement" aria-label="Ödeme seç: {{ row.date|date:'d.m.Y' }}, {{ row.payment.total_try|floatformat:2 }} TL, işlem {{ row.payment.pk }}" {% if forloop.first %}checked{% endif %}></td><td>—</td><td>—</td><td>—</td></tr>
+            {% else %}<tr><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.timestamp|date:"H:i" }}</td><td>—</td><td>{{ row.posting.pk }}</td><td>—</td><td>Konaklama Bedeli</td><td>{{ row.posting.amount|floatformat:2 }} {{ row.posting.currency }} · {{ row.posting.guest_name }}</td><td>—</td><td><input class="movement-select" type="radio" name="selected-movement" aria-label="Konaklama hareketi seç: {{ row.date|date:'d.m.Y' }}, {{ row.posting.total_try|floatformat:2 }} TL, işlem {{ row.posting.pk }}" {% if forloop.first %}checked{% endif %}></td><td>{{ row.posting.total_try|floatformat:2 }}</td><td>—</td><td>{{ row.posting.room_number }}</td></tr>{% endif %}
             {% empty %}<tr><td colspan="12" class="empty-row">Henüz folyo hareketi yok.</td></tr>{% endfor %}
           </tbody>
         </table>
