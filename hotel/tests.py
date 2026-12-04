@@ -940,6 +940,57 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("cash_dashboard"), {"date": ""})
         self.assertContains(response, "Tarih seçin.")
 
+    def test_cash_totals_restart_after_successful_audit_and_preserve_history(self):
+        reservation = self.create_reservation()
+        closing_day = current_business_day().date
+        cash_url = reverse("cash_dashboard")
+        audit_url = reverse("night_audit")
+        for method, amount in (
+            (RoomPayment.Method.CASH, "100"),
+            (RoomPayment.Method.CARD, "200"),
+            (RoomPayment.Method.BANK, "300"),
+        ):
+            response = self.client.post(reverse("room_payment", args=[reservation.pk]), {
+                "method": method, "amount": amount, "currency": "TRY", "discount_percent": "0",
+            })
+            self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+
+        before = self.client.get(cash_url)
+        self.assertEqual(before.context["total_try"], Decimal("600"))
+        self.assertEqual(reservation_balance(reservation), Decimal("-600"))
+
+        self.client.post(audit_url, {"action": "complete", "signature": "invalid"})
+        self.assertEqual(current_business_day().date, closing_day)
+        self.assertEqual(self.client.get(cash_url).context["total_try"], Decimal("600"))
+
+        review = self.client.post(audit_url, {"action": "start"})
+        response = self.client.post(audit_url, {
+            "action": "complete", "signature": review.context["signature"],
+        })
+        self.assertRedirects(response, audit_url)
+        current = self.client.get(cash_url)
+        self.assertEqual(current.context["selected_date"], closing_day + timedelta(days=1))
+        self.assertEqual(current.context["total_try"], Decimal("0"))
+        self.assertFalse(current.context["payments"])
+        for row in current.context["currency_rows"]:
+            for key in ("cash", "card", "bank", "try"):
+                self.assertEqual(row[key], Decimal("0"))
+        self.assertEqual(reservation_balance(reservation), Decimal("-600"))
+
+        historical = self.client.get(cash_url, {"date": closing_day.isoformat()})
+        self.assertEqual(historical.context["total_try"], Decimal("600"))
+        self.assertEqual(historical.context["method_totals"][RoomPayment.Method.CASH], Decimal("100"))
+        self.assertEqual(historical.context["method_totals"][RoomPayment.Method.CARD], Decimal("200"))
+        self.assertEqual(historical.context["method_totals"][RoomPayment.Method.BANK], Decimal("300"))
+        self.assertContains(historical, "Aktif iş gününe dön")
+        self.assertEqual(historical.context["payments"].count(), 3)
+
+        self.client.post(reverse("room_payment", args=[reservation.pk]), {
+            "method": RoomPayment.Method.CASH, "amount": "50", "currency": "TRY", "discount_percent": "0",
+        })
+        self.assertEqual(self.client.get(cash_url).context["total_try"], Decimal("50"))
+        self.assertEqual(self.client.get(cash_url, {"date": closing_day.isoformat()}).context["total_try"], Decimal("600"))
+
     def test_payment_saves_currency_rate_discount_and_cash_ledger_totals(self):
         reservation = self.create_reservation()
         with patch("hotel.views.get_tcmb_rate", return_value=(Decimal("50.7677"), self.today)):

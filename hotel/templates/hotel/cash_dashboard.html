@@ -11,6 +11,8 @@
 </div>
 <div class="cash-notice" role="status">
 Tahsilat kayıtları ve seçilen günün oda ücretleri ayrı gösterilir. Oda ücretleri tahsilat değildir; rezervasyon bakiyesine işlenir.
+Gün sonu tamamlandığında yeni iş gününün nakit, kredi kartı ve banka havale toplamları sıfırdan başlar; önceki günün kayıtları raporda korunur.
+{% if selected_date and selected_date != business_day.date %}Geçmiş veya farklı bir tarih görüntüleniyor. <a href="{% url 'cash_dashboard' %}">Aktif iş gününe dön</a>.{% endif %}
 </div>
 <form method="get" class="cash-filters">
   <div class="field">
