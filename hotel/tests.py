@@ -1,6 +1,7 @@
 import os
 from datetime import date, timedelta
 from decimal import Decimal
+from html.parser import HTMLParser
 from io import BytesIO, StringIO
 from unittest.mock import patch
 
@@ -136,6 +137,51 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Soluk görünen menüler henüz kullanıma açık değil.")
         response = self.client.get(reverse("reservation_list"))
         self.assertContains(response, f'href="{reverse("reservation_list")}" aria-current="page"')
+
+    def test_screen_links_open_new_tabs_and_form_cancel_stays_in_current_tab(self):
+        reservation = self.create_reservation(check_in=self.today)
+
+        class LinkParser(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.links = []
+
+            def handle_starttag(self, tag, attrs):
+                if tag == "a":
+                    self.links.append(dict(attrs))
+
+        def links_for(url):
+            parser = LinkParser()
+            parser.feed(self.client.get(url).content.decode())
+            return parser.links
+
+        def assert_new_tab(links, href):
+            matching = [link for link in links if link.get("href") == href]
+            self.assertTrue(matching, href)
+            for link in matching:
+                self.assertEqual(link.get("target"), "_blank", href)
+                self.assertIn("noopener", link.get("rel", "").split())
+
+        rooms = links_for(reverse("rooms"))
+        for name in ("rooms", "cash_dashboard", "housekeeping", "reservation_list", "reservation_create", "group_check_in"):
+            assert_new_tab(rooms, reverse(name))
+        assert_new_tab(rooms, reverse("reservation_detail", args=[reservation.pk]))
+        assert_new_tab(rooms, reverse("room_payment", args=[reservation.pk]))
+        assert_new_tab(rooms, f'{reverse("reservation_create")}?room={Room.objects.exclude(pk=self.room.pk).first().pk}')
+
+        cash = links_for(reverse("cash_dashboard"))
+        assert_new_tab([link for link in cash if link.get("class") != "workspace-operation"], reverse("rooms"))
+        assert_new_tab(cash, reverse("reservation_list"))
+
+        detail = links_for(reverse("reservation_detail", args=[reservation.pk]))
+        assert_new_tab(detail, reverse("room_payment", args=[reservation.pk]))
+        assert_new_tab(detail, reverse("check_in", args=[reservation.pk]))
+
+        payment = links_for(reverse("room_payment", args=[reservation.pk]))
+        assert_new_tab(payment, reverse("cash_dashboard"))
+        cancel = [link for link in payment if link.get("href") == reverse("reservation_detail", args=[reservation.pk])]
+        self.assertEqual(len(cancel), 1)
+        self.assertNotEqual(cancel[0].get("target"), "_blank")
 
     def test_cash_dashboard_is_an_authenticated_preview(self):
         response = self.client.get(reverse("cash_dashboard"))

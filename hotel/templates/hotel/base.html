@@ -9,11 +9,11 @@
 </head>
 <body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% endif %}>
   <header class="topbar">
-    <a class="brand" href="{% url 'rooms' %}">OTELSYS <span>ÖN BÜRO</span></a>
+    <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}">OTELSYS <span>ÖN BÜRO</span></a>
     <nav>
-      <a href="{% url 'rooms' %}">Odalar</a>
-      <a href="{% url 'reservation_list' %}">Rezervasyonlar</a>
-      <a class="nav-action" href="{% url 'reservation_create' %}">Yeni rezervasyon</a>
+      <a target="_blank" rel="noopener" href="{% url 'rooms' %}">Odalar</a>
+      <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}">Rezervasyonlar</a>
+      <a class="nav-action" target="_blank" rel="noopener" href="{% url 'reservation_create' %}">Yeni rezervasyon</a>
     </nav>
     <div class="account">
       <span>{{ request.user.get_username }}</span>
@@ -26,8 +26,8 @@
       <button type="button" disabled title="Henüz kullanılamıyor">Satış</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Kanal Yönetimi</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Ön Büro</button>
-      <a href="{% url 'housekeeping' %}"{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>Oda Bakım</a>
-      <a href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>Kasa</a>
+      <a target="_blank" rel="noopener" href="{% url 'housekeeping' %}"{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>Oda Bakım</a>
+      <a target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>Kasa</a>
       <button type="button" disabled title="Henüz kullanılamıyor">Hareketler</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Gün Sonu</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Raporlar</button>
@@ -35,13 +35,13 @@
       <button type="button" disabled title="Henüz kullanılamıyor">Cari</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Yardım</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Menü</button>
-      <a class="workspace-tab" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}>Oda Planı</a>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}>Oda Planı</a>
       <button class="workspace-tab" type="button" disabled title="Henüz kullanılamıyor">Misafirler</button>
-      <a class="workspace-tab" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>Rezervasyon</a>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>Rezervasyon</a>
       <button class="workspace-tab" type="button" disabled title="Henüz kullanılamıyor">Blokaj</button>
       <button class="workspace-tab" type="button" disabled title="Henüz kullanılamıyor">Satışlar</button>
       <button class="workspace-tab" type="button" disabled title="Henüz kullanılamıyor">Aktif Folyolar</button>
-      <a class="workspace-tab" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>Kasa</a>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>Kasa</a>
       <button class="workspace-tab" type="button" disabled title="Henüz kullanılamıyor">Raporlar</button>
     {% if request.resolver_match.url_name == "cash_dashboard" %}
       <button class="workspace-operation" type="button" disabled title="Henüz kullanılamıyor">Yeni Fiş</button>

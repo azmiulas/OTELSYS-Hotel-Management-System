@@ -58,7 +58,7 @@
       <tbody>
         {% for payment in payments %}
         <tr>
-          <td><a class="table-link" href="{% url 'reservation_detail' payment.reservation_id %}">{{ payment.reservation.room.number }}</a></td>
+          <td><a class="table-link" target="_blank" rel="noopener" href="{% url 'reservation_detail' payment.reservation_id %}">{{ payment.reservation.room.number }}</a></td>
           <td>{{ payment.reservation.reservation_id }}</td><td>{{ payment.document_number|default:"—" }}</td>
           <td>{{ payment.description|default:"Oda ödemesi" }}</td><td>{{ payment.get_method_display }}</td>
           <td>{{ payment.get_currency_display }}</td><td>{{ payment.exchange_rate|floatformat:4 }}</td>

@@ -48,12 +48,12 @@
   {% endwith %}
 </section>
 <div class="form-actions detail-actions">
-  <a class="button secondary" href="{% url 'reservation_list' %}">Rezervasyon listesi</a>
-  <a class="button secondary" href="{% url 'room_payment' reservation.pk %}">Ödeme al</a>
+  <a class="button secondary" target="_blank" rel="noopener" href="{% url 'reservation_list' %}">Rezervasyon listesi</a>
+  <a class="button secondary" target="_blank" rel="noopener" href="{% url 'room_payment' reservation.pk %}">Ödeme al</a>
   {% if reservation.status == "Rezervasyon" %}
-    <a class="button primary" href="{% url 'check_in' reservation.pk %}">Check-in yap</a>
+    <a class="button primary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">Check-in yap</a>
   {% elif reservation.status == "Check-in" %}
-    <a class="button secondary" href="{% url 'check_in' reservation.pk %}">Misafir ekle</a>
+    <a class="button secondary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">Misafir ekle</a>
     <form method="post" action="{% url 'check_out' reservation.pk %}">{% csrf_token %}<button class="button danger" type="submit">Check-out yap</button></form>
   {% endif %}
 </div>
