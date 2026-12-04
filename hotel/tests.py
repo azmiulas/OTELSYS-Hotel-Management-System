@@ -5,6 +5,7 @@ from decimal import Decimal
 from html.parser import HTMLParser
 from io import BytesIO, StringIO
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -212,6 +213,30 @@ class AssistantAITests(TestCase):
         self.assertNotIn("help_agent_pending", self.client.session)
         self.room.refresh_from_db()
         self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+
+    def test_openai_http_errors_report_cause_without_exposing_provider_response(self):
+        cases = [
+            (401, {}, "API anahtarı doğrulanamadı"),
+            (403, {}, "erişimi reddetti"),
+            (429, {"error": {"code": "insufficient_quota"}}, "bakiyesi yetersiz"),
+            (429, {"error": {"code": "rate_limit_exceeded"}}, "istek sınırına"),
+            (400, {}, "HTTP 400"),
+            (503, {}, "geçici olarak"),
+        ]
+        for status, body, expected in cases:
+            with self.subTest(status=status, body=body):
+                body["secret"] = "do-not-show"
+                error = HTTPError(
+                    "https://api.openai.com", status, "error", {},
+                    BytesIO(json.dumps(body).encode()),
+                )
+                with patch("hotel.ai_assistant.urlopen", side_effect=error):
+                    response = self.client.post(reverse("help_assistant"), {
+                        "action": "send", "message": "100A temiz olsun",
+                    })
+                self.assertContains(response, expected)
+                self.assertNotContains(response, "do-not-show")
+                self.assertNotIn("help_agent_pending", self.client.session)
 
     def test_malformed_provider_output_is_rejected(self):
         malformed = {**self.result, "status": ["clean"]}

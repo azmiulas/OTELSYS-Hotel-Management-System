@@ -1,7 +1,7 @@
 import json
 import re
 from datetime import date
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from django.conf import settings
@@ -13,6 +13,27 @@ from .room_inventory import ROOM_TYPE_RANKS
 
 class AssistantAIUnavailable(Exception):
     pass
+
+
+def _http_error_message(error):
+    if error.code == 401:
+        return "OpenAI API anahtarı doğrulanamadı. Render'daki OPENAI_API_KEY değerini kontrol edin; işlem yapılmadı."
+    if error.code == 403:
+        return "OpenAI erişimi reddetti. API anahtarının proje izinlerini ve model erişimini kontrol edin; işlem yapılmadı."
+    if error.code == 429:
+        try:
+            data = json.loads(error.read(65536).decode("utf-8"))
+            code = data.get("error", {}).get("code") if isinstance(data, dict) else None
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+            code = None
+        if code == "insufficient_quota":
+            return "OpenAI kullanım kotası veya bakiyesi yetersiz. OpenAI API faturalandırmasını kontrol edin; işlem yapılmadı."
+        return "OpenAI istek sınırına veya kullanım kotasına ulaşıldı. Bir süre sonra tekrar deneyin ve API faturalandırmasını kontrol edin; işlem yapılmadı."
+    if error.code in (400, 404, 422):
+        return f"OpenAI isteği veya model ayarı reddedildi (HTTP {error.code}). Sunucu model ayarını kontrol edin; işlem yapılmadı."
+    if error.code >= 500:
+        return "OpenAI servisi geçici olarak yanıt veremiyor. Bir süre sonra tekrar deneyin; işlem yapılmadı."
+    return f"OpenAI isteği başarısız oldu (HTTP {error.code}); işlem yapılmadı."
 
 
 INSTRUCTIONS = """You interpret hotel staff requests for a reservation assistant.
@@ -84,6 +105,8 @@ def interpret_message(message, business_date):
             data = json.loads(response.read().decode("utf-8"))
         content = data["choices"][0]["message"]["content"]
         result = json.loads(content)
+    except HTTPError as error:
+        raise AssistantAIUnavailable(_http_error_message(error)) from error
     except (URLError, OSError, TimeoutError, UnicodeDecodeError, json.JSONDecodeError,
             KeyError, IndexError, TypeError) as error:
         raise AssistantAIUnavailable(
