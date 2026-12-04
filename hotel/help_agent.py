@@ -486,8 +486,6 @@ def confirm_pending_action(pending, decision="confirm"):
                 return "Rezervasyon durumu bu sırada değişmiş. Yeniden kontrol edin."
             if reservation.status != Reservation.Status.CHECKED_IN:
                 return "Check-out yalnızca check-in yapılmış rezervasyonlarda mümkündür."
-            if reservation.guest_count > reservation.guests.count() and not reservation.no_show:
-                return "Misafir kayıtları tamamlanmadan check-out yapılamaz."
             reservation.status = Reservation.Status.CHECKED_OUT
             reservation.checked_out_at = timezone.now()
             reservation.save(update_fields=["status", "checked_out_at"])

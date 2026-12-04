@@ -68,10 +68,6 @@ class OpeningBalanceForm(forms.Form):
     )
 
 
-class ActualGuestCountForm(forms.Form):
-    guest_count = forms.IntegerField(label="Kayıtlı misafir sayısı", min_value=0)
-
-
 class NightAuditPriceForm(forms.Form):
     price = forms.DecimalField(
         label="Gecelik oda fiyatı", max_digits=10, decimal_places=2, min_value=Decimal("0.01"),

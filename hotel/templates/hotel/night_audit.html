@@ -53,7 +53,7 @@
   {% endif %}
 
   <section class="night-audit-panel">
-    <h2>Gelmeyenler / Eksik misafir kaydı</h2>
+    <h2>Check-in yapılmamış rezervasyonlar</h2>
     {% if snapshot.missing %}
     <div class="table-wrap"><table class="audit-table">
       <thead><tr><th>Oda</th><th>Rezervasyon</th><th>Misafir</th><th>Durum</th><th>İşlem</th></tr></thead>
@@ -69,16 +69,11 @@
             {% else %}
               <form method="post" onsubmit="return confirm('Bu rezervasyonu iptal etmek istiyor musunuz?')">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}"><button class="button danger" name="action" value="cancel_no_show">Gelmedi · iptal et</button></form>
             {% endif %}
-          {% elif reservation.status == "Check-in" %}
-            <a class="button secondary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">Misafir ekle</a>
-            <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.guest_form.guest_count }}<button class="button secondary" name="action" value="set_guest_count">Boş misafir alanını sil ve kaydet</button></form>
-          {% else %}
-            <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.guest_form.guest_count }}<button class="button secondary" name="action" value="set_guest_count">Boş misafir alanını sil ve kaydet</button></form>
           {% endif %}
         </td>
       </tr>{% endwith %}{% endfor %}</tbody>
     </table></div>
-    {% else %}<p class="muted">Gelmeyen veya eksik misafir kaydı yok.</p>{% endif %}
+    {% else %}<p class="muted">Check-in yapılmamış rezervasyon yok.</p>{% endif %}
   </section>
 
   <section class="night-audit-panel">

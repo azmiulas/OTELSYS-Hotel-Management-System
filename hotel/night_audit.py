@@ -37,7 +37,7 @@ def audit_snapshot(day):
     reservations = Reservation.objects.filter(
         check_in__lte=day.date,
         status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
-    ).select_related("room").prefetch_related("guests", "nightly_rates").order_by("room__number", "pk")
+    ).select_related("room").prefetch_related("nightly_rates").order_by("room__number", "pk")
     missing, departures, problems, postings = [], [], [], []
     for reservation in reservations:
         if reservation.room_id is None:
@@ -55,16 +55,9 @@ def audit_snapshot(day):
                 continue
             if timezone.localdate(reservation.checked_out_at) <= day.date:
                 continue
-        if reservation.status in (Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT):
-            missing_count = reservation.guest_count - len(reservation.guests.all())
-            if missing_count > 0 and not reservation.no_show:
-                missing.append((reservation, f"{missing_count} eksik misafir kaydı"))
-            if (
-                reservation.status == Reservation.Status.CHECKED_IN
-                and reservation.check_out <= day.date
-            ):
-                departures.append(reservation)
-                continue
+        if reservation.status == Reservation.Status.CHECKED_IN and reservation.check_out <= day.date:
+            departures.append(reservation)
+            continue
         nightly_rates = {
             rate.service_date: rate.amount for rate in reservation.nightly_rates.all()
         }
@@ -105,8 +98,6 @@ def audit_signature_data(day, snapshot):
                 row["reservation"].check_in.isoformat(),
                 row["reservation"].check_out.isoformat(),
                 row["reservation"].status,
-                str(row["reservation"].guest_count),
-                str(row["reservation"].guests.count()),
                 str(row["reservation"].no_show),
                 str(row["rate"]),
                 str(row["reservation"].exchange_rate_date or ""),

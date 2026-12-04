@@ -419,7 +419,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertIsNotNone(reservation.checked_out_at)
         self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
 
-    def test_help_agent_checkout_requires_guest_records(self):
+    def test_help_agent_checkout_allows_missing_guest_records(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
         self.client.post(reverse("help_assistant"), {
             "action": "send",
@@ -431,9 +431,9 @@ class ReservationWorkflowTests(TestCase):
             "action": "confirm",
             "token": pending["token"],
         })
-        self.assertContains(response, "Misafir kayıtları tamamlanmadan check-out yapılamaz.")
+        self.assertContains(response, "check-out yapıldı")
         reservation.refresh_from_db()
-        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
 
     def test_room_type_rates_reject_overlapping_seasons(self):
         RoomTypeRate.objects.create(
@@ -647,7 +647,7 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("cash_dashboard"))
         self.assertRedirects(response, f"{reverse('login')}?next={reverse('cash_dashboard')}")
 
-    def test_night_audit_blocks_empty_guest_records_and_missing_prices(self):
+    def test_night_audit_still_blocks_missing_prices_with_missing_guest_records(self):
         reservation = self.create_reservation(
             check_in=self.today - timedelta(days=1),
             check_out=self.today + timedelta(days=2),
@@ -658,14 +658,14 @@ class ReservationWorkflowTests(TestCase):
         self.create_saved_guest(reservation)
         url = reverse("night_audit")
         response = self.client.get(url)
-        self.assertContains(response, "1 eksik misafir kaydı")
+        self.assertNotContains(response, "eksik misafir kaydı")
         self.assertContains(response, "Gecelik oda fiyatı girilmemiş.")
         self.assertContains(response, "disabled")
         response = self.client.post(url, {"action": "start"})
         self.assertRedirects(response, url)
         self.assertFalse(NightAudit.objects.exists())
 
-    def test_night_audit_can_remove_blank_guest_row_and_save_missing_price(self):
+    def test_night_audit_can_save_missing_price_without_guest_records(self):
         reservation = self.create_reservation(
             check_in=self.today - timedelta(days=1),
             check_out=self.today + timedelta(days=2),
@@ -673,17 +673,7 @@ class ReservationWorkflowTests(TestCase):
             guest_count=2,
             price=0,
         )
-        self.create_saved_guest(reservation)
         url = reverse("night_audit")
-        response = self.client.post(url, {
-            "action": "set_guest_count",
-            "reservation": reservation.pk,
-            f"guests-{reservation.pk}-guest_count": "1",
-        })
-        self.assertRedirects(response, url)
-        reservation.refresh_from_db()
-        self.assertEqual(reservation.guest_count, 1)
-
         response = self.client.post(url, {
             "action": "set_audit_price",
             "reservation": reservation.pk,
@@ -696,6 +686,51 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "120.50")
         self.assertContains(response, "Gün Sonunu Tamamla")
+
+    def test_night_audit_and_checkout_allow_missing_guests_without_changing_count(self):
+        reservation = self.create_reservation(
+            check_in=self.today - timedelta(days=1),
+            check_out=self.today + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            guest_count=2,
+            price=Decimal("100.00"),
+        )
+        self.create_payment(reservation, "300.00")
+        url = reverse("night_audit")
+        review = self.client.post(url, {"action": "start"})
+        self.assertEqual(review.status_code, 200)
+        self.create_saved_guest(reservation)
+        response = self.client.post(url, {
+            "action": "complete", "signature": review.context["signature"],
+            f"price_{reservation.pk}": "100.00",
+        })
+        self.assertRedirects(response, url)
+        self.assertEqual(NightAuditPosting.objects.get(reservation=reservation).total_try, Decimal("100.00"))
+        self.assertEqual(reservation_balance(reservation), Decimal("-200.00"))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.guest_count, 2)
+        self.client.post(reverse("check_out", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
+
+    def test_night_audit_includes_checked_out_reservation_without_guests(self):
+        reservation = self.create_reservation(
+            check_in=self.today - timedelta(days=1),
+            check_out=self.today + timedelta(days=1),
+            status=Reservation.Status.CHECKED_IN,
+            price=Decimal("100.00"),
+        )
+        self.client.post(reverse("check_out", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
+        url = reverse("night_audit")
+        review = self.client.post(url, {"action": "start"})
+        response = self.client.post(url, {
+            "action": "complete", "signature": review.context["signature"],
+            f"price_{reservation.pk}": "100.00",
+        })
+        self.assertRedirects(response, url)
+        self.assertEqual(NightAuditPosting.objects.get(reservation=reservation).total_try, Decimal("100.00"))
 
     def test_existing_stay_requires_opening_balance_before_audit(self):
         reservation = self.create_reservation(
@@ -1372,10 +1407,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
         self.assertEqual(reservation.guest_count, 1)
         self.assertFalse(reservation.guests.exists())
-        self.assertContains(self.client.get(reverse("night_audit")), "1 eksik misafir kaydı")
-        self.client.post(reverse("check_out", args=[reservation.pk]))
-        reservation.refresh_from_db()
-        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertNotContains(self.client.get(reverse("night_audit")), "1 eksik misafir kaydı")
 
         response = self.client.post(url, self.guest_formset(self.guest_data()))
         self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))

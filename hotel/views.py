@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_POST
 from django.utils import timezone
 
 from .forms import (
-    MAX_GUESTS_PER_CHECK_IN, ActualGuestCountForm, AssistantAvailabilityForm,
+    MAX_GUESTS_PER_CHECK_IN, AssistantAvailabilityForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, NightAuditPriceForm,
     OpeningBalanceForm, ReservationForm, RoomPaymentForm, guest_formset,
 )
@@ -520,15 +520,6 @@ def night_audit_context(day, *, stage="check", signature=None):
         missing_rows.append({
             "reservation": reservation,
             "reason": reason,
-            "guest_form": (
-                ActualGuestCountForm(
-                    initial={"guest_count": reservation.guests.count()},
-                    prefix=f"guests-{reservation.pk}",
-                )
-                if reservation.status in (
-                    Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT
-                ) else None
-            ),
         })
     departure_rows = [
         {
@@ -634,33 +625,6 @@ def night_audit(request):
                         messages.success(request, "Ödemeli kayıt no-show olarak işaretlendi; oda ücreti gün sonuna dahil edilecek.")
                     return redirect("night_audit")
 
-                if action == "set_guest_count":
-                    reservation = get_object_or_404(
-                        Reservation.objects.select_for_update().prefetch_related("guests"),
-                        pk=request.POST.get("reservation"),
-                    )
-                    form = ActualGuestCountForm(
-                        request.POST, prefix=f"guests-{reservation.pk}"
-                    )
-                    if (
-                        reservation.status not in (
-                            Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT
-                        )
-                        or not any(
-                            candidate.pk == reservation.pk
-                            for candidate, _reason in audit_snapshot(day)["missing"]
-                        )
-                        or not form.is_valid()
-                        or form.cleaned_data["guest_count"] != reservation.guests.count()
-                        or form.cleaned_data["guest_count"] > reservation.guest_count
-                    ):
-                        messages.error(request, "Sayı yalnızca kaydedilmiş misafir sayısına düşürülebilir.")
-                    else:
-                        reservation.guest_count = form.cleaned_data["guest_count"]
-                        reservation.save(update_fields=["guest_count"])
-                        messages.success(request, "Boş misafir alanı kaldırıldı ve misafir sayısı kaydedildi.")
-                    return redirect("night_audit")
-
                 if action == "set_opening_balance":
                     reservation = get_object_or_404(
                         Reservation.objects.select_for_update(), pk=request.POST.get("reservation")
@@ -752,7 +716,7 @@ def night_audit(request):
                         return redirect("night_audit")
                     snapshot = audit_snapshot(day)
                     if snapshot["missing"]:
-                        messages.error(request, "Gelmeyen veya eksik misafir kayıtları çözülmeden gün sonu başlayamaz.")
+                        messages.error(request, "Check-in yapılmamış rezervasyonlar çözülmeden gün sonu başlayamaz.")
                         return redirect("night_audit")
                     if snapshot["departures"]:
                         messages.error(request, "Çıkış tarihi gelen odalar için check-out yapın veya kalışı uzatın.")
@@ -996,8 +960,6 @@ def check_out(request, pk):
             messages.error(request, "Check-out öncesinde bu rezervasyona oda atayın.")
         elif reservation.status != Reservation.Status.CHECKED_IN:
             messages.error(request, "Check-out öncesinde check-in yapılmış olmalıdır.")
-        elif reservation.guest_count > reservation.guests.count() and not reservation.no_show:
-            messages.error(request, "Check-out öncesinde misafir kayıtlarını tamamlayın veya boş misafir alanlarını kaldırın.")
         else:
             reservation.status = Reservation.Status.CHECKED_OUT
             reservation.checked_out_at = timezone.now()
