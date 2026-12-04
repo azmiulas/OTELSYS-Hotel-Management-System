@@ -18,8 +18,8 @@
       {% if item.reservation %}
         <div class="room-guest">{{ item.reservation.get_status_display }}</div>
         <div class="room-dates">{{ item.reservation.check_out|date:"d.m.Y" }} çıkış{% if item.room.housekeeping_status == 'dnd' %} · DND{% elif item.room.housekeeping_status == 'dirty' %} · Kirli{% endif %}</div>
-      {% else %}
-        <div class="room-guest">Müsait</div><div class="room-dates">Yeni rezervasyon için seç{% if item.room.housekeeping_status == 'dnd' %} · DND{% elif item.room.housekeeping_status == 'dirty' %} · Kirli{% endif %}</div>
+      {% elif item.room.housekeeping_status == 'dnd' or item.room.housekeeping_status == 'dirty' %}
+        <div class="room-dates">{{ item.room.get_housekeeping_status_display }}</div>
       {% endif %}
     </a>
     {% if item.reservation %}
