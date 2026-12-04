@@ -43,6 +43,7 @@ class Reservation(models.Model):
         RESERVED = "Rezervasyon", "Rezervasyon"
         CHECKED_IN = "Check-in", "Check-in"
         CHECKED_OUT = "Check-out", "Check-out"
+        CANCELLED = "Iptal", "İptal"
 
     reservation_id = models.CharField("Rezervasyon numarası", max_length=30, unique=True)
     guest_first_name = models.CharField("Ad", max_length=100)
@@ -57,6 +58,11 @@ class Reservation(models.Model):
     board = models.CharField("Pansiyon", max_length=40, blank=True)
     price = models.DecimalField("Fiyat", max_digits=10, decimal_places=2, default=0)
     currency = models.CharField("Para birimi", max_length=3, choices=CURRENCY_CHOICES, default="TRY")
+    exchange_rate = models.DecimalField("Rezervasyon kuru", max_digits=12, decimal_places=6, null=True, blank=True)
+    exchange_rate_date = models.DateField("Rezervasyon kur tarihi", null=True, blank=True)
+    needs_opening_balance = models.BooleanField(default=False)
+    opening_balance = models.DecimalField("Başlangıç bakiyesi (TL)", max_digits=14, decimal_places=2, null=True, blank=True)
+    opening_balance_at = models.DateTimeField(null=True, blank=True)
     check_in = models.DateField("Giriş tarihi")
     check_out = models.DateField("Çıkış tarihi")
     status = models.CharField(
@@ -65,6 +71,7 @@ class Reservation(models.Model):
         choices=Status.choices,
         default=Status.RESERVED,
     )
+    no_show = models.BooleanField("No-show", default=False)
     checked_out_at = models.DateTimeField("Çıkış zamanı", null=True, blank=True)
     created_at = models.DateTimeField("Oluşturulma zamanı", auto_now_add=True)
 
@@ -157,3 +164,34 @@ class RoomPayment(models.Model):
 
     def __str__(self):
         return f"{self.reservation.room.number} · {self.total_currency} {self.currency}"
+
+
+class BusinessDay(models.Model):
+    date = models.DateField("Açık gün sonu tarihi")
+
+
+class NightAudit(models.Model):
+    date = models.DateField("Gün sonu tarihi", unique=True)
+    completed_at = models.DateTimeField(auto_now_add=True)
+    completed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+
+
+class NightAuditPosting(models.Model):
+    audit = models.ForeignKey(NightAudit, on_delete=models.PROTECT, related_name="postings")
+    reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="audit_postings")
+    room_number = models.CharField(max_length=10)
+    guest_name = models.CharField(max_length=201)
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    exchange_rate = models.DecimalField(max_digits=12, decimal_places=6)
+    exchange_rate_date = models.DateField(null=True, blank=True)
+    total_try = models.DecimalField(max_digits=14, decimal_places=2)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["audit", "reservation"], name="one_posting_per_audit_reservation"),
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0, exchange_rate__gt=0, total_try__gt=0),
+                name="audit_posting_positive_values",
+            ),
+        ]

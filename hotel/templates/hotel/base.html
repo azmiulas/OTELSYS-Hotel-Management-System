@@ -29,7 +29,7 @@
       <a target="_blank" rel="noopener" href="{% url 'housekeeping' %}"{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>Oda Bakım</a>
       <a target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>Kasa</a>
       <button type="button" disabled title="Henüz kullanılamıyor">Hareketler</button>
-      <button type="button" disabled title="Henüz kullanılamıyor">Gün Sonu</button>
+      <a target="_blank" rel="noopener" href="{% url 'night_audit' %}"{% if request.resolver_match.url_name == "night_audit" %} aria-current="page"{% endif %}>Gün Sonu</a>
       <button type="button" disabled title="Henüz kullanılamıyor">Raporlar</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Araçlar</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Cari</button>

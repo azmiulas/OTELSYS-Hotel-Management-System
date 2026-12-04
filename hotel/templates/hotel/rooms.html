@@ -16,7 +16,7 @@
        href="{% if item.reservation %}{% url 'reservation_detail' item.reservation.pk %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}"{% if item.reservation %} aria-describedby="room-info-{{ item.room.pk }}"{% endif %}>
       <div class="room-card-top"><strong>{{ item.room.number }}</strong><span>{{ item.room.room_type }}</span></div>
       {% if item.reservation %}
-        <div class="room-guest">{{ item.reservation.get_status_display }}</div>
+        <div class="room-guest">{% if item.reservation.no_show %}No-show{% else %}{{ item.reservation.get_status_display }}{% endif %}</div>
         <div class="room-dates">{{ item.reservation.check_out|date:"d.m.Y" }} çıkış{% if item.room.housekeeping_status == 'dnd' %} · DND{% elif item.room.housekeeping_status == 'dirty' %} · Kirli{% endif %}</div>
       {% elif item.room.housekeeping_status == 'dnd' or item.room.housekeeping_status == 'dirty' %}
         <div class="room-dates">{{ item.room.get_housekeeping_status_display }}</div>
@@ -26,7 +26,7 @@
     <div class="room-info" id="room-info-{{ item.room.pk }}" role="tooltip" hidden>
       <strong>Oda {{ item.room.number }} · {{ item.room.room_type }}</strong>
       <div>Temizlik: {{ item.room.get_housekeeping_status_display }}</div>
-      <div>Durum: {{ item.reservation.get_status_display }}</div>
+      <div>Durum: {% if item.reservation.no_show %}No-show{% else %}{{ item.reservation.get_status_display }}{% endif %}</div>
       <div>Rezervasyon No: {{ item.reservation.reservation_id }}</div>
       <div>Rezervasyon sahibi: {{ item.reservation.guest_name }}</div>
       <div>Kişi: {{ item.reservation.guest_count }}{% if item.reservation.children_count %} · Çocuk: {{ item.reservation.children_count }}{% endif %}</div>

@@ -29,6 +29,53 @@ class CashDateForm(forms.Form):
         ).distinct().order_by("username")
 
 
+class AuditReservationForm(forms.Form):
+    check_out = forms.DateField(
+        label="Çıkış tarihi",
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+    def __init__(self, *args, reservation, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.reservation = reservation
+
+    def clean_check_out(self):
+        check_out = self.cleaned_data["check_out"]
+        if check_out <= self.reservation.check_in:
+            raise forms.ValidationError("Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+        if check_out < self.reservation.check_out:
+            raise forms.ValidationError("Bu ekranda çıkış tarihi yalnızca uzatılabilir.")
+        if Reservation.objects.filter(
+            room_id=self.reservation.room_id,
+            check_in__lt=check_out,
+            check_out__gte=self.reservation.check_in,
+        ).exclude(pk=self.reservation.pk).exclude(
+            status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED]
+        ).exists():
+            raise forms.ValidationError("Bu tarihlerde oda için başka bir aktif rezervasyon var.")
+        return check_out
+
+
+class OpeningBalanceForm(forms.Form):
+    balance = forms.DecimalField(
+        label="Başlangıç bakiyesi (TL)", max_digits=14, decimal_places=2,
+        help_text="İlk günün ücreti eklenmeden önceki bakiye; geçmiş ödemeler dahil.",
+        widget=forms.NumberInput(attrs={"step": "0.01"}),
+    )
+
+
+class ActualGuestCountForm(forms.Form):
+    guest_count = forms.IntegerField(label="Kayıtlı misafir sayısı", min_value=0)
+
+
+class NightAuditPriceForm(forms.Form):
+    price = forms.DecimalField(
+        label="Gecelik oda fiyatı", max_digits=10, decimal_places=2, min_value=Decimal("0.01"),
+        widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
+    )
+
+
 class RoomPaymentForm(forms.Form):
     document_number = forms.CharField(label="Belge No", max_length=50, required=False)
     method = forms.ChoiceField(label="Hesap Adı", choices=RoomPayment.Method.choices)
@@ -123,7 +170,7 @@ class ReservationForm(forms.ModelForm):
                 room=room,
                 check_in__lt=check_out,
                 check_out__gte=check_in,
-            ).exclude(status=Reservation.Status.CHECKED_OUT)
+            ).exclude(status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED])
             if self.instance.pk:
                 overlaps = overlaps.exclude(pk=self.instance.pk)
             if overlaps.exists():

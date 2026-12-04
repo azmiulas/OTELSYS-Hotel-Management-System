@@ -10,7 +10,7 @@
   </div>
 </div>
 <div class="cash-notice" role="status">
-  Seçilen tarihte kaydedilen oda ödemeleri aşağıda listelenir. Yalnızca kayıtlı işlemler gösterilir.
+Tahsilat kayıtları ve seçilen günün oda ücretleri ayrı gösterilir. Oda ücretleri tahsilat değildir; rezervasyon bakiyesine işlenir.
 </div>
 <form method="get" class="cash-filters">
   <div class="field">
@@ -50,6 +50,22 @@
     </dl>
   </section>
 </div>
+<section class="cash-panel cash-movements" aria-labelledby="audit-postings-heading">
+  <div class="cash-panel-heading"><h2 id="audit-postings-heading">Gün Sonu Oda Ücretleri</h2></div>
+  <div class="table-wrap cash-table-wrap">
+    <table>
+      <thead><tr><th>Posting Folyo</th><th>Oda Folyo</th><th>Oda</th><th>Misafir</th><th>Hesap</th><th>Döviz</th><th>Gecelik ücret</th><th>Sabit kur</th><th>Toplam TL</th><th>Gün</th></tr></thead>
+      <tbody>
+        {% for posting in audit_postings %}
+        <tr><td>AUD-{{ posting.audit.date|date:"Ymd" }}-{{ posting.room_number }}</td><td>{{ posting.reservation.reservation_id }}</td><td>{{ posting.room_number }}</td><td>{{ posting.guest_name }}</td>
+          <td>Konaklama Bedeli / Accommodation</td>
+          <td>{{ posting.get_currency_display }}</td><td>{{ posting.amount|floatformat:2 }}</td>
+          <td>{{ posting.exchange_rate|floatformat:4 }}</td><td>{{ posting.total_try|floatformat:2 }} TL</td><td>{{ posting.audit.date|date:"d.m.Y" }}</td></tr>
+        {% empty %}<tr><td colspan="10" class="empty-state">Seçilen tarihte gün sonu oda ücreti yok.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 <section class="cash-panel cash-movements" aria-labelledby="movements-heading">
   <div class="cash-panel-heading"><h2 id="movements-heading">Kasa Hareketleri</h2></div>
   <div class="table-wrap cash-table-wrap">

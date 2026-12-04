@@ -7,7 +7,7 @@ def reservation_is_active(reservation, today=None):
     today = today or timezone.localdate()
     if reservation.status == Reservation.Status.CHECKED_IN:
         return True
-    if reservation.status == Reservation.Status.CHECKED_OUT:
+    if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
         return False
     return reservation.check_out is None or reservation.check_out >= today
 

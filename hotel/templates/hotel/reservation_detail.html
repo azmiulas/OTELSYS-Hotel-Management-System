@@ -11,12 +11,16 @@
     <dt>Çıkış</dt><dd>{{ reservation.check_out|date:"d.m.Y" }}</dd>
     <dt>Oda</dt><dd>{{ reservation.room.number }} · {{ reservation.room_type }} ({{ reservation.room_count }})</dd>
     <dt>Kişi / çocuk</dt><dd>{{ reservation.guest_count }} / {{ reservation.children_count }}</dd>
+    {% if reservation.no_show %}<dt>Konaklama</dt><dd>No-show · oda ücreti işlenecek</dd>{% endif %}
+    {% if missing_guests and reservation.status == "Check-in" and not reservation.no_show %}<dt>Misafir kaydı</dt><dd>{{ reservation.guests.count }} / {{ reservation.guest_count }} kayıtlı</dd>{% endif %}
     <dt>Pansiyon</dt><dd>{{ reservation.board|default:"—" }}</dd>
   </dl></article>
   <article class="detail-panel"><p class="eyebrow">İLETİŞİM VE ÜCRET</p><dl>
     <dt>Telefon</dt><dd>{{ reservation.phone|default:"—" }}</dd>
     <dt>E-posta</dt><dd>{{ reservation.email|default:"—" }}</dd>
     <dt>Fiyat</dt><dd>{{ reservation.price }} {{ reservation.currency }}</dd>
+    <dt>Bakiye</dt><dd>{% if balance is None %}Başlangıç bakiyesi gün sonunda girilmeli{% else %}{{ balance|floatformat:2 }} TL{% endif %}</dd>
+    {% if reservation.currency != "TRY" %}<dt>Sabit kur</dt><dd>{{ reservation.exchange_rate|default:"Eksik" }}{% if reservation.exchange_rate_date %} · {{ reservation.exchange_rate_date|date:"d.m.Y" }}{% endif %}</dd>{% endif %}
     {% if reservation.checked_out_at %}<dt>Check-out zamanı</dt><dd>{{ reservation.checked_out_at|date:"d.m.Y H:i" }}</dd>{% endif %}
   </dl></article>
 </section>
@@ -49,7 +53,7 @@
 </section>
 <div class="form-actions detail-actions">
   <a class="button secondary" target="_blank" rel="noopener" href="{% url 'reservation_list' %}">Rezervasyon listesi</a>
-  <a class="button secondary" target="_blank" rel="noopener" href="{% url 'room_payment' reservation.pk %}">Ödeme al</a>
+  {% if reservation.status != "Iptal" %}<a class="button secondary" target="_blank" rel="noopener" href="{% url 'room_payment' reservation.pk %}">Ödeme al</a>{% endif %}
   {% if reservation.status == "Rezervasyon" %}
     <a class="button primary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">Check-in yap</a>
   {% elif reservation.status == "Check-in" %}
