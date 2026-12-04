@@ -1360,8 +1360,12 @@ class ReservationWorkflowTests(TestCase):
         )
         url = reverse("check_in", args=[reservation.pk])
         page = self.client.get(url)
-        self.assertContains(page, 'value="check_in_without_guests" formnovalidate')
-        response = self.client.post(url, {"action": "check_in_without_guests"}, follow=True)
+        self.assertNotContains(page, 'value="check_in_without_guests"')
+        self.assertContains(page, "Kaydet ve check-in yap")
+        response = self.client.post(
+            url, self.guest_formset({"first_name": "Ada", "last_name": "Yilmaz"}, initial_forms=1),
+            follow=True,
+        )
         self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
         self.assertContains(response, "Misafir bilgilerini daha sonra ekleyin.")
         reservation.refresh_from_db()
@@ -1373,8 +1377,6 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
 
-        page = self.client.get(url)
-        self.assertNotContains(page, 'value="check_in_without_guests"')
         response = self.client.post(url, self.guest_formset(self.guest_data()))
         self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
         self.assertEqual(reservation.guests.count(), 1)
@@ -1388,12 +1390,23 @@ class ReservationWorkflowTests(TestCase):
         reservation = self.create_reservation(reservation_id="1001")
         response = self.client.post(
             reverse("check_in", args=[reservation.pk]),
-            {"action": "check_in_without_guests"},
+            self.guest_formset({"first_name": "Ada", "last_name": "Yilmaz"}, initial_forms=1),
             follow=True,
         )
         self.assertContains(response, "Bu odada halen konaklayan bir rezervasyon var.")
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertFalse(reservation.guests.exists())
+
+    def test_check_in_with_cleared_prefilled_names_and_empty_forms(self):
+        reservation = self.create_reservation(guest_count=2)
+        response = self.client.post(
+            reverse("check_in", args=[reservation.pk]),
+            self.guest_formset({}, {}, initial_forms=1),
+        )
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
         self.assertFalse(reservation.guests.exists())
 
     def test_check_in_allows_optional_address_birthplace_and_registry(self):

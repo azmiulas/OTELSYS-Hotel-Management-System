@@ -854,9 +854,11 @@ def check_in(request, pk):
     if reservation.guest_count > MAX_GUESTS_PER_CHECK_IN:
         messages.error(request, "Bir check-in işleminde en fazla 50 misafir alanı açılabilir.")
         return redirect("reservation_detail", pk=pk)
-    formset = guest_formset(reservation, request.POST if request.method == "POST" else None)
-    skip_guests = request.method == "POST" and request.POST.get("action") == "check_in_without_guests"
-    if request.method == "POST" and (skip_guests or formset.is_valid()):
+    allow_empty = reservation.status == Reservation.Status.RESERVED
+    formset = guest_formset(
+        reservation, request.POST if request.method == "POST" else None, allow_empty=allow_empty,
+    )
+    if request.method == "POST" and formset.is_valid():
         with transaction.atomic():
             lock_business_day()
             Room.objects.select_for_update().get(pk=reservation.room_id)
@@ -868,24 +870,25 @@ def check_in(request, pk):
             if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
                 messages.error(request, "Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez.")
                 return redirect("reservation_detail", pk=pk)
-            if skip_guests and reservation.status != Reservation.Status.RESERVED:
-                messages.error(request, "Bilgisiz check-in yalnızca bekleyen rezervasyonlar için yapılabilir.")
+            if allow_empty and reservation.status != Reservation.Status.RESERVED:
+                messages.error(request, "Rezervasyon değişti; lütfen yeniden deneyin.")
                 return redirect("reservation_detail", pk=pk)
             if reservation.status == Reservation.Status.RESERVED and Reservation.objects.filter(
                 room=reservation.room, status=Reservation.Status.CHECKED_IN
             ).exclude(pk=reservation.pk).exists():
                 messages.error(request, "Bu odada halen konaklayan bir rezervasyon var.")
                 return redirect("reservation_detail", pk=pk)
-            if not skip_guests:
-                for form in formset:
-                    if form.cleaned_data:
-                        guest = form.save(commit=False)
-                        guest.reservation = reservation
-                        guest.save()
+            saved_guests = 0
+            for form in formset:
+                if form.cleaned_data:
+                    guest = form.save(commit=False)
+                    guest.reservation = reservation
+                    guest.save()
+                    saved_guests += 1
             if reservation.status == Reservation.Status.RESERVED:
                 reservation.status = Reservation.Status.CHECKED_IN
                 reservation.save(update_fields=["status"])
-                if skip_guests:
+                if not saved_guests:
                     messages.success(request, "Check-in tamamlandı. Misafir bilgilerini daha sonra ekleyin.")
                 else:
                     messages.success(request, "Misafir kaydedildi ve check-in tamamlandı.")

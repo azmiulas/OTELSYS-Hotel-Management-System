@@ -394,16 +394,34 @@ class GuestForm(forms.ModelForm):
 MAX_GUESTS_PER_CHECK_IN = 50
 
 
-def guest_formset(reservation, data=None, prefix="form"):
+class OptionalPrefilledGuestForm(GuestForm):
+    def has_changed(self):
+        names = ("first_name", "last_name")
+        if all(
+            (self[name].data or "").strip() in ("", self.initial.get(name, ""))
+            for name in names
+        ) and all(
+            not (self[name].data or "").strip()
+            for name in self.fields if name not in names
+        ):
+            return False
+        return super().has_changed()
+
+
+def guest_formset(reservation, data=None, prefix="form", allow_empty=False):
     remaining = reservation.guest_count
     if reservation.status == Reservation.Status.CHECKED_IN:
         remaining -= reservation.guests.count()
     form_count = max(1, remaining)
     formset_class = forms.formset_factory(
-        GuestForm, extra=form_count - 1, min_num=1, validate_min=True,
+        OptionalPrefilledGuestForm if allow_empty else GuestForm,
+        extra=form_count - 1, min_num=0 if allow_empty else 1, validate_min=True,
         max_num=MAX_GUESTS_PER_CHECK_IN, validate_max=True,
     )
     initial = None
     if reservation.status == Reservation.Status.RESERVED:
         initial = [{"first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name}]
-    return formset_class(data=data, initial=initial, prefix=prefix)
+    formset = formset_class(data=data, initial=initial, prefix=prefix)
+    if allow_empty and formset.forms:
+        formset.forms[0].empty_permitted = True
+    return formset

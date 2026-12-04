@@ -13,11 +13,10 @@
   {% csrf_token %}
   <h2>Misafir bilgileri</h2>
   <p class="muted">T.C. vatandaşları için T.C. kimlik numarası zorunludur. İkamet adresi, doğum yeri ve nüfus bilgileri isteğe bağlıdır.</p>
-  {% if reservation.status != "Check-in" %}<p class="muted">Bilgi girmeden check-in yapabilirsiniz. Bu seçenek formdaki bilgileri kaydetmez; eksik misafir kayıtları gün sonu ve check-out öncesinde tamamlanmalıdır.</p>{% endif %}
+  {% if reservation.status != "Check-in" %}<p class="muted">Misafir bilgilerini daha sonra girebilirsiniz. Eksik kayıtlar gün sonu ve check-out öncesinde tamamlanmalıdır.</p>{% endif %}
   {% include "hotel/guest_formset.html" %}
   <div class="form-actions">
     <a class="button secondary" href="{% url 'reservation_detail' reservation.pk %}">İptal</a>
-    {% if reservation.status != "Check-in" %}<button class="button secondary" type="submit" name="action" value="check_in_without_guests" formnovalidate>Bilgi girmeden check-in yap</button>{% endif %}
     <button class="button primary" type="submit">{% if reservation.status == "Check-in" %}Misafiri kaydet{% else %}Kaydet ve check-in yap{% endif %}</button>
   </div>
 </form>
