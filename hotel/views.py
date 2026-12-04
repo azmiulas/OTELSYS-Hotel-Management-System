@@ -4,6 +4,7 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.contrib import messages
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.db import transaction
@@ -18,6 +19,7 @@ from .forms import (
     OpeningBalanceForm, ReservationForm, RoomPaymentForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rates
+from .ai_assistant import AssistantAIUnavailable, process_ai_message
 from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
@@ -86,7 +88,13 @@ def help_assistant(request):
                 history = add_message(history, "assistant", "Mesaj en fazla 500 karakter olabilir.")
             else:
                 history = add_message(history, "user", message)
-                reply = process_message(message, request.session)
+                if settings.OPENAI_API_KEY:
+                    try:
+                        reply = process_ai_message(message, request.session, business_date)
+                    except AssistantAIUnavailable as error:
+                        reply = str(error)
+                else:
+                    reply = process_message(message, request.session)
                 history = add_message(history, "assistant", reply)
                 pending = request.session.get("help_agent_pending")
         elif action == "availability":
@@ -173,6 +181,7 @@ def help_assistant(request):
 
     return render(request, "hotel/help_assistant.html", {
         "history": history,
+        "ai_enabled": bool(settings.OPENAI_API_KEY),
         "pending": pending,
         "availability_form": availability_form,
         "online_rate_form": online_rate_form,

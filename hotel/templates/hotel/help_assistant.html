@@ -10,7 +10,12 @@
 </div>
 <section class="assistant-panel" aria-label="Yardım asistanı">
   <div class="assistant-notice" role="note">
-    Asistan şu an güvenli, kural tabanlı komutlarla çalışır; serbest metin üreten bir yapay zekâ modeline bağlı değildir.
+    {% if ai_enabled %}
+    OpenAI mesajınızı yorumlayarak uygun işlemi seçer. Mesajınız OpenAI'ye gönderilir; kimlik, iletişim ve ödeme bilgilerini sohbet alanına yazmayın.
+    Otel veritabanı ve işlem sonuçları OpenAI'ye gönderilmez; sohbet önceki mesajları hatırlamaz.
+    {% else %}
+    OpenAI anahtarı tanımlı değil; asistan sınırlı, kural tabanlı komutlarla çalışıyor.
+    {% endif %}
     Müsaitlik ve blokajları kontrol eder, oda/rezervasyon bilgisi verir, ön rezervasyon hazırlar ve uygun oda değişiklikleri önerir.
     Hiçbir oda veya rezervasyon değişikliğini açık onayınız olmadan uygulamaz.
   </div>

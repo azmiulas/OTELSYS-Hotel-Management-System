@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .forms import AuditReservationForm, RoomTypeRateForm
+from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
 from .models import (
     BusinessDay, Guest, NightAudit, NightAuditPosting, Reservation, ReservationNightlyRate,
@@ -117,6 +118,106 @@ class OnlineHotelRateTests(TestCase):
         self.assertIn("engine=google_hotels", query)
         self.assertIn("check_in_date=2030-01-01", query)
         self.assertIn("currency=TRY", query)
+
+
+@override_settings(OPENAI_API_KEY="test-key", OPENAI_MODEL="gpt-4o-mini")
+class AssistantAITests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="ai-test")
+        self.client.force_login(self.user)
+        self.room = Room.objects.get(number="100A")
+        self.result = {
+            "intent": "room_status_change",
+            "reservation_id": None,
+            "room_number": "100A",
+            "room_type": None,
+            "check_in": None,
+            "check_out": None,
+            "status": "clean",
+        }
+
+    def response(self, result):
+        return BytesIO(json.dumps({
+            "choices": [{"message": {"content": json.dumps(result)}}],
+        }).encode())
+
+    def test_interpretation_request_does_not_send_database_or_prior_messages(self):
+        with patch("hotel.ai_assistant.urlopen", return_value=self.response(self.result)) as fetch:
+            result = interpret_message("100A temiz olsun", date(2030, 1, 1))
+        request = fetch.call_args.args[0]
+        payload = json.loads(request.data)
+        self.assertEqual(result, self.result)
+        self.assertFalse(payload["store"])
+        self.assertEqual(payload["messages"][1]["content"], "100A temiz olsun")
+        self.assertEqual(len(payload["messages"]), 2)
+
+    def test_ai_change_requires_confirmation(self):
+        with patch("hotel.ai_assistant.urlopen", return_value=self.response(self.result)):
+            response = self.client.post(reverse("help_assistant"), {
+                "action": "send", "message": "100A temiz olsun",
+            })
+        self.assertContains(response, "onaylıyor musunuz?")
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+        pending = self.client.session["help_agent_pending"]
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "confirm", "token": pending["token"],
+        })
+        self.assertContains(response, "Oda 100A Temiz olarak güncellendi")
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.CLEAN)
+
+    def test_invented_identifier_cannot_create_action(self):
+        with patch("hotel.ai_assistant.interpret_message", return_value=self.result):
+            session = {}
+            reply = process_ai_message("Bu odayı temizle", session, date(2030, 1, 1))
+        self.assertIn("oda numarasını", reply)
+        self.assertNotIn("help_agent_pending", session)
+
+    def test_ai_availability_queries_actual_inventory(self):
+        result = {
+            **self.result, "intent": "availability", "room_number": None,
+            "room_type": "STD", "check_in": "2030-01-01", "check_out": "2030-01-03",
+            "status": None,
+        }
+        with patch("hotel.ai_assistant.interpret_message", return_value=result):
+            reply = process_ai_message("Ocak ayında standart müsaitlik", {}, date(2029, 12, 31))
+        self.assertIn("01.01.2030", reply)
+        self.assertIn("müsait", reply)
+
+    def test_ai_move_only_prepares_an_approval(self):
+        reservation = Reservation.objects.create(
+            reservation_id="2300", guest_first_name="Ada", guest_last_name="Yilmaz",
+            room=self.room, room_type="STD", check_in=date(2030, 1, 1),
+            check_out=date(2030, 1, 3), price=100,
+        )
+        result = {
+            **self.result, "intent": "room_move", "reservation_id": "2300",
+            "room_number": "100D", "status": None,
+        }
+        session = {}
+        with patch("hotel.ai_assistant.interpret_message", return_value=result):
+            reply = process_ai_message("2300 rezervasyonunu 100D odasına taşı", session, date(2029, 12, 31))
+        self.assertIn("onaylıyor musunuz", reply)
+        self.assertEqual(session["help_agent_pending"]["kind"], "room_assignment")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.room_id, self.room.pk)
+
+    def test_provider_failure_is_reported_without_changes(self):
+        with patch("hotel.ai_assistant.urlopen", side_effect=OSError("offline")):
+            response = self.client.post(reverse("help_assistant"), {
+                "action": "send", "message": "100A temiz olsun",
+            })
+        self.assertContains(response, "OpenAI yanıtı alınamadı")
+        self.assertNotIn("help_agent_pending", self.client.session)
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+
+    def test_malformed_provider_output_is_rejected(self):
+        malformed = {**self.result, "status": ["clean"]}
+        with patch("hotel.ai_assistant.urlopen", return_value=self.response(malformed)):
+            with self.assertRaises(AssistantAIUnavailable):
+                interpret_message("100A temiz olsun", date(2030, 1, 1))
 
 
 class ReservationWorkflowTests(TestCase):
