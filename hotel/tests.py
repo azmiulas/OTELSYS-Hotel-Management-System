@@ -129,6 +129,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, f'href="{reverse("rooms")}" aria-current="page"')
         self.assertContains(response, '<body class="rooms-view">', html=False)
         self.assertContains(response, '<main class="page rooms-page">', html=False)
+        self.assertContains(response, f'data-rates-url="{reverse("tcmb_rates")}"', html=False)
+        self.assertContains(response, "room_rates.js")
         self.assertContains(response, f'href="{reverse("reservation_list")}"')
         self.assertContains(response, '<button type="button" disabled title="Henüz kullanılamıyor">Posting</button>', html=True)
         self.assertContains(response, "Soluk görünen menüler henüz kullanıma açık değil.")

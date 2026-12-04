@@ -72,4 +72,9 @@
   {% endfor %}
 </section>
 <script src="{% static 'hotel/room_actions.js' %}" defer></script>
+<section class="room-exchange-rates" data-room-rates data-rates-url="{% url 'tcmb_rates' %}" aria-label="TCMB döviz alış kurları">
+  <p data-rate-status role="status">TCMB döviz alış kurları yükleniyor...</p>
+  <div class="room-rate-list" data-rate-list></div>
+</section>
+<script src="{% static 'hotel/room_rates.js' %}" defer></script>
 {% endblock %}
