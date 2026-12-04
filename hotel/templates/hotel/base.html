@@ -16,7 +16,7 @@
       <a class="nav-action" target="_blank" rel="noopener" href="{% url 'reservation_create' %}">Yeni rezervasyon</a>
     </nav>
     <div class="account">
-      <span class="business-day-text business-day-label">İş Günü: {{ business_day.date|date:"d.m.Y" }} · Saat: {{ local_datetime|date:"H:i" }}</span>
+      <span class="business-day-label">İş Günü: {{ business_day.date|date:"d.m.Y" }} · Saat: {{ local_datetime|date:"H:i" }}</span>
       <span>{{ request.user.get_username }}</span>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">Çıkış</button></form>
     </div>

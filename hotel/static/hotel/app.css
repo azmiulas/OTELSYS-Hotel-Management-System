@@ -27,7 +27,7 @@ a { color: inherit; text-decoration: none; }
 .nav-action { color: var(--blue); font-weight: 700; }
 .account { display: flex; align-items: center; gap: 16px; font-size: 14px; color: var(--muted); }
 .business-day-text { font-size: 14px; font-weight: 700; }
-.business-day-label { white-space: nowrap; color: var(--ink); }
+.business-day-label { font-size: inherit; white-space: nowrap; color: var(--ink); }
 .account form { margin: 0; }
 .link-button { border: 0; background: none; padding: 0; color: #4b5565; font: inherit; cursor: pointer; }
 .workspace-navigation { max-width: none; margin: 0; padding: 0; }
