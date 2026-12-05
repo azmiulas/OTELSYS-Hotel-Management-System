@@ -17,7 +17,7 @@
     <a target="_blank" rel="noopener" class="room-card {% if item.reservation.status == 'Check-in' %}occupied{% elif item.reservation %}reserved{% else %}free{% endif %}{% if item.room.housekeeping_status == 'dnd' %} dnd{% elif item.room.housekeeping_status == 'dirty' %} dirty{% endif %}{% if item.reservation and item.reservation.status == 'Check-in' and item.reservation.check_out <= business_day.date %} departing{% endif %}"
        href="{% if item.reservation %}{% url 'room_folio' item.reservation.pk %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}" aria-describedby="room-info-{{ item.room.pk }}">
       <div class="room-card-top"><strong>{{ item.room.number }}</strong></div>
-      {% if item.reservation and item.reservation.check_in <= business_day.date and item.reservation.check_out > business_day.date %}<span class="room-block-marker" aria-label="Bugün rezervasyonu var">B</span>{% endif %}
+      {% if item.has_arrival %}<span class="room-block-marker" aria-label="Bugün için odaya atanmış rezervasyon var">B</span>{% endif %}
       {% if item.reservation %}<span class="room-guest-count" aria-label="{{ item.reservation.guest_count }} kişi">{{ item.reservation.guest_count }}</span>{% endif %}
     </a>
     {% if item.reservation %}

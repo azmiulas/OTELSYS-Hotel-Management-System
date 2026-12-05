@@ -839,6 +839,22 @@ class ReservationWorkflowTests(TestCase):
     def test_night_audit_posts_fixed_price_once_and_updates_balance(self):
         Room.objects.update(housekeeping_status=Room.HousekeepingStatus.CLEAN)
         Room.objects.exclude(pk=self.room.pk).update(housekeeping_status=Room.HousekeepingStatus.DND)
+        clean_empty = Room.objects.get(number="100B")
+        clean_empty.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        clean_empty.save(update_fields=["housekeeping_status"])
+        dirty_empty = Room.objects.get(number="100C")
+        dirty_empty.housekeeping_status = Room.HousekeepingStatus.DIRTY
+        dirty_empty.save(update_fields=["housekeeping_status"])
+        dnd_empty = Room.objects.get(number="100D")
+        free_clean = Room.objects.get(number="101")
+        free_clean.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        free_clean.save(update_fields=["housekeeping_status"])
+        future = self.create_reservation(
+            reservation_id="future",
+            room=clean_empty,
+            check_in=self.today + timedelta(days=1),
+            check_out=self.today + timedelta(days=2),
+        )
         reservation = self.create_reservation(
             check_in=self.today - timedelta(days=1),
             check_out=self.today + timedelta(days=2),
@@ -863,20 +879,29 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation_balance(reservation), Decimal("-2000.00"))
         self.assertEqual(BusinessDay.objects.get(pk=1).date, self.today)
-        self.assertEqual(
-            set(Room.objects.values_list("housekeeping_status", flat=True)),
-            {Room.HousekeepingStatus.DIRTY},
-        )
-        self.assertTrue(Room.objects.exclude(housekeeping_updated_at=None).exists())
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+        self.assertIsNotNone(self.room.housekeeping_updated_at)
+        for room, expected in (
+            (clean_empty, Room.HousekeepingStatus.CLEAN),
+            (dirty_empty, Room.HousekeepingStatus.DIRTY),
+            (dnd_empty, Room.HousekeepingStatus.DND),
+            (free_clean, Room.HousekeepingStatus.CLEAN),
+        ):
+            room.refresh_from_db()
+            self.assertEqual(room.housekeeping_status, expected)
+            self.assertIsNone(room.housekeeping_updated_at)
         rooms = self.client.get(reverse("rooms"))
         self.assertContains(rooms, f"İş Günü: {self.today:%d.%m.%Y}")
         self.assertContains(rooms, 'class="room-card occupied dirty"')
+        self.assertContains(rooms, f'class="room-card reserved"\n       href="{reverse("room_folio", args=[future.pk])}"')
+        self.assertContains(rooms, f'class="room-card free"\n       href="{reverse("reservation_create")}?room={free_clean.pk}"')
         housekeeping = self.client.get(reverse("housekeeping"))
         self.assertEqual(
             housekeeping.context["status_counts"][Room.HousekeepingStatus.DIRTY],
-            Room.objects.count(),
+            2,
         )
-        self.assertContains(housekeeping, '<tr class="housekeeping-dirty">', count=Room.objects.count())
+        self.assertContains(housekeeping, '<tr class="housekeeping-dirty">', count=2)
         cash = self.client.get(reverse("cash_dashboard"))
         self.assertContains(cash, f'value="{self.today.isoformat()}"')
         self.assertContains(cash, f"Aktif otel iş günü: {self.today:%d.%m.%Y}")
@@ -1783,7 +1808,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Walk-in (rezervasyon oluştur)")
         self.assertContains(response, 'data-room-selection-status role="status"')
 
-    def test_room_card_marks_reservation_covering_business_day_with_b(self):
+    def test_room_card_marks_only_pending_arrivals_today_with_b(self):
         business_day = current_business_day()
         business_day.date = self.today
         business_day.save(update_fields=["date"])
@@ -1797,13 +1822,50 @@ class ReservationWorkflowTests(TestCase):
             check_in=self.today + timedelta(days=1),
             check_out=self.today + timedelta(days=2),
         )
+        continuing = self.create_reservation(
+            reservation_id="continuing",
+            room=Room.objects.get(number="100C"),
+            status=Reservation.Status.CHECKED_IN,
+            check_in=self.today - timedelta(days=1),
+            check_out=self.today + timedelta(days=1),
+        )
+        checked_in_today = self.create_reservation(
+            reservation_id="checked-in-today",
+            room=Room.objects.get(number="100D"),
+            status=Reservation.Status.CHECKED_IN,
+            check_in=self.today,
+            check_out=self.today + timedelta(days=1),
+        )
+        departing = self.create_reservation(
+            reservation_id="departing",
+            room=Room.objects.get(number="101"),
+            status=Reservation.Status.CHECKED_IN,
+            check_in=self.today - timedelta(days=1),
+            check_out=self.today,
+        )
+        self.create_reservation(
+            reservation_id="next-arrival",
+            room=departing.room,
+            check_in=self.today,
+            check_out=self.today + timedelta(days=1),
+        )
+        cancelled = self.create_reservation(
+            reservation_id="cancelled",
+            room=Room.objects.get(number="102"),
+            status=Reservation.Status.CANCELLED,
+            check_in=self.today,
+            check_out=self.today + timedelta(days=1),
+        )
 
         response = self.client.get(reverse("rooms"))
         cards = response.content.decode().split('<div class="room-card-wrap"')
-        today_card = next(card for card in cards if f'data-room-id="{today_reservation.room_id}"' in card)
-        future_card = next(card for card in cards if f'data-room-id="{future_reservation.room_id}"' in card)
-        self.assertIn('class="room-block-marker" aria-label="Bugün rezervasyonu var">B</span>', today_card)
-        self.assertNotIn("room-block-marker", future_card)
+        def card_for(reservation):
+            return next(card for card in cards if f'data-room-id="{reservation.room_id}"' in card).split("</a>", 1)[0]
+
+        for reservation in (today_reservation, departing):
+            self.assertIn('class="room-block-marker" aria-label="Bugün için odaya atanmış rezervasyon var">B</span>', card_for(reservation))
+        for reservation in (future_reservation, continuing, checked_in_today, cancelled):
+            self.assertNotIn("room-block-marker", card_for(reservation))
 
     def test_only_due_checkout_cards_turn_red_after_business_day_advances(self):
         due = self.create_reservation(

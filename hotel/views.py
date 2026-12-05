@@ -203,6 +203,11 @@ def rooms_dashboard(request):
         {
             "room": room,
             "reservation": room_reservation_for_today(room.reservations.all(), business_day.date),
+            "has_arrival": any(
+                reservation.status == Reservation.Status.RESERVED
+                and reservation.check_in == business_day.date
+                for reservation in room.reservations.all()
+            ),
         }
         for room in rooms
     ]
@@ -849,7 +854,7 @@ def night_audit(request):
                             exchange_rate_date=reservation.exchange_rate_date,
                             total_try=total,
                         )
-                    Room.objects.update(
+                    Room.objects.filter(reservations__status=Reservation.Status.CHECKED_IN).update(
                         housekeeping_status=Room.HousekeepingStatus.DIRTY,
                         housekeeping_updated_at=timezone.now(),
                     )
