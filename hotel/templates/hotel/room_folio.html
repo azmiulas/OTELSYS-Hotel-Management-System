@@ -13,7 +13,18 @@
     <button type="button" disabled title="Henüz kullanılamıyor"><span>▣</span> Folyo İşlem</button>
     <button type="button" disabled title="Henüz kullanılamıyor"><span>▤</span> Folyo</button>
     <button type="button" disabled title="Henüz kullanılamıyor"><span>▤</span> Fatura</button>
-    <button type="button" disabled title="Henüz kullanılamıyor"><span>■</span> İptal</button>
+    <details class="folio-cancel-menu">
+      <summary><span>■</span> İptal</summary>
+      <div class="folio-cancel-options">
+        {% if reservation.status == "Check-in" %}
+        <form method="post" action="{% url 'cancel_room_check_in' reservation.pk %}" onsubmit="return confirm('Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?')">{% csrf_token %}<button type="submit">Oda Checkin İptal</button></form>
+        {% else %}<button type="button" disabled title="Yalnızca check-in yapılmış odalarda kullanılabilir">Oda Checkin İptal</button>{% endif %}
+        {% if reservation.status == "Check-in" and guest_page.paginator.count > 1 %}
+        <form id="guest-check-in-cancel-form" method="post" action="{% url 'cancel_guest_check_in' reservation.pk %}">{% csrf_token %}</form>
+        <button type="submit" form="guest-check-in-cancel-form" onclick="return confirm('Seçilen misafirin check-in kaydı iptal edilsin mi?')">Kişi Checkin İptal</button>
+        {% else %}<button type="button" disabled title="En az iki kayıtlı misafir gerekir">Kişi Checkin İptal</button>{% endif %}
+      </div>
+    </details>
     {% if reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}"><span>♙</span> Misafir ekle</a>{% else %}<button type="button" disabled>♙ Misafir</button>{% endif %}
     <button type="button" disabled title="Henüz kullanılamıyor"><span>⇄</span> Bağla</button>
     <button type="button" disabled title="Henüz kullanılamıyor"><span>▤</span> Reg.Kart</button>
@@ -25,7 +36,7 @@
       <table class="folio-table guest-table">
         <thead><tr><th>Ad</th><th>Soyad</th><th>Checkin</th><th>Checkout</th><th>Bakiye</th><th>Vücut Isısı</th></tr></thead>
         <tbody>
-          {% for guest in guest_page %}<tr><td>{{ guest.first_name }}</td><td>{{ guest.last_name }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>—</td><td>—</td></tr>
+          {% for guest in guest_page %}<tr><td>{% if reservation.status == "Check-in" and guest_page.paginator.count > 1 %}<input class="guest-cancel-select" type="radio" name="guest_id" value="{{ guest.pk }}" form="guest-check-in-cancel-form" required aria-label="Check-in iptali için {{ guest.first_name }} {{ guest.last_name }} kişisini seç">{% endif %}{{ guest.first_name }}</td><td>{{ guest.last_name }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>—</td><td>—</td></tr>
           {% empty %}<tr><td colspan="6" class="empty-row">Henüz misafir kaydı yok · Rezervasyon sahibi: {{ reservation.guest_name }}</td></tr>{% endfor %}
         </tbody>
       </table>

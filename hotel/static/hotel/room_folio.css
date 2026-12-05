@@ -36,6 +36,15 @@
 .folio-toolbar span { font-size: 16px; color: #245c98; }
 .folio-toolbar button:disabled, .folio-detail-actions button:disabled { opacity: .6; cursor: not-allowed; }
 .folio-toolbar a:hover, .folio-toolbar button:not(:disabled):hover, .folio-detail-actions a:hover { background: #fff1c8; }
+.folio-cancel-menu { position: relative; }
+.folio-cancel-menu > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 6px; border: 1px solid #8aa0bf; background: linear-gradient(#e9f1fb, #b0c7e4); font: bold 11px Arial, sans-serif; cursor: pointer; list-style: none; }
+.folio-cancel-menu > summary::-webkit-details-marker { display: none; }
+.folio-cancel-menu[open] .folio-cancel-options { position: absolute; z-index: 20; top: 100%; left: 0; min-width: 190px; padding: 4px; border: 1px solid #8195b4; background: #fff; box-shadow: 0 8px 20px #18274430; }
+.folio-cancel-options form { margin: 0; }
+.folio-toolbar .folio-cancel-options button { display: block; width: 100%; min-height: 27px; padding: 4px 8px; border: 0; background: transparent; text-align: left; }
+.folio-toolbar .folio-cancel-options button:not(:disabled):hover { background: #eef1f7; }
+.folio-toolbar .folio-cancel-options button:disabled { color: #8992a2; cursor: not-allowed; }
+.guest-cancel-select { width: 13px; height: 13px; margin: 0 3px 0 0; vertical-align: middle; cursor: pointer; }
 .folio-top { display: grid; grid-template-columns: minmax(0, 2.85fr) minmax(360px, 1fr); height: clamp(220px, 23.2vh, 240px); flex-shrink: 0; }
 .folio-guests, .folio-details, .folio-ledger, .folio-summary { min-width: 0; border: 1px solid #6f86a6; }
 .folio-guests, .folio-ledger { display: flex; flex-direction: column; }
@@ -45,6 +54,7 @@
 .folio-table td { background: #f0f3f9; }
 .folio-table tbody tr:nth-child(even) td { background: #e4effb; }
 .guest-table tbody tr:first-child td:not(.empty-row) { background: #729cdb; color: #fff; }
+.guest-table tbody tr:has(.guest-cancel-select:checked) td { background: #d4e8fb; color: #080f1c; }
 .movement-table tbody tr:has(.movement-select) { cursor: pointer; }
 .movement-table tbody tr:focus-visible td, .movement-table tbody tr:has(.movement-select:focus-visible) td { outline: 1px dotted #111; outline-offset: -2px; }
 .movement-select { appearance: none; width: 13px; height: 13px; margin: 0; border: 1px solid #8794a2; border-radius: 3px; background: #f5f5f5; vertical-align: middle; cursor: pointer; }

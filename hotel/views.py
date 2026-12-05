@@ -27,8 +27,8 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    CURRENCY_CHOICES, NightAudit, NightAuditPosting, Reservation, ReservationNightlyRate,
-    Room, RoomPayment, RoomTypeRate,
+    CURRENCY_CHOICES, Guest, NightAudit, NightAuditPosting, Reservation,
+    ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
     audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
@@ -1013,6 +1013,55 @@ def group_check_in(request):
             messages.success(request, "Seçilen odaların check-in işlemleri tamamlandı.")
             return redirect("rooms")
     return render(request, "hotel/group_check_in.html", {"groups": groups})
+
+
+@login_required
+@require_POST
+def cancel_room_check_in(request, pk):
+    with transaction.atomic():
+        lock_business_day()
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if reservation.status != Reservation.Status.CHECKED_IN:
+            messages.error(request, "Yalnızca check-in yapılmış bir odanın check-in işlemi iptal edilebilir.")
+        elif reservation.room_id is None:
+            messages.error(request, "Rezervasyona atanmış oda bulunamadı.")
+        else:
+            Room.objects.select_for_update().get(pk=reservation.room_id)
+            reservation.guests.all().delete()
+            reservation.status = Reservation.Status.RESERVED
+            reservation.checked_out_at = None
+            reservation.save(update_fields=["status", "checked_out_at"])
+            messages.success(request, "Oda check-in işlemi iptal edildi; oda rezervasyon durumuna döndü.")
+    if request.POST.get("return_to") == "rooms":
+        return redirect("rooms")
+    return redirect("room_folio", pk=pk)
+
+
+@login_required
+@require_POST
+def cancel_guest_check_in(request, pk):
+    with transaction.atomic():
+        lock_business_day()
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if reservation.status != Reservation.Status.CHECKED_IN:
+            messages.error(request, "Kişi check-in iptali yalnızca check-in yapılmış rezervasyonda kullanılabilir.")
+        elif reservation.guests.count() <= 1:
+            messages.error(request, "Kişi check-in iptali için odada en az iki kayıtlı misafir olmalıdır.")
+        else:
+            guest_id = request.POST.get("guest_id", "")
+            if not guest_id.isascii() or not guest_id.isdigit() or len(guest_id) > 18:
+                messages.error(request, "Check-in iptali için listeden bir misafir seçin.")
+            else:
+                guest = Guest.objects.filter(pk=guest_id, reservation=reservation).first()
+                if guest is None:
+                    messages.error(request, "Check-in iptali için listeden bir misafir seçin.")
+                else:
+                    guest.delete()
+                    messages.success(
+                        request,
+                        f"{guest.first_name} {guest.last_name} misafirinin check-in kaydı kaldırıldı.",
+                    )
+    return redirect("room_folio", pk=pk)
 
 
 @login_required

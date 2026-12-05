@@ -1531,6 +1531,88 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
         self.assertEqual(reservation.guests.count(), 1)
 
+    def test_room_check_in_cancel_returns_room_to_reservation(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN, guest_count=2,
+        )
+        self.create_saved_guest(reservation, first_name="Deniz")
+        self.create_saved_guest(reservation, first_name="Mina")
+
+        response = self.client.post(
+            reverse("cancel_room_check_in", args=[reservation.pk]),
+            {"return_to": "rooms"},
+        )
+
+        self.assertRedirects(response, reverse("rooms"))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertEqual(reservation.guests.count(), 0)
+        rooms = self.client.get(reverse("rooms"))
+        self.assertContains(
+            rooms,
+            f'class="room-card reserved dirty"\n       href="{reverse("room_folio", args=[reservation.pk])}"',
+        )
+        self.assertEqual(
+            len(self.client.get(reverse("check_in", args=[reservation.pk])).context["formset"].forms),
+            2,
+        )
+        folio = self.client.get(reverse("room_folio", args=[reservation.pk]))
+        self.assertContains(folio, "Oda Checkin İptal")
+        self.assertContains(folio, 'disabled title="En az iki kayıtlı misafir gerekir">Kişi Checkin İptal')
+
+    def test_person_check_in_cancel_removes_only_selected_guest(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN, guest_count=2,
+        )
+        leaving_guest = self.create_saved_guest(reservation, first_name="Deniz")
+        staying_guest = self.create_saved_guest(reservation, first_name="Mina")
+        folio_url = reverse("room_folio", args=[reservation.pk])
+        page = self.client.get(folio_url)
+        self.assertContains(page, f'name="guest_id" value="{leaving_guest.pk}"')
+        self.assertContains(page, "Kişi Checkin İptal")
+
+        response = self.client.post(
+            reverse("cancel_guest_check_in", args=[reservation.pk]),
+            {"guest_id": leaving_guest.pk},
+        )
+
+        self.assertRedirects(response, folio_url)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(reservation.guest_count, 2)
+        self.assertFalse(reservation.guests.filter(pk=leaving_guest.pk).exists())
+        self.assertTrue(reservation.guests.filter(pk=staying_guest.pk).exists())
+        self.assertContains(
+            self.client.get(reverse("rooms")),
+            f'class="room-card occupied dirty"\n       href="{folio_url}"',
+        )
+        updated_folio = self.client.get(folio_url)
+        self.assertNotContains(updated_folio, "Deniz")
+        self.assertContains(updated_folio, "Mina")
+        self.assertContains(
+            updated_folio,
+            'disabled title="En az iki kayıtlı misafir gerekir">Kişi Checkin İptal',
+        )
+
+    def test_person_check_in_cancel_rejects_last_guest_and_invalid_selection(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        guest = self.create_saved_guest(reservation)
+        url = reverse("cancel_guest_check_in", args=[reservation.pk])
+
+        response = self.client.post(url, {"guest_id": guest.pk})
+
+        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
+        self.assertTrue(reservation.guests.filter(pk=guest.pk).exists())
+        reservation.guest_count = 2
+        reservation.save(update_fields=["guest_count"])
+        self.create_saved_guest(reservation, first_name="Mina")
+        response = self.client.post(url, {"guest_id": "999999"})
+        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
+        self.assertEqual(reservation.guests.count(), 2)
+        response = self.client.post(url, {"guest_id": "not-an-id"})
+        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
+        self.assertEqual(reservation.guests.count(), 2)
+
     def test_check_in_validates_entered_guest_details_and_turkish_identity(self):
         reservation = self.create_reservation()
         url = reverse("check_in", args=[reservation.pk])
@@ -1996,6 +2078,12 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn(f'href="{reverse("group_check_in")}">Grup Check-in', reserved_menu)
         self.assertIn(f'href="{reverse("room_payment", args=[reserved.pk])}">Ödeme', reserved_menu)
         self.assertIn(f'href="{reverse("room_folio", args=[reserved.pk])}">Rezervasyonu Aç', reserved_menu)
+        self.assertIn(
+            f'action="{reverse("cancel_room_check_in", args=[occupied.pk])}"',
+            occupied_menu,
+        )
+        self.assertIn(">Check-in İptal</button>", occupied_menu)
+        self.assertIn('disabled title="Bu oda için kullanılamıyor">Check-in İptal', reserved_menu)
         self.assertIn(f'href="{reverse("reservation_detail", args=[occupied.pk])}">Checkout', occupied_menu)
         self.assertIn(f'href="{reverse("check_in", args=[occupied.pk])}">Misafir ekle', occupied_menu)
         self.assertIn(f'href="{reverse("room_payment", args=[occupied.pk])}">Ödeme', occupied_menu)
