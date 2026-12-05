@@ -92,7 +92,7 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .dot.free { background: var(--room-free); }.dot.reserved { background: var(--room-reserved); }.dot.occupied { background: var(--room-occupied); }.dot.dirty { background: var(--room-dirty); }.dot.dnd { background: var(--room-dnd); }
 .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 12px; }
-.room-card { position: relative; display: flex; flex-direction: column; min-height: 126px; padding: 22px 16px 16px; border-radius: 8px; color: #fff; perspective: 250px; }
+.room-card { position: relative; display: flex; flex-direction: column; min-height: 126px; padding: 22px 16px 16px; border-radius: 8px; color: #fff; perspective: 250px; transition: transform .12s; }
 .room-folder-back { position: absolute; inset: 0; overflow: hidden; border: 1px solid #70829b; border-radius: 8px; background: var(--folder-color); clip-path: polygon(0 0, 27% 0, 28% .5px, 29% 1.5px, 32% 5.5px, 33% 6.5px, 35% 7px, calc(100% - 7px) 7px, calc(100% - 3px) 8px, calc(100% - 1px) 10px, 100% 14px, 100% 100%, 0 100%); pointer-events: none; }
 .room-folder-back::before { position: absolute; top: 0; left: 0; width: 100%; height: 21px; background: var(--room-status-clean); content: ""; }
 .room-card.dirty .room-folder-back::before { background: var(--room-status-dirty); }
@@ -103,10 +103,12 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .room-folder-face { position: absolute; z-index: 1; inset: 21px 1px 1px; padding: 3px 10px 0; border-radius: 7px; background-color: var(--folder-color); transform-origin: center bottom; transition: transform .3s ease, box-shadow .3s ease; }
 .room-card:focus-visible { outline: 2px solid #172033; outline-offset: 2px; }
 .room-card:hover, .room-card:focus-visible { z-index: 3; }
+.room-card:hover { transform: translateY(-2px); }
 .room-card:hover .room-folder-back::after, .room-card:focus-visible .room-folder-back::after { opacity: 1; }
 .room-card:hover .room-folder-face, .room-card:focus-visible .room-folder-face { transform: rotateX(-40deg); box-shadow: 0 -3px 6px #0004; }
 @media (prefers-reduced-motion: reduce) {
-  .room-folder-face, .room-folder-back::after { transition: none; }
+  .room-card, .room-folder-face, .room-folder-back::after { transition: none; }
+  .room-card:hover { transform: none; }
   .room-card:hover .room-folder-face, .room-card:focus-visible .room-folder-face { transform: none; }
   .room-card:hover .room-folder-back::after, .room-card:focus-visible .room-folder-back::after { opacity: 0; }
 }
