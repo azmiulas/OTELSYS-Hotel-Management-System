@@ -1777,6 +1777,36 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Walk-in (rezervasyon oluştur)")
         self.assertContains(response, 'data-room-selection-status role="status"')
 
+    def test_only_due_checkout_cards_turn_red_after_business_day_advances(self):
+        due = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=self.today - timedelta(days=1),
+            check_out=self.today,
+        )
+        future = self.create_reservation(
+            reservation_id="1001",
+            room=Room.objects.get(number="100B"),
+            status=Reservation.Status.CHECKED_IN,
+            check_in=self.today - timedelta(days=1),
+            check_out=self.today + timedelta(days=1),
+        )
+        Room.objects.filter(pk__in=[due.room_id, future.room_id]).update(
+            housekeeping_status=Room.HousekeepingStatus.CLEAN,
+        )
+        business_day = current_business_day()
+        business_day.date = self.today - timedelta(days=1)
+        business_day.save(update_fields=["date"])
+
+        before_close = self.client.get(reverse("rooms"))
+        self.assertContains(before_close, f'class="room-card occupied"\n       href="{reverse("room_folio", args=[due.pk])}"')
+        self.assertContains(before_close, f'class="room-card occupied"\n       href="{reverse("room_folio", args=[future.pk])}"')
+
+        business_day.date = self.today
+        business_day.save(update_fields=["date"])
+        after_close = self.client.get(reverse("rooms"))
+        self.assertContains(after_close, f'class="room-card occupied departing"\n       href="{reverse("room_folio", args=[due.pk])}"')
+        self.assertContains(after_close, f'class="room-card occupied"\n       href="{reverse("room_folio", args=[future.pk])}"')
+
     def test_room_hover_details_use_reservation_and_guest_data_only(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, guest_count=2, board="Oda Kahvaltı",
