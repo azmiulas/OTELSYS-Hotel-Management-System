@@ -8,8 +8,6 @@ function updateRoomCard(room) {
   const card = wrap.querySelector(".room-card");
   card.classList.toggle("dirty", room.status === "dirty");
   card.classList.toggle("dnd", room.status === "dnd");
-  const info = wrap.querySelector("[data-housekeeping-info]");
-  if (info) info.textContent = `Temizlik: ${room.label}`;
 }
 
 function updateHousekeepingRow(room) {

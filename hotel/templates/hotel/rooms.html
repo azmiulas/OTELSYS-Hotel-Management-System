@@ -39,8 +39,6 @@
       <div>Misafir Listesi: {% for guest in guests %}{{ guest.first_name }} {{ guest.last_name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</div>
       {% endwith %}
       <div>Pansiyon Tip: {{ item.reservation.board|default:"—" }}</div>
-      <div data-housekeeping-info>Temizlik: {{ item.room.get_housekeeping_status_display }}</div>
-      <div>Durum: {% if item.reservation.no_show %}No-show{% else %}{{ item.reservation.get_status_display }}{% endif %}</div>
     </div>
     {% else %}
     <div class="room-info room-info-empty" id="room-info-{{ item.room.pk }}" role="tooltip" hidden>

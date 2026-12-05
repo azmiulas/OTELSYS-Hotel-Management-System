@@ -1929,7 +1929,9 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn(f"Çıkış Tarihi: {reservation.check_out:%d.%m.%Y}", occupied)
         self.assertIn("Misafir Listesi: Deniz Test, Mina Kaya", occupied)
         self.assertIn("Pansiyon Tip: Oda Kahvaltı", occupied)
-        self.assertIn("data-housekeeping-info", occupied)
+        tooltip = occupied.split(f'id="room-info-{self.room.pk}"', 1)[1].split("</div>\n    </div>", 1)[0]
+        self.assertNotIn("Temizlik:", tooltip)
+        self.assertNotIn("Durum:", tooltip)
         card_link = occupied.split("</a>", 1)[0]
         self.assertIn('<span class="room-document-name">Deniz Test</span>', card_link)
         self.assertIn('<span class="room-document-agency">Acente: Atlas &amp; Tur</span>', card_link)
