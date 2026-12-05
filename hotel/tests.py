@@ -1915,8 +1915,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn("Misafirler: Deniz Test", occupied)
         self.assertIn("Pansiyon: Oda Kahvaltı", occupied)
         card_link = occupied.split("</a>", 1)[0]
+        self.assertIn('<div class="room-folder-document" aria-hidden="true">Deniz Test</div>', card_link)
         self.assertNotIn("Ada Yilmaz", card_link)
-        self.assertNotIn("Deniz Test", card_link)
         self.assertIn(f'<div class="room-card-top"><strong>{reservation.room.number}</strong></div>', card_link)
         self.assertIn(f'aria-label="{reservation.guest_count} kişi">{reservation.guest_count}</span>', card_link)
         self.assertNotIn("Kirli", card_link)
@@ -1927,10 +1927,18 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn("<div>Pansiyon Tip</div>", free)
         self.assertNotIn("Rezervasyon sahibi:", free)
         free_card = free.split("</a>", 1)[0]
+        self.assertNotIn('class="room-folder-document"', free_card)
         self.assertNotIn("Müsait", free_card)
         self.assertNotIn("Yeni rezervasyon için seç", free_card)
         self.assertIn(f'href="{reverse("reservation_create")}?room={free_room.pk}"', free_card)
         self.assertNotIn(">İşlemler</summary>", response.content.decode())
+
+    def test_room_folder_uses_reservation_name_when_no_guest_is_registered(self):
+        self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        response = self.client.get(reverse("rooms"))
+        cards = response.content.decode().split('<div class="room-card-wrap"')
+        card = next(card for card in cards if f'data-room-id="{self.room.pk}"' in card)
+        self.assertIn('<div class="room-folder-document" aria-hidden="true">Ada Yilmaz</div>', card.split("</a>", 1)[0])
 
     def test_room_actions_show_all_options_and_enable_only_available_actions(self):
         reserved_room = Room.objects.get(number="100B")

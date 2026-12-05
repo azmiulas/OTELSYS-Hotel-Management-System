@@ -100,14 +100,16 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .room-folder-outline { position: absolute; z-index: 2; top: 0; left: 0; width: 100%; height: 15px; overflow: visible; pointer-events: none; }
 .room-folder-outline path { fill: none; stroke: #70829b; stroke-width: 1px; }
 .room-folder-back::after { position: absolute; inset: 21px 0 0; background: #fff; opacity: 0; content: ""; transition: opacity .25s ease; }
+.room-folder-document { position: absolute; z-index: 0; inset: 21px 8px 8px; overflow: hidden; padding: 1px 5px; border: 1px solid #aeb8c6; border-radius: 3px; background: #fff; color: #172033; font: 600 10px/12px Arial, sans-serif; text-overflow: ellipsis; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
 .room-folder-face { position: absolute; z-index: 1; inset: 21px 1px 1px; padding: 3px 10px 0; border-radius: 7px; background-color: var(--folder-color); transform-origin: center bottom; transition: transform .3s ease; }
 .room-card:focus-visible { outline: 2px solid #172033; outline-offset: 2px; }
 .room-card:hover, .room-card:focus-visible { z-index: 3; }
 .room-card:hover { transform: translateY(-1px) scale(1.06); }
 .room-card:hover .room-folder-back::after, .room-card:focus-visible .room-folder-back::after { opacity: 1; }
-.room-card:hover .room-folder-face, .room-card:focus-visible .room-folder-face { transform: rotateX(-40deg); outline: 1px solid #70829b; }
+.room-card:hover .room-folder-document, .room-card:focus-visible .room-folder-document { opacity: 1; }
+.room-card:hover .room-folder-face, .room-card:focus-visible .room-folder-face { transform: rotateX(-48deg); outline: 1px solid #70829b; }
 @media (prefers-reduced-motion: reduce) {
-  .room-card, .room-folder-face, .room-folder-back::after { transition: none; }
+  .room-card, .room-folder-face, .room-folder-back::after, .room-folder-document { transition: none; }
   .room-card:hover { transform: none; }
 }
 .room-card-top { display: flex; min-width: 0; align-items: center; }
