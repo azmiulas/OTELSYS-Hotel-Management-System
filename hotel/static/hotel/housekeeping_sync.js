@@ -10,22 +10,6 @@ function updateRoomCard(room) {
   card.classList.toggle("dnd", room.status === "dnd");
   const info = wrap.querySelector("[data-housekeeping-info]");
   if (info) info.textContent = `Temizlik: ${room.label}`;
-
-  const checkout = wrap.dataset.checkout;
-  let dates = card.querySelector(".room-dates");
-  const text = checkout
-    ? `${checkout} çıkış${room.status === "clean" ? "" : ` · ${room.label}`}`
-    : room.status === "clean" ? "" : room.label;
-  if (text) {
-    if (!dates) {
-      dates = document.createElement("div");
-      dates.className = "room-dates";
-      card.appendChild(dates);
-    }
-    dates.textContent = text;
-  } else if (dates) {
-    dates.remove();
-  }
 }
 
 function updateHousekeepingRow(room) {
