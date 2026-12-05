@@ -109,7 +109,7 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .room-card:hover { transform: translateY(-1px) scale(1.06); }
 .room-card:hover .room-folder-back::after, .room-card:focus-visible .room-folder-back::after { opacity: 1; }
 .room-card:hover .room-folder-document, .room-card:focus-visible .room-folder-document { opacity: 1; }
-.room-card:hover .room-folder-face, .room-card:focus-visible .room-folder-face { transform: rotateX(-58deg); outline: 1px solid #70829b; }
+.room-card:hover .room-folder-face, .room-card:focus-visible .room-folder-face { transform: rotateX(-55deg); outline: 1px solid #70829b; }
 @media (prefers-reduced-motion: reduce) {
   .room-card, .room-folder-face, .room-folder-back::after, .room-folder-document { transition: none; }
   .room-card:hover { transform: none; }
