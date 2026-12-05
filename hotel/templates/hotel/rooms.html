@@ -16,6 +16,7 @@
   <div class="room-card-wrap" data-room-id="{{ item.room.pk }}">
     <a target="_blank" rel="noopener" class="room-card {% if item.reservation.status == 'Check-in' %}occupied{% elif item.reservation %}reserved{% else %}free{% endif %}{% if item.room.housekeeping_status == 'dnd' %} dnd{% elif item.room.housekeeping_status == 'dirty' %} dirty{% endif %}{% if item.reservation and item.reservation.status == 'Check-in' and item.reservation.check_out <= business_day.date %} departing{% endif %}"
        href="{% if item.reservation %}{% url 'room_folio' item.reservation.pk %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}" aria-describedby="room-info-{{ item.room.pk }}">
+      <svg class="room-folder-outline" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><path d="M 0 1 L 28 1 L 34 7.5 L 100 7.5" vector-effect="non-scaling-stroke" /></svg>
       <div class="room-folder-face">
         <div class="room-card-top"><strong>{{ item.room.number }}</strong></div>
         {% if item.has_arrival %}<span class="room-block-marker" aria-label="Bugün için odaya atanmış rezervasyon var">B</span>{% endif %}
