@@ -48,6 +48,7 @@ class Reservation(models.Model):
     reservation_id = models.CharField("Rezervasyon numarası", max_length=30, unique=True)
     guest_first_name = models.CharField("Ad", max_length=100)
     guest_last_name = models.CharField("Soyad", max_length=100)
+    agency = models.CharField("Acente", max_length=100, blank=True)
     phone = models.CharField("Telefon", max_length=40, blank=True)
     email = models.EmailField("E-posta", blank=True)
     room = models.ForeignKey(

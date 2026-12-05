@@ -26,7 +26,7 @@
         {% include "hotel/reservation_entry_field.html" with field=form.check_in %}
         <div class="entry-row"><b>Kaç Gün</b><span class="entry-placeholder short">—</span></div>
         {% include "hotel/reservation_entry_field.html" with field=form.check_out %}
-        <div class="entry-row"><b>Acente</b><span class="entry-placeholder">—</span></div>
+        {% include "hotel/reservation_entry_field.html" with field=form.agency %}
         <div class="entry-row"><b>Fiyat</b><span class="entry-placeholder">Gecelik oda fiyatı aşağıda</span></div>
         <div class="entry-row"><b>Acente Ref No</b><span class="entry-placeholder">—</span></div>
         {% include "hotel/reservation_entry_field.html" with field=form.board %}

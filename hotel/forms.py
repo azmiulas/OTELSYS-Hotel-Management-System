@@ -127,6 +127,7 @@ class ReservationForm(forms.ModelForm):
         fields = [
             "guest_first_name",
             "guest_last_name",
+            "agency",
             "phone",
             "email",
             "room",

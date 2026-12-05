@@ -18,7 +18,7 @@
        href="{% if item.reservation %}{% url 'room_folio' item.reservation.pk %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}" aria-describedby="room-info-{{ item.room.pk }}">
       <div class="room-folder-back" aria-hidden="true"></div>
       <svg class="room-folder-outline" viewBox="0 0 100 15" preserveAspectRatio="none" aria-hidden="true"><path d="M 0.5 7 Q 0.5 1 4 1 L 26 1 Q 28 1 30 3.5 L 32 6.5 Q 34 9 36 9 L 95 9 Q 99.5 9 99.5 14" vector-effect="non-scaling-stroke" /></svg>
-      {% if item.reservation %}<div class="room-folder-document" aria-hidden="true">{% with guest=item.reservation.guests.all.0 %}{% if guest %}{{ guest.first_name }} {{ guest.last_name }}{% else %}{{ item.reservation.guest_name }}{% endif %}{% endwith %}</div>{% endif %}
+      {% if item.reservation %}<div class="room-folder-document" aria-hidden="true"><span class="room-document-name">{% with guest=item.reservation.guests.all.0 %}{% if guest %}{{ guest.first_name }} {{ guest.last_name }}{% else %}{{ item.reservation.guest_name }}{% endif %}{% endwith %}</span><span class="room-document-agency">Acente: {{ item.reservation.agency|default:"—" }}</span></div>{% endif %}
       <div class="room-folder-face">
         <div class="room-card-top"><strong>{{ item.room.number }}</strong></div>
         {% if item.has_arrival %}<span class="room-block-marker" aria-label="Bugün için odaya atanmış rezervasyon var">B</span>{% endif %}

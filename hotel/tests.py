@@ -1469,6 +1469,7 @@ class ReservationWorkflowTests(TestCase):
             {
                 "guest_first_name": "Mina",
                 "guest_last_name": "Kaya",
+                "agency": "Atlas & Tur",
                 "room": self.room.pk,
                 "room_type": self.room.room_type,
                 "room_count": "1",
@@ -1483,11 +1484,15 @@ class ReservationWorkflowTests(TestCase):
         )
         reservation = Reservation.objects.get()
         self.assertEqual(reservation.reservation_id, "1000")
+        self.assertEqual(reservation.agency, "Atlas & Tur")
         self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
 
         dashboard = self.client.get(reverse("rooms"))
         self.assertContains(dashboard, "100A")
         self.assertContains(dashboard, "Mina Kaya")
+        self.assertContains(dashboard, '<span class="room-document-agency">Acente: Atlas &amp; Tur</span>')
+        self.assertContains(self.client.get(reverse("reservation_screen", args=[reservation.pk])), 'name="agency" value="Atlas &amp; Tur"')
+        self.assertContains(self.client.get(reverse("room_folio", args=[reservation.pk])), "<b>Acente</b><span>Atlas &amp; Tur</span>")
         self.assertContains(self.client.get(reverse("reservation_list")), "Mina Kaya")
         self.assertContains(
             self.client.get(reverse("reservation_detail", args=[reservation.pk])),
@@ -1915,7 +1920,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn("Misafirler: Deniz Test", occupied)
         self.assertIn("Pansiyon: Oda Kahvaltı", occupied)
         card_link = occupied.split("</a>", 1)[0]
-        self.assertIn('<div class="room-folder-document" aria-hidden="true">Deniz Test</div>', card_link)
+        self.assertIn('<span class="room-document-name">Deniz Test</span>', card_link)
+        self.assertIn('<span class="room-document-agency">Acente: —</span>', card_link)
         self.assertNotIn("Ada Yilmaz", card_link)
         self.assertIn(f'<div class="room-card-top"><strong>{reservation.room.number}</strong></div>', card_link)
         self.assertIn(f'aria-label="{reservation.guest_count} kişi">{reservation.guest_count}</span>', card_link)
@@ -1938,7 +1944,7 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("rooms"))
         cards = response.content.decode().split('<div class="room-card-wrap"')
         card = next(card for card in cards if f'data-room-id="{self.room.pk}"' in card)
-        self.assertIn('<div class="room-folder-document" aria-hidden="true">Ada Yilmaz</div>', card.split("</a>", 1)[0])
+        self.assertIn('<span class="room-document-name">Ada Yilmaz</span>', card.split("</a>", 1)[0])
 
     def test_room_actions_show_all_options_and_enable_only_available_actions(self):
         reserved_room = Room.objects.get(number="100B")

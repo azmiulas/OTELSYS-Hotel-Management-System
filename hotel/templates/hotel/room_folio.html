@@ -42,7 +42,7 @@
         <div class="folio-field"><b>Folyo Arama</b><span class="blank">—</span></div>
         <div class="folio-field"><b>Acenta Karşı</b><span>—</span></div>
         <div class="folio-field"><b>Kredi Tip</b><span class="blank">—</span></div>
-        <div class="folio-field"><b>Acente</b><span>—</span></div>
+        <div class="folio-field"><b>Acente</b><span>{{ reservation.agency|default:"—" }}</span></div>
         <div class="folio-field"><b>Ödeme Tip</b><span class="blank">—</span></div>
         <div class="folio-field"><b>Grup</b><span title="{{ reservation.guest_name }}">{{ reservation.guest_name }}</span></div>
         <div class="folio-field"><b>Pansiyon Tip</b><span title="{{ reservation.board }}">{{ reservation.board|default:"—" }}</span></div>
