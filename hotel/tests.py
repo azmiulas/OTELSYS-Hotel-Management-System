@@ -1847,6 +1847,34 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn(f'href="{reverse("room_folio", args=[occupied.pk])}">Rezervasyonu Aç', occupied_menu)
         self.assertIn('disabled title="Bu oda için kullanılamıyor">Rezervasyonu Aç', free_menu)
 
+    def test_room_status_submenu_is_conditional_and_only_shows_valid_transitions(self):
+        clean_reserved_room = Room.objects.get(number="100A")
+        clean_empty_room = Room.objects.get(number="100B")
+        dirty_room = Room.objects.get(number="100C")
+        dnd_room = Room.objects.get(number="100D")
+        clean_reserved_room.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        clean_reserved_room.save(update_fields=["housekeeping_status"])
+        clean_empty_room.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        clean_empty_room.save(update_fields=["housekeeping_status"])
+        dirty_room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+        dirty_room.save(update_fields=["housekeeping_status"])
+        dnd_room.housekeeping_status = Room.HousekeepingStatus.DND
+        dnd_room.save(update_fields=["housekeeping_status"])
+        self.create_reservation(room=clean_reserved_room)
+
+        response = self.client.get(reverse("rooms"))
+        cards = response.content.decode().split('<div class="room-card-wrap"')
+
+        def status_options(room):
+            card = next(card for card in cards if f'data-room-id="{room.pk}"' in card)
+            form = card.split("data-room-status-options", 1)[1].split("</form>", 1)[0]
+            return {status for status in ("clean", "dirty", "dnd") if f'value="{status}"' in form}
+
+        self.assertEqual(status_options(clean_reserved_room), {"dirty", "dnd"})
+        self.assertEqual(status_options(clean_empty_room), {"dirty"})
+        self.assertEqual(status_options(dirty_room), {"clean"})
+        self.assertEqual(status_options(dnd_room), {"clean", "dirty"})
+
     def test_room_state_keeps_checked_in_guest_and_hides_checked_out(self):
         current = self.create_reservation(status=Reservation.Status.CHECKED_IN)
         later = self.create_reservation(

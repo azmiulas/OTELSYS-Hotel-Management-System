@@ -71,13 +71,19 @@
         <button type="button" disabled title="Henüz kullanılamıyor">İstek Ekle</button>
         <button type="button" disabled title="Henüz kullanılamıyor">İş Emri Ekle</button>
         <button type="button" disabled title="Henüz kullanılamıyor">Emanet Kasa</button>
-        <details class="room-status-submenu">
+        <details class="room-status-submenu" data-room-status-submenu>
           <summary>Oda Durum Değiştir <span aria-hidden="true">›</span></summary>
-          <form method="post" action="{% url 'room_housekeeping_status' item.room.pk %}">
+          <form method="post" action="{% url 'room_housekeeping_status' item.room.pk %}" data-room-status-options>
             {% csrf_token %}
+            {% if item.room.housekeeping_status == "dirty" %}
+            <button type="submit" name="status" value="clean">Temiz</button>
+            {% elif item.room.housekeeping_status == "clean" %}
+            <button type="submit" name="status" value="dirty">Kirli</button>
+            {% if item.reservation %}<button type="submit" name="status" value="dnd">DND</button>{% endif %}
+            {% else %}
             <button type="submit" name="status" value="clean">Temiz</button>
             <button type="submit" name="status" value="dirty">Kirli</button>
-            <button type="submit" name="status" value="dnd">DND</button>
+            {% endif %}
           </form>
         </details>
         <div class="room-actions-divider"></div>

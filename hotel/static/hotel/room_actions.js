@@ -7,6 +7,25 @@ function selectRoom(card) {
   roomSelectionStatus.textContent = `${card.querySelector(".room-card-top strong").textContent} numaralı oda seçildi.`;
 }
 
+function positionStatusSubmenu(submenu) {
+  if (!submenu) return;
+  const form = submenu.querySelector("[data-room-status-options]");
+  const summary = submenu.querySelector("summary");
+  if (!submenu.open || !form) return;
+  form.hidden = false;
+  const trigger = summary.getBoundingClientRect();
+  const panel = form.getBoundingClientRect();
+  const roomMenu = submenu.closest(".room-actions-menu").getBoundingClientRect();
+  const canOpenRight = roomMenu.right + panel.width <= window.innerWidth;
+  const left = canOpenRight
+    ? roomMenu.right
+    : roomMenu.left >= panel.width
+      ? roomMenu.left - panel.width
+      : window.innerWidth - panel.width - 4;
+  form.style.left = `${Math.max(4, left)}px`;
+  form.style.top = `${Math.max(4, Math.min(trigger.top, window.innerHeight - panel.height - 4))}px`;
+}
+
 function positionMenu(menu) {
   const panel = menu.querySelector(".room-actions-menu");
   const room = menu.closest(".room-card-wrap").getBoundingClientRect();
@@ -29,22 +48,45 @@ function showRoomInfo(room) {
 }
 
 window.addEventListener("resize", () => {
-  roomMenus.forEach((menu) => { if (menu.open) positionMenu(menu); });
+  roomMenus.forEach((menu) => {
+    if (menu.open) {
+      positionMenu(menu);
+      positionStatusSubmenu(menu.querySelector("[data-room-status-submenu]"));
+    }
+  });
 });
 window.addEventListener("scroll", () => {
-  roomMenus.forEach((menu) => { if (menu.open) positionMenu(menu); });
+  roomMenus.forEach((menu) => {
+    if (menu.open) {
+      positionMenu(menu);
+      positionStatusSubmenu(menu.querySelector("[data-room-status-submenu]"));
+    }
+  });
 });
 
 document.querySelectorAll(".room-card-wrap").forEach((room) => {
   const card = room.querySelector(".room-card");
   const info = room.querySelector(".room-info");
   const menu = room.querySelector(".room-actions");
+  const statusSubmenu = room.querySelector("[data-room-status-submenu]");
 
   function openMenu() {
     roomMenus.forEach((other) => { if (other !== menu) other.open = false; });
+    document.querySelectorAll("[data-room-status-submenu]").forEach((submenu) => { submenu.open = false; });
     if (info) info.hidden = true;
     menu.open = true;
     positionMenu(menu);
+  }
+
+  if (statusSubmenu) {
+    statusSubmenu.addEventListener("mouseenter", () => {
+      statusSubmenu.open = true;
+      positionStatusSubmenu(statusSubmenu);
+    });
+    statusSubmenu.addEventListener("mouseleave", () => {
+      if (!statusSubmenu.contains(document.activeElement)) statusSubmenu.open = false;
+    });
+    statusSubmenu.addEventListener("toggle", () => positionStatusSubmenu(statusSubmenu));
   }
 
   card.addEventListener("mouseenter", () => showRoomInfo(room));
@@ -78,7 +120,11 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
 
 document.addEventListener("click", (event) => {
   roomMenus.forEach((menu) => {
-    if (!menu.contains(event.target)) menu.open = false;
+    if (!menu.contains(event.target)) {
+      menu.open = false;
+      const submenu = menu.querySelector("[data-room-status-submenu]");
+      if (submenu) submenu.open = false;
+    }
   });
 });
 
@@ -87,6 +133,8 @@ document.addEventListener("keydown", (event) => {
     roomMenus.forEach((menu) => {
       if (menu.open) {
         menu.open = false;
+        const submenu = menu.querySelector("[data-room-status-submenu]");
+        if (submenu) submenu.open = false;
         menu.closest(".room-card-wrap").querySelector(".room-card").focus();
       }
     });
