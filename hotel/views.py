@@ -1025,5 +1025,9 @@ def check_out(request, pk):
             reservation.status = Reservation.Status.CHECKED_OUT
             reservation.checked_out_at = timezone.now()
             reservation.save(update_fields=["status", "checked_out_at"])
+            room = Room.objects.select_for_update().get(pk=reservation.room_id)
+            room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+            room.housekeeping_updated_at = timezone.now()
+            room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
             messages.success(request, "Check-out tamamlandı.")
     return redirect("reservation_detail", pk=pk)

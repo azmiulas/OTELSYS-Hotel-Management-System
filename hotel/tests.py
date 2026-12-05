@@ -1482,10 +1482,19 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
 
+        self.room.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        self.room.save(update_fields=["housekeeping_status"])
         self.client.post(reverse("check_out", args=[reservation.pk]))
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
         self.assertIsNotNone(reservation.checked_out_at)
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+        self.assertIsNotNone(self.room.housekeeping_updated_at)
+        self.assertContains(
+            self.client.get(reverse("rooms")),
+            f'class="room-card free dirty"\n       href="{reverse("reservation_create")}?room={self.room.pk}"',
+        )
 
         self.client.post(
             reverse("check_in", args=[reservation.pk]),
