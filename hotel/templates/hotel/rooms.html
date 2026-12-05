@@ -28,17 +28,19 @@
     {% if item.reservation %}
     <div class="room-info" id="room-info-{{ item.room.pk }}" role="tooltip" hidden>
       <strong>Oda {{ item.room.number }} · {{ item.room.room_type }}</strong>
+      <div>Acente/Firma: {{ item.reservation.agency|default:"—" }}</div>
+      <div>Rezervasyon No: {{ item.reservation.reservation_id }}</div>
+      <div>Rez. Grup Ad: Desteklenmiyor</div>
+      <div>Rezervasyon sahibi: {{ item.reservation.guest_name }}</div>
+      <div>Kişi Adet: {{ item.reservation.guest_count }}{% if item.reservation.children_count %} · Çocuk: {{ item.reservation.children_count }}{% endif %}</div>
+      <div>Giriş Tarihi: {{ item.reservation.check_in|date:"d.m.Y" }}</div>
+      <div>Çıkış Tarihi: {{ item.reservation.check_out|date:"d.m.Y" }}</div>
+      {% with guests=item.reservation.guests.all %}
+      <div>Misafir Listesi: {% for guest in guests %}{{ guest.first_name }} {{ guest.last_name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</div>
+      {% endwith %}
+      <div>Pansiyon Tip: {{ item.reservation.board|default:"—" }}</div>
       <div data-housekeeping-info>Temizlik: {{ item.room.get_housekeeping_status_display }}</div>
       <div>Durum: {% if item.reservation.no_show %}No-show{% else %}{{ item.reservation.get_status_display }}{% endif %}</div>
-      <div>Rezervasyon No: {{ item.reservation.reservation_id }}</div>
-      <div>Rezervasyon sahibi: {{ item.reservation.guest_name }}</div>
-      <div>Kişi: {{ item.reservation.guest_count }}{% if item.reservation.children_count %} · Çocuk: {{ item.reservation.children_count }}{% endif %}</div>
-      <div>Giriş: {{ item.reservation.check_in|date:"d.m.Y" }}</div>
-      <div>Çıkış: {{ item.reservation.check_out|date:"d.m.Y" }}</div>
-      {% if item.reservation.board %}<div>Pansiyon: {{ item.reservation.board }}</div>{% endif %}
-      {% with guests=item.reservation.guests.all %}
-      {% if guests %}<div>Misafirler: {% for guest in guests %}{{ guest.first_name }} {{ guest.last_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
-      {% endwith %}
     </div>
     {% else %}
     <div class="room-info room-info-empty" id="room-info-{{ item.room.pk }}" role="tooltip" hidden>

@@ -1904,10 +1904,15 @@ class ReservationWorkflowTests(TestCase):
 
     def test_room_hover_details_use_reservation_and_guest_data_only(self):
         reservation = self.create_reservation(
-            status=Reservation.Status.CHECKED_IN, guest_count=2, board="Oda Kahvaltı",
+            status=Reservation.Status.CHECKED_IN, guest_count=2, children_count=1,
+            board="Oda Kahvaltı", agency="Atlas & Tur",
         )
         Guest.objects.create(
             reservation=reservation, first_name="Deniz", last_name="Test",
+            citizenship=Guest.Citizenship.FOREIGN, birth_date="1990-01-01",
+        )
+        Guest.objects.create(
+            reservation=reservation, first_name="Mina", last_name="Kaya",
             citizenship=Guest.Citizenship.FOREIGN, birth_date="1990-01-01",
         )
         free_room = Room.objects.get(number="100B")
@@ -1915,13 +1920,19 @@ class ReservationWorkflowTests(TestCase):
         cards = response.content.decode().split('<div class="room-card-wrap"')
         occupied = next(card for card in cards if f'id="room-info-{self.room.pk}"' in card)
         free = next(card for card in cards if f'aria-label="{free_room.number} numaralı oda işlemleri"' in card)
+        self.assertIn("Acente/Firma: Atlas &amp; Tur", occupied)
         self.assertIn(f'Rezervasyon No: {reservation.reservation_id}', occupied)
+        self.assertIn("Rez. Grup Ad: Desteklenmiyor", occupied)
         self.assertIn("Rezervasyon sahibi: Ada Yilmaz", occupied)
-        self.assertIn("Misafirler: Deniz Test", occupied)
-        self.assertIn("Pansiyon: Oda Kahvaltı", occupied)
+        self.assertIn("Kişi Adet: 2 · Çocuk: 1", occupied)
+        self.assertIn(f"Giriş Tarihi: {reservation.check_in:%d.%m.%Y}", occupied)
+        self.assertIn(f"Çıkış Tarihi: {reservation.check_out:%d.%m.%Y}", occupied)
+        self.assertIn("Misafir Listesi: Deniz Test, Mina Kaya", occupied)
+        self.assertIn("Pansiyon Tip: Oda Kahvaltı", occupied)
+        self.assertIn("data-housekeeping-info", occupied)
         card_link = occupied.split("</a>", 1)[0]
         self.assertIn('<span class="room-document-name">Deniz Test</span>', card_link)
-        self.assertIn('<span class="room-document-agency">Acente: —</span>', card_link)
+        self.assertIn('<span class="room-document-agency">Acente: Atlas &amp; Tur</span>', card_link)
         self.assertNotIn("Ada Yilmaz", card_link)
         self.assertIn(f'<div class="room-card-top"><strong>{reservation.room.number}</strong></div>', card_link)
         self.assertIn(f'aria-label="{reservation.guest_count} kişi">{reservation.guest_count}</span>', card_link)
@@ -1945,6 +1956,9 @@ class ReservationWorkflowTests(TestCase):
         cards = response.content.decode().split('<div class="room-card-wrap"')
         card = next(card for card in cards if f'data-room-id="{self.room.pk}"' in card)
         self.assertIn('<span class="room-document-name">Ada Yilmaz</span>', card.split("</a>", 1)[0])
+        self.assertIn("Acente/Firma: —", card)
+        self.assertIn("Misafir Listesi: —", card)
+        self.assertIn("Pansiyon Tip: —", card)
 
     def test_room_actions_show_all_options_and_enable_only_available_actions(self):
         reserved_room = Room.objects.get(number="100B")
