@@ -63,6 +63,19 @@ class Reservation(models.Model):
         UNLIMITED = "unlimited", _("Sınırsız Kredi")
         STANDARD = "standard", _("Standart Müşteri Kredisi")
 
+    class BookingStatus(models.TextChoices):
+        GUARANTEED = "guaranteed", _("Garanti")
+        CANCELLED = "cancelled", _("İptal")
+        OPTIONAL = "optional", _("Opsiyonel")
+        TEMP = "temp", "Temp"
+        WAITLIST = "waitlist", "WaitList"
+
+    class ReservationGroup(models.TextChoices):
+        GROUP = "group", "GRUP"
+        INTERNET = "internet", "INTERNET"
+        WALKIN = "walkin", "WALKIN"
+        NON_REFUNDABLE = "non_refundable", "NON REFUNDABLE"
+
     reservation_id = models.CharField(_("Rezervasyon numarası"), max_length=30, unique=True)
     guest_first_name = models.CharField(_("Ad"), max_length=100)
     guest_last_name = models.CharField(_("Soyad"), max_length=100)
@@ -81,6 +94,9 @@ class Reservation(models.Model):
     payment_type = models.CharField(_("Ödeme Tip"), max_length=20, choices=PaymentType.choices, blank=True)
     source = models.CharField(_("Sob"), max_length=20, choices=Source.choices, blank=True)
     credit_type = models.CharField(_("Kredi Tip"), max_length=20, choices=CreditType.choices, blank=True)
+    commission_type = models.CharField(_("Komisyon Tip"), max_length=2, blank=True)
+    reservation_group = models.CharField(_("Rezervasyon Grup"), max_length=20, choices=ReservationGroup.choices, blank=True)
+    booking_status = models.CharField(_("Rezervasyon Durum"), max_length=20, choices=BookingStatus.choices, blank=True)
     price = models.DecimalField(_("Fiyat"), max_digits=10, decimal_places=2, default=0)
     currency = models.CharField(_("Para birimi"), max_length=3, choices=CURRENCY_CHOICES, default="TRY")
     exchange_rate = models.DecimalField(_("Rezervasyon kuru"), max_digits=12, decimal_places=6, null=True, blank=True)

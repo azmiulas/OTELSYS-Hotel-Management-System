@@ -1309,6 +1309,7 @@ class ReservationWorkflowTests(TestCase):
             "credit_type": "standard",
             "check_in_time": "12:00",
             "check_out_time": "12:00",
+            "booking_status": "guaranteed",
             "price": "120.00",
             "currency": "USD",
             "check_in": (self.today + timedelta(days=1)).isoformat(),
@@ -1860,6 +1861,7 @@ class ReservationWorkflowTests(TestCase):
             "check_in_time": "15:45", "check_out_time": "11:30",
             "agency_reference": "OTA-12aB", "board": "BB",
             "payment_type": "city_ledger", "source": "internet", "credit_type": "blacklist",
+            "booking_status": "guaranteed",
         }
         response = self.client.post(url, payload)
         reservation = Reservation.objects.get(reservation_id="1000")
@@ -1889,6 +1891,70 @@ class ReservationWorkflowTests(TestCase):
             self.assertEqual(form.fields[field].choices[0][0], "")
         self.assertIsNone(form["check_in_time"].value())
         self.assertIsNone(form["check_out_time"].value())
+
+    def test_booking_options_and_cancellation_release_room(self):
+        create_url = reverse("reservation_create")
+        form = self.client.get(create_url).context["form"]
+        self.assertEqual(form["booking_status"].value(), "guaranteed")
+        self.assertFalse(form["commission_type"].value())
+        self.assertFalse(form["reservation_group"].value())
+        self.assertEqual([x[0] for x in form.fields["commission_type"].choices], ["", "10", "15", "20", "25", "30", "5"])
+        self.assertEqual([x[0] for x in form.fields["reservation_group"].choices], ["", "group", "internet", "walkin", "non_refundable"])
+        self.assertEqual([x[0] for x in form.fields["booking_status"].choices], ["guaranteed", "cancelled", "optional", "temp", "waitlist"])
+        payload = {
+            "guest_first_name": "Mina", "guest_last_name": "Kaya", "room_type": self.room.room_type,
+            "room": self.room.pk, "room_count": "1", "guest_count": "1", "children_count": "0",
+            "price": "120", "currency": "TRY", "board": "RO", "payment_type": "self_payment",
+            "source": "individual", "credit_type": "standard", "check_in_time": "12:00",
+            "check_out_time": "12:00", "booking_status": "optional", "commission_type": "15",
+            "reservation_group": "internet", "check_in": self.business_date.isoformat(),
+            "check_out": (self.business_date + timedelta(days=1)).isoformat(),
+        }
+        response = self.client.post(create_url, payload)
+        reservation = Reservation.objects.get()
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertEqual((reservation.booking_status, reservation.commission_type, reservation.reservation_group),
+                         ("optional", "15", "internet"))
+        url = reverse("reservation_screen", args=[reservation.pk])
+        self.assertRedirects(self.client.post(url, {"booking_status": "cancelled"}), url)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CANCELLED)
+        self.assertEqual(reservation.booking_status, Reservation.BookingStatus.CANCELLED)
+        self.assertIsNone(room_reservation_for_today([reservation], self.business_date))
+        payload["booking_status"] = "guaranteed"
+        self.client.post(create_url, payload)
+        self.assertEqual(Reservation.objects.count(), 2)
+        payload["booking_status"] = "cancelled"
+        self.client.post(create_url, payload)
+        self.assertEqual(Reservation.objects.filter(status=Reservation.Status.CANCELLED).count(), 2)
+
+    def test_cancellation_rejects_paid_or_checked_in_reservations(self):
+        for status, paid in ((Reservation.Status.RESERVED, True), (Reservation.Status.CHECKED_IN, False),
+                             (Reservation.Status.CHECKED_OUT, False)):
+            with self.subTest(status=status):
+                reservation = self.create_reservation(reservation_id=str(3000 + Reservation.objects.count()), status=status)
+                if paid:
+                    self.create_payment(reservation)
+                response = self.client.post(reverse("reservation_screen", args=[reservation.pk]), {"booking_status": "cancelled"})
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["status_form"].errors)
+                reservation.refresh_from_db()
+                self.assertEqual(reservation.status, status)
+
+    def test_unassigned_selected_statuses_reduce_capacity_until_cancelled(self):
+        start = self.business_date + timedelta(days=5)
+        end = start + timedelta(days=1)
+        before = availability_options("STD", start, end)["options"][0]["available_count"]
+        for index, choice in enumerate(("guaranteed", "optional", "temp", "waitlist"), 1):
+            reservation = self.create_reservation(
+                reservation_id=str(4000 + index), room=None, room_type="STD",
+                check_in=start, check_out=end, booking_status=choice,
+            )
+            after = availability_options("STD", start, end)
+            self.assertEqual(after["options"][0]["available_count"], before - 1)
+            self.assertFalse(after["tentative_bookings"])
+            self.client.post(reverse("reservation_screen", args=[reservation.pk]), {"booking_status": "cancelled"})
+            self.assertEqual(availability_options("STD", start, end)["options"][0]["available_count"], before)
 
     def test_operational_forms_use_business_date_instead_of_calendar_date(self):
         reservation_form = ReservationForm()
@@ -1957,13 +2023,14 @@ class ReservationWorkflowTests(TestCase):
             "price": "120", "currency": "TRY",
             "board": "RO", "payment_type": "self_payment", "source": "individual",
             "credit_type": "standard", "check_in_time": "12:00", "check_out_time": "12:00",
+            "booking_status": "guaranteed",
             "check_in": self.today.isoformat(),
             "check_out": (self.today + timedelta(days=1)).isoformat(),
         })
         self.assertContains(response, "data-walk-in-saved")
         self.assertIsNone(Reservation.objects.get().room)
 
-    def test_existing_reservation_screen_is_read_only_and_preserves_detail_link(self):
+    def test_existing_reservation_screen_only_allows_status_changes(self):
         reservation = self.create_reservation()
         url = reverse("reservation_screen", args=[reservation.pk])
         response = self.client.get(url)
@@ -1973,8 +2040,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, f'name="check_in" value="{reservation.check_in.isoformat()}"')
         self.assertContains(response, f'name="check_out" value="{reservation.check_out.isoformat()}"')
         self.assertContains(response, f'href="{reverse("reservation_detail", args=[reservation.pk])}"')
-        self.assertContains(response, "Rezervasyon bilgileri salt okunur.")
-        self.assertEqual(self.client.post(url, {"guest_first_name": "Başka"}).status_code, 405)
+        self.assertContains(response, "Yalnızca rezervasyon durumu değiştirilebilir.")
+        self.assertRedirects(self.client.post(url, {"guest_first_name": "Başka", "booking_status": "optional"}), url)
         reservation.refresh_from_db()
         self.assertEqual(reservation.guest_first_name, "Ada")
         self.client.logout()

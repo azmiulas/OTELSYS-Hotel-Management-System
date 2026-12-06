@@ -336,9 +336,15 @@ def process_message(message, session):
                 "dates": f"{reservation.check_in:%d.%m.%Y}–{reservation.check_out:%d.%m.%Y}",
             }
             + (
-                _("Ön ödeme var; garanti kabul ediliyor.")
-                if reservation.payments.filter(total_try__gt=0).exists()
-                else _("Ön ödeme yok; garanti değil, gelmeme riski var.")
+                f"{reservation.get_booking_status_display()} · " + (
+                    _("Ön ödeme alındı") if reservation.payments.filter(total_try__gt=0).exists()
+                    else _("Ön ödeme yok")
+                )
+                if reservation.booking_status else (
+                    _("Ön ödeme var; garanti kabul ediliyor.")
+                    if reservation.payments.filter(total_try__gt=0).exists()
+                    else _("Ön ödeme yok; garanti değil, gelmeme riski var.")
+                )
             )
         )
 

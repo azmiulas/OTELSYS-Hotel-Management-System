@@ -5,10 +5,12 @@
 {% block content %}
 <form method="post" class="reservation-entry" data-reservation-form>
   {% csrf_token %}
-  <div class="reservation-title"><strong>{% translate "REZERVASYON EKRANI" %}</strong><span>{% if reservation %}{% translate "Rezervasyon #" %}{{ reservation.reservation_id }} {% translate "· Görüntüleme" %}{% else %}{% translate "Yeni rezervasyon" %}{% endif %}</span></div>
+  <div class="reservation-title"><strong>{% translate "REZERVASYON EKRANI" %}</strong><span>{% if reservation %}{% translate "Rezervasyon #" %}{{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %}</span>
+    <div class="reservation-window-controls"><button type="button" data-window-minimize aria-label="{% translate 'Küçült' %}" title="{% translate 'Küçült' %}">−</button><button type="button" data-window-maximize aria-label="{% translate 'Büyüt veya eski boyuta getir' %}" title="{% translate 'Büyüt veya eski boyuta getir' %}">□</button><a href="{% if reservation %}{% url 'reservation_detail' reservation.pk %}{% else %}{% url 'reservation_list' %}{% endif %}"{% if modal %} data-reservation-close{% endif %} aria-label="{% translate 'Kapat' %}" title="{% translate 'Kapat' %}">×</a></div>
+  </div>
   <nav class="reservation-toolbar" aria-label="{% translate 'Rezervasyon işlemleri' %}">
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "▤ Yeni" %}</button>
-    {% if reservation %}<button type="button" disabled title="{% translate 'Rezervasyon düzenleme henüz kullanılamıyor' %}">{% translate "▣ Kaydet" %}</button>{% else %}<button type="submit">{% translate "▣ Kaydet" %}</button>{% endif %}
+    {% if reservation and reservation.status != "Rezervasyon" %}<button type="button" disabled>{% translate "▣ Kaydet" %}</button>{% else %}<button type="submit">{% translate "▣ Kaydet" %}</button>{% endif %}
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">⊗ {% translate "Sil" %}</button>
     {% if reservation %}<a href="{% url 'room_folio' reservation.pk %}">{% translate "↶ Vazgeç" %}</a>{% else %}<a href="{% url 'reservation_list' %}"{% if modal %} data-reservation-close{% endif %}>{% translate "↶ Vazgeç" %}</a>{% endif %}
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "▣ Farklı Kaydet" %}</button>
@@ -43,9 +45,9 @@
         {% include "hotel/reservation_entry_field.html" with field=form.email %}
       </section>
       <section class="reservation-column reservation-options" aria-label="{% translate 'Rezervasyon seçenekleri' %}">
-        <div class="entry-row"><b>{% translate "Komisyon Tip" %}</b><span class="entry-placeholder">—</span></div>
-        <div class="entry-row"><b>{% translate "Rezervasyon Grup" %}</b><span class="entry-placeholder">—</span></div>
-        <div class="entry-row"><b>{% translate "Rezervasyon Durum" %}</b><span class="entry-placeholder">{% if reservation %}{{ reservation.get_status_display }}{% else %}{% translate "Rezervasyon" %}{% endif %}</span></div>
+        {% include "hotel/reservation_entry_field.html" with field=form.commission_type %}
+        {% include "hotel/reservation_entry_field.html" with field=form.reservation_group %}
+        {% if reservation %}{% include "hotel/reservation_entry_field.html" with field=status_form.booking_status %}{% else %}{% include "hotel/reservation_entry_field.html" with field=form.booking_status %}{% endif %}
         <div class="entry-row"><b>{% translate "Opsiyon Tarih" %}</b><span class="entry-placeholder">—</span></div>
         <div class="entry-row"><b>{% translate "Breakdown Kullanma" %}</b><input type="checkbox" disabled aria-label="{% translate 'Breakdown Kullanma' %}"></div>
         <div class="entry-row"><b>{% translate "Kontenjan" %}</b><input type="checkbox" disabled aria-label="{% translate 'Kontenjan' %}"></div>
@@ -82,7 +84,8 @@
       <div class="reservation-room-actions"><button type="button" disabled>R</button><button type="button" disabled>+</button><button type="button" disabled>X</button><button type="button" disabled>{% translate "G.Fiyat" %}</button><button type="button" disabled>F</button></div>
     </section>
   </div>
-  <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation %}{% translate "Rezervasyon bilgileri salt okunur." %} {% endif %}{% translate "Soluk alanlar ve işlemler henüz kullanılamıyor." %}</span></footer>
+  <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation %}{% translate "Yalnızca rezervasyon durumu değiştirilebilir." %} {% endif %}{% translate "Soluk alanlar ve işlemler henüz kullanılamıyor." %}</span></footer>
 </form>
+{% if not modal %}<button type="button" class="reservation-restore" data-window-restore hidden>{% translate "REZERVASYON EKRANI" %}</button>{% endif %}
 {% if not modal %}<script src="{% static 'hotel/reservation_modal.js' %}" defer></script>{% endif %}
 {% endblock %}

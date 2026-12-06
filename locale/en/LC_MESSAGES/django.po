@@ -3649,3 +3649,30 @@ msgstr "Unlimited Credit"
 
 msgid "Standart Müşteri Kredisi"
 msgstr "Standard Customer Credit"
+
+msgid "Garanti"
+msgstr "Guaranteed"
+
+msgid "Opsiyonel"
+msgstr "Optional"
+
+msgid "Küçült"
+msgstr "Minimize"
+
+msgid "Büyüt veya eski boyuta getir"
+msgstr "Maximize or restore"
+
+msgid "Yalnızca rezervasyon durumu değiştirilebilir."
+msgstr "Only the reservation status can be changed."
+
+msgid "Yalnızca bekleyen rezervasyonların durumu değiştirilebilir."
+msgstr "Only pending reservations can have their status changed."
+
+msgid "Ödemesi bulunan rezervasyon iptal edilemez."
+msgstr "A reservation with payments cannot be cancelled."
+
+msgid "Rezervasyon durumu kaydedildi."
+msgstr "Reservation status saved."
+
+msgid "Tarih aralığında oda atamaları ve durumu seçilmiş aktif rezervasyonlar sayılır. Durumu bilinmeyen eski ön ödemesiz kayıtlar ayrıca uyarı olarak gösterilir."
+msgstr "Room assignments and active reservations with a selected status count against availability. Older unpaid reservations with an unknown status are shown separately."

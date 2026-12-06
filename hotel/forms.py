@@ -209,7 +209,7 @@ class ReservationForm(forms.ModelForm):
         if check_in and check_out and check_out <= check_in:
             self.add_error("check_out", _("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
 
-        if check_in and check_out and room and check_out > check_in:
+        if check_in and check_out and room and check_out > check_in and cleaned_data.get("booking_status") != Reservation.BookingStatus.CANCELLED:
             overlaps = Reservation.objects.filter(
                 room=room,
                 check_in__lt=check_out,
@@ -226,10 +226,16 @@ class ReservationForm(forms.ModelForm):
 
 
 class ReservationEntryForm(ReservationForm):
+    commission_type = forms.ChoiceField(
+        label=_("Komisyon Tip"), required=False,
+        choices=[("", "")] + [(str(value), f"%{value}") for value in (10, 15, 20, 25, 30, 5)],
+    )
+
     class Meta(ReservationForm.Meta):
         fields = ReservationForm.Meta.fields + [
             "agency_reference", "payment_type", "source", "credit_type",
-            "check_in_time", "check_out_time",
+            "check_in_time", "check_out_time", "commission_type", "reservation_group",
+            "booking_status",
         ]
         widgets = {
             **ReservationForm.Meta.widgets,
@@ -247,6 +253,9 @@ class ReservationEntryForm(ReservationForm):
         self.fields["board"] = forms.ChoiceField(
             label=_("Pansiyon Tip"), choices=[("RO", "RO"), ("BB", "BB")], initial="RO",
         )
+        self.fields["reservation_group"].choices = [
+            ("", ""), *Reservation.ReservationGroup.choices,
+        ]
         if self.instance.pk and self.instance.board not in ("RO", "BB"):
             choices = [("", "—"), ("RO", "RO"), ("BB", "BB")]
             if self.instance.board:
@@ -267,9 +276,24 @@ class ReservationEntryForm(ReservationForm):
         for field in ("check_in_time", "check_out_time"):
             self.fields[field].required = True
             self.fields[field].initial = time(12, 0)
+        self.fields["booking_status"].initial = Reservation.BookingStatus.GUARANTEED
+        self.fields["booking_status"].required = True
+        self.fields["booking_status"].choices = [
+            (value, label) for value, label in self.fields["booking_status"].choices if value
+        ]
+        if self.instance.pk and not self.instance.booking_status:
+            self.fields["booking_status"].choices = [("", "—"), *self.fields["booking_status"].choices]
+            if self.instance.status == Reservation.Status.CANCELLED:
+                self.initial["booking_status"] = Reservation.BookingStatus.CANCELLED
         if not self.is_bound and not self.instance.pk:
             self.fields["check_in"].initial = self.business_date
             self.fields["check_out"].initial = self.business_date + timedelta(days=1)
+
+
+class ReservationStatusForm(forms.Form):
+    booking_status = forms.ChoiceField(
+        label=_("Rezervasyon Durum"), choices=Reservation.BookingStatus.choices,
+    )
 
 
 class RoomTypeRateForm(forms.ModelForm):

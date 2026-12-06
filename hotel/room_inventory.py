@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from django.db.models import Q
+
 from .models import Reservation, Room, RoomTypeRate
 
 
@@ -45,8 +47,11 @@ def _room_unavailable(room, service_date, *, ignore_reservation_id=None):
 
 def _guaranteed_roomless_reservations(service_date, *, ignore_reservation_id=None):
     reservations = _overlapping_reservations(service_date, service_date + timedelta(days=1)).filter(
+        Q(booking_status__in=[
+            Reservation.BookingStatus.GUARANTEED, Reservation.BookingStatus.OPTIONAL,
+            Reservation.BookingStatus.TEMP, Reservation.BookingStatus.WAITLIST,
+        ]) | Q(booking_status="", payments__total_try__gt=0),
         room__isnull=True,
-        payments__total_try__gt=0,
     ).select_related().distinct()
     if ignore_reservation_id:
         reservations = reservations.exclude(pk=ignore_reservation_id)
@@ -195,6 +200,7 @@ def availability_options(room_type, check_in, check_out, *, ignore_reservation_i
 
     tentative = _overlapping_reservations(check_in, check_out).filter(
         room__isnull=True,
+        booking_status="",
         payments__isnull=True,
     ).distinct()
     if ignore_reservation_id:

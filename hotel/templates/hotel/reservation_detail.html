@@ -12,7 +12,7 @@
     <dt>{% translate "Çıkış" %}</dt><dd>{{ reservation.check_out|date:"d.m.Y" }}</dd>
     <dt>{% translate "Rezervasyon zamanı" %}</dt><dd>{{ reservation.created_at|date:"d.m.Y H:i" }}</dd>
     <dt>{% translate "Oda" %}</dt><dd>{% if reservation.room %}{{ reservation.room.number }}{% else %}{% translate "Atanmamış" %}{% endif %} · {{ reservation.room_type }} ({{ reservation.room_count }})</dd>
-    <dt>{% translate "Ön ödeme / garanti" %}</dt><dd>{% if has_prepayment %}{% translate "Ön ödeme alındı · Garantili" %}{% else %}{% translate "Ön ödeme yok · Garanti değil; gelmeme riski var" %}{% endif %}</dd>
+    <dt>{% translate "Ön ödeme / garanti" %}</dt><dd>{% if reservation.booking_status %}{{ reservation.get_booking_status_display }} · {% if has_prepayment %}{% translate "Ön ödeme alındı" %}{% else %}{% translate "Ön ödeme yok" %}{% endif %}{% elif has_prepayment %}{% translate "Ön ödeme alındı · Garantili" %}{% else %}{% translate "Ön ödeme yok · Garanti değil; gelmeme riski var" %}{% endif %}</dd>
     <dt>{% translate "Kişi / çocuk" %}</dt><dd>{{ reservation.guest_count }} / {{ reservation.children_count }}</dd>
     {% if reservation.no_show %}<dt>{% translate "Konaklama" %}</dt><dd>{% translate "No-show · oda ücreti işlenecek" %}</dd>{% endif %}
     {% if missing_guests and reservation.status == "Check-in" and not reservation.no_show %}<dt>{% translate "Misafir kaydı" %}</dt><dd>{{ reservation.guests.count }} / {{ reservation.guest_count }} {% translate "kayıtlı" %}</dd>{% endif %}

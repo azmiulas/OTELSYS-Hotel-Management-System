@@ -59,7 +59,7 @@
 <section class="assistant-tools" aria-label="{% translate 'Müsaitlik ve ön rezervasyon' %}">
   <article class="assistant-tool-panel">
     <h2>{% translate "Oda müsaitliği / kısa kontrolü" %}</h2>
-    <p class="muted">{% translate "Tarih aralığında oda atamaları ve garantili ön rezervasyonlar sayılır. Ön ödemesiz atanmamış kayıtlar ayrıca uyarı olarak gösterilir." %}</p>
+    <p class="muted">{% translate "Tarih aralığında oda atamaları ve durumu seçilmiş aktif rezervasyonlar sayılır. Durumu bilinmeyen eski ön ödemesiz kayıtlar ayrıca uyarı olarak gösterilir." %}</p>
     <form method="post" class="form-grid">
       {% csrf_token %}
       {% if availability_form.non_field_errors %}<div class="form-errors wide-field">{{ availability_form.non_field_errors }}</div>{% endif %}

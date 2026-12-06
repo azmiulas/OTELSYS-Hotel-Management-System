@@ -14,14 +14,15 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, AssistantAvailabilityForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, FolioExtendStayForm, NightAuditPriceForm,
-    OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomPaymentForm, guest_formset,
+    OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm,
+    ReservationStatusForm, RoomPaymentForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rates
 from .ai_assistant import AssistantAIUnavailable, process_ai_message
@@ -596,6 +597,10 @@ def reservation_create(request):
                 form.add_error("currency", rate_error or _("Rezervasyon değişti; lütfen tekrar deneyin."))
             if form.is_valid():
                 reservation = form.save(commit=False)
+                if walk_in:
+                    reservation.booking_status = Reservation.BookingStatus.GUARANTEED
+                if reservation.booking_status == Reservation.BookingStatus.CANCELLED:
+                    reservation.status = Reservation.Status.CANCELLED
                 reservation.exchange_rate = exchange_rate
                 reservation.exchange_rate_date = exchange_rate_date
                 existing_ids = Reservation.objects.values_list("reservation_id", flat=True)
@@ -617,13 +622,43 @@ def reservation_create(request):
 
 
 @login_required
-@require_GET
+@xframe_options_sameorigin
+@require_http_methods(["GET", "POST"])
 def reservation_screen(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    if request.method == "POST":
+        status_form = ReservationStatusForm(request.POST)
+        if status_form.is_valid():
+            with transaction.atomic():
+                lock_business_day()
+                reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+                selected = status_form.cleaned_data["booking_status"]
+                if reservation.status != Reservation.Status.RESERVED:
+                    status_form.add_error("booking_status", _("Yalnızca bekleyen rezervasyonların durumu değiştirilebilir."))
+                elif selected == Reservation.BookingStatus.CANCELLED and reservation.payments.exists():
+                    status_form.add_error("booking_status", _("Ödemesi bulunan rezervasyon iptal edilemez."))
+                else:
+                    reservation.booking_status = selected
+                    if selected == Reservation.BookingStatus.CANCELLED:
+                        reservation.status = Reservation.Status.CANCELLED
+                    reservation.save(update_fields=["booking_status", "status"])
+                    messages.success(request, _("Rezervasyon durumu kaydedildi."))
+                    return redirect("reservation_screen", pk=pk)
+    else:
+        initial_status = reservation.booking_status
+        if reservation.status == Reservation.Status.CANCELLED:
+            initial_status = Reservation.BookingStatus.CANCELLED
+        status_form = ReservationStatusForm(initial={"booking_status": initial_status})
+        if not initial_status:
+            status_form.fields["booking_status"].choices = [("", "—"), *Reservation.BookingStatus.choices]
     form = ReservationEntryForm(instance=reservation, business_date=current_business_day().date)
     for field in form.fields.values():
         field.disabled = True
-    return render(request, "hotel/reservation_form.html", {"form": form, "reservation": reservation})
+    if reservation.status != Reservation.Status.RESERVED:
+        status_form.fields["booking_status"].disabled = True
+    return render(request, "hotel/reservation_form.html", {
+        "form": form, "reservation": reservation, "status_form": status_form,
+    })
 
 
 @login_required
@@ -804,7 +839,8 @@ def night_audit(request):
                         messages.error(request, _("Bu kayıt iptal edilemiyor; ödemeli kaydı check-in yapın."))
                     else:
                         reservation.status = Reservation.Status.CANCELLED
-                        reservation.save(update_fields=["status"])
+                        reservation.booking_status = Reservation.BookingStatus.CANCELLED
+                        reservation.save(update_fields=["status", "booking_status"])
                         messages.success(request, _("Gelmedi kaydı iptal edildi."))
                     return redirect("night_audit")
 

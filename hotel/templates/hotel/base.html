@@ -146,6 +146,7 @@
     <iframe title="{% translate 'Rezervasyon oluştur' %}" data-reservation-frame></iframe>
     <div class="reservation-dialog-error" data-reservation-error role="alert" hidden>{% translate "Rezervasyon ekranı açılamadı." %} <a data-reservation-fallback>{% translate "Sayfada aç" %}</a> <button type="button" data-reservation-dismiss>{% translate "Kapat" %}</button></div>
   </dialog>
+  <button type="button" class="reservation-restore" data-reservation-restore hidden>{% translate "REZERVASYON EKRANI" %}</button>
   <script src="{% static 'hotel/reservation_dialog.js' %}" defer></script>
   <dialog class="payment-dialog" aria-label="{% translate 'Ödeme penceresi' %}">
     <iframe title="{% translate 'Ödeme penceresi' %}" data-payment-frame></iframe>

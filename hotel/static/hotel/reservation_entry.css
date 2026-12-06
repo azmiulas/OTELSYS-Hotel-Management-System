@@ -27,7 +27,13 @@
   color: #080f1c;
   font: 11px Arial, sans-serif;
 }
+.reservation-entry[hidden] { display: none; }
 .reservation-title { display: flex; justify-content: space-between; padding: 2px 6px; border-bottom: 1px solid #879bb7; background: #e8ebf3; font-size: 10px; }
+.reservation-window-controls { display: flex; margin: -2px -6px -2px auto; }
+.reservation-window-controls button, .reservation-window-controls a { display: inline-flex; align-items: center; justify-content: center; width: 42px; min-height: 23px; border: 0; background: transparent; color: #111; font: 16px Arial, sans-serif; cursor: pointer; }
+.reservation-window-controls button:hover, .reservation-window-controls a:hover { background: #ccd3e0; }
+.reservation-window-controls a:hover { background: #c42b1c; color: #fff; }
+.reservation-entry.is-maximized { position: fixed; z-index: 100; inset: 0; overflow: auto; }
 .reservation-toolbar { display: flex; flex-wrap: wrap; align-items: stretch; background: #d7dbe7; border-bottom: 1px solid #8595af; }
 .reservation-toolbar button, .reservation-toolbar a, .reservation-report-actions button, .reservation-shortcuts button, .reservation-room-actions button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 2px 8px;
