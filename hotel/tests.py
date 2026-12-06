@@ -1830,6 +1830,7 @@ class ReservationWorkflowTests(TestCase):
         url = reverse("reservation_create")
         response = self.client.get(url)
         form = response.context["form"]
+        self.assertContains(response, 'name="guest_first_name" maxlength="100" autofocus')
         self.assertEqual(form["board"].value(), "RO")
         self.assertEqual(form["payment_type"].value(), "self_payment")
         self.assertEqual(form["source"].value(), "individual")

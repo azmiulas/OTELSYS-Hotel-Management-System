@@ -58,7 +58,10 @@ reservationFrame.addEventListener("load", () => {
   reservationBusy = false;
   if (!reservationDialog.open || !reservationFrame.hasAttribute("src")) return;
   try {
-    if (reservationFrame.contentDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved]")) return;
+    if (reservationFrame.contentDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved]")) {
+      reservationFrame.contentDocument.querySelector("[autofocus]")?.focus();
+      return;
+    }
   } catch (error) {
     // A blocked frame uses the same-page fallback.
   }
