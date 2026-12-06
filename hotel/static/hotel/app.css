@@ -71,8 +71,9 @@ a { color: inherit; text-decoration: none; }
 .room-filter-actions { display: flex; justify-content: space-between; gap: 6px; }
 .room-filter-actions button, .room-filter-actions a { padding: 5px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; font: inherit; cursor: pointer; }
 .room-filters-toggle, .room-filters-close { display: none; }
-.room-card-wrap[hidden], .room-filter-empty[hidden] { display: none; }
-.room-filter-empty { margin: 0; color: var(--muted); font-size: 13px; }
+.room-card-wrap[hidden] { display: block; visibility: hidden; order: 1; }
+.room-filter-empty[hidden] { display: none; }
+.room-filter-empty { position: absolute; top: 0; left: 0; margin: 0; color: var(--muted); font-size: 13px; }
 .rooms-page .room-grid { flex: 1; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: minmax(72px, 1fr); align-content: stretch; gap: 8px; }
 .rooms-page .room-card { height: 100%; min-height: 72px; padding: 20px 10px 8px; border-radius: 8px; }
 .rooms-page .room-card-top strong { display: block; min-width: 0; overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
@@ -111,7 +112,7 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .legend span { display: flex; align-items: center; gap: 7px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .dot.free { background: var(--room-free); }.dot.reserved { background: var(--room-reserved); }.dot.occupied { background: var(--room-occupied); }.dot.dirty { background: var(--room-dirty); }.dot.dnd { background: var(--room-dnd); }
-.room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 12px; }
+.room-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 12px; }
 .room-card { position: relative; display: flex; flex-direction: column; min-height: 126px; padding: 22px 16px 16px; border-radius: 8px; color: #fff; perspective: 250px; container: room-card / size; transition: transform .12s; }
 .room-folder-back { position: absolute; inset: 0; overflow: hidden; border: 1px solid #70829b; border-radius: 8px; background: var(--folder-color); clip-path: polygon(0 0, 22% 0, 24% .22px, 26% .9px, 28.8% 2.2px, 30% 3.5px, 31.2% 5.2px, 32.5% 6.3px, 34% 7.2px, 35.8% 7.8px, 38% 8px, calc(100% - 7px) 8px, calc(100% - 3px) 9px, calc(100% - 1px) 11px, 100% 15px, 100% 100%, 0 100%); pointer-events: none; }
 .room-folder-back::before { position: absolute; top: 0; left: 0; width: 100%; height: 21px; background: var(--room-status-clean); content: ""; }
