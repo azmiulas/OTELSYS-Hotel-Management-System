@@ -650,6 +650,43 @@ class ReservationWorkflowTests(TestCase):
         modal = self.client.get(reverse("reservation_create"), {"modal": "1"})
         self.assertNotContains(modal, 'id="workspace-drawer"')
 
+    def test_reservation_plan_uses_business_date_and_preserves_existing_actions(self):
+        business_date = self.today - timedelta(days=7)
+        BusinessDay.objects.filter(pk=1).update(date=business_date)
+        response = self.client.get(reverse("reservation_plan"))
+        self.assertEqual(response.context["dates"][0], business_date)
+        self.assertEqual(response.context["dates"][-1], business_date + timedelta(days=31))
+        self.assertContains(response, f'href="{reverse("reservation_list")}"')
+        self.assertContains(response, f'data-reservation-modal href="{reverse("reservation_create")}"')
+        self.assertContains(self.client.get(reverse("rooms")), f'href="{reverse("reservation_plan")}"')
+        self.assertContains(response, "Doluluk ve diğer istatistikler henüz hesaplanmıyor.")
+
+    def test_reservation_plan_date_range_and_invalid_input(self):
+        url = reverse("reservation_plan")
+        response = self.client.get(url, {"start": "2028-02-28", "end": "2028-03-01"})
+        self.assertEqual(response.context["dates"], [date(2028, 2, 28), date(2028, 2, 29), date(2028, 3, 1)])
+        self.assertContains(response, 'href="?start=2028-02-01&amp;end=2028-02-29"')
+        for start, end in [("2028-03-01", "2028-02-01"), ("2028-01-01", "2028-12-31"), ("invalid", "2028-01-02")]:
+            with self.subTest(start=start, end=end):
+                response = self.client.get(url, {"start": start, "end": end})
+                self.assertFormError(response.context["date_form"], None if start != "invalid" else "start", (
+                    "Bitiş tarihi başlangıç tarihinden önce olamaz." if end == "2028-02-01" else
+                    "En fazla 93 günlük tarih aralığı seçin." if start != "invalid" else
+                    "Geçerli bir tarih seçin."
+                ))
+                self.assertEqual(response.context["dates"], [])
+
+    def test_reservation_plan_is_localized_and_requires_login(self):
+        self.client.post(reverse("set_language"), {"language": "en", "next": reverse("reservation_plan")})
+        response = self.client.get(reverse("reservation_plan"))
+        self.assertContains(response, "Occupancy and other statistics are not yet calculated.")
+        self.assertContains(response, "Reservation Search")
+        self.client.logout()
+        self.assertRedirects(
+            self.client.get(reverse("reservation_plan")),
+            f'{reverse("login")}?next={reverse("reservation_plan")}',
+        )
+
     def test_language_selection_persists_across_pages_and_modal(self):
         response = self.client.post(reverse("set_language"), {
             "language": "en", "next": reverse("rooms"),

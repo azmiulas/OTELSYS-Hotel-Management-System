@@ -18,7 +18,7 @@
     <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}">OTELSYS <span>{% translate "ÖN BÜRO" %}</span></a>
     <nav>
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">{% translate "Odalar" %}</a>
-      <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}">{% translate "Rezervasyonlar" %}</a>
+      <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %}</a>
       <a class="nav-action" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "Yeni rezervasyon" %}</a>
     </nav>
     <div class="account">
@@ -96,7 +96,7 @@
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Menü" %}</button>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}>{% translate "Oda Planı" %}</a>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Misafirler" %}</button>
-      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>{% translate "Rezervasyon" %}</a>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Rezervasyon" %}</a>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Blokaj" %}</button>
       <span class="workspace-row-break" aria-hidden="true"></span>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Satışlar" %}</button>
@@ -113,7 +113,7 @@
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kasa Durum" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Not" %}</button>
       <a class="workspace-operation" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
-    {% elif request.resolver_match.url_name != "room_folio" and request.resolver_match.url_name != "reservation_create" and request.resolver_match.url_name != "reservation_screen" %}
+    {% elif request.resolver_match.url_name != "room_folio" and request.resolver_match.url_name != "reservation_create" and request.resolver_match.url_name != "reservation_screen" and request.resolver_match.url_name != "reservation_plan" %}
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Walk-in" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Check-in" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Checkout" %}</button>
@@ -134,7 +134,7 @@
     </div>
   </div>
   {% endif %}
-  <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' %} reservation-entry-page{% endif %}">
+  <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' %} reservation-entry-page{% endif %}">
     {% if messages %}
       <div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>
     {% endif %}

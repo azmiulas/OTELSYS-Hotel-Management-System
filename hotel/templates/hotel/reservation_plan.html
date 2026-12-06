@@ -1,0 +1,64 @@
+{% extends "hotel/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Rezervasyon" %} · OTELSYS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_plan.css' %}">{% endblock %}
+{% block content %}
+<section class="reservation-plan" aria-label="{% translate 'Rezervasyon planı' %}">
+  <div class="plan-toolbar">
+    <a data-reservation-modal href="{% url 'reservation_create' %}">{% translate "Yeni Rezervasyon" %}</a>
+    <button type="button" disabled>{% translate "Otel Durum" %}</button>
+    <button type="button" disabled>{% translate "Doluluk" %}</button>
+    <button type="button" disabled>{% translate "Acente Doluluk" %}</button>
+    <button type="button" disabled>{% translate "Oda Doluluk" %}</button>
+    <button type="button" disabled>Y.Forecast</button>
+    <button type="button" disabled>{% translate "Kişi Detaylı" %}</button>
+    <button type="button" disabled>{% translate "Tarihçe" %}</button>
+    <button type="button" disabled>{% translate "Grafikler" %} ▾</button>
+    <button type="button" disabled>{% translate "Rez. Raporları" %} ▾</button>
+    <button type="button" disabled>{% translate "Yazdır" %}</button>
+    <button type="button" disabled>{% translate "Not" %}</button>
+    <a href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
+  </div>
+  <form class="plan-filters" method="get">
+    <div class="plan-date-fields">
+      <label for="{{ date_form.start.id_for_label }}">{{ date_form.start.label }} {{ date_form.start }}</label>
+      <label for="{{ date_form.end.id_for_label }}">{{ date_form.end.label }} {{ date_form.end }}</label>
+    </div>
+    <div class="plan-placeholder-fields">
+      <label>{% translate "Acente" %} <select disabled><option></option></select></label>
+      <label>{% translate "Kaynak" %} <select disabled><option></option></select></label>
+      <label>{% translate "Ödeme Tip" %} <select disabled><option></option></select></label>
+      <label>{% translate "Oda Tip" %} <select disabled><option></option></select></label>
+      <label>{% translate "Rez No" %} <input disabled></label>
+      <label>{% translate "A.Ref No" %} <input disabled></label>
+    </div>
+    <button class="plan-submit" type="submit">{% translate "Getir" %}</button>
+    {% if date_form.errors %}<div class="plan-errors" role="alert">{{ date_form.non_field_errors }}{{ date_form.start.errors }}{{ date_form.end.errors }}</div>{% endif %}
+  </form>
+  <nav class="plan-years" aria-label="{% translate 'Yıl seçimi' %}">
+    {% for year in years %}<a href="?start={{ year.first }}&amp;end={{ year.last }}"{% if year.date.year == selected_date.year %} aria-current="date"{% endif %}>{{ year.date|date:"Y" }}</a>{% endfor %}
+    <a class="plan-action" href="{% url 'reservation_plan' %}">{% translate "Bugün" %}</a>
+    <a class="plan-action" href="{% url 'reservation_list' %}">{% translate "Rezervasyon Arama" %}</a>
+  </nav>
+  <nav class="plan-months" aria-label="{% translate 'Ay seçimi' %}">
+    {% for month in months %}<a href="?start={{ month.first }}&amp;end={{ month.last }}"{% if month.date.month == selected_date.month %} aria-current="date"{% endif %}>{{ month.date|date:"F" }}</a>{% endfor %}
+  </nav>
+  <p class="plan-note">{% translate "Doluluk ve diğer istatistikler henüz hesaplanmıyor." %}</p>
+  <div class="plan-table-wrap">
+    <table class="plan-table">
+      <thead><tr>
+        <th>{% translate "Tarih" %}</th><th>{% translate "Özel Gün" %}</th><th>{% translate "Kapasite" %}</th>
+        <th>{% translate "Dolu" %}</th><th>{% translate "Boş" %}</th><th>%{% translate "Dol" %}</th>
+        <th>{% translate "Gar." %}</th><th>Ops.</th><th>Wait</th><th>Kont</th><th>BKon</th><th>KKon</th>
+        <th>{% translate "Gelen" %}</th><th>{% translate "Giden" %}</th><th>{% translate "Kişi" %}</th>
+        <th>EB.Kalan</th><th>OOO</th><th>OOS</th>
+      </tr></thead>
+      <tbody>{% for day in dates %}
+        <tr{% if day|date:"w" == "0" or day|date:"w" == "6" %} class="plan-weekend"{% endif %}>
+          <th scope="row">{{ day|date:"d F Y l" }}</th>{% for column in empty_columns %}<td>—</td>{% endfor %}
+        </tr>
+      {% empty %}<tr><td colspan="18">{% translate "Geçerli bir tarih aralığı seçin." %}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

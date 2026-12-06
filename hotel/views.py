@@ -1,6 +1,7 @@
+import calendar
 import secrets
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.contrib import messages
@@ -20,7 +21,7 @@ from django.utils.translation import gettext as _
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, AssistantAvailabilityForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, FolioExtendStayForm, NightAuditPriceForm,
-    OpeningBalanceForm, ReservationForm, RoomPaymentForm, guest_formset,
+    OpeningBalanceForm, ReservationForm, ReservationPlanDateForm, RoomPaymentForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rates
 from .ai_assistant import AssistantAIUnavailable, process_ai_message
@@ -513,6 +514,38 @@ def housekeeping(request):
         "hotel/housekeeping.html",
         {"room_rows": room_rows, "status_counts": status_counts},
     )
+
+
+@login_required
+@require_GET
+def reservation_plan(request):
+    business_date = current_business_day().date
+    has_dates = "start" in request.GET or "end" in request.GET
+    form = ReservationPlanDateForm(
+        request.GET if has_dates else None,
+        initial={"start": business_date, "end": business_date + timedelta(days=31)},
+    )
+    dates = []
+    selected_date = business_date
+    if not has_dates or form.is_valid():
+        start = form.cleaned_data["start"] if has_dates else business_date
+        end = form.cleaned_data["end"] if has_dates else business_date + timedelta(days=31)
+        selected_date = start
+        dates = [start + timedelta(days=offset) for offset in range((end - start).days + 1)]
+
+    def month_range(year, month):
+        first = date(year, month, 1)
+        last = date(year, month, calendar.monthrange(year, month)[1])
+        return {"first": first.isoformat(), "last": last.isoformat(), "date": first}
+
+    return render(request, "hotel/reservation_plan.html", {
+        "date_form": form,
+        "dates": dates,
+        "empty_columns": range(17),
+        "selected_date": selected_date,
+        "years": [month_range(year, selected_date.month) for year in range(max(1, selected_date.year - 3), min(9999, selected_date.year + 4) + 1)],
+        "months": [month_range(selected_date.year, month) for month in range(1, 13)],
+    })
 
 
 @login_required

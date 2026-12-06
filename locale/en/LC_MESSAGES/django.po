@@ -3517,3 +3517,93 @@ msgstr "Room Guest Change Transactions"
 #: hotel/templates/hotel/base.html
 msgid "Cost & Pos Raporları"
 msgstr "Cost & POS Reports"
+
+msgid "Başlama Tarihi"
+msgstr "Start Date"
+
+msgid "Bitiş Tarihi"
+msgstr "End Date"
+
+msgid "En fazla 93 günlük tarih aralığı seçin."
+msgstr "Select a date range of at most 93 days."
+
+msgid "Rezervasyon planı"
+msgstr "Reservation plan"
+
+msgid "Yeni Rezervasyon"
+msgstr "New Reservation"
+
+msgid "Doluluk"
+msgstr "Occupancy"
+
+msgid "Acente Doluluk"
+msgstr "Agency Occupancy"
+
+msgid "Oda Doluluk"
+msgstr "Room Occupancy"
+
+msgid "Kişi Detaylı"
+msgstr "Guest Details"
+
+msgid "Tarihçe"
+msgstr "History"
+
+msgid "Grafikler"
+msgstr "Charts"
+
+msgid "Rez. Raporları"
+msgstr "Reservation Reports"
+
+msgid "Yazdır"
+msgstr "Print"
+
+msgid "Rez No"
+msgstr "Res. No"
+
+msgid "A.Ref No"
+msgstr "Agency Ref."
+
+msgid "Getir"
+msgstr "Show"
+
+msgid "Yıl seçimi"
+msgstr "Select year"
+
+msgid "Bugün"
+msgstr "Today"
+
+msgid "Rezervasyon Arama"
+msgstr "Reservation Search"
+
+msgid "Ay seçimi"
+msgstr "Select month"
+
+msgid "Doluluk ve diğer istatistikler henüz hesaplanmıyor."
+msgstr "Occupancy and other statistics are not yet calculated."
+
+msgid "Özel Gün"
+msgstr "Special Day"
+
+msgid "Kapasite"
+msgstr "Capacity"
+
+msgid "Dolu"
+msgstr "Occupied"
+
+msgid "Boş"
+msgstr "Vacant"
+
+msgid "Dol"
+msgstr "Occ."
+
+msgid "Gar."
+msgstr "Guar."
+
+msgid "Gelen"
+msgstr "Arrivals"
+
+msgid "Giden"
+msgstr "Departures"
+
+msgid "Geçerli bir tarih aralığı seçin."
+msgstr "Select a valid date range."

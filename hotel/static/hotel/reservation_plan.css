@@ -1,0 +1,30 @@
+.page.reservation-plan-page { width: 100%; max-width: none; padding: 8px; }
+.reservation-plan { min-height: calc(100vh - 200px); background: #adbfda; color: #000; font: 12px Arial, sans-serif; }
+.plan-toolbar { display: flex; flex-wrap: wrap; background: linear-gradient(#f7f7fa, #b2b5cb); border-bottom: 1px solid #838aa8; }
+.plan-toolbar a, .plan-toolbar button, .plan-action, .plan-submit { padding: 6px 8px; border: 1px solid #929ab2; background: linear-gradient(#fafafa, #c2c5d8); color: #000; font: bold 12px Arial, sans-serif; }
+.plan-toolbar button:disabled { color: #6b7280; }
+.plan-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; }
+.plan-date-fields, .plan-placeholder-fields { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 4px 8px; }
+.plan-filters label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: bold; }
+.plan-filters input, .plan-filters select { width: 125px; height: 24px; border: 1px solid #929ab2; background: #fff; font: inherit; }
+.plan-filters input:disabled, .plan-filters select:disabled { background: #e8ebf0; }
+.plan-submit { min-height: 48px; cursor: pointer; }
+.plan-errors { flex-basis: 100%; color: #9c1020; }
+.plan-errors ul { margin: 0; padding-left: 20px; }
+.plan-years, .plan-months { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 5px 8px; border-top: 1px solid #5366a0; border-bottom: 1px solid #5366a0; }
+.plan-years a:not(.plan-action), .plan-months a { display: inline-flex; align-items: center; gap: 3px; font-weight: bold; }
+.plan-years a:not(.plan-action)::before, .plan-months a::before { width: 10px; height: 10px; border: 1px solid #777; border-radius: 50%; background: #fff; content: ""; }
+.plan-years a[aria-current]::before, .plan-months a[aria-current]::before { border: 3px solid #0074b8; }
+.plan-months a { color: #c00; text-transform: uppercase; }
+.plan-note { margin: 0; padding: 5px 8px; color: #25334b; }
+.plan-table-wrap { overflow-x: auto; }
+.plan-table { width: 100%; min-width: 1250px; border-collapse: collapse; table-layout: auto; background: #fff; font: 11px Arial, sans-serif; }
+.plan-table th, .plan-table td { height: 19px; padding: 2px 4px; border: 1px solid #7192e3; text-align: right; white-space: nowrap; }
+.plan-table thead th { background: #e3e3ed; color: #000; text-align: left; }
+.plan-table tbody th { min-width: 180px; font-weight: normal; text-align: left; }
+.plan-table .plan-weekend { background: #c0c0ff; }
+@media (max-width: 760px) {
+  .page.reservation-plan-page { padding: 6px; }
+  .plan-placeholder-fields { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; width: 100%; }
+  .plan-filters input, .plan-filters select { width: min(125px, 100%); }
+}

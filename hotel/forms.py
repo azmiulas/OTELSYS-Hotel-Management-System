@@ -35,6 +35,29 @@ class CashDateForm(forms.Form):
         ).distinct().order_by("username")
 
 
+class ReservationPlanDateForm(forms.Form):
+    start = forms.DateField(
+        label=_("Başlama Tarihi"),
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+        error_messages={"required": _("Tarih seçin."), "invalid": _("Geçerli bir tarih seçin.")},
+    )
+    end = forms.DateField(
+        label=_("Bitiş Tarihi"),
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+        error_messages={"required": _("Tarih seçin."), "invalid": _("Geçerli bir tarih seçin.")},
+    )
+
+    def clean(self):
+        data = super().clean()
+        start, end = data.get("start"), data.get("end")
+        if start and end:
+            if end < start:
+                raise forms.ValidationError(_("Bitiş tarihi başlangıç tarihinden önce olamaz."))
+            if (end - start).days > 92:
+                raise forms.ValidationError(_("En fazla 93 günlük tarih aralığı seçin."))
+        return data
+
+
 class AuditReservationForm(forms.Form):
     check_out = forms.DateField(
         label=_("Çıkış tarihi"),
