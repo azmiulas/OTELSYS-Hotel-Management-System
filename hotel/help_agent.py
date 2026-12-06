@@ -377,9 +377,9 @@ def confirm_pending_action(pending, decision="confirm"):
             ] != submitted_rates:
                 return _("Sezon tarifesi değişmiş; ön rezervasyon oluşturulmadı. Lütfen yeniden kontrol edin.")
             existing_ids = Reservation.objects.values_list("reservation_id", flat=True)
-            numeric_ids = [int(value) for value in existing_ids if value.isdigit()]
+            numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
             reservation = Reservation.objects.create(
-                reservation_id=str(max(numeric_ids, default=999) + 1),
+                reservation_id=str(max([999, *numeric_ids]) + 1),
                 guest_first_name=pending["guest_first_name"],
                 guest_last_name=pending["guest_last_name"],
                 phone=pending["phone"],

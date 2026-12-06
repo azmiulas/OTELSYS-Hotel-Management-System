@@ -51,6 +51,9 @@
 }
 .entry-control select { padding: 0 2px; }
 .entry-control input[type="date"] { max-width: 160px; }
+.entry-date-time { display: flex; align-items: flex-start; gap: 5px; }
+.entry-date-time > div:first-child { flex: 0 1 160px; min-width: 0; }
+.entry-date-time > div:last-child { flex: 0 0 84px; }
 .entry-control input[aria-invalid="true"], .entry-control select[aria-invalid="true"] { border-color: #b42332; }
 .entry-placeholder { overflow: hidden; background: #e8e9eb; color: #6b7280; text-overflow: ellipsis; white-space: nowrap; }
 .entry-placeholder.short { max-width: 96px; }

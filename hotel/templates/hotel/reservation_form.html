@@ -23,13 +23,22 @@
         <div class="entry-row"><b>{% translate "Rezervasyon No" %}</b><span class="entry-placeholder short" title="{% if reservation %}{% translate 'Rezervasyon numarası' %}{% else %}{% translate 'Kayıt sırasında otomatik oluşturulur' %}{% endif %}">{% if reservation %}{{ reservation.reservation_id }}{% else %}{% translate "Otomatik" %}{% endif %}</span></div>
         {% include "hotel/reservation_entry_field.html" with field=form.guest_first_name %}
         {% include "hotel/reservation_entry_field.html" with field=form.guest_last_name %}
-        {% include "hotel/reservation_entry_field.html" with field=form.check_in %}
-        <div class="entry-row"><b>{% translate "Kaç Gün" %}</b><span class="entry-placeholder short">—</span></div>
-        {% include "hotel/reservation_entry_field.html" with field=form.check_out %}
+        <div class="entry-row"><label for="{{ form.check_in.id_for_label }}">{{ form.check_in.label }} *</label><div class="entry-control entry-date-time">
+          <div>{{ form.check_in }}{% for error in form.check_in.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
+          <div><label class="sr-only" for="{{ form.check_in_time.id_for_label }}">{{ form.check_in_time.label }}</label>{{ form.check_in_time }}{% for error in form.check_in_time.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
+        </div></div>
+        <div class="entry-row"><b>{% translate "Kaç Gün" %}</b><output class="entry-placeholder short" data-stay-days>—</output></div>
+        <div class="entry-row"><label for="{{ form.check_out.id_for_label }}">{{ form.check_out.label }} *</label><div class="entry-control entry-date-time">
+          <div>{{ form.check_out }}{% for error in form.check_out.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
+          <div><label class="sr-only" for="{{ form.check_out_time.id_for_label }}">{{ form.check_out_time.label }}</label>{{ form.check_out_time }}{% for error in form.check_out_time.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
+        </div></div>
         {% include "hotel/reservation_entry_field.html" with field=form.agency %}
-        <div class="entry-row"><b>{% translate "Fiyat" %}</b><span class="entry-placeholder">{% translate "Gecelik oda fiyatı aşağıda" %}</span></div>
-        <div class="entry-row"><b>{% translate "Acente Ref No" %}</b><span class="entry-placeholder">—</span></div>
+        <div class="entry-row"><label for="price-list">{% translate "Fiyat" %}</label><div class="entry-control"><select id="price-list" disabled title="{% translate 'Henüz kullanılamıyor' %}"><option></option></select></div></div>
+        {% include "hotel/reservation_entry_field.html" with field=form.agency_reference %}
         {% include "hotel/reservation_entry_field.html" with field=form.board %}
+        {% include "hotel/reservation_entry_field.html" with field=form.payment_type %}
+        {% include "hotel/reservation_entry_field.html" with field=form.source %}
+        {% include "hotel/reservation_entry_field.html" with field=form.credit_type %}
         {% include "hotel/reservation_entry_field.html" with field=form.phone %}
         {% include "hotel/reservation_entry_field.html" with field=form.email %}
       </section>
@@ -75,4 +84,5 @@
   </div>
   <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation %}{% translate "Rezervasyon bilgileri salt okunur." %} {% endif %}{% translate "Soluk alanlar ve işlemler henüz kullanılamıyor." %}</span></footer>
 </form>
+{% if not modal %}<script src="{% static 'hotel/reservation_modal.js' %}" defer></script>{% endif %}
 {% endblock %}

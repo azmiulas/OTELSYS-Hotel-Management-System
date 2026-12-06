@@ -3631,3 +3631,21 @@ msgstr "Show All"
 
 msgid "Oda tipi bulunamadı."
 msgstr "No room types found."
+
+msgid "Giriş saati"
+msgstr "Check-in time"
+
+msgid "Çıkış saati"
+msgstr "Check-out time"
+
+msgid "Sob"
+msgstr "Source"
+
+msgid "Kara Liste"
+msgstr "Blacklist"
+
+msgid "Sınırsız Kredi"
+msgstr "Unlimited Credit"
+
+msgid "Standart Müşteri Kredisi"
+msgstr "Standard Customer Credit"

@@ -1,5 +1,5 @@
 import gettext
-from datetime import timedelta
+from datetime import time, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 import pycountry
@@ -223,6 +223,53 @@ class ReservationForm(forms.ModelForm):
         if check_in and check_in < self.business_date:
             self.add_error("check_in", _("Giriş tarihi geçmiş bir tarih olamaz."))
         return cleaned_data
+
+
+class ReservationEntryForm(ReservationForm):
+    class Meta(ReservationForm.Meta):
+        fields = ReservationForm.Meta.fields + [
+            "agency_reference", "payment_type", "source", "credit_type",
+            "check_in_time", "check_out_time",
+        ]
+        widgets = {
+            **ReservationForm.Meta.widgets,
+            "check_in_time": forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
+            "check_out_time": forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        agency = self.instance.agency if self.instance.pk else ""
+        self.fields["agency"] = forms.ChoiceField(
+            label=_("Acente"), required=False,
+            choices=[(agency, agency)] if agency else [("", _("Kayıtlı acente bulunamadı."))],
+        )
+        self.fields["board"] = forms.ChoiceField(
+            label=_("Pansiyon Tip"), choices=[("RO", "RO"), ("BB", "BB")], initial="RO",
+        )
+        if self.instance.pk and self.instance.board not in ("RO", "BB"):
+            choices = [("", "—"), ("RO", "RO"), ("BB", "BB")]
+            if self.instance.board:
+                choices.insert(1, (self.instance.board, self.instance.board))
+            self.fields["board"].choices = choices
+        for field, initial in (
+            ("payment_type", Reservation.PaymentType.SELF_PAYMENT),
+            ("source", Reservation.Source.INDIVIDUAL),
+            ("credit_type", Reservation.CreditType.STANDARD),
+        ):
+            self.fields[field].required = True
+            self.fields[field].initial = initial
+            self.fields[field].choices = [
+                (value, label) for value, label in self.fields[field].choices if value
+            ]
+            if self.instance.pk and not getattr(self.instance, field):
+                self.fields[field].choices = [("", "—"), *self.fields[field].choices]
+        for field in ("check_in_time", "check_out_time"):
+            self.fields[field].required = True
+            self.fields[field].initial = time(12, 0)
+        if not self.is_bound and not self.instance.pk:
+            self.fields["check_in"].initial = self.business_date
+            self.fields["check_out"].initial = self.business_date + timedelta(days=1)
 
 
 class RoomTypeRateForm(forms.ModelForm):

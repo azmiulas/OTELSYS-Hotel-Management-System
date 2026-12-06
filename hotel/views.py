@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, AssistantAvailabilityForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, FolioExtendStayForm, NightAuditPriceForm,
-    OpeningBalanceForm, ReservationForm, ReservationPlanDateForm, RoomPaymentForm, guest_formset,
+    OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomPaymentForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rates
 from .ai_assistant import AssistantAIUnavailable, process_ai_message
@@ -562,7 +562,8 @@ def reservation_create(request):
     business_day = current_business_day()
     walk_in = bool(request.GET.get("room"))
     modal = request.GET.get("modal") == "1"
-    form = ReservationForm(
+    form_class = ReservationForm if walk_in else ReservationEntryForm
+    form = form_class(
         request.POST if request.method == "POST" else None,
         business_date=business_day.date,
     )
@@ -590,7 +591,7 @@ def reservation_create(request):
             if room_id and room_id.isdecimal() and Room.objects.filter(pk=room_id).exists():
                 # Serialize reference allocation and same-room availability checks.
                 Room.objects.select_for_update().get(pk=room_id)
-            form = ReservationForm(request.POST, business_date=business_day.date)
+            form = form_class(request.POST, business_date=business_day.date)
             if form.is_valid() and exchange_rate is None:
                 form.add_error("currency", rate_error or _("Rezervasyon değişti; lütfen tekrar deneyin."))
             if form.is_valid():
@@ -598,8 +599,8 @@ def reservation_create(request):
                 reservation.exchange_rate = exchange_rate
                 reservation.exchange_rate_date = exchange_rate_date
                 existing_ids = Reservation.objects.values_list("reservation_id", flat=True)
-                numeric_ids = [int(value) for value in existing_ids if value.isdigit()]
-                reservation.reservation_id = str(max(numeric_ids, default=999) + 1)
+                numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
+                reservation.reservation_id = str(max([999, *numeric_ids]) + 1)
                 reservation.save()
                 messages.success(request, _("Rezervasyon oluşturuldu."))
                 if modal:
@@ -619,7 +620,7 @@ def reservation_create(request):
 @require_GET
 def reservation_screen(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
-    form = ReservationForm(instance=reservation, business_date=current_business_day().date)
+    form = ReservationEntryForm(instance=reservation, business_date=current_business_day().date)
     for field in form.fields.values():
         field.disabled = True
     return render(request, "hotel/reservation_form.html", {"form": form, "reservation": reservation})

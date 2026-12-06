@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from decimal import Decimal
 from html.parser import HTMLParser
 from io import BytesIO, StringIO
@@ -1303,7 +1303,12 @@ class ReservationWorkflowTests(TestCase):
             "room_count": "1",
             "guest_count": "1",
             "children_count": "0",
-            "board": "Oda kahvaltı",
+            "board": "BB",
+            "payment_type": "self_payment",
+            "source": "individual",
+            "credit_type": "standard",
+            "check_in_time": "12:00",
+            "check_out_time": "12:00",
             "price": "120.00",
             "currency": "USD",
             "check_in": (self.today + timedelta(days=1)).isoformat(),
@@ -1820,6 +1825,71 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
         self.assertFalse(Reservation.objects.exists())
 
+    def test_reservation_entry_defaults_and_saves_requested_fields(self):
+        url = reverse("reservation_create")
+        response = self.client.get(url)
+        form = response.context["form"]
+        self.assertEqual(form["board"].value(), "RO")
+        self.assertEqual(form["payment_type"].value(), "self_payment")
+        self.assertEqual(form["source"].value(), "individual")
+        self.assertEqual(form["credit_type"].value(), "standard")
+        self.assertEqual(form["check_in_time"].value(), time(12))
+        self.assertEqual(form["check_in"].value(), self.business_date)
+        self.assertEqual([value for value, _ in form.fields["board"].choices], ["RO", "BB"])
+        self.assertEqual(
+            [value for value, _ in form.fields["payment_type"].choices],
+            ["city_ledger", "comp", "self_payment"],
+        )
+        self.assertEqual(
+            [value for value, _ in form.fields["source"].choices],
+            ["agency", "internet", "individual", "business", "walk_in"],
+        )
+        self.assertEqual(
+            [value for value, _ in form.fields["credit_type"].choices],
+            ["blacklist", "unlimited", "standard"],
+        )
+        self.assertContains(response, "Kayıtlı acente bulunamadı.")
+        self.assertContains(response, 'id="price-list" disabled')
+        self.create_reservation(reservation_id="25")
+        payload = {
+            "guest_first_name": "Mina", "guest_last_name": "Kaya", "room_type": "STD",
+            "room_count": "1", "guest_count": "1", "children_count": "0",
+            "price": "120", "currency": "TRY",
+            "check_in": self.business_date.isoformat(),
+            "check_out": (self.business_date + timedelta(days=1)).isoformat(),
+            "check_in_time": "15:45", "check_out_time": "11:30",
+            "agency_reference": "OTA-12aB", "board": "BB",
+            "payment_type": "city_ledger", "source": "internet", "credit_type": "blacklist",
+        }
+        response = self.client.post(url, payload)
+        reservation = Reservation.objects.get(reservation_id="1000")
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertEqual(reservation.agency_reference, "OTA-12aB")
+        self.assertEqual(reservation.check_in_time, time(15, 45))
+        self.assertEqual(reservation.check_out_time, time(11, 30))
+        self.assertEqual(
+            (reservation.board, reservation.payment_type, reservation.source, reservation.credit_type),
+            ("BB", "city_ledger", "internet", "blacklist"),
+        )
+        view = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+        self.assertContains(view, 'value="OTA-12aB"')
+        self.assertContains(view, 'value="15:45"')
+        payload["credit_type"] = "invalid"
+        response = self.client.post(url, payload)
+        self.assertIn("credit_type", response.context["form"].errors)
+        self.assertEqual(Reservation.objects.count(), 2)
+
+    def test_existing_reservation_shows_unknown_new_fields_without_inventing_defaults(self):
+        reservation = self.create_reservation(board="Oda kahvaltı", agency="Atlas")
+        form = self.client.get(reverse("reservation_screen", args=[reservation.pk])).context["form"]
+        self.assertEqual(form["board"].value(), "Oda kahvaltı")
+        self.assertEqual(form["agency"].value(), "Atlas")
+        for field in ("payment_type", "source", "credit_type"):
+            self.assertEqual(form[field].value(), "")
+            self.assertEqual(form.fields[field].choices[0][0], "")
+        self.assertIsNone(form["check_in_time"].value())
+        self.assertIsNone(form["check_out_time"].value())
+
     def test_operational_forms_use_business_date_instead_of_calendar_date(self):
         reservation_form = ReservationForm()
         self.assertEqual(reservation_form.business_date, self.business_date)
@@ -1885,6 +1955,8 @@ class ReservationWorkflowTests(TestCase):
             "guest_first_name": "Mina", "guest_last_name": "Kaya", "room_type": "STD",
             "room_count": "1", "guest_count": "1", "children_count": "0",
             "price": "120", "currency": "TRY",
+            "board": "RO", "payment_type": "self_payment", "source": "individual",
+            "credit_type": "standard", "check_in_time": "12:00", "check_out_time": "12:00",
             "check_in": self.today.isoformat(),
             "check_out": (self.today + timedelta(days=1)).isoformat(),
         })
@@ -1933,7 +2005,7 @@ class ReservationWorkflowTests(TestCase):
 
     def test_create_reservation_and_render_dashboard_list_and_detail(self):
         response = self.client.post(
-            reverse("reservation_create"),
+            f'{reverse("reservation_create")}?room={self.room.pk}',
             {
                 "guest_first_name": "Mina",
                 "guest_last_name": "Kaya",
@@ -1959,7 +2031,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(dashboard, "100A")
         self.assertContains(dashboard, "Mina Kaya")
         self.assertContains(dashboard, '<span class="room-document-agency">Acente: Atlas &amp; Tur</span>')
-        self.assertContains(self.client.get(reverse("reservation_screen", args=[reservation.pk])), 'name="agency" value="Atlas &amp; Tur"')
+        self.assertContains(self.client.get(reverse("reservation_screen", args=[reservation.pk])), '<option value="Atlas &amp; Tur" selected>')
         self.assertContains(self.client.get(reverse("room_folio", args=[reservation.pk])), "<b>Acente</b><span>Atlas &amp; Tur</span>")
         self.assertContains(self.client.get(reverse("reservation_list")), "Mina Kaya")
         self.assertContains(

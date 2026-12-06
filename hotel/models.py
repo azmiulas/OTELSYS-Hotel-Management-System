@@ -46,10 +46,28 @@ class Reservation(models.Model):
         CHECKED_OUT = "Check-out", "Check-out"
         CANCELLED = "Iptal", _("İptal")
 
+    class PaymentType(models.TextChoices):
+        CITY_LEDGER = "city_ledger", "City Ledger"
+        COMP = "comp", "Comp."
+        SELF_PAYMENT = "self_payment", "Self Payment"
+
+    class Source(models.TextChoices):
+        AGENCY = "agency", _("Acente")
+        INTERNET = "internet", _("İnternet")
+        INDIVIDUAL = "individual", _("Münferit")
+        BUSINESS = "business", _("Ticari İşletme")
+        WALK_IN = "walk_in", "Walkin"
+
+    class CreditType(models.TextChoices):
+        BLACKLIST = "blacklist", _("Kara Liste")
+        UNLIMITED = "unlimited", _("Sınırsız Kredi")
+        STANDARD = "standard", _("Standart Müşteri Kredisi")
+
     reservation_id = models.CharField(_("Rezervasyon numarası"), max_length=30, unique=True)
     guest_first_name = models.CharField(_("Ad"), max_length=100)
     guest_last_name = models.CharField(_("Soyad"), max_length=100)
     agency = models.CharField(_("Acente"), max_length=100, blank=True)
+    agency_reference = models.CharField(_("Acente Ref No"), max_length=100, blank=True)
     phone = models.CharField(_("Telefon"), max_length=40, blank=True)
     email = models.EmailField(_("E-posta"), blank=True)
     room = models.ForeignKey(
@@ -60,6 +78,9 @@ class Reservation(models.Model):
     guest_count = models.PositiveSmallIntegerField(_("Kişi sayısı"), default=1)
     children_count = models.PositiveSmallIntegerField(_("Çocuk sayısı"), default=0)
     board = models.CharField(_("Pansiyon"), max_length=40, blank=True)
+    payment_type = models.CharField(_("Ödeme Tip"), max_length=20, choices=PaymentType.choices, blank=True)
+    source = models.CharField(_("Sob"), max_length=20, choices=Source.choices, blank=True)
+    credit_type = models.CharField(_("Kredi Tip"), max_length=20, choices=CreditType.choices, blank=True)
     price = models.DecimalField(_("Fiyat"), max_digits=10, decimal_places=2, default=0)
     currency = models.CharField(_("Para birimi"), max_length=3, choices=CURRENCY_CHOICES, default="TRY")
     exchange_rate = models.DecimalField(_("Rezervasyon kuru"), max_digits=12, decimal_places=6, null=True, blank=True)
@@ -69,6 +90,8 @@ class Reservation(models.Model):
     opening_balance_at = models.DateTimeField(null=True, blank=True)
     check_in = models.DateField(_("Giriş tarihi"))
     check_out = models.DateField(_("Çıkış tarihi"))
+    check_in_time = models.TimeField(_("Giriş saati"), null=True, blank=True)
+    check_out_time = models.TimeField(_("Çıkış saati"), null=True, blank=True)
     status = models.CharField(
         _("Durum"),
         max_length=20,
