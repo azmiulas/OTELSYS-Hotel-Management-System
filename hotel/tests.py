@@ -15,7 +15,10 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .forms import AuditReservationForm, RoomTypeRateForm
+from .forms import (
+    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm,
+    ReservationForm, RoomTypeRateForm,
+)
 from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
 from .models import (
@@ -251,6 +254,7 @@ class ReservationWorkflowTests(TestCase):
         self.room = Room.objects.get(number="100A")
         self.client.force_login(self.user)
         self.today = timezone.localdate()
+        self.business_date = current_business_day().date
 
     def create_reservation(self, **overrides):
         defaults = {
@@ -1428,6 +1432,26 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
         self.assertFalse(Reservation.objects.exists())
 
+    def test_operational_forms_use_business_date_instead_of_calendar_date(self):
+        reservation_form = ReservationForm()
+        self.assertEqual(reservation_form.business_date, self.business_date)
+
+        online_rate_form = AssistantOnlineRateForm({
+            "check_in": self.business_date.isoformat(),
+            "check_out": (self.business_date + timedelta(days=1)).isoformat(),
+            "adults": "2",
+        })
+        self.assertTrue(online_rate_form.is_valid(), online_rate_form.errors)
+
+        pre_reservation_form = AssistantPreReservationForm()
+        self.assertEqual(pre_reservation_form.business_date, self.business_date)
+        response = self.client.get(reverse("help_assistant"))
+        online_rate = response.context["online_rate_form"]
+        self.assertEqual(online_rate["check_in"].value(), self.business_date)
+        self.assertEqual(
+            online_rate["check_out"].value(), self.business_date + timedelta(days=1),
+        )
+
     def test_room_walk_in_prefills_room_type_and_business_dates(self):
         response = self.client.get(reverse("reservation_create"), {"room": self.room.pk, "modal": "1"})
         self.assertContains(response, "WALK-IN EKRANI")
@@ -1590,7 +1614,7 @@ class ReservationWorkflowTests(TestCase):
     def test_room_check_in_cancel_returns_room_to_reservation(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, guest_count=2,
-            checked_in_on=self.today,
+            checked_in_on=self.business_date,
         )
         self.create_saved_guest(reservation, first_name="Deniz")
         self.create_saved_guest(reservation, first_name="Mina")
@@ -1621,7 +1645,7 @@ class ReservationWorkflowTests(TestCase):
     def test_person_check_in_cancel_removes_only_selected_guest(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, guest_count=2,
-            checked_in_on=self.today,
+            checked_in_on=self.business_date,
         )
         leaving_guest = self.create_saved_guest(reservation, first_name="Deniz")
         staying_guest = self.create_saved_guest(reservation, first_name="Mina")
@@ -1656,7 +1680,7 @@ class ReservationWorkflowTests(TestCase):
     def test_person_check_in_cancel_rejects_last_guest_and_invalid_selection(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN,
-            checked_in_on=self.today,
+            checked_in_on=self.business_date,
         )
         guest = self.create_saved_guest(reservation)
         url = reverse("cancel_guest_check_in", args=[reservation.pk])
@@ -1676,7 +1700,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.guests.count(), 2)
 
     def test_room_check_in_cancellation_rejects_old_unknown_or_paid_stays(self):
-        day = self.today
+        day = self.business_date
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, guest_count=2,
             checked_in_on=day,
@@ -1705,14 +1729,14 @@ class ReservationWorkflowTests(TestCase):
                 self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
                 self.assertEqual(reservation.guests.count(), 2)
 
-    def test_check_in_records_actual_calendar_day_not_planned_arrival(self):
+    def test_check_in_records_business_day_not_planned_arrival(self):
         reservation = self.create_reservation(check_in=self.today + timedelta(days=2))
         self.client.post(
             reverse("check_in", args=[reservation.pk]),
             self.guest_formset(self.guest_data()),
         )
         reservation.refresh_from_db()
-        self.assertEqual(reservation.checked_in_on, self.today)
+        self.assertEqual(reservation.checked_in_on, self.business_date)
         response = self.client.post(reverse("cancel_room_check_in", args=[reservation.pk]))
         self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
         reservation.refresh_from_db()
@@ -1935,8 +1959,8 @@ class ReservationWorkflowTests(TestCase):
         second.refresh_from_db()
         self.assertEqual(first.status, Reservation.Status.CHECKED_IN)
         self.assertEqual(second.status, Reservation.Status.CHECKED_IN)
-        self.assertEqual(first.checked_in_on, self.today)
-        self.assertEqual(second.checked_in_on, self.today)
+        self.assertEqual(first.checked_in_on, self.business_date)
+        self.assertEqual(second.checked_in_on, self.business_date)
         self.assertEqual(first.guests.count(), 1)
         self.assertEqual(second.guests.count(), 1)
 
@@ -2155,7 +2179,7 @@ class ReservationWorkflowTests(TestCase):
         reserved_room = Room.objects.get(number="100B")
         occupied = self.create_reservation(
             status=Reservation.Status.CHECKED_IN,
-            checked_in_on=self.today,
+            checked_in_on=self.business_date,
         )
         reserved = self.create_reservation(reservation_id="1001", room=reserved_room)
         response = self.client.get(reverse("rooms"))
@@ -2246,10 +2270,10 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(room_reservation_for_today([current, later], self.today), later)
 
     def test_reserved_room_is_active_through_checkout_day(self):
-        reservation = self.create_reservation(check_out=self.today)
-        self.assertTrue(reservation_is_active(reservation, self.today))
+        reservation = self.create_reservation(check_out=self.business_date)
+        self.assertTrue(reservation_is_active(reservation))
         reservation.status = Reservation.Status.CHECKED_OUT
-        self.assertFalse(reservation_is_active(reservation, self.today))
+        self.assertFalse(reservation_is_active(reservation))
 
 
 class BootstrapAdminCommandTests(TestCase):

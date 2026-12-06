@@ -52,8 +52,8 @@ def help_assistant(request):
         "check_out": business_date + timedelta(days=1),
     })
     online_rate_form = AssistantOnlineRateForm(initial={
-        "check_in": timezone.localdate(),
-        "check_out": timezone.localdate() + timedelta(days=1),
+        "check_in": business_date,
+        "check_out": business_date + timedelta(days=1),
         "adults": 2,
     })
     online_rate_result = None
@@ -117,7 +117,9 @@ def help_assistant(request):
         elif action == "online_rates":
             request.session.pop("help_agent_pending", None)
             pending = None
-            online_rate_form = AssistantOnlineRateForm(request.POST)
+            online_rate_form = AssistantOnlineRateForm(
+                request.POST, business_date=business_date,
+            )
             if online_rate_form.is_valid():
                 data = online_rate_form.cleaned_data
                 try:
@@ -198,7 +200,6 @@ def help_assistant(request):
 @login_required
 def rooms_dashboard(request):
     business_day = current_business_day()
-    today = timezone.localdate()
     rooms = Room.objects.prefetch_related("reservations__guests", "reservations__payments").all()
     room_cards = [
         {
@@ -215,7 +216,7 @@ def rooms_dashboard(request):
     for item in room_cards:
         if item["reservation"]:
             item["check_in_cancel_error"] = check_in_cancellation_error(
-                item["reservation"], today,
+                item["reservation"], business_day.date,
             )
     return render(request, "hotel/rooms.html", {
         "room_cards": room_cards,
@@ -586,7 +587,9 @@ def room_folio(request, pk):
     movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
     return render(request, "hotel/room_folio.html", {
         "reservation": reservation,
-        "check_in_cancel_error": check_in_cancellation_error(reservation, timezone.localdate()),
+        "check_in_cancel_error": check_in_cancellation_error(
+            reservation, current_business_day().date,
+        ),
         "balance": reservation_balance(reservation),
         "has_prepayment": bool(payments),
         "guest_page": Paginator(reservation.guests.all(), 3).get_page(request.GET.get("guests")),
@@ -917,7 +920,7 @@ def check_in(request, pk):
     )
     if request.method == "POST" and formset.is_valid():
         with transaction.atomic():
-            lock_business_day()
+            day = lock_business_day()
             Room.objects.select_for_update().get(pk=reservation.room_id)
             locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
             if locked_reservation.room_id != reservation.room_id:
@@ -944,7 +947,7 @@ def check_in(request, pk):
                     saved_guests += 1
             if reservation.status == Reservation.Status.RESERVED:
                 reservation.status = Reservation.Status.CHECKED_IN
-                reservation.checked_in_on = timezone.localdate()
+                reservation.checked_in_on = day.date
                 reservation.save(update_fields=["status", "checked_in_on"])
                 if not saved_guests:
                     messages.success(request, "Check-in tamamlandı. Misafir bilgilerini daha sonra ekleyin.")
@@ -1010,7 +1013,7 @@ def group_check_in(request):
         elif all(valid):
             room_ids = [reservation.room_id for reservation in reservations]
             with transaction.atomic():
-                lock_business_day()
+                day = lock_business_day()
                 list(Room.objects.select_for_update().filter(pk__in=room_ids).order_by("pk"))
                 locked = {
                     reservation.pk: reservation
@@ -1037,7 +1040,7 @@ def group_check_in(request):
                             guest.reservation = reservation
                             guest.save()
                     reservation.status = Reservation.Status.CHECKED_IN
-                    reservation.checked_in_on = timezone.localdate()
+                    reservation.checked_in_on = day.date
                     reservation.save(update_fields=["status", "checked_in_on"])
             messages.success(request, "Seçilen odaların check-in işlemleri tamamlandı.")
             return redirect("rooms")
@@ -1048,9 +1051,9 @@ def group_check_in(request):
 @require_POST
 def cancel_room_check_in(request, pk):
     with transaction.atomic():
-        lock_business_day()
+        day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-        cancellation_error = check_in_cancellation_error(reservation, timezone.localdate())
+        cancellation_error = check_in_cancellation_error(reservation, day.date)
         if cancellation_error:
             messages.error(request, cancellation_error)
         elif reservation.room_id is None:

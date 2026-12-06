@@ -1,6 +1,5 @@
-from django.utils import timezone
-
 from .models import Reservation
+from .night_audit import current_business_day
 
 
 def check_in_cancellation_error(reservation, today):
@@ -16,7 +15,7 @@ def check_in_cancellation_error(reservation, today):
 
 
 def reservation_is_active(reservation, today=None):
-    today = today or timezone.localdate()
+    today = today or current_business_day().date
     if reservation.status == Reservation.Status.CHECKED_IN:
         return True
     if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):

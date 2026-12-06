@@ -9,6 +9,7 @@ from django.utils import timezone
 from .models import (
     CURRENCY_CHOICES, Guest, Reservation, Room, RoomPayment, RoomTypeRate,
 )
+from .night_audit import current_business_day
 from .room_inventory import tariff_total
 
 
@@ -152,7 +153,7 @@ class ReservationForm(forms.ModelForm):
 
     def __init__(self, *args, business_date=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.business_date = business_date or timezone.localdate()
+        self.business_date = business_date or current_business_day().date
         self.fields["room"].label = "Oda"
         if self.data.get("room"):
             self.fields["room"].initial = self.data["room"]
@@ -259,13 +260,17 @@ class AssistantOnlineRateForm(forms.Form):
         label="Yetişkin sayısı", min_value=1, max_value=16, initial=2,
     )
 
+    def __init__(self, *args, business_date=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.business_date = business_date or current_business_day().date
+
     def clean(self):
         cleaned_data = super().clean()
         check_in = cleaned_data.get("check_in")
         check_out = cleaned_data.get("check_out")
         if check_in and check_out and check_out <= check_in:
             self.add_error("check_out", "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
-        if check_in and check_in < timezone.localdate():
+        if check_in and check_in < self.business_date:
             self.add_error("check_in", "Geçmiş tarih için çevrimiçi fiyat sorgulanamaz.")
         if check_in and check_out and (check_out - check_in).days > 30:
             self.add_error("check_out", "Fiyat sorgusu en fazla 30 gece olabilir.")
@@ -290,7 +295,7 @@ class AssistantPreReservationForm(forms.Form):
 
     def __init__(self, *args, business_date=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.business_date = business_date or timezone.localdate()
+        self.business_date = business_date or current_business_day().date
         room_types = Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type")
         self.fields["room_type"].choices = [(room_type, room_type) for room_type in room_types]
 
