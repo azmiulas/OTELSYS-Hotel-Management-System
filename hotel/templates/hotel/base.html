@@ -8,10 +8,12 @@
   <link rel="stylesheet" href="{% static 'hotel/app.css' %}">
   <link rel="stylesheet" href="{% static 'hotel/payment_dialog.css' %}">
   {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}">
 </head>
 <body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" %} class="folio-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% endif %}>
   {% if not modal %}
   <header class="topbar">
+    <button class="drawer-open" type="button" aria-label="Menüyü aç" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>
     <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}">OTELSYS <span>ÖN BÜRO</span></a>
     <nav>
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">Odalar</a>
@@ -24,8 +26,15 @@
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">Çıkış</button></form>
     </div>
   </header>
-  <div class="workspace-navigation">
+  <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
+  <div class="workspace-navigation" id="workspace-drawer" aria-label="Ana menü">
     <div class="workspace-inner">
+    <div class="drawer-heading"><strong>OTELSYS</strong><button type="button" aria-label="Menüyü kapat" data-drawer-close>×</button></div>
+    <nav class="drawer-shortcuts" aria-label="Hızlı erişim">
+      <a target="_blank" rel="noopener" href="{% url 'rooms' %}">Odalar</a>
+      <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}">Rezervasyonlar</a>
+      <a data-reservation-modal href="{% url 'reservation_create' %}">Yeni rezervasyon</a>
+    </nav>
     <nav class="workspace-flow" aria-label="Çalışma alanı menüsü">
       <button type="button" disabled title="Henüz kullanılamıyor">Satış</button>
       <button type="button" disabled title="Henüz kullanılamıyor">Kanal Yönetimi</button>
@@ -74,6 +83,7 @@
     {% endif %}
     </nav>
     <p class="workspace-note">Soluk görünen menüler henüz kullanıma açık değil.</p>
+    <div class="drawer-account"><span>{{ request.user.get_username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Çıkış</button></form></div>
     </div>
   </div>
   {% endif %}
@@ -84,6 +94,7 @@
     {% block content %}{% endblock %}
   </main>
   {% if not modal %}
+  <script src="{% static 'hotel/navigation_drawer.js' %}" defer></script>
   <dialog class="reservation-dialog" aria-label="Rezervasyon oluştur">
     <iframe title="Rezervasyon oluştur" data-reservation-frame></iframe>
     <div class="reservation-dialog-error" data-reservation-error role="alert" hidden>Rezervasyon ekranı açılamadı. <a data-reservation-fallback>Sayfada aç</a> <button type="button" data-reservation-dismiss>Kapat</button></div>

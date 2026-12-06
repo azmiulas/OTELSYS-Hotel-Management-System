@@ -583,6 +583,11 @@ class ReservationWorkflowTests(TestCase):
 
     def test_workspace_navigation_links_and_inactive_draft(self):
         response = self.client.get(reverse("rooms"))
+        self.assertContains(response, 'aria-controls="workspace-drawer" aria-expanded="false"')
+        self.assertContains(response, 'id="workspace-drawer" aria-label="Ana menü"')
+        self.assertContains(response, 'aria-label="Menüyü kapat"')
+        self.assertContains(response, 'class="drawer-shortcuts"')
+        self.assertContains(response, "navigation_drawer.js")
         self.assertContains(response, f'href="{reverse("rooms")}" aria-current="page"')
         self.assertContains(response, '<body class="rooms-view">', html=False)
         self.assertContains(response, '<main class="page rooms-page">', html=False)
@@ -595,6 +600,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Soluk görünen menüler henüz kullanıma açık değil.")
         response = self.client.get(reverse("reservation_list"))
         self.assertContains(response, f'href="{reverse("reservation_list")}" aria-current="page"')
+        modal = self.client.get(reverse("reservation_create"), {"modal": "1"})
+        self.assertNotContains(modal, 'id="workspace-drawer"')
 
     def test_screen_links_open_new_tabs_and_form_cancel_stays_in_current_tab(self):
         reservation = self.create_reservation(check_in=self.today)
