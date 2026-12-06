@@ -4,12 +4,12 @@ const drawerClose = document.querySelector("[data-drawer-close]");
 const drawerBackdrop = document.querySelector("[data-drawer-backdrop]");
 const mobileDrawer = window.matchMedia("(max-width: 760px)");
 const pageSections = document.querySelectorAll(".topbar, main.page");
-const frontOfficeMenu = document.querySelector("[data-front-office-menu]");
+const submenus = [...document.querySelectorAll(".workspace-submenu")];
 
 function closeDrawer() {
   if (!drawer.classList.contains("drawer-visible")) return;
   drawer.classList.remove("drawer-visible");
-  frontOfficeMenu.open = false;
+  submenus.forEach((menu) => { menu.open = false; });
   drawer.removeAttribute("role");
   drawer.removeAttribute("aria-modal");
   drawerBackdrop.hidden = true;
@@ -36,10 +36,11 @@ drawer.addEventListener("click", (event) => {
   if (event.target.closest("a")) closeDrawer();
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && frontOfficeMenu.open) {
+  const openMenu = submenus.find((menu) => menu.open);
+  if (event.key === "Escape" && openMenu) {
     event.preventDefault();
-    frontOfficeMenu.open = false;
-    frontOfficeMenu.querySelector("summary").focus();
+    openMenu.open = false;
+    openMenu.querySelector("summary").focus();
     return;
   }
   if (!drawer.classList.contains("drawer-visible")) return;
@@ -47,7 +48,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     closeDrawer();
   } else if (event.key === "Tab") {
-    const focusable = [...drawer.querySelectorAll("a[href], button:not(:disabled), select:not(:disabled), summary")];
+    const focusable = [...drawer.querySelectorAll("a[href], button:not(:disabled), select:not(:disabled), summary")].filter((element) => element.getClientRects().length);
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) {
@@ -60,5 +61,5 @@ document.addEventListener("keydown", (event) => {
   }
 });
 document.addEventListener("click", (event) => {
-  if (!frontOfficeMenu.contains(event.target)) frontOfficeMenu.open = false;
+  submenus.forEach((menu) => { if (!menu.contains(event.target)) menu.open = false; });
 });

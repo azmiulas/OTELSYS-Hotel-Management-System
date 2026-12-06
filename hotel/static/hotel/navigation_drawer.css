@@ -33,8 +33,10 @@
   .workspace-navigation nav a:hover, .workspace-navigation nav a:focus-visible { background: #edf2fb; }
   .workspace-navigation a:focus-visible, .workspace-navigation button:focus-visible { outline: 2px solid #315ee8; outline-offset: -2px; }
   .workspace-navigation nav a[aria-current="page"] { color: #254fc5; background: #dce6ff; }
-  .front-office-menu summary { min-height: 44px; padding: 10px 16px; border-radius: 22px; font-size: 14px; }
-  .front-office-options { position: static; width: 100%; box-shadow: none; }
+  .workspace-submenu summary { min-height: 44px; padding: 10px 16px; border-radius: 22px; font-size: 14px; }
+  .workspace-submenu summary[aria-current="page"] { color: #254fc5; background: #dce6ff; }
+  .workspace-submenu-options, .housekeeping-menu .workspace-submenu-options { position: static; width: 100%; box-shadow: none; }
+  .workspace-navigation nav .workspace-submenu-options a, .rooms-view .workspace-navigation nav .workspace-submenu-options a, .folio-view .workspace-navigation nav .workspace-submenu-options a, .reservation-entry-view .workspace-navigation nav .workspace-submenu-options a { display: block; min-height: 23px; padding: 4px 6px; border-radius: 0; font: inherit; }
   .workspace-row-break { display: none; }
   .workspace-note, .rooms-view .workspace-note { padding: 10px 16px; }
   .drawer-account { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid #e5e9f0; font-size: 13px; }

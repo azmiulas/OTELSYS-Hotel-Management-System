@@ -40,9 +40,9 @@
     <nav class="workspace-flow" aria-label="{% translate 'Çalışma alanı menüsü' %}">
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Satış" %}</button>
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kanal Yönetimi" %}</button>
-      <details class="front-office-menu" data-front-office-menu>
+      <details class="workspace-submenu">
         <summary>{% translate "Ön Büro" %}</summary>
-        <ul class="front-office-options" aria-label="{% translate 'Ön Büro' %}">
+        <ul class="workspace-submenu-options" aria-label="{% translate 'Ön Büro' %}">
           <li aria-disabled="true">{% translate "Oda Planı" %} <span>(CTRL+O)</span></li>
           <li class="menu-separator" aria-disabled="true">{% translate "Blokaj" %} <span>(CTRL+B)</span></li>
           <li class="menu-separator" aria-disabled="true">{% translate "Mevcut Odalar" %}</li>
@@ -57,7 +57,14 @@
           <li class="menu-separator" aria-disabled="true">{% translate "Müşteri Görüşme" %}</li>
         </ul>
       </details>
-      <a target="_blank" rel="noopener" href="{% url 'housekeeping' %}"{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>{% translate "Oda Bakım" %}</a>
+      <details class="workspace-submenu housekeeping-menu">
+        <summary{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>{% translate "Oda Bakım" %}</summary>
+        <ul class="workspace-submenu-options" aria-label="{% translate 'Oda Bakım' %}">
+          <li class="submenu-link"><a target="_blank" rel="noopener" href="{% url 'housekeeping' %}"{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>{% translate "Oda Temizlik" %}</a></li>
+          <li aria-disabled="true">{% translate "Housekeeper Kontrol" %}</li>
+          <li class="menu-separator" aria-disabled="true">{% translate "Teknik Servis" %}</li>
+        </ul>
+      </details>
       <a target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>{% translate "Kasa" %}</a>
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Hareketler" %}</button>
       <a target="_blank" rel="noopener" href="{% url 'night_audit' %}"{% if request.resolver_match.url_name == "night_audit" %} aria-current="page"{% endif %}>{% translate "Gün Sonu" %}</a>

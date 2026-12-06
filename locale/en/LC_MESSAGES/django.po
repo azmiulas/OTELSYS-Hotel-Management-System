@@ -3461,3 +3461,15 @@ msgstr "Registered Guests"
 #: hotel/templates/hotel/base.html
 msgid "Müşteri Görüşme"
 msgstr "Guest Interviews"
+
+#: hotel/templates/hotel/base.html
+msgid "Oda Temizlik"
+msgstr "Room Cleaning"
+
+#: hotel/templates/hotel/base.html
+msgid "Housekeeper Kontrol"
+msgstr "Housekeeper Inspection"
+
+#: hotel/templates/hotel/base.html
+msgid "Teknik Servis"
+msgstr "Technical Service"
