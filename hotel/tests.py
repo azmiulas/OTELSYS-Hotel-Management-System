@@ -1553,6 +1553,54 @@ class ReservationWorkflowTests(TestCase):
                 action,
             )
 
+    def test_room_filters_count_actual_occupancy_and_business_day(self):
+        day = self.business_date
+        self.room.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        self.room.save(update_fields=["housekeeping_status"])
+        self.create_reservation(
+            check_in=day - timedelta(days=2), check_out=day,
+            checked_in_on=day, status=Reservation.Status.CHECKED_IN,
+            guest_count=3, children_count=1,
+        )
+        reserved_room = Room.objects.get(number="100B")
+        self.create_reservation(
+            reservation_id="future", room=reserved_room,
+            check_in=day, check_out=day + timedelta(days=1),
+        )
+        dnd_room = Room.objects.get(number="100C")
+        dnd_room.housekeeping_status = Room.HousekeepingStatus.DND
+        dnd_room.save(update_fields=["housekeeping_status"])
+        response = self.client.get(reverse("rooms"))
+        counts = response.context["room_counts"]
+        self.assertEqual(counts["all"], Room.objects.count())
+        self.assertEqual(counts["occupied"], 1)
+        self.assertEqual(counts["vacant"], Room.objects.count() - 1)
+        self.assertEqual(counts["clean_occupied"], 1)
+        self.assertEqual(counts["dirty_vacant"], Room.objects.count() - 2)
+        self.assertEqual(counts["dnd"], 1)
+        self.assertEqual((counts["guests"], counts["children"]), (3, 1))
+        self.assertEqual((counts["arrivals"], counts["arrived"], counts["departing"]), (1, 1, 1))
+        self.assertContains(response, 'data-filter="arrivals"')
+        self.assertContains(response, "Check-out iş günü henüz kaydedilmiyor.")
+
+    def test_room_filters_use_recorded_check_in_business_day(self):
+        self.create_reservation(
+            check_in=self.business_date, check_out=self.business_date + timedelta(days=2),
+            checked_in_on=self.today, status=Reservation.Status.CHECKED_IN,
+        )
+        response = self.client.get(reverse("rooms"))
+        self.assertEqual(response.context["room_counts"]["arrived"], 0)
+        self.assertEqual(response.context["room_counts"]["departing"], 0)
+
+    def test_arrivals_include_rooms_checked_out_after_todays_check_in(self):
+        self.create_reservation(
+            check_in=self.business_date, check_out=self.business_date + timedelta(days=1),
+            checked_in_on=self.business_date, status=Reservation.Status.CHECKED_OUT,
+        )
+        response = self.client.get(reverse("rooms"))
+        self.assertEqual(response.context["room_counts"]["arrived"], 1)
+        self.assertEqual(response.context["room_counts"]["occupied"], 0)
+
     def test_room_menu_status_update_rejects_invalid_and_unauthenticated_requests(self):
         url = reverse("room_housekeeping_status", args=[self.room.pk])
         self.assertEqual(self.client.get(url).status_code, 405)

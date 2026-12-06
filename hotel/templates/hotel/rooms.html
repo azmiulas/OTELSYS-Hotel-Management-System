@@ -4,16 +4,17 @@
 {% block content %}
 <div class="page-heading">
   <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Oda durumu" %}</h1><p class="muted">{% translate "Bugünün oda görünümü ve aktif konaklamalar" %}</p></div>
-  <div class="heading-actions"><a class="button secondary" target="_blank" rel="noopener" href="{% url 'group_check_in' %}">{% translate "Grup Check-in" %}</a><a class="button primary" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "+ Rezervasyon oluştur" %}</a></div>
+  <div class="heading-actions"><button class="button secondary room-filters-toggle" type="button" aria-controls="room-filters" aria-expanded="false" data-filters-toggle>{% translate "Filtreler" %}</button><a class="button secondary" target="_blank" rel="noopener" href="{% url 'group_check_in' %}">{% translate "Grup Check-in" %}</a><a class="button primary" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "+ Rezervasyon oluştur" %}</a></div>
 </div>
 <div class="legend">
   <span><i class="dot free"></i> {% translate "Müsait" %}</span><span><i class="dot reserved"></i> {% translate "Rezervasyon" %}</span><span><i class="dot occupied"></i> {% translate "Konaklıyor" %}</span><span><i class="dot dirty"></i> {% translate "Kirli" %}</span><span><i class="dot dnd"></i> DND</span>
 </div>
 <p class="field-error" data-status-sync-error data-message="{% translate 'Oda durumları güncellenemedi; bağlantınızı kontrol edin veya sayfayı yenileyin.' %}" role="status" hidden></p>
 <span class="room-selection-status" data-room-selection-status role="status" aria-live="polite" data-message="{% translate '{number} numaralı oda seçildi.' %}"></span>
+<div class="room-plan">
 <section class="room-grid" aria-label="{% translate 'Oda durumları' %}" data-housekeeping-sync="{% url 'housekeeping_statuses' %}">
   {% for item in room_cards %}
-  <div class="room-card-wrap" data-room-id="{{ item.room.pk }}">
+  <div class="room-card-wrap" data-room-id="{{ item.room.pk }}" data-status="{{ item.room.housekeeping_status }}" data-occupied="{% if item.occupied %}1{% else %}0{% endif %}" data-arrival="{% if item.has_arrival %}1{% else %}0{% endif %}" data-arrived="{% if item.arrived %}1{% else %}0{% endif %}" data-departing="{% if item.departing %}1{% else %}0{% endif %}" data-guests="{{ item.guest_count }}" data-children="{{ item.children_count }}">
     <a {% if item.reservation %}target="_blank" rel="noopener"{% else %}data-reservation-modal{% endif %} class="room-card {% if item.reservation.status == 'Check-in' %}occupied{% elif item.reservation %}reserved{% else %}free{% endif %}{% if item.room.housekeeping_status == 'dnd' %} dnd{% elif item.room.housekeeping_status == 'dirty' %} dirty{% endif %}{% if item.reservation and item.reservation.status == 'Check-in' and item.reservation.check_out <= business_day.date %} departing{% endif %}"
        href="{% if item.reservation %}{% url 'room_folio' item.reservation.pk %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}" aria-describedby="room-info-{{ item.room.pk }}">
       <div class="room-folder-back" aria-hidden="true"></div>
@@ -108,9 +109,42 @@
   {% empty %}
     <p>{% translate "Oda kaydı bulunamadı. İlk oda kataloğu veritabanı migrasyonuyla eklenir." %}</p>
   {% endfor %}
+  <p class="room-filter-empty" data-filter-empty role="status" hidden>{% translate "Bu filtreye uygun oda bulunamadı." %}</p>
 </section>
+<aside class="room-filters" id="room-filters" aria-label="{% translate 'Oda filtreleri ve istatistikler' %}" data-room-filters>
+  <div class="room-filters-heading"><strong>{% translate "Oda filtreleri" %}</strong><button type="button" class="room-filters-close" data-filters-close aria-label="{% translate 'Filtreleri kapat' %}">×</button></div>
+  <label for="room-search">{% translate "Arama" %}</label>
+  <input id="room-search" type="search" data-room-search placeholder="{% translate 'Oda, misafir veya rezervasyon' %}">
+  <div class="room-filter-list">
+    <button type="button" data-filter="dirty_occupied" aria-pressed="false" class="filter-dirty">{% translate "Kirli Dolu" %}<strong data-count="dirty_occupied">{{ room_counts.dirty_occupied }}</strong></button>
+    <button type="button" data-filter="dirty_vacant" aria-pressed="false" class="filter-dirty">{% translate "Kirli Boş" %}<strong data-count="dirty_vacant">{{ room_counts.dirty_vacant }}</strong></button>
+    <button type="button" data-filter="clean_vacant" aria-pressed="false" class="filter-vacant">{% translate "Temiz Boş" %}<strong data-count="clean_vacant">{{ room_counts.clean_vacant }}</strong></button>
+    <button type="button" data-filter="clean_occupied" aria-pressed="false" class="filter-occupied">{% translate "Temiz Dolu" %}<strong data-count="clean_occupied">{{ room_counts.clean_occupied }}</strong></button>
+    <button type="button" data-filter="dnd" aria-pressed="false" class="filter-dnd">DND<strong data-count="dnd">{{ room_counts.dnd }}</strong></button>
+    <button type="button" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">{% translate "Bloke" %}<strong>—</strong></button>
+    <button type="button" data-filter="departing" aria-pressed="false" class="filter-departing">{% translate "Gidecekler" %}<strong data-count="departing">{{ room_counts.departing }}</strong></button>
+    <button type="button" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">{% translate "Servis Dışı" %}<strong>—</strong></button>
+    <button type="button" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">{% translate "Satışa Kapalı" %}<strong>—</strong></button>
+    <button type="button" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">House use<strong>—</strong></button>
+    <button type="button" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">Comp<strong>—</strong></button>
+    <button type="button" data-filter="all" aria-pressed="true">{% translate "Toplam Oda" %}<strong data-count="all">{{ room_counts.all }}</strong></button>
+    <button type="button" data-filter="vacant" aria-pressed="false">{% translate "Boş Oda" %}<strong data-count="vacant">{{ room_counts.vacant }}</strong></button>
+    <button type="button" data-filter="occupied" aria-pressed="false">{% translate "Dolu Oda" %}<strong data-count="occupied">{{ room_counts.occupied }}</strong></button>
+    <button type="button" data-filter="guests" aria-pressed="false">{% translate "Toplam Kişi" %}<strong data-count="guests">{{ room_counts.guests }}</strong></button>
+    <button type="button" data-filter="children" aria-pressed="false">{% translate "Toplam Çocuk" %}<strong data-count="children">{{ room_counts.children }}</strong></button>
+    <button type="button" data-filter="arrivals" aria-pressed="false">{% translate "Gelecekler" %}<strong data-count="arrivals">{{ room_counts.arrivals }}</strong></button>
+    <button type="button" data-filter="arrived" aria-pressed="false">{% translate "Gelenler" %}<strong data-count="arrived">{{ room_counts.arrived }}</strong></button>
+    <button type="button" data-filter="departing" aria-pressed="false">{% translate "Gidecekler" %}<strong data-count="departing">{{ room_counts.departing }}</strong></button>
+    <button type="button" disabled title="{% translate 'Check-out iş günü henüz kaydedilmiyor.' %}">{% translate "Gidenler" %}<strong>—</strong></button>
+    <button type="button" data-filter="staying" aria-pressed="false">{% translate "Kalanlar" %}<strong data-count="staying">{{ room_counts.staying }}</strong></button>
+  </div>
+  <p class="room-filters-note">{% translate "Sayılar iş gününü ve tüm odaları gösterir. — işareti henüz kaydedilmeyen bilgidir." %} {% translate "Diğer işlemlerden sonra Yenile'yi kullanın." %}</p>
+  <div class="room-filter-actions"><button type="button" data-clear-filters>{% translate "Filtreleri temizle" %}</button><button type="button" data-refresh-rooms>{% translate "Yenile" %}</button></div>
+</aside>
+</div>
 <script src="{% static 'hotel/room_actions.js' %}" defer></script>
 <script src="{% static 'hotel/housekeeping_sync.js' %}" defer></script>
+<script src="{% static 'hotel/room_filters.js' %}" defer></script>
 <section class="room-exchange-rates" data-room-rates data-rates-url="{% url 'tcmb_rates' %}" data-error="{% translate 'TCMB kurları alınamadı.' %}" data-currency-error="{% translate '{currency} kuru alınamadı.' %}" data-latest="{% translate 'Son yayımlanan kur' %}" data-source="{% translate 'TCMB döviz alış' %}" data-date-label="{% translate 'Bülten tarihi' %}" aria-label="{% translate 'TCMB döviz alış kurları' %}">
   <p data-rate-status role="status">{% translate "TCMB döviz alış kurları yükleniyor..." %}</p>
   <div class="room-rate-list" data-rate-list></div>

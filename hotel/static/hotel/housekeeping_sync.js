@@ -43,6 +43,7 @@ async function syncHousekeeping() {
       const countElement = document.querySelector(`.housekeeping-count.${status} strong`);
       if (countElement) countElement.textContent = count;
     }
+    document.dispatchEvent(new CustomEvent("housekeeping:updated", {detail: data.rooms}));
     syncError.hidden = true;
     syncError.textContent = "";
   } catch (error) {

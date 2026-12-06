@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OTELSYS\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 22:52+0300\n"
+"POT-Creation-Date: 2026-12-06 23:40+0300\n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -229,7 +229,7 @@ msgstr "The current Central Bank exchange rate is unavailable; the payment was n
 msgid "İskonto sonrası tahsilat tutarı sıfır olamaz."
 msgstr "The payment amount after discount cannot be zero."
 
-#: hotel/forms.py:137 hotel/views.py:905
+#: hotel/forms.py:137 hotel/views.py:927
 msgid "Hesaplanan TL tutarı izin verilen üst sınırı aşıyor."
 msgstr "The calculated TRY amount exceeds the allowed maximum."
 
@@ -253,7 +253,7 @@ msgstr "The calculated TRY amount cannot be less than 0.01 TRY."
 #: hotel/templates/hotel/room_folio.html:78
 #: hotel/templates/hotel/room_folio.html:118
 #: hotel/templates/hotel/room_payment.html:37
-#: hotel/templates/hotel/rooms.html:30
+#: hotel/templates/hotel/rooms.html:31
 msgid "Oda"
 msgstr "Room"
 
@@ -302,12 +302,12 @@ msgid "Fiyat sorgusu en fazla 30 gece olabilir."
 msgstr "Rate searches are limited to 30 nights."
 
 #: hotel/forms.py:299 hotel/models.py:50 hotel/models.py:160
-#: hotel/templates/hotel/room_folio.html:38 hotel/views.py:548
+#: hotel/templates/hotel/room_folio.html:38 hotel/views.py:570
 msgid "Ad"
 msgstr "First name"
 
 #: hotel/forms.py:300 hotel/models.py:51 hotel/models.py:159
-#: hotel/templates/hotel/room_folio.html:38 hotel/views.py:547
+#: hotel/templates/hotel/room_folio.html:38 hotel/views.py:569
 msgid "Soyad"
 msgstr "Last name"
 
@@ -350,7 +350,7 @@ msgstr "The arrival date cannot be before the current business day."
 msgid "Bu tarih aralığında tüm geceler için tarife tanımlı değil. Önce tarifeleri otel yönetiminde ekleyin."
 msgstr "Rates are not defined for every night in this date range. Add rates in hotel management first."
 
-#: hotel/forms.py:346 hotel/models.py:154 hotel/views.py:547
+#: hotel/forms.py:346 hotel/models.py:154 hotel/views.py:569
 msgid "Uyruk"
 msgstr "Nationality"
 
@@ -383,7 +383,7 @@ msgstr "National identity card"
 msgid "Pasaport"
 msgstr "Passport"
 
-#: hotel/forms.py:361 hotel/models.py:158 hotel/views.py:547
+#: hotel/forms.py:361 hotel/models.py:158 hotel/views.py:569
 msgid "Ünvan"
 msgstr "Title"
 
@@ -407,7 +407,7 @@ msgstr "Single"
 msgid "Evli"
 msgstr "Married"
 
-#: hotel/forms.py:369 hotel/models.py:163 hotel/views.py:548
+#: hotel/forms.py:369 hotel/models.py:163 hotel/views.py:570
 msgid "Cinsiyet"
 msgstr "Gender"
 
@@ -693,7 +693,7 @@ msgstr "The room no longer exists; no changes were made."
 msgid "Oda durumu bu sırada değişmiş. Güncel durumu kontrol edip yeniden deneyin."
 msgstr "The room status changed; check the current status and try again."
 
-#: hotel/help_agent.py:498 hotel/views.py:400
+#: hotel/help_agent.py:498 hotel/views.py:422
 #, python-format
 msgid "Oda %(number)s %(status)s olarak güncellendi."
 msgstr "Room %(number)s was updated to %(status)s."
@@ -717,14 +717,14 @@ msgstr "The pending action is invalid."
 
 #: hotel/models.py:19 hotel/templates/hotel/housekeeping.html:14
 #: hotel/templates/hotel/housekeeping.html:34
-#: hotel/templates/hotel/rooms.html:80 hotel/templates/hotel/rooms.html:85
+#: hotel/templates/hotel/rooms.html:81 hotel/templates/hotel/rooms.html:86
 msgid "Temiz"
 msgstr "Clean"
 
 #: hotel/models.py:20 hotel/templates/hotel/housekeeping.html:15
 #: hotel/templates/hotel/housekeeping.html:34
-#: hotel/templates/hotel/rooms.html:10 hotel/templates/hotel/rooms.html:82
-#: hotel/templates/hotel/rooms.html:86
+#: hotel/templates/hotel/rooms.html:10 hotel/templates/hotel/rooms.html:83
+#: hotel/templates/hotel/rooms.html:87
 msgid "Kirli"
 msgstr "Dirty"
 
@@ -770,7 +770,7 @@ msgid "Rezervasyon numarası"
 msgstr "Reservation number"
 
 #: hotel/models.py:52 hotel/templates/hotel/room_folio.html:57
-#: hotel/templates/hotel/rooms.html:21
+#: hotel/templates/hotel/rooms.html:22
 msgid "Acente"
 msgstr "Agency"
 
@@ -1117,12 +1117,12 @@ msgstr "Workspace menu"
 #: hotel/templates/hotel/room_payment.html:28
 #: hotel/templates/hotel/room_payment.html:29
 #: hotel/templates/hotel/room_payment.html:53
-#: hotel/templates/hotel/rooms.html:62 hotel/templates/hotel/rooms.html:67
-#: hotel/templates/hotel/rooms.html:69 hotel/templates/hotel/rooms.html:71
-#: hotel/templates/hotel/rooms.html:72 hotel/templates/hotel/rooms.html:73
-#: hotel/templates/hotel/rooms.html:74 hotel/templates/hotel/rooms.html:91
-#: hotel/templates/hotel/rooms.html:94 hotel/templates/hotel/rooms.html:97
-#: hotel/templates/hotel/rooms.html:99 hotel/templates/hotel/rooms.html:100
+#: hotel/templates/hotel/rooms.html:63 hotel/templates/hotel/rooms.html:68
+#: hotel/templates/hotel/rooms.html:70 hotel/templates/hotel/rooms.html:72
+#: hotel/templates/hotel/rooms.html:73 hotel/templates/hotel/rooms.html:74
+#: hotel/templates/hotel/rooms.html:75 hotel/templates/hotel/rooms.html:92
+#: hotel/templates/hotel/rooms.html:95 hotel/templates/hotel/rooms.html:98
+#: hotel/templates/hotel/rooms.html:100 hotel/templates/hotel/rooms.html:101
 #: hotel/templates/hotel/walk_in.html:19 hotel/templates/hotel/walk_in.html:20
 #: hotel/templates/hotel/walk_in.html:21
 msgid "Henüz kullanılamıyor"
@@ -1211,6 +1211,7 @@ msgstr "Edit"
 
 #: hotel/templates/hotel/base.html:65
 #: hotel/templates/hotel/room_payment.html:30
+#: hotel/templates/hotel/rooms.html:142
 msgid "Yenile"
 msgstr "Refresh"
 
@@ -1259,8 +1260,8 @@ msgstr "Check-in"
 msgid "Checkout"
 msgstr "Check-out"
 
-#: hotel/templates/hotel/base.html:76 hotel/templates/hotel/rooms.html:55
-#: hotel/templates/hotel/rooms.html:59
+#: hotel/templates/hotel/base.html:76 hotel/templates/hotel/rooms.html:56
+#: hotel/templates/hotel/rooms.html:60
 msgid "Hızlı Check-in"
 msgstr "Quick check-in"
 
@@ -1276,7 +1277,7 @@ msgstr "Posting"
 #: hotel/templates/hotel/payment_result.html:4
 #: hotel/templates/hotel/room_payment.html:8
 #: hotel/templates/hotel/room_payment.html:13
-#: hotel/templates/hotel/rooms.html:92
+#: hotel/templates/hotel/rooms.html:93
 msgid "Ödeme"
 msgstr "Payment"
 
@@ -1284,7 +1285,7 @@ msgstr "Payment"
 msgid "Oda Değiştir"
 msgstr "Change room"
 
-#: hotel/templates/hotel/base.html:81 hotel/templates/hotel/rooms.html:94
+#: hotel/templates/hotel/base.html:81 hotel/templates/hotel/rooms.html:95
 msgid "Oda Detay"
 msgstr "Room details"
 
@@ -1482,7 +1483,7 @@ msgstr "RESERVATION"
 #: hotel/templates/hotel/check_in.html:8
 #: hotel/templates/hotel/reservation_detail.html:63
 #: hotel/templates/hotel/room_folio.html:29
-#: hotel/templates/hotel/rooms.html:103
+#: hotel/templates/hotel/rooms.html:104
 msgid "Misafir ekle"
 msgstr "Add guest"
 
@@ -1517,8 +1518,8 @@ msgstr "Save and check in"
 #: hotel/templates/hotel/group_check_in.html:6
 #: hotel/templates/hotel/group_check_in_select.html:3
 #: hotel/templates/hotel/group_check_in_select.html:6
-#: hotel/templates/hotel/rooms.html:7 hotel/templates/hotel/rooms.html:56
-#: hotel/templates/hotel/rooms.html:60
+#: hotel/templates/hotel/rooms.html:7 hotel/templates/hotel/rooms.html:57
+#: hotel/templates/hotel/rooms.html:61
 msgid "Grup Check-in"
 msgstr "Group check-in"
 
@@ -2099,7 +2100,7 @@ msgid "Rezervasyon ve misafir bilgileri"
 msgstr "Reservation and guest details"
 
 #: hotel/templates/hotel/reservation_form.html:23
-#: hotel/templates/hotel/rooms.html:32
+#: hotel/templates/hotel/rooms.html:33
 msgid "Rezervasyon No"
 msgstr "Reservation no."
 
@@ -2339,7 +2340,7 @@ msgstr "▣ Check-out"
 msgid "Folyo İşlem"
 msgstr "Folio transaction"
 
-#: hotel/templates/hotel/room_folio.html:21 hotel/templates/hotel/rooms.html:64
+#: hotel/templates/hotel/room_folio.html:21 hotel/templates/hotel/rooms.html:65
 msgid "Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?"
 msgstr "Cancel the room check-in and registered guest information?"
 
@@ -2426,8 +2427,8 @@ msgstr "Payment type"
 msgid "Grup"
 msgstr "Group"
 
-#: hotel/templates/hotel/room_folio.html:60 hotel/templates/hotel/rooms.html:41
-#: hotel/templates/hotel/rooms.html:46
+#: hotel/templates/hotel/room_folio.html:60 hotel/templates/hotel/rooms.html:42
+#: hotel/templates/hotel/rooms.html:47
 msgid "Pansiyon Tip"
 msgstr "Board type"
 
@@ -2571,7 +2572,7 @@ msgid "Oda özeti"
 msgstr "Room summary"
 
 #: hotel/templates/hotel/room_folio.html:113
-#: hotel/templates/hotel/rooms.html:35
+#: hotel/templates/hotel/rooms.html:36
 msgid "Çocuk"
 msgstr "Children"
 
@@ -2636,7 +2637,7 @@ msgid "Güncel TCMB döviz alış kuru alınıyor..."
 msgstr "Retrieving the current TCMB foreign exchange buying rate..."
 
 #: hotel/templates/hotel/room_payment.html:17
-#: hotel/templates/hotel/rooms.html:114
+#: hotel/templates/hotel/rooms.html:148
 msgid "TCMB kurları alınamadı."
 msgstr "Could not retrieve TCMB exchange rates."
 
@@ -2654,7 +2655,7 @@ msgid "TCMB döviz alış kuru"
 msgstr "TCMB foreign exchange buying rate"
 
 #: hotel/templates/hotel/room_payment.html:21
-#: hotel/templates/hotel/rooms.html:114
+#: hotel/templates/hotel/rooms.html:148
 msgid "Bülten tarihi"
 msgstr "Bulletin date"
 
@@ -2735,6 +2736,10 @@ msgid "Bugünün oda görünümü ve aktif konaklamalar"
 msgstr "Today's room status and active stays"
 
 #: hotel/templates/hotel/rooms.html:7
+msgid "Filtreler"
+msgstr "Filters"
+
+#: hotel/templates/hotel/rooms.html:7
 msgid "+ Rezervasyon oluştur"
 msgstr "+ Create reservation"
 
@@ -2751,138 +2756,252 @@ msgstr "Occupied"
 msgid "{number} numaralı oda seçildi."
 msgstr "Room {number} selected."
 
-#: hotel/templates/hotel/rooms.html:14
+#: hotel/templates/hotel/rooms.html:15
 msgid "Oda durumları"
 msgstr "Room statuses"
 
-#: hotel/templates/hotel/rooms.html:24
+#: hotel/templates/hotel/rooms.html:25
 msgid "Bugün için odaya atanmış rezervasyon var"
 msgstr "A reservation is assigned to this room today"
 
-#: hotel/templates/hotel/rooms.html:25
+#: hotel/templates/hotel/rooms.html:26
 #, python-format
 msgid "%(count)s kişi"
 msgid_plural "%(count)s kişi"
 msgstr[0] "%(count)s guest"
 msgstr[1] "%(count)s guests"
 
-#: hotel/templates/hotel/rooms.html:31
+#: hotel/templates/hotel/rooms.html:32
 msgid "Acente/Firma"
 msgstr "Agency/company"
 
-#: hotel/templates/hotel/rooms.html:33
+#: hotel/templates/hotel/rooms.html:34
 msgid "Rez. Grup Ad: Desteklenmiyor"
 msgstr "Reservation group: Not supported"
 
-#: hotel/templates/hotel/rooms.html:34
+#: hotel/templates/hotel/rooms.html:35
 msgid "Rezervasyon sahibi"
 msgstr "Reservation holder"
 
-#: hotel/templates/hotel/rooms.html:35
+#: hotel/templates/hotel/rooms.html:36
 msgid "Kişi Adet"
 msgstr "Guests"
 
-#: hotel/templates/hotel/rooms.html:36
+#: hotel/templates/hotel/rooms.html:37
 msgid "Giriş Tarihi"
 msgstr "Arrival date"
 
-#: hotel/templates/hotel/rooms.html:37
+#: hotel/templates/hotel/rooms.html:38
 msgid "Çıkış Tarihi"
 msgstr "Departure date"
 
-#: hotel/templates/hotel/rooms.html:39
+#: hotel/templates/hotel/rooms.html:40
 msgid "Misafir Listesi"
 msgstr "Guest list"
 
-#: hotel/templates/hotel/rooms.html:50
+#: hotel/templates/hotel/rooms.html:51
 #, python-format
 msgid "%(number)s numaralı oda işlemleri"
 msgstr "Room %(number)s actions"
 
-#: hotel/templates/hotel/rooms.html:52
+#: hotel/templates/hotel/rooms.html:53
 msgid "Walk-in (rezervasyon oluştur)"
 msgstr "Walk-in (create reservation)"
 
-#: hotel/templates/hotel/rooms.html:52 hotel/templates/hotel/rooms.html:58
-#: hotel/templates/hotel/rooms.html:59 hotel/templates/hotel/rooms.html:60
-#: hotel/templates/hotel/rooms.html:66 hotel/templates/hotel/rooms.html:96
+#: hotel/templates/hotel/rooms.html:53 hotel/templates/hotel/rooms.html:59
+#: hotel/templates/hotel/rooms.html:60 hotel/templates/hotel/rooms.html:61
+#: hotel/templates/hotel/rooms.html:67 hotel/templates/hotel/rooms.html:97
 msgid "Bu oda için kullanılamıyor"
 msgstr "Not available for this room"
 
-#: hotel/templates/hotel/rooms.html:62
+#: hotel/templates/hotel/rooms.html:63
 msgid "Oda Blokaj"
 msgstr "Room block"
 
-#: hotel/templates/hotel/rooms.html:64
+#: hotel/templates/hotel/rooms.html:65
 msgid "Check-in İptal"
 msgstr "Cancel check-in"
 
-#: hotel/templates/hotel/rooms.html:67
+#: hotel/templates/hotel/rooms.html:68
 msgid "Grup Checkout"
 msgstr "Group check-out"
 
-#: hotel/templates/hotel/rooms.html:69
+#: hotel/templates/hotel/rooms.html:70
 msgid "Rezervasyondaki Diğer Odaları Seç"
 msgstr "Select other rooms in reservation"
 
-#: hotel/templates/hotel/rooms.html:71
+#: hotel/templates/hotel/rooms.html:72
 msgid "Mesaj Ekle"
 msgstr "Add message"
 
-#: hotel/templates/hotel/rooms.html:72
+#: hotel/templates/hotel/rooms.html:73
 msgid "İstek Ekle"
 msgstr "Add request"
 
-#: hotel/templates/hotel/rooms.html:73
+#: hotel/templates/hotel/rooms.html:74
 msgid "İş Emri Ekle"
 msgstr "Add work order"
 
-#: hotel/templates/hotel/rooms.html:74
+#: hotel/templates/hotel/rooms.html:75
 msgid "Emanet Kasa"
 msgstr "Safe deposit box"
 
-#: hotel/templates/hotel/rooms.html:76
+#: hotel/templates/hotel/rooms.html:77
 msgid "Oda Durum Değiştir"
 msgstr "Change room status"
 
-#: hotel/templates/hotel/rooms.html:92
+#: hotel/templates/hotel/rooms.html:93
 msgid "Ödeme için önce rezervasyon oluşturun"
 msgstr "Create a reservation before taking payment"
 
-#: hotel/templates/hotel/rooms.html:96
+#: hotel/templates/hotel/rooms.html:97
 msgid "Rezervasyonu Aç"
 msgstr "Open reservation"
 
-#: hotel/templates/hotel/rooms.html:99
+#: hotel/templates/hotel/rooms.html:100
 msgid "Müşteri Fotoğrafları"
 msgstr "Guest photos"
 
-#: hotel/templates/hotel/rooms.html:100
+#: hotel/templates/hotel/rooms.html:101
 msgid "Oda Fotoğrafları"
 msgstr "Room photos"
 
-#: hotel/templates/hotel/rooms.html:109
+#: hotel/templates/hotel/rooms.html:110
 msgid "Oda kaydı bulunamadı. İlk oda kataloğu veritabanı migrasyonuyla eklenir."
 msgstr "No rooms found. The initial room catalogue is added by the database migration."
 
+#: hotel/templates/hotel/rooms.html:112
+msgid "Bu filtreye uygun oda bulunamadı."
+msgstr "No rooms match this filter."
+
 #: hotel/templates/hotel/rooms.html:114
+msgid "Oda filtreleri ve istatistikler"
+msgstr "Room filters and statistics"
+
+#: hotel/templates/hotel/rooms.html:115
+msgid "Oda filtreleri"
+msgstr "Room filters"
+
+#: hotel/templates/hotel/rooms.html:115
+msgid "Filtreleri kapat"
+msgstr "Close filters"
+
+#: hotel/templates/hotel/rooms.html:116
+msgid "Arama"
+msgstr "Search"
+
+#: hotel/templates/hotel/rooms.html:117
+msgid "Oda, misafir veya rezervasyon"
+msgstr "Room, guest or reservation"
+
+#: hotel/templates/hotel/rooms.html:119
+msgid "Kirli Dolu"
+msgstr "Dirty occupied"
+
+#: hotel/templates/hotel/rooms.html:120
+msgid "Kirli Boş"
+msgstr "Dirty vacant"
+
+#: hotel/templates/hotel/rooms.html:121
+msgid "Temiz Boş"
+msgstr "Clean vacant"
+
+#: hotel/templates/hotel/rooms.html:122
+msgid "Temiz Dolu"
+msgstr "Clean occupied"
+
+#: hotel/templates/hotel/rooms.html:124 hotel/templates/hotel/rooms.html:126
+#: hotel/templates/hotel/rooms.html:127 hotel/templates/hotel/rooms.html:128
+#: hotel/templates/hotel/rooms.html:129
+msgid "Bu durum henüz kaydedilmiyor."
+msgstr "This status is not recorded yet."
+
+#: hotel/templates/hotel/rooms.html:124
+msgid "Bloke"
+msgstr "Blocked"
+
+#: hotel/templates/hotel/rooms.html:125 hotel/templates/hotel/rooms.html:137
+msgid "Gidecekler"
+msgstr "Due departures"
+
+#: hotel/templates/hotel/rooms.html:126
+msgid "Servis Dışı"
+msgstr "Out of service"
+
+#: hotel/templates/hotel/rooms.html:127
+msgid "Satışa Kapalı"
+msgstr "Closed to sale"
+
+#: hotel/templates/hotel/rooms.html:130
+msgid "Toplam Oda"
+msgstr "Total rooms"
+
+#: hotel/templates/hotel/rooms.html:131
+msgid "Boş Oda"
+msgstr "Vacant rooms"
+
+#: hotel/templates/hotel/rooms.html:132
+msgid "Dolu Oda"
+msgstr "Occupied rooms"
+
+#: hotel/templates/hotel/rooms.html:133
+msgid "Toplam Kişi"
+msgstr "Total guests"
+
+#: hotel/templates/hotel/rooms.html:134
+msgid "Toplam Çocuk"
+msgstr "Total children"
+
+#: hotel/templates/hotel/rooms.html:135
+msgid "Gelecekler"
+msgstr "Expected arrivals"
+
+#: hotel/templates/hotel/rooms.html:136
+msgid "Gelenler"
+msgstr "Arrived"
+
+#: hotel/templates/hotel/rooms.html:138
+msgid "Check-out iş günü henüz kaydedilmiyor."
+msgstr "The check-out business day is not recorded yet."
+
+#: hotel/templates/hotel/rooms.html:138
+msgid "Gidenler"
+msgstr "Checked out"
+
+#: hotel/templates/hotel/rooms.html:139
+msgid "Kalanlar"
+msgstr "Staying"
+
+#: hotel/templates/hotel/rooms.html:141
+msgid "Sayılar iş gününü ve tüm odaları gösterir. — işareti henüz kaydedilmeyen bilgidir."
+msgstr "Counts show all rooms for the business day. — indicates information not yet recorded."
+
+#: hotel/templates/hotel/rooms.html
+msgid "Diğer işlemlerden sonra Yenile'yi kullanın."
+msgstr "Use Refresh after other changes."
+
+#: hotel/templates/hotel/rooms.html:142
+msgid "Filtreleri temizle"
+msgstr "Clear filters"
+
+#: hotel/templates/hotel/rooms.html:148
 #, python-brace-format
 msgid "{currency} kuru alınamadı."
 msgstr "Could not retrieve the {currency} exchange rate."
 
-#: hotel/templates/hotel/rooms.html:114
+#: hotel/templates/hotel/rooms.html:148
 msgid "Son yayımlanan kur"
 msgstr "Last published rate"
 
-#: hotel/templates/hotel/rooms.html:114
+#: hotel/templates/hotel/rooms.html:148
 msgid "TCMB döviz alış"
 msgstr "TCMB foreign exchange buying rates"
 
-#: hotel/templates/hotel/rooms.html:114
+#: hotel/templates/hotel/rooms.html:148
 msgid "TCMB döviz alış kurları"
 msgstr "Central Bank foreign exchange buying rates"
 
-#: hotel/templates/hotel/rooms.html:115
+#: hotel/templates/hotel/rooms.html:149
 msgid "TCMB döviz alış kurları yükleniyor..."
 msgstr "Loading Central Bank foreign exchange buying rates..."
 
@@ -2947,7 +3066,7 @@ msgstr "This creates a reservation; check-in is performed separately. Dimmed fie
 msgid "Rezervasyon oluşturuldu"
 msgstr "Reservation created"
 
-#: hotel/templates/hotel/walk_in_saved.html:7 hotel/views.py:540
+#: hotel/templates/hotel/walk_in_saved.html:7 hotel/views.py:562
 msgid "Rezervasyon oluşturuldu."
 msgstr "Reservation created."
 
@@ -2989,289 +3108,289 @@ msgstr " This booking will not be guaranteed because it will be created without 
 msgid "Ön rezervasyon taslağı: %(first_name)s %(last_name)s, 1 × %(type)s, %(dates)s. %(availability)s%(warning)s Oluşturmayı onaylayın."
 msgstr "Preliminary reservation draft: %(first_name)s %(last_name)s, 1 × %(type)s, %(dates)s. %(availability)s%(warning)s Confirm creation."
 
-#: hotel/views.py:299 hotel/views.py:301 hotel/views.py:340 hotel/views.py:342
+#: hotel/views.py:321 hotel/views.py:323 hotel/views.py:362 hotel/views.py:364
 msgid "İptal edilmiş rezervasyona ödeme eklenemez."
 msgstr "Payments cannot be added to a cancelled reservation."
 
-#: hotel/views.py:361
+#: hotel/views.py:383
 #, python-format
 msgid "Ödeme kaydedildi: %(amount)s %(currency)s (%(total)s TL)."
 msgstr "Payment recorded: %(amount)s %(currency)s (%(total)s TRY)."
 
-#: hotel/views.py:395
+#: hotel/views.py:417
 msgid "Geçersiz oda durumu; değişiklik yapılmadı."
 msgstr "Invalid room status; no changes were made."
 
-#: hotel/views.py:441
+#: hotel/views.py:463
 #, python-format
 msgid "%(count)s oda temiz olarak işaretlendi. DND odaları olduğu gibi bırakıldı."
 msgstr "%(count)s rooms were marked clean. DND rooms were left unchanged."
 
-#: hotel/views.py:446
+#: hotel/views.py:468
 msgid "Geçersiz oda durumu işlemi."
 msgstr "Invalid room status action."
 
-#: hotel/views.py:449
+#: hotel/views.py:471
 msgid "İşlem yapmak için en az bir oda seçin."
 msgstr "Select at least one room."
 
-#: hotel/views.py:455
+#: hotel/views.py:477
 msgid "Geçerli oda seçimi yapın."
 msgstr "Select a valid room."
 
-#: hotel/views.py:460
+#: hotel/views.py:482
 msgid "Seçilen odalardan biri bulunamadı; listeyi yenileyin."
 msgstr "A selected room was not found; refresh the list."
 
-#: hotel/views.py:466
+#: hotel/views.py:488
 #, python-format
 msgid "%(count)s odanın durumu güncellendi."
 msgstr "Status updated for %(count)s rooms."
 
-#: hotel/views.py:509
+#: hotel/views.py:531
 msgid "Seçilen oda bulunamadı."
 msgstr "The selected room was not found."
 
-#: hotel/views.py:531
+#: hotel/views.py:553
 msgid "Rezervasyon değişti; lütfen tekrar deneyin."
 msgstr "The reservation changed; please try again."
 
-#: hotel/views.py:547
+#: hotel/views.py:569
 msgid "TC Kimlik No"
 msgstr "Turkish ID number"
 
-#: hotel/views.py:547
+#: hotel/views.py:569
 msgid "Kimlik No"
 msgstr "ID number"
 
-#: hotel/views.py:547
+#: hotel/views.py:569
 msgid "Kimlik Tip"
 msgstr "ID type"
 
-#: hotel/views.py:548
+#: hotel/views.py:570
 msgid "Doğum Tarihi"
 msgstr "Date of birth"
 
-#: hotel/views.py:548
+#: hotel/views.py:570
 msgid "Medeni Hal"
 msgstr "Marital status"
 
-#: hotel/views.py:548
+#: hotel/views.py:570
 msgid "İkamet"
 msgstr "Residence"
 
-#: hotel/views.py:548
+#: hotel/views.py:570
 msgid "Doğum Yeri"
 msgstr "Place of birth"
 
-#: hotel/views.py:549
+#: hotel/views.py:571
 msgid "Nüfus İl"
 msgstr "Registry province"
 
-#: hotel/views.py:549
+#: hotel/views.py:571
 msgid "Nüfus İlçe"
 msgstr "Registry district"
 
-#: hotel/views.py:631
+#: hotel/views.py:653
 msgid "Yalnızca çıkış tarihi gelmiş konaklamalar uzatılabilir."
 msgstr "Only stays due for departure can be extended."
 
-#: hotel/views.py:640 hotel/views.py:821
+#: hotel/views.py:662 hotel/views.py:843
 msgid "Çıkış tarihi uzatıldı."
 msgstr "Departure date extended."
 
-#: hotel/views.py:727
+#: hotel/views.py:749
 msgid "Yalnızca tamamlanmış bir otel günü kapatılabilir."
 msgstr "Only a completed business day can be closed."
 
-#: hotel/views.py:739
+#: hotel/views.py:761
 msgid "Bu kayıt iptal edilemiyor; ödemeli kaydı check-in yapın."
 msgstr "This record cannot be cancelled; check in the paid reservation."
 
-#: hotel/views.py:743
+#: hotel/views.py:765
 msgid "Gelmedi kaydı iptal edildi."
 msgstr "No-show reservation cancelled."
 
-#: hotel/views.py:761
+#: hotel/views.py:783
 msgid "Yalnızca giriş tarihi geçmiş ve ödemesi bulunan gelmeyen kayıt no-show yapılabilir."
 msgstr "Only a paid reservation with a past arrival date can be marked as a no-show."
 
-#: hotel/views.py:766
+#: hotel/views.py:788
 msgid "Ödemeli kayıt no-show olarak işaretlendi; oda ücreti gün sonuna dahil edilecek."
 msgstr "The paid reservation was marked as a no-show; its room charge will be included in night audit."
 
-#: hotel/views.py:781
+#: hotel/views.py:803
 msgid "Geçerli bir başlangıç bakiyesi girin."
 msgstr "Enter a valid opening balance."
 
-#: hotel/views.py:789
+#: hotel/views.py:811
 msgid "Başlangıç bakiyesi kaydedildi."
 msgstr "Opening balance saved."
 
-#: hotel/views.py:800
+#: hotel/views.py:822
 msgid "Geçerli oda fiyatını girin."
 msgstr "Enter a valid room price."
 
-#: hotel/views.py:804
+#: hotel/views.py:826
 msgid "Gecelik oda fiyatı kaydedildi."
 msgstr "Nightly room price saved."
 
-#: hotel/views.py:817
+#: hotel/views.py:839
 msgid "Geçerli bir yeni çıkış tarihi girin."
 msgstr "Enter a valid new departure date."
 
-#: hotel/views.py:843
+#: hotel/views.py:865
 #, python-format
 msgid "TCMB kurunda eksik döviz var: %(currencies)s. Hiçbir rezervasyon değiştirilmedi."
 msgstr "TCMB exchange rates are missing currencies: %(currencies)s. No reservations were changed."
 
-#: hotel/views.py:853
+#: hotel/views.py:875
 msgid "Mevcut rezervasyonların kuru TCMB bülten kuruyla sabitlendi."
 msgstr "Existing reservation exchange rates were fixed to the Central Bank bulletin rate."
 
-#: hotel/views.py:858
+#: hotel/views.py:880
 msgid "Bu tarih için gün sonu zaten tamamlanmış."
 msgstr "Night audit has already been completed for this date."
 
-#: hotel/views.py:862
+#: hotel/views.py:884
 msgid "Check-in yapılmamış rezervasyonlar çözülmeden gün sonu başlayamaz."
 msgstr "Resolve reservations awaiting check-in before starting night audit."
 
-#: hotel/views.py:865
+#: hotel/views.py:887
 msgid "Çıkış tarihi gelen odalar için check-out yapın veya kalışı uzatın."
 msgstr "Check out or extend stays for rooms due to depart."
 
-#: hotel/views.py:868
+#: hotel/views.py:890
 msgid "Eksik fiyat, kur veya başlangıç bakiyesi tamamlanmadan devam edilemez."
 msgstr "Missing prices, exchange rates or opening balances must be completed before continuing."
 
-#: hotel/views.py:883
+#: hotel/views.py:905
 msgid "Gün sonu kontrolü zaman aşımına uğradı; yeniden başlatın."
 msgstr "The night audit review expired; restart it."
 
-#: hotel/views.py:886
+#: hotel/views.py:908
 msgid "Rezervasyon veya bakiye değişti; fiyatları yeniden kontrol edin."
 msgstr "A reservation or balance changed; review the prices again."
 
-#: hotel/views.py:897
+#: hotel/views.py:919
 msgid "Tüm odalara geçerli ve sıfırdan büyük gecelik fiyat girin."
 msgstr "Enter a valid nightly price greater than zero for every room."
 
-#: hotel/views.py:900
+#: hotel/views.py:922
 msgid "Oda fiyatları en fazla iki ondalık basamak içerebilir."
 msgstr "Room prices can have at most two decimal places."
 
-#: hotel/views.py:917
+#: hotel/views.py:939
 msgid "Gün sonu TL tutarı sıfır olamaz."
 msgstr "The night-audit amount in TRY cannot be zero."
 
-#: hotel/views.py:940
+#: hotel/views.py:962
 #, python-format
 msgid "%(date)s gün sonu tamamlandı."
 msgstr "Night audit completed for %(date)s."
 
-#: hotel/views.py:942
+#: hotel/views.py:964
 msgid "Geçersiz gün sonu işlemi."
 msgstr "Invalid night audit action."
 
-#: hotel/views.py:956
+#: hotel/views.py:978
 msgid "Check-in öncesinde bu ön rezervasyona müsait bir oda atayın."
 msgstr "Assign an available room to this pre-reservation before check-in."
 
-#: hotel/views.py:959 hotel/views.py:978
+#: hotel/views.py:981 hotel/views.py:1000
 msgid "Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez."
 msgstr "Guests cannot be added to a checked-out or cancelled reservation."
 
-#: hotel/views.py:962
+#: hotel/views.py:984
 msgid "Bir check-in işleminde en fazla 50 misafir alanı açılabilir."
 msgstr "A check-in can have at most 50 guest fields."
 
-#: hotel/views.py:974
+#: hotel/views.py:996
 msgid "Rezervasyonun odası değişti; lütfen yeniden deneyin."
 msgstr "The reservation's room changed; please try again."
 
-#: hotel/views.py:981
+#: hotel/views.py:1003
 msgid "Rezervasyon değişti; lütfen yeniden deneyin."
 msgstr "The reservation changed; please try again."
 
-#: hotel/views.py:986
+#: hotel/views.py:1008
 msgid "Bu odada halen konaklayan bir rezervasyon var."
 msgstr "This room already has a checked-in reservation."
 
-#: hotel/views.py:1000
+#: hotel/views.py:1022
 msgid "Check-in tamamlandı. Misafir bilgilerini daha sonra ekleyin."
 msgstr "Check-in completed. Guest details can be added later."
 
-#: hotel/views.py:1002
+#: hotel/views.py:1024
 msgid "Misafir kaydedildi ve check-in tamamlandı."
 msgstr "Guest saved and check-in completed."
 
-#: hotel/views.py:1004
+#: hotel/views.py:1026
 msgid "Misafir eklendi."
 msgstr "Guest added."
 
-#: hotel/views.py:1026
+#: hotel/views.py:1048
 msgid "Check-in için geçerli rezervasyonlar seçin."
 msgstr "Select valid reservations to check in."
 
-#: hotel/views.py:1036
+#: hotel/views.py:1058
 msgid "Seçilen rezervasyonlardan biri artık check-in için uygun değil."
 msgstr "A selected reservation is no longer eligible for check-in."
 
-#: hotel/views.py:1039
+#: hotel/views.py:1061
 msgid "Aynı odadan yalnızca bir rezervasyon seçebilirsiniz."
 msgstr "Select only one reservation per room."
 
-#: hotel/views.py:1042 hotel/views.py:1059
+#: hotel/views.py:1064 hotel/views.py:1081
 msgid "Bir grup işleminde en fazla 50 misafir alanı açılabilir."
 msgstr "A group check-in can have at most 50 guest fields."
 
-#: hotel/views.py:1075
+#: hotel/views.py:1097
 msgid "Bir rezervasyon değişti; lütfen yeniden seçim yapın."
 msgstr "A reservation changed; please select again."
 
-#: hotel/views.py:1080
+#: hotel/views.py:1102
 msgid "Seçilen odalardan en az birinde halen konaklayan misafir var."
 msgstr "At least one selected room is still occupied."
 
-#: hotel/views.py:1092
+#: hotel/views.py:1114
 msgid "Seçilen odaların check-in işlemleri tamamlandı."
 msgstr "Check-in completed for the selected rooms."
 
-#: hotel/views.py:1107
+#: hotel/views.py:1129
 msgid "Rezervasyona atanmış oda bulunamadı."
 msgstr "No room is assigned to the reservation."
 
-#: hotel/views.py:1115
+#: hotel/views.py:1137
 msgid "Oda check-in işlemi iptal edildi; oda rezervasyon durumuna döndü."
 msgstr "Room check-in cancelled; the room returned to reserved status."
 
-#: hotel/views.py:1128
+#: hotel/views.py:1150
 msgid "Kişi check-in iptali yalnızca check-in yapılmış rezervasyonda kullanılabilir."
 msgstr "Guest check-in can only be cancelled for a checked-in reservation."
 
-#: hotel/views.py:1130
+#: hotel/views.py:1152
 msgid "Kişi check-in iptali için odada en az iki kayıtlı misafir olmalıdır."
 msgstr "At least two registered guests are required to cancel a guest check-in."
 
-#: hotel/views.py:1134 hotel/views.py:1138
+#: hotel/views.py:1156 hotel/views.py:1160
 msgid "Check-in iptali için listeden bir misafir seçin."
 msgstr "Select a guest from the list to cancel check-in."
 
-#: hotel/views.py:1143
+#: hotel/views.py:1165
 #, python-format
 msgid "%(first_name)s %(last_name)s misafirinin check-in kaydı kaldırıldı."
 msgstr "Check-in was cancelled for %(first_name)s %(last_name)s."
 
-#: hotel/views.py:1158
+#: hotel/views.py:1180
 msgid "Check-out öncesinde bu rezervasyona oda atayın."
 msgstr "Assign a room to this reservation before check-out."
 
-#: hotel/views.py:1160
+#: hotel/views.py:1182
 msgid "Check-out öncesinde check-in yapılmış olmalıdır."
 msgstr "Check-in must be completed before check-out."
 
-#: hotel/views.py:1169
+#: hotel/views.py:1191
 msgid "Check-out tamamlandı."
 msgstr "Check-out completed."
 
