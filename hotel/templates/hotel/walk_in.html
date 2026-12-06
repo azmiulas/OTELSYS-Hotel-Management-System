@@ -1,0 +1,60 @@
+{% load static %}
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Walk-in ekranı · OTELSYS</title>
+  <link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}">
+  <link rel="stylesheet" href="{% static 'hotel/walk_in.css' %}">
+  <script src="{% static 'hotel/walk_in.js' %}" defer></script>
+</head>
+<body>
+<form method="post" class="walk-in" data-walk-in-form{% if modal %} data-modal{% endif %}>
+  {% csrf_token %}
+  <header class="walk-in-title"><strong>WALK-IN EKRANI</strong><a href="{% url 'rooms' %}" data-walk-in-close aria-label="Kapat">×</a></header>
+  <nav class="walk-in-toolbar" aria-label="Walk-in işlemleri">
+    <button type="submit">▣ Onayla/Kapat</button>
+    <button type="button" disabled title="Henüz kullanılamıyor">▣ Yemek Planı</button>
+    <button type="button" disabled title="Henüz kullanılamıyor">⌕ Onayla / Rapor</button>
+    <button type="button" disabled title="Henüz kullanılamıyor">▤ Not</button>
+    <a href="{% url 'rooms' %}" data-walk-in-close>× Kapat</a>
+  </nav>
+  {% if form.non_field_errors %}<div class="entry-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="walk-in-fields">
+    <section class="walk-in-column" aria-label="Konaklama bilgileri">
+      <div class="entry-row"><b>REZ NO</b><span class="entry-placeholder short" title="Kayıt sırasında otomatik oluşturulur">Otomatik</span></div>
+      {% include "hotel/reservation_entry_field.html" with field=form.room %}
+      {% include "hotel/reservation_entry_field.html" with field=form.guest_first_name %}
+      {% include "hotel/reservation_entry_field.html" with field=form.guest_last_name %}
+      {% include "hotel/reservation_entry_field.html" with field=form.check_in %}
+      <div class="entry-row"><b>Kaç Gün</b><output class="entry-placeholder short" data-stay-days>—</output></div>
+      {% include "hotel/reservation_entry_field.html" with field=form.check_out %}
+      {% include "hotel/reservation_entry_field.html" with field=form.board %}
+      <div class="entry-row"><b>Kaynak</b><span class="entry-placeholder">WALK-IN</span></div>
+      <div class="entry-row"><b>Ödeme Tip</b><span class="entry-placeholder">Desteklenmiyor</span></div>
+      <div class="entry-row"><b>Kredi Tip</b><span class="entry-placeholder">Desteklenmiyor</span></div>
+    </section>
+    <section class="walk-in-column" aria-label="Rezervasyon ve fiyat bilgileri">
+      {% include "hotel/reservation_entry_field.html" with field=form.agency %}
+      {% include "hotel/reservation_entry_field.html" with field=form.price %}
+      {% include "hotel/reservation_entry_field.html" with field=form.currency %}
+      {% include "hotel/reservation_entry_field.html" with field=form.room_type %}
+      {% include "hotel/reservation_entry_field.html" with field=form.room_count %}
+      {% include "hotel/reservation_entry_field.html" with field=form.guest_count %}
+      {% include "hotel/reservation_entry_field.html" with field=form.children_count %}
+      {% include "hotel/reservation_entry_field.html" with field=form.phone %}
+      {% include "hotel/reservation_entry_field.html" with field=form.email %}
+      <div class="entry-row"><b>Rezervasyon Grup</b><span class="entry-placeholder">Desteklenmiyor</span></div>
+      <div class="entry-row"><b>Açıklama</b><span class="entry-placeholder">Desteklenmiyor</span></div>
+    </section>
+  </div>
+  <section class="walk-in-guest" aria-label="Misafir detayları">
+    <div class="walk-in-guest-title">▤ Detay Gir</div>
+    <p>Misafir kimlik bilgileri check-in sırasında girilir.</p>
+    {% for label in guest_detail_labels %}<div class="entry-row"><b>{{ label }}</b><input disabled aria-label="{{ label }}" title="Check-in sırasında girilir"></div>{% endfor %}
+  </section>
+  <footer class="walk-in-footer">Bu işlem rezervasyon oluşturur; check-in ayrıca yapılır. Soluk alanlar henüz kullanılamıyor.</footer>
+</form>
+</body>
+</html>

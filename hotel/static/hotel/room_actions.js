@@ -1,6 +1,5 @@
 const roomMenus = document.querySelectorAll(".room-actions");
 const roomSelectionStatus = document.querySelector("[data-room-selection-status]");
-
 function selectRoom(card) {
   document.querySelector(".room-card.is-selected")?.classList.remove("is-selected");
   card.classList.add("is-selected");
@@ -103,7 +102,8 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
   card.addEventListener("dblclick", (event) => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    window.open(card.href, "_blank", "noopener");
+    if (card.hasAttribute("data-reservation-modal")) window.openReservationDialog(card);
+    else window.open(card.href, "_blank", "noopener");
   });
   room.addEventListener("contextmenu", (event) => {
     event.preventDefault();

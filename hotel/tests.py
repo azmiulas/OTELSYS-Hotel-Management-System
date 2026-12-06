@@ -617,11 +617,17 @@ class ReservationWorkflowTests(TestCase):
                 self.assertIn("noopener", link.get("rel", "").split())
 
         rooms = links_for(reverse("rooms"))
-        for name in ("rooms", "cash_dashboard", "housekeeping", "help_assistant", "reservation_list", "reservation_create", "group_check_in"):
+        for name in ("rooms", "cash_dashboard", "housekeeping", "help_assistant", "reservation_list", "group_check_in"):
             assert_new_tab(rooms, reverse(name))
         assert_new_tab(rooms, reverse("room_folio", args=[reservation.pk]))
         self.assertTrue(any(link.get("href") == reverse("room_payment", args=[reservation.pk]) and "data-payment-modal" in link and not link.get("target") for link in rooms))
-        assert_new_tab(rooms, f'{reverse("reservation_create")}?room={Room.objects.exclude(pk=self.room.pk).first().pk}')
+        for href in (
+            reverse("reservation_create"),
+            f'{reverse("reservation_create")}?room={Room.objects.exclude(pk=self.room.pk).first().pk}',
+        ):
+            matches = [link for link in rooms if link.get("href") == href]
+            self.assertTrue(matches)
+            self.assertTrue(all("data-reservation-modal" in link and not link.get("target") for link in matches))
 
         cash = links_for(reverse("cash_dashboard"))
         assert_new_tab([link for link in cash if link.get("class") != "workspace-operation"], reverse("rooms"))
@@ -1406,12 +1412,11 @@ class ReservationWorkflowTests(TestCase):
 
     def test_reservation_entry_shows_real_fields_and_preserves_validation(self):
         url = reverse("reservation_create")
-        response = self.client.get(url, {"room": self.room.pk})
+        response = self.client.get(url)
         self.assertContains(response, "REZERVASYON EKRANI")
         self.assertContains(response, "Rezervasyon Açıklama")
         self.assertContains(response, "Günlük Fiyat")
         self.assertContains(response, '<button type="button" disabled>⌕ Rapor</button>')
-        self.assertEqual(str(response.context["form"]["room"].value()), str(self.room.pk))
         for field in response.context["form"]:
             self.assertContains(response, f'name="{field.html_name}"', count=1)
         response = self.client.post(url, {
@@ -1422,6 +1427,57 @@ class ReservationWorkflowTests(TestCase):
         })
         self.assertContains(response, "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
         self.assertFalse(Reservation.objects.exists())
+
+    def test_room_walk_in_prefills_room_type_and_business_dates(self):
+        response = self.client.get(reverse("reservation_create"), {"room": self.room.pk, "modal": "1"})
+        self.assertContains(response, "WALK-IN EKRANI")
+        self.assertContains(response, "Misafir kimlik bilgileri check-in sırasında girilir.")
+        self.assertEqual(str(response.context["form"]["room"].value()), str(self.room.pk))
+        self.assertEqual(response.context["form"]["room_type"].value(), self.room.room_type)
+        business_date = current_business_day().date
+        self.assertEqual(response.context["form"]["check_in"].value(), business_date)
+        self.assertEqual(response.context["form"]["check_out"].value(), business_date + timedelta(days=1))
+        self.assertEqual(response.headers["X-Frame-Options"], "SAMEORIGIN")
+        for field in response.context["form"]:
+            self.assertContains(response, f'name="{field.html_name}"', count=1)
+
+    def test_walk_in_modal_validates_and_saves_reservation(self):
+        url = f'{reverse("reservation_create")}?room={self.room.pk}&modal=1'
+        data = {
+            "guest_first_name": "Mina", "guest_last_name": "Kaya", "room": self.room.pk,
+            "room_type": self.room.room_type, "room_count": "1", "guest_count": "1",
+            "children_count": "0", "price": "120", "currency": "TRY",
+            "check_in": self.today.isoformat(), "check_out": self.today.isoformat(),
+        }
+        invalid = self.client.post(url, data)
+        self.assertContains(invalid, "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+        self.assertContains(invalid, "WALK-IN EKRANI")
+        self.assertEqual(str(invalid.context["form"]["room"].value()), str(self.room.pk))
+        self.assertFalse(Reservation.objects.exists())
+        data["check_out"] = (self.today + timedelta(days=1)).isoformat()
+        saved = self.client.post(url, data)
+        self.assertContains(saved, "data-walk-in-saved")
+        reservation = Reservation.objects.get()
+        self.assertEqual(reservation.room, self.room)
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertEqual(reservation.guests.count(), 0)
+
+    def test_general_reservation_uses_modal_without_walk_in(self):
+        response = self.client.get(reverse("reservation_create"), {"modal": "1"})
+        self.assertContains(response, "REZERVASYON EKRANI")
+        self.assertContains(response, "data-reservation-close")
+        self.assertNotContains(response, '<header class="topbar">')
+        self.assertContains(self.client.get(reverse("reservation_list")), "data-reservation-modal")
+
+        response = self.client.post(f'{reverse("reservation_create")}?modal=1', {
+            "guest_first_name": "Mina", "guest_last_name": "Kaya", "room_type": "STD",
+            "room_count": "1", "guest_count": "1", "children_count": "0",
+            "price": "120", "currency": "TRY",
+            "check_in": self.today.isoformat(),
+            "check_out": (self.today + timedelta(days=1)).isoformat(),
+        })
+        self.assertContains(response, "data-walk-in-saved")
+        self.assertIsNone(Reservation.objects.get().room)
 
     def test_existing_reservation_screen_is_read_only_and_preserves_detail_link(self):
         reservation = self.create_reservation()

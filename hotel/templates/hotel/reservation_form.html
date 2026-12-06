@@ -3,18 +3,18 @@
 {% block title %}{% if reservation %}Rezervasyon {{ reservation.reservation_id }}{% else %}Yeni rezervasyon{% endif %} · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}">{% endblock %}
 {% block content %}
-<form method="post" class="reservation-entry">
+<form method="post" class="reservation-entry" data-reservation-form>
   {% csrf_token %}
   <div class="reservation-title"><strong>REZERVASYON EKRANI</strong><span>{% if reservation %}Rezervasyon #{{ reservation.reservation_id }} · Görüntüleme{% else %}Yeni rezervasyon{% endif %}</span></div>
   <nav class="reservation-toolbar" aria-label="Rezervasyon işlemleri">
     <button type="button" disabled title="Henüz kullanılamıyor">▤ Yeni</button>
     {% if reservation %}<button type="button" disabled title="Rezervasyon düzenleme henüz kullanılamıyor">▣ Kaydet</button>{% else %}<button type="submit">▣ Kaydet</button>{% endif %}
     <button type="button" disabled title="Henüz kullanılamıyor">⊗ Sil</button>
-    {% if reservation %}<a href="{% url 'room_folio' reservation.pk %}">↶ Vazgeç</a>{% else %}<a href="{% url 'reservation_list' %}">↶ Vazgeç</a>{% endif %}
+    {% if reservation %}<a href="{% url 'room_folio' reservation.pk %}">↶ Vazgeç</a>{% else %}<a href="{% url 'reservation_list' %}"{% if modal %} data-reservation-close{% endif %}>↶ Vazgeç</a>{% endif %}
     <button type="button" disabled title="Henüz kullanılamıyor">▣ Farklı Kaydet</button>
     <button type="button" disabled title="Henüz kullanılamıyor">⌕ Log</button>
     <button type="button" disabled title="Henüz kullanılamıyor">▤ Not</button>
-    {% if reservation %}<a href="{% url 'reservation_screen' reservation.pk %}">⟳ Yenile</a><a href="{% url 'reservation_detail' reservation.pk %}">▤ Konaklama detayı</a><a href="{% url 'room_folio' reservation.pk %}">× Kapat</a>{% else %}<a href="{% url 'reservation_create' %}">⟳ Yenile</a><a href="{% url 'reservation_list' %}">× Kapat</a>{% endif %}
+    {% if reservation %}<a href="{% url 'reservation_screen' reservation.pk %}">⟳ Yenile</a><a href="{% url 'reservation_detail' reservation.pk %}">▤ Konaklama detayı</a><a href="{% url 'room_folio' reservation.pk %}">× Kapat</a>{% else %}<a href="{% url 'reservation_create' %}{% if modal %}?modal=1{% endif %}">⟳ Yenile</a><a href="{% url 'reservation_list' %}"{% if modal %} data-reservation-close{% endif %}>× Kapat</a>{% endif %}
   </nav>
   {% if form.non_field_errors %}<div class="entry-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
   <div class="reservation-workspace">

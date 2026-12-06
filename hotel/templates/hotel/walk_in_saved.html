@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>Rezervasyon oluşturuldu</title></head>
+<body data-walk-in-saved>
+<p>Rezervasyon oluşturuldu.</p>
+<p><a href="{% url 'reservation_detail' reservation.pk %}" target="_top">Rezervasyonu aç</a></p>
+<script>if (window.parent !== window) window.parent.postMessage("walk-in-saved", window.location.origin);</script>
+</body>
+</html>

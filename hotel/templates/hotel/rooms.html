@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-heading">
   <div><p class="eyebrow">ÖN BÜRO</p><h1>Oda durumu</h1><p class="muted">Bugünün oda görünümü ve aktif konaklamalar</p></div>
-  <div class="heading-actions"><a class="button secondary" target="_blank" rel="noopener" href="{% url 'group_check_in' %}">Grup Check-in</a><a class="button primary" target="_blank" rel="noopener" href="{% url 'reservation_create' %}">+ Rezervasyon oluştur</a></div>
+  <div class="heading-actions"><a class="button secondary" target="_blank" rel="noopener" href="{% url 'group_check_in' %}">Grup Check-in</a><a class="button primary" data-reservation-modal href="{% url 'reservation_create' %}">+ Rezervasyon oluştur</a></div>
 </div>
 <div class="legend">
   <span><i class="dot free"></i> Müsait</span><span><i class="dot reserved"></i> Rezervasyon</span><span><i class="dot occupied"></i> Konaklıyor</span><span><i class="dot dirty"></i> Kirli</span><span><i class="dot dnd"></i> DND</span>
@@ -14,7 +14,7 @@
 <section class="room-grid" aria-label="Oda durumları" data-housekeeping-sync="{% url 'housekeeping_statuses' %}">
   {% for item in room_cards %}
   <div class="room-card-wrap" data-room-id="{{ item.room.pk }}">
-    <a target="_blank" rel="noopener" class="room-card {% if item.reservation.status == 'Check-in' %}occupied{% elif item.reservation %}reserved{% else %}free{% endif %}{% if item.room.housekeeping_status == 'dnd' %} dnd{% elif item.room.housekeeping_status == 'dirty' %} dirty{% endif %}{% if item.reservation and item.reservation.status == 'Check-in' and item.reservation.check_out <= business_day.date %} departing{% endif %}"
+    <a {% if item.reservation %}target="_blank" rel="noopener"{% else %}data-reservation-modal{% endif %} class="room-card {% if item.reservation.status == 'Check-in' %}occupied{% elif item.reservation %}reserved{% else %}free{% endif %}{% if item.room.housekeeping_status == 'dnd' %} dnd{% elif item.room.housekeeping_status == 'dirty' %} dirty{% endif %}{% if item.reservation and item.reservation.status == 'Check-in' and item.reservation.check_out <= business_day.date %} departing{% endif %}"
        href="{% if item.reservation %}{% url 'room_folio' item.reservation.pk %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}" aria-describedby="room-info-{{ item.room.pk }}">
       <div class="room-folder-back" aria-hidden="true"></div>
       <svg class="room-folder-outline" viewBox="0 0 100 15" preserveAspectRatio="none" aria-hidden="true"><path d="M 0.5 7 Q 0.5 1 4 1 L 22 1 C 30 1 30 9 38 9 L 95 9 Q 99.5 9 99.5 14" vector-effect="non-scaling-stroke" /></svg>
@@ -49,7 +49,7 @@
     <details class="room-actions">
       <summary aria-label="{{ item.room.number }} numaralı oda işlemleri"></summary>
       <div class="room-actions-menu">
-        {% if not item.reservation %}<a target="_blank" rel="noopener" href="{% url 'reservation_create' %}?room={{ item.room.pk }}">Walk-in (rezervasyon oluştur)</a>{% else %}<button type="button" disabled title="Bu oda için kullanılamıyor">Walk-in</button>{% endif %}
+        {% if not item.reservation %}<a data-reservation-modal href="{% url 'reservation_create' %}?room={{ item.room.pk }}">Walk-in (rezervasyon oluştur)</a>{% else %}<button type="button" disabled title="Bu oda için kullanılamıyor">Walk-in</button>{% endif %}
         {% if item.reservation.status == "Rezervasyon" %}
         <a target="_blank" rel="noopener" href="{% url 'check_in' item.reservation.pk %}">Check-in</a>
         <a target="_blank" rel="noopener" href="{% url 'check_in' item.reservation.pk %}">Hızlı Check-in</a>

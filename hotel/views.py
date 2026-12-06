@@ -478,14 +478,25 @@ def reservation_list(request):
 
 
 @login_required
+@xframe_options_sameorigin
 def reservation_create(request):
     business_day = current_business_day()
+    walk_in = bool(request.GET.get("room"))
+    modal = request.GET.get("modal") == "1"
     form = ReservationForm(
         request.POST if request.method == "POST" else None,
         business_date=business_day.date,
     )
-    if request.method == "GET" and request.GET.get("room"):
-        form.fields["room"].initial = request.GET["room"]
+    if request.method == "GET" and walk_in:
+        room_id = request.GET["room"]
+        room = Room.objects.filter(pk=room_id).first() if room_id.isascii() and room_id.isdigit() and len(room_id) <= 18 else None
+        if room is None:
+            messages.error(request, "Seçilen oda bulunamadı.")
+            return redirect("rooms")
+        form.fields["room"].initial = room.pk
+        form.fields["room_type"].initial = room.room_type
+        form.fields["check_in"].initial = business_day.date
+        form.fields["check_out"].initial = business_day.date + timedelta(days=1)
     if request.method == "POST":
         exchange_rate, exchange_rate_date, rate_error = None, None, None
         if form.is_valid():
@@ -512,8 +523,17 @@ def reservation_create(request):
                 reservation.reservation_id = str(max(numeric_ids, default=999) + 1)
                 reservation.save()
                 messages.success(request, "Rezervasyon oluşturuldu.")
+                if modal:
+                    return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
                 return redirect("reservation_detail", pk=reservation.pk)
-    return render(request, "hotel/reservation_form.html", {"form": form})
+    return render(request, "hotel/walk_in.html" if walk_in else "hotel/reservation_form.html", {
+        "form": form, "modal": modal,
+        "guest_detail_labels": (
+            "Uyruk", "TC Kimlik No", "Kimlik No", "Kimlik Tip", "Ünvan", "Soyad",
+            "Ad", "Doğum Tarihi", "Medeni Hal", "Cinsiyet", "İkamet", "Doğum Yeri",
+            "Nüfus İl", "Nüfus İlçe",
+        ),
+    })
 
 
 @login_required
