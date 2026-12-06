@@ -1,21 +1,25 @@
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
 <!doctype html>
-<html lang="tr">
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Giriş · OTELSYS</title>
+  <title>{% translate "Giriş yap" %} · OTELSYS</title>
   <link rel="stylesheet" href="/static/hotel/app.css">
+  <link rel="stylesheet" href="/static/hotel/navigation_drawer.css">
 </head>
 <body class="login-page">
   <main class="login-card">
-    <a class="brand login-brand" href="/">OTELSYS <span>ÖN BÜRO</span></a>
-    <p class="eyebrow">PERSONEL ERİŞİMİ</p><h1>Tekrar hoş geldiniz</h1>
-    <p class="muted">Otel operasyonlarına devam etmek için giriş yapın.</p>
-    {% if form.errors %}<div class="message error">Kullanıcı adı veya parola hatalı.</div>{% endif %}
+    <a class="brand login-brand" href="/">OTELSYS <span>{% translate "ÖN BÜRO" %}</span></a>
+    {% include "hotel/language_switch.html" with switch_class="login-language" %}
+    <p class="eyebrow">{% translate "PERSONEL ERİŞİMİ" %}</p><h1>{% translate "Tekrar hoş geldiniz" %}</h1>
+    <p class="muted">{% translate "Otel operasyonlarına devam etmek için giriş yapın." %}</p>
+    {% if form.errors %}<div class="message error">{% translate "Kullanıcı adı veya parola hatalı." %}</div>{% endif %}
     <form method="post">{% csrf_token %}
-      <div class="field"><label for="{{ form.username.id_for_label }}">Kullanıcı adı</label>{{ form.username }}</div>
-      <div class="field"><label for="{{ form.password.id_for_label }}">Parola</label>{{ form.password }}</div>
+      <div class="field"><label for="{{ form.username.id_for_label }}">{% translate "Kullanıcı adı" %}</label>{{ form.username }}</div>
+      <div class="field"><label for="{{ form.password.id_for_label }}">{% translate "Parola" %}</label>{{ form.password }}</div>
       <input type="hidden" name="next" value="{{ next }}">
-      <button class="button primary login-submit" type="submit">Giriş yap</button>
+      <button class="button primary login-submit" type="submit">{% translate "Giriş yap" %}</button>
     </form>
   </main>
 </body>

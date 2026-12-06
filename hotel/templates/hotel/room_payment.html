@@ -1,32 +1,40 @@
-{% load static %}
+{% load static i18n %}
+{% get_current_language as LANGUAGE_CODE %}
 <!doctype html>
-<html lang="tr">
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ödeme · {{ reservation.reservation_id }} · OTELSYS</title>
+  <title>{% translate "Ödeme" %} · {{ reservation.reservation_id }} · OTELSYS</title>
   <link rel="stylesheet" href="{% static 'hotel/payment_window.css' %}">
 </head>
 <body>
 <div class="payment-window">
-  <header class="payment-title"><span>♢ &nbsp;Ödeme</span><a href="{% url 'reservation_detail' reservation.pk %}" data-close-payment aria-label="Ödeme penceresini kapat">×</a></header>
-  <form method="post" class="payment-form" data-payment-form data-rates-url="{% url 'tcmb_rates' %}"{% if modal %} action="?modal=1"{% endif %}>
+  <header class="payment-title"><span>♢ &nbsp;{% translate "Ödeme" %}</span><a href="{% url 'reservation_detail' reservation.pk %}" data-close-payment aria-label="{% translate 'Ödeme penceresini kapat' %}">×</a></header>
+  <form method="post" class="payment-form" data-payment-form data-rates-url="{% url 'tcmb_rates' %}"
+        data-try-rate="{% translate 'TL ödemelerinde kur 1 olarak uygulanır.' %}"
+        data-rate-loading="{% translate 'Güncel TCMB döviz alış kuru alınıyor...' %}"
+        data-rate-error="{% translate 'TCMB kurları alınamadı.' %}"
+        data-currency-error="{% translate '{currency} için TCMB kuru bulunamadı.' %}"
+        data-latest-rate="{% translate 'Son yayımlanan TCMB kuru' %}"
+        data-current-rate="{% translate 'TCMB döviz alış kuru' %}"
+        data-date-label="{% translate 'Bülten tarihi' %}"{% if modal %} action="?modal=1"{% endif %}>
     {% csrf_token %}
-    <nav class="payment-toolbar" aria-label="Ödeme işlemleri">
-      <button type="button" disabled title="Henüz kullanılamıyor"><span>▤</span> Yeni</button>
-      <button type="submit" data-save-payment><span>▣</span> Kaydet</button>
-      <button type="button" disabled title="Henüz kullanılamıyor"><span>⊗</span> Sil</button>
-      <a href="{% url 'reservation_detail' reservation.pk %}" data-close-payment><span>↶</span> Vazgeç</a>
-      <button type="button" disabled title="Henüz kullanılamıyor"><span>⌕</span> Log</button>
-      <button type="button" disabled title="Henüz kullanılamıyor"><span>▤</span> Not</button>
-      <a href="{% if modal %}?modal=1{% else %}{% url 'room_payment' reservation.pk %}{% endif %}"><span>⟳</span> Yenile</a>
-      <a href="{% url 'reservation_detail' reservation.pk %}" data-close-payment><span>×</span> Kapat</a>
+    <nav class="payment-toolbar" aria-label="{% translate 'Ödeme işlemleri' %}">
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> {% translate "Yeni" %}</button>
+      <button type="submit" data-save-payment><span>▣</span> {% translate "Kaydet" %}</button>
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>⊗</span> {% translate "Sil" %}</button>
+      <a href="{% url 'reservation_detail' reservation.pk %}" data-close-payment><span>↶</span> {% translate "Vazgeç" %}</a>
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>⌕</span> Log</button>
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> {% translate "Not" %}</button>
+      <a href="{% if modal %}?modal=1{% else %}{% url 'room_payment' reservation.pk %}{% endif %}"><span>⟳</span> {% translate "Yenile" %}</a>
+      <a href="{% url 'reservation_detail' reservation.pk %}" data-close-payment><span>×</span> {% translate "Kapat" %}</a>
     </nav>
     <div class="payment-body">
-      <section class="payment-entry" aria-label="Ödeme bilgileri">
+      <section class="payment-entry" aria-label="{% translate 'Ödeme bilgileri' %}">
         <div class="payment-reference">
-          <div><b>Folyo:</b><span>{{ reservation.reservation_id }}</span><span>ODA</span></div>
-          <div><b>Oda</b><span class="room-number">{% if reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</span><b>Bakiye</b><span>{% if balance is None %}Eksik{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
+          <div><b>{% translate "Folyo:" %}</b><span>{{ reservation.reservation_id }}</span><span>{% translate "ODA" %}</span></div>
+          <div><b>{% translate "Oda" %}</b><span class="room-number">{% if reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</span><b>{% translate "Bakiye" %}</b><span>{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
         </div>
         {% if form.non_field_errors %}<div class="payment-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
         <div class="payment-fields">
@@ -35,23 +43,23 @@
           {% include "hotel/payment_field.html" with field=form.amount %}
           {% include "hotel/payment_field.html" with field=form.currency %}
           {% include "hotel/payment_field.html" with field=form.exchange_rate %}
-          <div class="payment-field"><label for="id_total_currency">Toplam Döviz</label><input id="id_total_currency" type="text" readonly value="0.00"></div>
-          <div class="payment-field"><label for="id_total_try">Toplam TL</label><input id="id_total_try" type="text" readonly value="0.00"></div>
+          <div class="payment-field"><label for="id_total_currency">{% translate "Toplam Döviz" %}</label><input id="id_total_currency" type="text" readonly value="0.00"></div>
+          <div class="payment-field"><label for="id_total_try">{% translate "Toplam TL" %}</label><input id="id_total_try" type="text" readonly value="0.00"></div>
           {% include "hotel/payment_field.html" with field=form.discount_percent %}
-          <div class="payment-field"><label for="id_posting_amount">Posting Tutar</label><input id="id_posting_amount" type="text" readonly value="0.00"></div>
+          <div class="payment-field"><label for="id_posting_amount">{% translate "Posting Tutar" %}</label><input id="id_posting_amount" type="text" readonly value="0.00"></div>
           {% include "hotel/payment_field.html" with field=form.description %}
         </div>
-        <p class="payment-rate-status" data-rate-status role="status">Döviz kuru TCMB döviz alış kurundan alınır.</p>
-        <div class="payment-actions"><button type="button" disabled title="Henüz kullanılamıyor">⌕ Kaydet / Rapor</button><button type="submit" data-save-payment>▣ Kaydet</button><button type="button" disabled title="Henüz kullanılamıyor">▤ ÖKC</button></div>
+        <p class="payment-rate-status" data-rate-status role="status">{% translate "Döviz kuru TCMB döviz alış kurundan alınır." %}</p>
+        <div class="payment-actions"><button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "⌕ Kaydet / Rapor" %}</button><button type="submit" data-save-payment>{% translate "▣ Kaydet" %}</button><button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "▤ ÖKC" %}</button></div>
       </section>
-      <section class="payment-history" aria-label="Kayıtlı ödemeler">
+      <section class="payment-history" aria-label="{% translate 'Kayıtlı ödemeler' %}">
         <div class="payment-history-table">
           <table>
-            <thead><tr><th>Belge</th><th>Hesap</th><th>Döviz</th><th>Tarih</th><th>D. Tutar</th><th>Tutar TL</th></tr></thead>
-            <tbody>{% for payment in payments %}<tr><td>{{ payment.document_number|default:"—" }}</td><td>{{ payment.get_method_display }}</td><td>{{ payment.currency }}</td><td>{{ payment.business_date|date:"d.m.Y" }}</td><td>{{ payment.total_currency|floatformat:2 }}</td><td>{{ payment.total_try|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="6">Henüz ödeme kaydı yok.</td></tr>{% endfor %}</tbody>
+            <thead><tr><th>{% translate "Belge" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Tarih" %}</th><th>{% translate "D. Tutar" %}</th><th>{% translate "Tutar TL" %}</th></tr></thead>
+            <tbody>{% for payment in payments %}<tr><td>{{ payment.document_number|default:"—" }}</td><td>{{ payment.get_method_display }}</td><td>{{ payment.currency }}</td><td>{{ payment.business_date|date:"d.m.Y" }}</td><td>{{ payment.total_currency|floatformat:2 }}</td><td>{{ payment.total_try|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="6">{% translate "Henüz ödeme kaydı yok." %}</td></tr>{% endfor %}</tbody>
           </table>
         </div>
-        <div class="payment-history-footer">Son 12 ödeme</div>
+        <div class="payment-history-footer">{% translate "Son 12 ödeme" %}</div>
       </section>
     </div>
   </form>

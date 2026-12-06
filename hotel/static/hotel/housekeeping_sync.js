@@ -46,7 +46,7 @@ async function syncHousekeeping() {
     syncError.hidden = true;
     syncError.textContent = "";
   } catch (error) {
-    syncError.textContent = "Oda durumları güncellenemedi; bağlantınızı kontrol edin veya sayfayı yenileyin.";
+    syncError.textContent = syncError.dataset.message;
     syncError.hidden = false;
   } finally {
     syncing = false;

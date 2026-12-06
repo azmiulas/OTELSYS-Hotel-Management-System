@@ -3,7 +3,7 @@ const roomSelectionStatus = document.querySelector("[data-room-selection-status]
 function selectRoom(card) {
   document.querySelector(".room-card.is-selected")?.classList.remove("is-selected");
   card.classList.add("is-selected");
-  roomSelectionStatus.textContent = `${card.querySelector(".room-card-top strong").textContent} numaralı oda seçildi.`;
+  roomSelectionStatus.textContent = roomSelectionStatus.dataset.message.replace("{number}", card.querySelector(".room-card-top strong").textContent);
 }
 
 function positionStatusSubmenu(submenu) {

@@ -1,38 +1,39 @@
 {% extends "hotel/base.html" %}
-{% block title %}Yardım Asistanı · OTELSYS{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Yardım Asistanı" %} · OTELSYS{% endblock %}
 {% block content %}
 <div class="page-heading">
   <div>
-    <p class="eyebrow">YARDIM</p>
-    <h1>Otel asistanı</h1>
-    <p class="muted">Müsaitlik, oda blokajı, ön rezervasyon ve oda değişikliği desteği.</p>
+    <p class="eyebrow">{% translate "YARDIM" %}</p>
+    <h1>{% translate "Otel asistanı" %}</h1>
+    <p class="muted">{% translate "Müsaitlik, oda blokajı, ön rezervasyon ve oda değişikliği desteği." %}</p>
   </div>
 </div>
-<section class="assistant-panel" aria-label="Yardım asistanı">
+<section class="assistant-panel" aria-label="{% translate 'Yardım asistanı' %}">
   <div class="assistant-notice" role="note">
     {% if ai_enabled %}
-    OpenAI mesajınızı yorumlayarak uygun işlemi seçer. Mesajınız OpenAI'ye gönderilir; kimlik, iletişim ve ödeme bilgilerini sohbet alanına yazmayın.
-    Otel veritabanı ve işlem sonuçları OpenAI'ye gönderilmez; sohbet önceki mesajları hatırlamaz.
+    {% translate "OpenAI mesajınızı yorumlayarak uygun işlemi seçer. Mesajınız OpenAI'ye gönderilir; kimlik, iletişim ve ödeme bilgilerini sohbet alanına yazmayın." %}
+    {% translate "Otel veritabanı ve işlem sonuçları OpenAI'ye gönderilmez; sohbet önceki mesajları hatırlamaz." %}
     {% else %}
-    OpenAI anahtarı tanımlı değil; asistan sınırlı, kural tabanlı komutlarla çalışıyor.
+    {% translate "OpenAI anahtarı tanımlı değil; asistan sınırlı, kural tabanlı komutlarla çalışıyor." %}
     {% endif %}
-    Müsaitlik ve blokajları kontrol eder, oda/rezervasyon bilgisi verir, ön rezervasyon hazırlar ve uygun oda değişiklikleri önerir.
-    Hiçbir oda veya rezervasyon değişikliğini açık onayınız olmadan uygulamaz.
+    {% translate "Müsaitlik ve blokajları kontrol eder, oda/rezervasyon bilgisi verir, ön rezervasyon hazırlar ve uygun oda değişiklikleri önerir." %}
+    {% translate "Hiçbir oda veya rezervasyon değişikliğini açık onayınız olmadan uygulamaz." %}
+    {% get_current_language as LANGUAGE_CODE %}
+    {% if LANGUAGE_CODE == "en" and not ai_enabled %}Rule-based commands currently require Turkish wording.{% endif %}
   </div>
   <div class="assistant-examples">
-    Örnekler: “Oda 100A'nın durumu”, “Oda 100A'yı temiz yap”, “Kirli odalar”,
-    “STD müsaitlik 10.01.2027 12.01.2027”, “Rezervasyon 1001 oda değiştir”
-    veya “Rezervasyon 1001 check-out yap”.
+    {% translate "Örnekler: “Oda 100A'nın durumu”, “Oda 100A'yı temiz yap”, “Kirli odalar”, “STD müsaitlik 10.01.2027 12.01.2027”, “Rezervasyon 1001 oda değiştir” veya “Rezervasyon 1001 check-out yap”." %}
   </div>
   <div class="assistant-history" aria-live="polite">
     {% for item in history %}
     <article class="assistant-message {{ item.role }}">
-      <strong>{% if item.role == "user" %}Siz{% else %}Asistan{% endif %}</strong>
+      <strong>{% if item.role == "user" %}{% translate "Siz" %}{% else %}{% translate "Asistan" %}{% endif %}</strong>
       <p>{{ item.content }}</p>
       {% if item.link_url %}<a class="button secondary" href="{{ item.link_url }}">{{ item.link_text }}</a>{% endif %}
     </article>
     {% empty %}
-    <p class="assistant-empty">Merhaba! Oda veya rezervasyonla ilgili sorunuzu yazabilirsiniz.</p>
+    <p class="assistant-empty">{% translate "Merhaba! Oda veya rezervasyonla ilgili sorunuzu yazabilirsiniz." %}</p>
     {% endfor %}
   </div>
   {% if pending %}
@@ -40,25 +41,25 @@
     {% csrf_token %}
     <input type="hidden" name="token" value="{{ pending.token }}">
     {% if pending.kind == "room_assignment" and pending.requires_upgrade_decision %}
-      <button class="button primary" type="submit" name="action" value="confirm_paid">Ücretli yükseltmeyi onayla</button>
-      <button class="button secondary" type="submit" name="action" value="confirm_free">Ücretsiz upgrade onayla</button>
+      <button class="button primary" type="submit" name="action" value="confirm_paid">{% translate "Ücretli yükseltmeyi onayla" %}</button>
+      <button class="button secondary" type="submit" name="action" value="confirm_free">{% translate "Ücretsiz upgrade onayla" %}</button>
     {% else %}
-    <button class="button primary" type="submit" name="action" value="confirm">Onayla ve uygula</button>
+    <button class="button primary" type="submit" name="action" value="confirm">{% translate "Onayla ve uygula" %}</button>
     {% endif %}
-    <button class="button secondary" type="submit" name="action" value="cancel">İptal</button>
+    <button class="button secondary" type="submit" name="action" value="cancel">{% translate "İptal" %}</button>
   </form>
   {% endif %}
   <form method="post" class="assistant-input">
     {% csrf_token %}
-    <label class="sr-only" for="assistant-message">Mesajınız</label>
-    <textarea id="assistant-message" name="message" rows="2" maxlength="500" required placeholder="Bir soru veya komut yazın..."></textarea>
-    <button class="button primary" type="submit" name="action" value="send">Gönder</button>
+    <label class="sr-only" for="assistant-message">{% translate "Mesajınız" %}</label>
+    <textarea id="assistant-message" name="message" rows="2" maxlength="500" required placeholder="{% translate 'Bir soru veya komut yazın...' %}"></textarea>
+    <button class="button primary" type="submit" name="action" value="send">{% translate "Gönder" %}</button>
   </form>
 </section>
-<section class="assistant-tools" aria-label="Müsaitlik ve ön rezervasyon">
+<section class="assistant-tools" aria-label="{% translate 'Müsaitlik ve ön rezervasyon' %}">
   <article class="assistant-tool-panel">
-    <h2>Oda müsaitliği / kısa kontrolü</h2>
-    <p class="muted">Tarih aralığında oda atamaları ve garantili ön rezervasyonlar sayılır. Ön ödemesiz atanmamış kayıtlar ayrıca uyarı olarak gösterilir.</p>
+    <h2>{% translate "Oda müsaitliği / kısa kontrolü" %}</h2>
+    <p class="muted">{% translate "Tarih aralığında oda atamaları ve garantili ön rezervasyonlar sayılır. Ön ödemesiz atanmamış kayıtlar ayrıca uyarı olarak gösterilir." %}</p>
     <form method="post" class="form-grid">
       {% csrf_token %}
       {% if availability_form.non_field_errors %}<div class="form-errors wide-field">{{ availability_form.non_field_errors }}</div>{% endif %}
@@ -69,12 +70,12 @@
         {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
       </div>
       {% endfor %}
-      <div class="form-actions wide-field"><button class="button secondary" type="submit" name="action" value="availability">Müsaitliği kontrol et</button></div>
+      <div class="form-actions wide-field"><button class="button secondary" type="submit" name="action" value="availability">{% translate "Müsaitliği kontrol et" %}</button></div>
     </form>
   </article>
   <article class="assistant-tool-panel">
-    <h2>Çevrimiçi fiyat ortalaması</h2>
-    <p class="muted">Cheya Hotel &amp; Suites Beşiktaş için Google Hotels'te bulunan kaynaklardan ilan edilen gecelik fiyatları karşılaştırır. Bu, gerçekleşmiş ADR değil; seçilen tarih ve yetişkin sayısı için piyasa fiyatı tahminidir.</p>
+    <h2>{% translate "Çevrimiçi fiyat ortalaması" %}</h2>
+    <p class="muted">{% translate "Cheya Hotel & Suites Beşiktaş için Google Hotels'te bulunan kaynaklardan ilan edilen gecelik fiyatları karşılaştırır. Bu, gerçekleşmiş ADR değil; seçilen tarih ve yetişkin sayısı için piyasa fiyatı tahminidir." %}</p>
     <form method="post" class="form-grid">
       {% csrf_token %}
       {% if online_rate_form.non_field_errors %}<div class="form-errors wide-field">{{ online_rate_form.non_field_errors }}</div>{% endif %}
@@ -85,28 +86,28 @@
         {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
       </div>
       {% endfor %}
-      <div class="form-actions wide-field"><button class="button secondary" type="submit" name="action" value="online_rates">Ortalama fiyatı getir</button></div>
+      <div class="form-actions wide-field"><button class="button secondary" type="submit" name="action" value="online_rates">{% translate "Ortalama fiyatı getir" %}</button></div>
     </form>
     {% if online_rate_error %}<p class="field-error" role="alert">{{ online_rate_error }}</p>{% endif %}
     {% if online_rate_result %}
     <div class="online-rate-result" role="status">
-      <p class="muted">{{ online_rate_result.property_name }} · {{ online_rate_result.check_in|date:"d.m.Y" }}–{{ online_rate_result.check_out|date:"d.m.Y" }} · {{ online_rate_result.adults }} yetişkin</p>
-      <p><strong>{{ online_rate_result.average_rate|floatformat:2 }} TL</strong> / oda / gece ortalaması ({{ online_rate_result.offer_count }} teklif)</p>
+      <p class="muted">{{ online_rate_result.property_name }} · {{ online_rate_result.check_in|date:"d.m.Y" }}–{{ online_rate_result.check_out|date:"d.m.Y" }} · {{ online_rate_result.adults }} {% translate "yetişkin" %}</p>
+      <p><strong>{{ online_rate_result.average_rate|floatformat:2 }} TL</strong> {% blocktranslate count count=online_rate_result.offer_count %}/ oda / gece ortalaması ({{ count }} teklif){% plural %}/ oda / gece ortalaması ({{ count }} teklif){% endblocktranslate %}</p>
       <ul>
         {% for room_type in room_types %}
         <li><span>{{ room_type }}</span><strong>{{ online_rate_result.average_rate|floatformat:2 }} TL</strong></li>
         {% empty %}
-        <li>Henüz oda tipi tanımlanmamış.</li>
+        <li>{% translate "Henüz oda tipi tanımlanmamış." %}</li>
         {% endfor %}
       </ul>
-      {% if online_rate_result.sources %}<small>Kaynaklar: {{ online_rate_result.sources|join:", " }}</small>{% endif %}
-      <small>Son sorgu: {{ online_rate_result.fetched_at|date:"d.m.Y H:i" }} · Sonuçlar 15 dakika önbellekte tutulur.</small>
+      {% if online_rate_result.sources %}<small>{% translate "Kaynaklar:" %} {{ online_rate_result.sources|join:", " }}</small>{% endif %}
+      <small>{% translate "Son sorgu:" %} {{ online_rate_result.fetched_at|date:"d.m.Y H:i" }} {% translate "· Sonuçlar 15 dakika önbellekte tutulur." %}</small>
     </div>
     {% endif %}
   </article>
   <article class="assistant-tool-panel">
-    <h2>Ön rezervasyon aç</h2>
-    <p class="muted">Oda atanmadan tek odalı talebi kaydeder. Tarife dönemleri Yönetim → Tarifeler bölümünden tanımlanır. Ön ödeme kaydedilene kadar garanti sayılmaz; çok odalı talepleri ayrı ayrı açın.</p>
+    <h2>{% translate "Ön rezervasyon aç" %}</h2>
+    <p class="muted">{% translate "Oda atanmadan tek odalı talebi kaydeder. Tarife dönemleri Yönetim → Tarifeler bölümünden tanımlanır. Ön ödeme kaydedilene kadar garanti sayılmaz; çok odalı talepleri ayrı ayrı açın." %}</p>
     <form method="post" class="form-grid">
       {% csrf_token %}
       {% if pre_reservation_form.non_field_errors %}<div class="form-errors wide-field">{{ pre_reservation_form.non_field_errors }}</div>{% endif %}
@@ -117,7 +118,7 @@
         {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
       </div>
       {% endfor %}
-      <div class="form-actions wide-field"><button class="button primary" type="submit" name="action" value="pre_reservation_preview">Ön rezervasyonu hazırla</button></div>
+      <div class="form-actions wide-field"><button class="button primary" type="submit" name="action" value="pre_reservation_preview">{% translate "Ön rezervasyonu hazırla" %}</button></div>
     </form>
   </article>
 </section>

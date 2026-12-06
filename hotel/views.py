@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_POST
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, AssistantAvailabilityForm,
@@ -70,12 +71,12 @@ def help_assistant(request):
             ):
                 history = add_message(
                     history, "assistant",
-                    "Onay isteği geçersiz veya süresi dolmuş. İşlemi yeniden başlatın.",
+                    _("Onay isteği geçersiz veya süresi dolmuş. İşlemi yeniden başlatın."),
                 )
             elif action == "cancel":
                 request.session.pop("help_agent_pending", None)
                 pending = None
-                history = add_message(history, "assistant", "İşlem iptal edildi; hiçbir değişiklik yapılmadı.")
+                history = add_message(history, "assistant", _("İşlem iptal edildi; hiçbir değişiklik yapılmadı."))
             else:
                 result = confirm_pending_action(pending, decision=action)
                 request.session.pop("help_agent_pending", None)
@@ -86,9 +87,9 @@ def help_assistant(request):
             request.session.pop("help_agent_pending", None)
             pending = None
             if not message:
-                history = add_message(history, "assistant", "Mesajınızı yazın.")
+                history = add_message(history, "assistant", _("Mesajınızı yazın."))
             elif len(message) > 500:
-                history = add_message(history, "assistant", "Mesaj en fazla 500 karakter olabilir.")
+                history = add_message(history, "assistant", _("Mesaj en fazla 500 karakter olabilir."))
             else:
                 history = add_message(history, "user", message)
                 if settings.OPENAI_API_KEY:
@@ -110,8 +111,10 @@ def help_assistant(request):
                     data["room_type"], data["check_in"], data["check_out"]
                 )
                 history = add_message(history, "user", (
-                    f"{data['room_type']} müsaitliği: {data['check_in']:%d.%m.%Y}–"
-                    f"{data['check_out']:%d.%m.%Y}"
+                    _("%(type)s müsaitliği: %(dates)s") % {
+                        "type": data["room_type"],
+                        "dates": f"{data['check_in']:%d.%m.%Y}–{data['check_out']:%d.%m.%Y}",
+                    }
                 ))
                 history = add_message(history, "assistant", reply)
         elif action == "online_rates":
@@ -146,7 +149,7 @@ def help_assistant(request):
                 if not rates:
                     history = add_message(
                         history, "assistant",
-                        "Ön rezervasyon oluşturulmadı; bu aralık için eksiksiz sezon tarifesi bulunamadı.",
+                        _("Ön rezervasyon oluşturulmadı; bu aralık için eksiksiz sezon tarifesi bulunamadı."),
                     )
                 else:
                     availability_text, result = _availability_reply(
@@ -169,16 +172,17 @@ def help_assistant(request):
                         ],
                     }
                     request.session["help_agent_pending"] = pending
-                    warning = (
-                        " Bu kayıt ön ödemesiz oluşturulacağı için garantili olmayacak."
-                    )
+                    warning = _(" Bu kayıt ön ödemesiz oluşturulacağı için garantili olmayacak.")
                     history = add_message(
                         history,
                         "assistant",
-                        f"Ön rezervasyon taslağı: {data['guest_first_name']} {data['guest_last_name']}, "
-                        f"1 × {data['room_type']}, "
-                        f"{data['check_in']:%d.%m.%Y}–{data['check_out']:%d.%m.%Y}. "
-                        f"{availability_text}{warning} Oluşturmayı onaylayın.",
+                        _("Ön rezervasyon taslağı: %(first_name)s %(last_name)s, 1 × %(type)s, "
+                          "%(dates)s. %(availability)s%(warning)s Oluşturmayı onaylayın.") % {
+                            "first_name": data["guest_first_name"], "last_name": data["guest_last_name"],
+                            "type": data["room_type"],
+                            "dates": f"{data['check_in']:%d.%m.%Y}–{data['check_out']:%d.%m.%Y}",
+                            "availability": availability_text, "warning": warning,
+                        },
                     )
         request.session["help_agent_history"] = history
 
@@ -292,9 +296,9 @@ def room_payment(request, pk):
     if reservation.status == Reservation.Status.CANCELLED:
         if modal:
             return render(request, "hotel/payment_result.html", {
-                "reservation": reservation, "error": "İptal edilmiş rezervasyona ödeme eklenemez.",
+                "reservation": reservation, "error": _("İptal edilmiş rezervasyona ödeme eklenemez."),
             }, status=400)
-        messages.error(request, "İptal edilmiş rezervasyona ödeme eklenemez.")
+        messages.error(request, _("İptal edilmiş rezervasyona ödeme eklenemez."))
         return redirect("reservation_detail", pk=pk)
     if request.method == "GET" and modal and request.GET.get("saved") == "1":
         return render(request, "hotel/payment_result.html", {"reservation": reservation, "saved": True})
@@ -333,9 +337,9 @@ def room_payment(request, pk):
             if locked_reservation.status == Reservation.Status.CANCELLED:
                 if modal:
                     return render(request, "hotel/payment_result.html", {
-                        "reservation": locked_reservation, "error": "İptal edilmiş rezervasyona ödeme eklenemez.",
+                        "reservation": locked_reservation, "error": _("İptal edilmiş rezervasyona ödeme eklenemez."),
                     }, status=400)
-                messages.error(request, "İptal edilmiş rezervasyona ödeme eklenemez.")
+                messages.error(request, _("İptal edilmiş rezervasyona ödeme eklenemez."))
                 return redirect("reservation_detail", pk=pk)
             payment = RoomPayment.objects.create(
                 reservation=locked_reservation,
@@ -354,7 +358,9 @@ def room_payment(request, pk):
             )
         messages.success(
             request,
-            f"Ödeme kaydedildi: {payment.total_currency} {payment.get_currency_display()} ({payment.total_try} TL).",
+            _("Ödeme kaydedildi: %(amount)s %(currency)s (%(total)s TL).") % {
+                "amount": payment.total_currency, "currency": payment.get_currency_display(), "total": payment.total_try,
+            },
         )
         if modal:
             return redirect(f"{reverse('room_payment', args=[reservation.pk])}?modal=1&saved=1")
@@ -386,12 +392,14 @@ def room_housekeeping_status(request, room_id):
     room = get_object_or_404(Room, pk=room_id)
     status = request.POST.get("status", "")
     if status not in Room.HousekeepingStatus.values:
-        messages.error(request, "Geçersiz oda durumu; değişiklik yapılmadı.")
+        messages.error(request, _("Geçersiz oda durumu; değişiklik yapılmadı."))
         return redirect("rooms")
     room.housekeeping_status = status
     room.housekeeping_updated_at = timezone.now()
     room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
-    messages.success(request, f"Oda {room.number} {room.get_housekeeping_status_display()} olarak güncellendi.")
+    messages.success(request, _("Oda %(number)s %(status)s olarak güncellendi.") % {
+        "number": room.number, "status": room.get_housekeeping_status_display(),
+    })
     return redirect("rooms")
 
 
@@ -430,32 +438,32 @@ def housekeeping(request):
             )
             messages.success(
                 request,
-                f"{updated} oda temiz olarak işaretlendi. DND odaları olduğu gibi bırakıldı.",
+                _("%(count)s oda temiz olarak işaretlendi. DND odaları olduğu gibi bırakıldı.") % {"count": updated},
             )
             return redirect("housekeeping")
 
         if action not in status_actions:
-            messages.error(request, "Geçersiz oda durumu işlemi.")
+            messages.error(request, _("Geçersiz oda durumu işlemi."))
             return redirect("housekeeping")
         if not selected_ids:
-            messages.error(request, "İşlem yapmak için en az bir oda seçin.")
+            messages.error(request, _("İşlem yapmak için en az bir oda seçin."))
             return redirect("housekeeping")
         if (
             len(selected_ids) > 100 or len(set(selected_ids)) != len(selected_ids)
             or any(not value.isascii() or not value.isdigit() or len(value) > 18 for value in selected_ids)
         ):
-            messages.error(request, "Geçerli oda seçimi yapın.")
+            messages.error(request, _("Geçerli oda seçimi yapın."))
             return redirect("housekeeping")
 
         rooms = Room.objects.filter(pk__in=selected_ids)
         if rooms.count() != len(selected_ids):
-            messages.error(request, "Seçilen odalardan biri bulunamadı; listeyi yenileyin.")
+            messages.error(request, _("Seçilen odalardan biri bulunamadı; listeyi yenileyin."))
             return redirect("housekeeping")
         updated = rooms.update(
             housekeeping_status=status_actions[action],
             housekeeping_updated_at=timezone.now(),
         )
-        messages.success(request, f"{updated} odanın durumu güncellendi.")
+        messages.success(request, _("%(count)s odanın durumu güncellendi.") % {"count": updated})
         return redirect("housekeeping")
 
     business_day = current_business_day()
@@ -498,7 +506,7 @@ def reservation_create(request):
         room_id = request.GET["room"]
         room = Room.objects.filter(pk=room_id).first() if room_id.isascii() and room_id.isdigit() and len(room_id) <= 18 else None
         if room is None:
-            messages.error(request, "Seçilen oda bulunamadı.")
+            messages.error(request, _("Seçilen oda bulunamadı."))
             return redirect("rooms")
         form.fields["room"].initial = room.pk
         form.fields["room_type"].initial = room.room_type
@@ -520,7 +528,7 @@ def reservation_create(request):
                 Room.objects.select_for_update().get(pk=room_id)
             form = ReservationForm(request.POST, business_date=business_day.date)
             if form.is_valid() and exchange_rate is None:
-                form.add_error("currency", rate_error or "Rezervasyon değişti; lütfen tekrar deneyin.")
+                form.add_error("currency", rate_error or _("Rezervasyon değişti; lütfen tekrar deneyin."))
             if form.is_valid():
                 reservation = form.save(commit=False)
                 reservation.exchange_rate = exchange_rate
@@ -529,16 +537,16 @@ def reservation_create(request):
                 numeric_ids = [int(value) for value in existing_ids if value.isdigit()]
                 reservation.reservation_id = str(max(numeric_ids, default=999) + 1)
                 reservation.save()
-                messages.success(request, "Rezervasyon oluşturuldu.")
+                messages.success(request, _("Rezervasyon oluşturuldu."))
                 if modal:
                     return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
                 return redirect("reservation_detail", pk=reservation.pk)
     return render(request, "hotel/walk_in.html" if walk_in else "hotel/reservation_form.html", {
         "form": form, "modal": modal,
         "guest_detail_labels": (
-            "Uyruk", "TC Kimlik No", "Kimlik No", "Kimlik Tip", "Ünvan", "Soyad",
-            "Ad", "Doğum Tarihi", "Medeni Hal", "Cinsiyet", "İkamet", "Doğum Yeri",
-            "Nüfus İl", "Nüfus İlçe",
+            _("Uyruk"), _("TC Kimlik No"), _("Kimlik No"), _("Kimlik Tip"), _("Ünvan"), _("Soyad"),
+            _("Ad"), _("Doğum Tarihi"), _("Medeni Hal"), _("Cinsiyet"), _("İkamet"), _("Doğum Yeri"),
+            _("Nüfus İl"), _("Nüfus İlçe"),
         ),
     })
 
@@ -620,7 +628,7 @@ def extend_folio_stay(request, pk):
             or reservation.room_id is None
             or reservation.check_out > day.date
         ):
-            messages.error(request, "Yalnızca çıkış tarihi gelmiş konaklamalar uzatılabilir.")
+            messages.error(request, _("Yalnızca çıkış tarihi gelmiş konaklamalar uzatılabilir."))
         else:
             Room.objects.select_for_update().get(pk=reservation.room_id)
             form = FolioExtendStayForm(
@@ -629,7 +637,7 @@ def extend_folio_stay(request, pk):
             if form.is_valid():
                 reservation.check_out = form.cleaned_data["check_out"]
                 reservation.save(update_fields=["check_out"])
-                messages.success(request, "Çıkış tarihi uzatıldı.")
+                messages.success(request, _("Çıkış tarihi uzatıldı."))
             else:
                 for error in form.errors.get("check_out", []):
                     messages.error(request, error)
@@ -652,7 +660,7 @@ def night_audit_context(day, *, stage="check", signature=None):
     for reservation, reason in snapshot["missing"]:
         missing_rows.append({
             "reservation": reservation,
-            "reason": reason,
+            "reason": _(reason),
         })
     departure_rows = [
         {
@@ -683,7 +691,7 @@ def night_audit_context(day, *, stage="check", signature=None):
                 },
                 prefix=f"price-{reservation.pk}",
             )
-        problem_rows.append({"reservation": reservation, "problem": problem, "form": form})
+        problem_rows.append({"reservation": reservation, "problem": problem, "problem_label": _(problem), "form": form})
     return {
         "day": day,
         "snapshot": snapshot,
@@ -716,7 +724,7 @@ def night_audit(request):
                 day = lock_business_day()
                 today = timezone.localdate()
                 if day.date > today - timedelta(days=1):
-                    messages.error(request, "Yalnızca tamamlanmış bir otel günü kapatılabilir.")
+                    messages.error(request, _("Yalnızca tamamlanmış bir otel günü kapatılabilir."))
                     return redirect("night_audit")
                 if action == "cancel_no_show":
                     reservation = get_object_or_404(
@@ -728,11 +736,11 @@ def night_audit(request):
                         or reservation.check_in > day.date
                         or reservation.payments.exists()
                     ):
-                        messages.error(request, "Bu kayıt iptal edilemiyor; ödemeli kaydı check-in yapın.")
+                        messages.error(request, _("Bu kayıt iptal edilemiyor; ödemeli kaydı check-in yapın."))
                     else:
                         reservation.status = Reservation.Status.CANCELLED
                         reservation.save(update_fields=["status"])
-                        messages.success(request, "Gelmedi kaydı iptal edildi.")
+                        messages.success(request, _("Gelmedi kaydı iptal edildi."))
                     return redirect("night_audit")
 
                 if action == "mark_no_show":
@@ -750,12 +758,12 @@ def night_audit(request):
                             status=Reservation.Status.CHECKED_IN,
                         ).exclude(pk=reservation.pk).exists()
                     ):
-                        messages.error(request, "Yalnızca giriş tarihi geçmiş ve ödemesi bulunan gelmeyen kayıt no-show yapılabilir.")
+                        messages.error(request, _("Yalnızca giriş tarihi geçmiş ve ödemesi bulunan gelmeyen kayıt no-show yapılabilir."))
                     else:
                         reservation.status = Reservation.Status.CHECKED_IN
                         reservation.no_show = True
                         reservation.save(update_fields=["status", "no_show"])
-                        messages.success(request, "Ödemeli kayıt no-show olarak işaretlendi; oda ücreti gün sonuna dahil edilecek.")
+                        messages.success(request, _("Ödemeli kayıt no-show olarak işaretlendi; oda ücreti gün sonuna dahil edilecek."))
                     return redirect("night_audit")
 
                 if action == "set_opening_balance":
@@ -770,7 +778,7 @@ def night_audit(request):
                             day, reservation, "Başlangıç bakiyesi girilmemiş."
                         )
                     ):
-                        messages.error(request, "Geçerli bir başlangıç bakiyesi girin.")
+                        messages.error(request, _("Geçerli bir başlangıç bakiyesi girin."))
                     else:
                         reservation.opening_balance = form.cleaned_data["balance"]
                         reservation.opening_balance_at = timezone.now()
@@ -778,7 +786,7 @@ def night_audit(request):
                         reservation.save(update_fields=[
                             "opening_balance", "opening_balance_at", "needs_opening_balance",
                         ])
-                        messages.success(request, "Başlangıç bakiyesi kaydedildi.")
+                        messages.success(request, _("Başlangıç bakiyesi kaydedildi."))
                     return redirect("night_audit")
 
                 if action == "set_audit_price":
@@ -789,11 +797,11 @@ def night_audit(request):
                     if not form.is_valid() or not reservation_has_audit_problem(
                         day, reservation, "Gecelik oda fiyatı girilmemiş."
                     ):
-                        messages.error(request, "Geçerli oda fiyatını girin.")
+                        messages.error(request, _("Geçerli oda fiyatını girin."))
                     else:
                         reservation.price = form.cleaned_data["price"]
                         reservation.save(update_fields=["price"])
-                        messages.success(request, "Gecelik oda fiyatı kaydedildi.")
+                        messages.success(request, _("Gecelik oda fiyatı kaydedildi."))
                     return redirect("night_audit")
 
                 if action == "extend_stay":
@@ -806,11 +814,11 @@ def night_audit(request):
                     if not form.is_valid() or                     reservation.status not in (
                         Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT
                     ):
-                        messages.error(request, "Geçerli bir yeni çıkış tarihi girin.")
+                        messages.error(request, _("Geçerli bir yeni çıkış tarihi girin."))
                     else:
                         reservation.check_out = form.cleaned_data["check_out"]
                         reservation.save(update_fields=["check_out"])
-                        messages.success(request, "Çıkış tarihi uzatıldı.")
+                        messages.success(request, _("Çıkış tarihi uzatıldı."))
                     return redirect("night_audit")
 
                 if action == "lock_legacy_rates":
@@ -832,7 +840,9 @@ def night_audit(request):
                     if missing_currencies:
                         messages.error(
                             request,
-                            f"TCMB kurunda eksik döviz var: {', '.join(missing_currencies)}. Hiçbir rezervasyon değiştirilmedi.",
+                            _("TCMB kurunda eksik döviz var: %(currencies)s. Hiçbir rezervasyon değiştirilmedi.") % {
+                                "currencies": ", ".join(missing_currencies),
+                            },
                         )
                         return redirect("night_audit")
                     for reservation in reservations:
@@ -840,22 +850,22 @@ def night_audit(request):
                         reservation.exchange_rate = rate
                         reservation.exchange_rate_date = rates["published_date"]
                         reservation.save(update_fields=["exchange_rate", "exchange_rate_date"])
-                    messages.success(request, "Mevcut rezervasyonların kuru TCMB bülten kuruyla sabitlendi.")
+                    messages.success(request, _("Mevcut rezervasyonların kuru TCMB bülten kuruyla sabitlendi."))
                     return redirect("night_audit")
 
                 if action in ("start", "complete"):
                     if NightAudit.objects.filter(date=day.date).exists():
-                        messages.error(request, "Bu tarih için gün sonu zaten tamamlanmış.")
+                        messages.error(request, _("Bu tarih için gün sonu zaten tamamlanmış."))
                         return redirect("night_audit")
                     snapshot = audit_snapshot(day)
                     if snapshot["missing"]:
-                        messages.error(request, "Check-in yapılmamış rezervasyonlar çözülmeden gün sonu başlayamaz.")
+                        messages.error(request, _("Check-in yapılmamış rezervasyonlar çözülmeden gün sonu başlayamaz."))
                         return redirect("night_audit")
                     if snapshot["departures"]:
-                        messages.error(request, "Çıkış tarihi gelen odalar için check-out yapın veya kalışı uzatın.")
+                        messages.error(request, _("Çıkış tarihi gelen odalar için check-out yapın veya kalışı uzatın."))
                         return redirect("night_audit")
                     if snapshot["problems"]:
-                        messages.error(request, "Eksik fiyat, kur veya başlangıç bakiyesi tamamlanmadan devam edilemez.")
+                        messages.error(request, _("Eksik fiyat, kur veya başlangıç bakiyesi tamamlanmadan devam edilemez."))
                         return redirect("night_audit")
                     expected = audit_signature_data(day, snapshot)
                     if action == "start":
@@ -870,10 +880,10 @@ def night_audit(request):
                             request.POST.get("signature", ""), salt="hotel.night-audit", max_age=1800
                         )
                     except signing.BadSignature:
-                        messages.error(request, "Gün sonu kontrolü zaman aşımına uğradı; yeniden başlatın.")
+                        messages.error(request, _("Gün sonu kontrolü zaman aşımına uğradı; yeniden başlatın."))
                         return redirect("night_audit")
                     if submitted != expected:
-                        messages.error(request, "Rezervasyon veya bakiye değişti; fiyatları yeniden kontrol edin.")
+                        messages.error(request, _("Rezervasyon veya bakiye değişti; fiyatları yeniden kontrol edin."))
                         return redirect("night_audit")
 
                     prices = {}
@@ -884,15 +894,15 @@ def night_audit(request):
                         except InvalidOperation:
                             price = Decimal("0")
                         if not price.is_finite() or price <= 0 or price >= Decimal("100000000"):
-                            messages.error(request, "Tüm odalara geçerli ve sıfırdan büyük gecelik fiyat girin.")
+                            messages.error(request, _("Tüm odalara geçerli ve sıfırdan büyük gecelik fiyat girin."))
                             return redirect("night_audit")
                         if price != price.quantize(Decimal("0.01")):
-                            messages.error(request, "Oda fiyatları en fazla iki ondalık basamak içerebilir.")
+                            messages.error(request, _("Oda fiyatları en fazla iki ondalık basamak içerebilir."))
                             return redirect("night_audit")
                         if (price * row["rate"]).quantize(
                             Decimal("0.01"), rounding=ROUND_HALF_UP
                         ) >= Decimal("1000000000000"):
-                            messages.error(request, "Hesaplanan TL tutarı izin verilen üst sınırı aşıyor.")
+                            messages.error(request, _("Hesaplanan TL tutarı izin verilen üst sınırı aşıyor."))
                             return redirect("night_audit")
                         prices[row["reservation"].pk] = price
 
@@ -904,7 +914,7 @@ def night_audit(request):
                             Decimal("0.01"), rounding=ROUND_HALF_UP
                         )
                         if total <= 0:
-                            raise ValueError("Gün sonu TL tutarı sıfır olamaz.")
+                            raise ValueError(_("Gün sonu TL tutarı sıfır olamaz."))
                         reservation.price = price
                         reservation.save(update_fields=["price"])
                         ReservationNightlyRate.objects.filter(
@@ -927,9 +937,9 @@ def night_audit(request):
                     )
                     day.date += timedelta(days=1)
                     day.save(update_fields=["date"])
-                    messages.success(request, f"{audit.date:%d.%m.%Y} gün sonu tamamlandı.")
+                    messages.success(request, _("%(date)s gün sonu tamamlandı.") % {"date": audit.date.strftime("%d.%m.%Y")})
                     return redirect("night_audit")
-                messages.error(request, "Geçersiz gün sonu işlemi.")
+                messages.error(request, _("Geçersiz gün sonu işlemi."))
         except ValueError as error:
             messages.error(request, str(error))
             return redirect("night_audit")
@@ -943,13 +953,13 @@ def night_audit(request):
 def check_in(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
     if reservation.room_id is None:
-        messages.error(request, "Check-in öncesinde bu ön rezervasyona müsait bir oda atayın.")
+        messages.error(request, _("Check-in öncesinde bu ön rezervasyona müsait bir oda atayın."))
         return redirect("reservation_detail", pk=pk)
     if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
-        messages.error(request, "Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez.")
+        messages.error(request, _("Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez."))
         return redirect("reservation_detail", pk=pk)
     if reservation.guest_count > MAX_GUESTS_PER_CHECK_IN:
-        messages.error(request, "Bir check-in işleminde en fazla 50 misafir alanı açılabilir.")
+        messages.error(request, _("Bir check-in işleminde en fazla 50 misafir alanı açılabilir."))
         return redirect("reservation_detail", pk=pk)
     allow_empty = reservation.status == Reservation.Status.RESERVED
     formset = guest_formset(
@@ -961,19 +971,19 @@ def check_in(request, pk):
             Room.objects.select_for_update().get(pk=reservation.room_id)
             locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
             if locked_reservation.room_id != reservation.room_id:
-                messages.error(request, "Rezervasyonun odası değişti; lütfen yeniden deneyin.")
+                messages.error(request, _("Rezervasyonun odası değişti; lütfen yeniden deneyin."))
                 return redirect("reservation_detail", pk=pk)
             reservation = locked_reservation
             if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
-                messages.error(request, "Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez.")
+                messages.error(request, _("Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez."))
                 return redirect("reservation_detail", pk=pk)
             if allow_empty and reservation.status != Reservation.Status.RESERVED:
-                messages.error(request, "Rezervasyon değişti; lütfen yeniden deneyin.")
+                messages.error(request, _("Rezervasyon değişti; lütfen yeniden deneyin."))
                 return redirect("reservation_detail", pk=pk)
             if reservation.status == Reservation.Status.RESERVED and Reservation.objects.filter(
                 room=reservation.room, status=Reservation.Status.CHECKED_IN
             ).exclude(pk=reservation.pk).exists():
-                messages.error(request, "Bu odada halen konaklayan bir rezervasyon var.")
+                messages.error(request, _("Bu odada halen konaklayan bir rezervasyon var."))
                 return redirect("reservation_detail", pk=pk)
             saved_guests = 0
             for form in formset:
@@ -987,11 +997,11 @@ def check_in(request, pk):
                 reservation.checked_in_on = day.date
                 reservation.save(update_fields=["status", "checked_in_on"])
                 if not saved_guests:
-                    messages.success(request, "Check-in tamamlandı. Misafir bilgilerini daha sonra ekleyin.")
+                    messages.success(request, _("Check-in tamamlandı. Misafir bilgilerini daha sonra ekleyin."))
                 else:
-                    messages.success(request, "Misafir kaydedildi ve check-in tamamlandı.")
+                    messages.success(request, _("Misafir kaydedildi ve check-in tamamlandı."))
             else:
-                messages.success(request, "Misafir eklendi.")
+                messages.success(request, _("Misafir eklendi."))
         return redirect("reservation_detail", pk=pk)
     return render(request, "hotel/check_in.html", {"reservation": reservation, "formset": formset})
 
@@ -1013,7 +1023,7 @@ def group_check_in(request):
         or len(set(selected_ids)) != len(selected_ids)
         or any(not value.isascii() or not value.isdigit() or len(value) > 18 for value in selected_ids)
     ):
-        messages.error(request, "Check-in için geçerli rezervasyonlar seçin.")
+        messages.error(request, _("Check-in için geçerli rezervasyonlar seçin."))
         return redirect("group_check_in")
 
     reservations = list(
@@ -1023,13 +1033,13 @@ def group_check_in(request):
     if len(reservations) != len(selected_ids) or any(
         reservation.status != Reservation.Status.RESERVED for reservation in reservations
     ) or any(reservation.room_id is None for reservation in reservations):
-        messages.error(request, "Seçilen rezervasyonlardan biri artık check-in için uygun değil.")
+        messages.error(request, _("Seçilen rezervasyonlardan biri artık check-in için uygun değil."))
         return redirect("group_check_in")
     if len({reservation.room_id for reservation in reservations}) != len(reservations):
-        messages.error(request, "Aynı odadan yalnızca bir rezervasyon seçebilirsiniz.")
+        messages.error(request, _("Aynı odadan yalnızca bir rezervasyon seçebilirsiniz."))
         return redirect("group_check_in")
     if sum(max(1, reservation.guest_count) for reservation in reservations) > MAX_GUESTS_PER_CHECK_IN:
-        messages.error(request, "Bir grup işleminde en fazla 50 misafir alanı açılabilir.")
+        messages.error(request, _("Bir grup işleminde en fazla 50 misafir alanı açılabilir."))
         return redirect("group_check_in")
 
     groups = [
@@ -1046,7 +1056,7 @@ def group_check_in(request):
         form_counts = sum(group["formset"].total_form_count() for group in groups)
         valid = [group["formset"].is_valid() for group in groups]
         if form_counts > MAX_GUESTS_PER_CHECK_IN:
-            messages.error(request, "Bir grup işleminde en fazla 50 misafir alanı açılabilir.")
+            messages.error(request, _("Bir grup işleminde en fazla 50 misafir alanı açılabilir."))
         elif all(valid):
             room_ids = [reservation.room_id for reservation in reservations]
             with transaction.atomic():
@@ -1062,12 +1072,12 @@ def group_check_in(request):
                     or locked[reservation.pk].room_id != reservation.room_id
                     for reservation in reservations
                 ):
-                    messages.error(request, "Bir rezervasyon değişti; lütfen yeniden seçim yapın.")
+                    messages.error(request, _("Bir rezervasyon değişti; lütfen yeniden seçim yapın."))
                     return redirect("group_check_in")
                 if Reservation.objects.filter(
                     room_id__in=room_ids, status=Reservation.Status.CHECKED_IN
                 ).exists():
-                    messages.error(request, "Seçilen odalardan en az birinde halen konaklayan misafir var.")
+                    messages.error(request, _("Seçilen odalardan en az birinde halen konaklayan misafir var."))
                     return redirect("group_check_in")
                 for group in groups:
                     reservation = locked[group["reservation"].pk]
@@ -1079,7 +1089,7 @@ def group_check_in(request):
                     reservation.status = Reservation.Status.CHECKED_IN
                     reservation.checked_in_on = day.date
                     reservation.save(update_fields=["status", "checked_in_on"])
-            messages.success(request, "Seçilen odaların check-in işlemleri tamamlandı.")
+            messages.success(request, _("Seçilen odaların check-in işlemleri tamamlandı."))
             return redirect("rooms")
     return render(request, "hotel/group_check_in.html", {"groups": groups})
 
@@ -1094,7 +1104,7 @@ def cancel_room_check_in(request, pk):
         if cancellation_error:
             messages.error(request, cancellation_error)
         elif reservation.room_id is None:
-            messages.error(request, "Rezervasyona atanmış oda bulunamadı.")
+            messages.error(request, _("Rezervasyona atanmış oda bulunamadı."))
         else:
             Room.objects.select_for_update().get(pk=reservation.room_id)
             reservation.guests.all().delete()
@@ -1102,7 +1112,7 @@ def cancel_room_check_in(request, pk):
             reservation.checked_in_on = None
             reservation.checked_out_at = None
             reservation.save(update_fields=["status", "checked_in_on", "checked_out_at"])
-            messages.success(request, "Oda check-in işlemi iptal edildi; oda rezervasyon durumuna döndü.")
+            messages.success(request, _("Oda check-in işlemi iptal edildi; oda rezervasyon durumuna döndü."))
     if request.POST.get("return_to") == "rooms":
         return redirect("rooms")
     return redirect("room_folio", pk=pk)
@@ -1115,22 +1125,24 @@ def cancel_guest_check_in(request, pk):
         lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if reservation.status != Reservation.Status.CHECKED_IN:
-            messages.error(request, "Kişi check-in iptali yalnızca check-in yapılmış rezervasyonda kullanılabilir.")
+            messages.error(request, _("Kişi check-in iptali yalnızca check-in yapılmış rezervasyonda kullanılabilir."))
         elif reservation.guests.count() <= 1:
-            messages.error(request, "Kişi check-in iptali için odada en az iki kayıtlı misafir olmalıdır.")
+            messages.error(request, _("Kişi check-in iptali için odada en az iki kayıtlı misafir olmalıdır."))
         else:
             guest_id = request.POST.get("guest_id", "")
             if not guest_id.isascii() or not guest_id.isdigit() or len(guest_id) > 18:
-                messages.error(request, "Check-in iptali için listeden bir misafir seçin.")
+                messages.error(request, _("Check-in iptali için listeden bir misafir seçin."))
             else:
                 guest = Guest.objects.filter(pk=guest_id, reservation=reservation).first()
                 if guest is None:
-                    messages.error(request, "Check-in iptali için listeden bir misafir seçin.")
+                    messages.error(request, _("Check-in iptali için listeden bir misafir seçin."))
                 else:
                     guest.delete()
                     messages.success(
                         request,
-                        f"{guest.first_name} {guest.last_name} misafirinin check-in kaydı kaldırıldı.",
+                        _("%(first_name)s %(last_name)s misafirinin check-in kaydı kaldırıldı.") % {
+                            "first_name": guest.first_name, "last_name": guest.last_name,
+                        },
                     )
     return redirect("room_folio", pk=pk)
 
@@ -1143,9 +1155,9 @@ def check_out(request, pk):
         lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if reservation.room_id is None:
-            messages.error(request, "Check-out öncesinde bu rezervasyona oda atayın.")
+            messages.error(request, _("Check-out öncesinde bu rezervasyona oda atayın."))
         elif reservation.status != Reservation.Status.CHECKED_IN:
-            messages.error(request, "Check-out öncesinde check-in yapılmış olmalıdır.")
+            messages.error(request, _("Check-out öncesinde check-in yapılmış olmalıdır."))
         else:
             reservation.status = Reservation.Status.CHECKED_OUT
             reservation.checked_out_at = timezone.now()
@@ -1154,5 +1166,5 @@ def check_out(request, pk):
             room.housekeeping_status = Room.HousekeepingStatus.DIRTY
             room.housekeeping_updated_at = timezone.now()
             room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
-            messages.success(request, "Check-out tamamlandı.")
+            messages.success(request, _("Check-out tamamlandı."))
     return redirect("reservation_detail", pk=pk)

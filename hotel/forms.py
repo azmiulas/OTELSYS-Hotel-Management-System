@@ -6,6 +6,7 @@ import pycountry
 from django import forms
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from django.utils.translation import get_language, gettext_lazy as _
 
 from .models import (
     CURRENCY_CHOICES, Guest, Reservation, Room, RoomPayment, RoomTypeRate,
@@ -16,15 +17,15 @@ from .room_inventory import tariff_total
 
 class CashDateForm(forms.Form):
     date = forms.DateField(
-        label="Tarih",
+        label=_("Tarih"),
         widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
-        error_messages={"required": "Tarih seçin.", "invalid": "Geçerli bir tarih seçin."},
+        error_messages={"required": _("Tarih seçin."), "invalid": _("Geçerli bir tarih seçin.")},
     )
     user = forms.ModelChoiceField(
-        label="Kullanıcı",
+        label=_("Kullanıcı"),
         queryset=get_user_model().objects.none(),
         required=False,
-        empty_label="Tüm kullanıcılar",
+        empty_label=_("Tüm kullanıcılar"),
     )
 
     def __init__(self, *args, **kwargs):
@@ -36,7 +37,7 @@ class CashDateForm(forms.Form):
 
 class AuditReservationForm(forms.Form):
     check_out = forms.DateField(
-        label="Çıkış tarihi",
+        label=_("Çıkış tarihi"),
         input_formats=["%Y-%m-%d"],
         widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
     )
@@ -48,9 +49,9 @@ class AuditReservationForm(forms.Form):
     def clean_check_out(self):
         check_out = self.cleaned_data["check_out"]
         if check_out <= self.reservation.check_in:
-            raise forms.ValidationError("Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+            raise forms.ValidationError(_("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
         if check_out < self.reservation.check_out:
-            raise forms.ValidationError("Bu ekranda çıkış tarihi yalnızca uzatılabilir.")
+            raise forms.ValidationError(_("Bu ekranda çıkış tarihi yalnızca uzatılabilir."))
         if Reservation.objects.filter(
             room_id=self.reservation.room_id,
             check_in__lt=check_out,
@@ -58,7 +59,7 @@ class AuditReservationForm(forms.Form):
         ).exclude(pk=self.reservation.pk).exclude(
             status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED]
         ).exists():
-            raise forms.ValidationError("Bu tarihlerde oda için başka bir aktif rezervasyon var.")
+            raise forms.ValidationError(_("Bu tarihlerde oda için başka bir aktif rezervasyon var."))
         return check_out
 
 
@@ -73,48 +74,48 @@ class FolioExtendStayForm(AuditReservationForm):
         check_out = super().clean_check_out()
         if check_out <= max(self.reservation.check_out, self.business_date):
             raise forms.ValidationError(
-                "Yeni çıkış tarihi mevcut çıkış tarihinden ve iş gününden sonra olmalıdır."
+                _("Yeni çıkış tarihi mevcut çıkış tarihinden ve iş gününden sonra olmalıdır.")
             )
         return check_out
 
 
 class OpeningBalanceForm(forms.Form):
     balance = forms.DecimalField(
-        label="Başlangıç bakiyesi (TL)", max_digits=14, decimal_places=2,
-        help_text="İlk günün ücreti eklenmeden önceki bakiye; geçmiş ödemeler dahil.",
+        label=_("Başlangıç bakiyesi (TL)"), max_digits=14, decimal_places=2,
+        help_text=_("İlk günün ücreti eklenmeden önceki bakiye; geçmiş ödemeler dahil."),
         widget=forms.NumberInput(attrs={"step": "0.01"}),
     )
 
 
 class NightAuditPriceForm(forms.Form):
     price = forms.DecimalField(
-        label="Gecelik oda fiyatı", max_digits=10, decimal_places=2, min_value=Decimal("0.01"),
+        label=_("Gecelik oda fiyatı"), max_digits=10, decimal_places=2, min_value=Decimal("0.01"),
         widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
     )
 
 
 class RoomPaymentForm(forms.Form):
-    document_number = forms.CharField(label="Belge No", max_length=50, required=False)
-    method = forms.ChoiceField(label="Hesap Adı", choices=RoomPayment.Method.choices)
+    document_number = forms.CharField(label=_("Belge No"), max_length=50, required=False)
+    method = forms.ChoiceField(label=_("Hesap Adı"), choices=RoomPayment.Method.choices)
     amount = forms.DecimalField(
-        label="Birim Fiyat", max_digits=12, decimal_places=2, min_value=Decimal("0.01"),
+        label=_("Birim Fiyat"), max_digits=12, decimal_places=2, min_value=Decimal("0.01"),
         widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
-        error_messages={"min_value": "Tutar en az 0,01 olmalıdır."},
+        error_messages={"min_value": _("Tutar en az 0,01 olmalıdır.")},
     )
-    currency = forms.ChoiceField(label="Döviz", choices=CURRENCY_CHOICES)
+    currency = forms.ChoiceField(label=_("Döviz"), choices=CURRENCY_CHOICES)
     exchange_rate = forms.DecimalField(
-        label="Kur", max_digits=12, decimal_places=6, min_value=Decimal("0.000001"),
+        label=_("Kur"), max_digits=12, decimal_places=6, min_value=Decimal("0.000001"),
         required=False, disabled=True,
         widget=forms.NumberInput(attrs={"min": "0.000001", "step": "0.000001"}),
-        error_messages={"min_value": "Kur sıfırdan büyük olmalıdır."},
+        error_messages={"min_value": _("Kur sıfırdan büyük olmalıdır.")},
     )
     discount_percent = forms.DecimalField(
-        label="İskonto Oranı", max_digits=5, decimal_places=2,
+        label=_("İskonto Oranı"), max_digits=5, decimal_places=2,
         min_value=0, max_value=100, initial=0,
         widget=forms.NumberInput(attrs={"min": "0", "max": "100", "step": "0.01"}),
     )
     description = forms.CharField(
-        label="Açıklama", max_length=500, required=False,
+        label=_("Açıklama"), max_length=500, required=False,
         widget=forms.Textarea(attrs={"rows": 3}),
     )
 
@@ -125,17 +126,17 @@ class RoomPaymentForm(forms.Form):
         exchange_rate = cleaned_data.get("exchange_rate")
         discount_percent = cleaned_data.get("discount_percent")
         if currency == "TRY" and exchange_rate not in (None, 1):
-            self.add_error("exchange_rate", "TL işlemlerinde kur 1 olmalıdır.")
+            self.add_error("exchange_rate", _("TL işlemlerinde kur 1 olmalıdır."))
         elif currency and currency != "TRY" and not exchange_rate:
-            self.add_error("exchange_rate", "Güncel TCMB döviz alış kuru alınamadı; ödeme kaydedilmedi.")
+            self.add_error("exchange_rate", _("Güncel TCMB döviz alış kuru alınamadı; ödeme kaydedilmedi."))
         if amount and discount_percent is not None and discount_percent == 100:
-            self.add_error("discount_percent", "İskonto sonrası tahsilat tutarı sıfır olamaz.")
+            self.add_error("discount_percent", _("İskonto sonrası tahsilat tutarı sıfır olamaz."))
         if amount and discount_percent is not None and exchange_rate:
             total_try = amount * (100 - discount_percent) / 100 * exchange_rate
             if total_try >= 1_000_000_000_000:
-                self.add_error("exchange_rate", "Hesaplanan TL tutarı izin verilen üst sınırı aşıyor.")
+                self.add_error("exchange_rate", _("Hesaplanan TL tutarı izin verilen üst sınırı aşıyor."))
             elif total_try.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == 0:
-                self.add_error("exchange_rate", "Hesaplanan TL tutarı 0,01 TL'den az olamaz.")
+                self.add_error("exchange_rate", _("Hesaplanan TL tutarı 0,01 TL'den az olamaz."))
         return cleaned_data
 
 
@@ -171,7 +172,7 @@ class ReservationForm(forms.ModelForm):
     def __init__(self, *args, business_date=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.business_date = business_date or current_business_day().date
-        self.fields["room"].label = "Oda"
+        self.fields["room"].label = _("Oda")
         if self.data.get("room"):
             self.fields["room"].initial = self.data["room"]
         self.fields["room"].queryset = self.fields["room"].queryset.order_by("number")
@@ -183,7 +184,7 @@ class ReservationForm(forms.ModelForm):
         room = cleaned_data.get("room")
 
         if check_in and check_out and check_out <= check_in:
-            self.add_error("check_out", "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+            self.add_error("check_out", _("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
 
         if check_in and check_out and room and check_out > check_in:
             overlaps = Reservation.objects.filter(
@@ -194,10 +195,10 @@ class ReservationForm(forms.ModelForm):
             if self.instance.pk:
                 overlaps = overlaps.exclude(pk=self.instance.pk)
             if overlaps.exists():
-                self.add_error("room", "Seçilen tarihlerde bu oda için aktif bir rezervasyon var.")
+                self.add_error("room", _("Seçilen tarihlerde bu oda için aktif bir rezervasyon var."))
 
         if check_in and check_in < self.business_date:
-            self.add_error("check_in", "Giriş tarihi geçmiş bir tarih olamaz.")
+            self.add_error("check_in", _("Giriş tarihi geçmiş bir tarih olamaz."))
         return cleaned_data
 
 
@@ -225,7 +226,7 @@ class RoomTypeRateForm(forms.ModelForm):
         valid_from = cleaned_data.get("valid_from")
         valid_to = cleaned_data.get("valid_to")
         if valid_from and valid_to and valid_to < valid_from:
-            self.add_error("valid_to", "Bitiş tarihi başlangıç tarihinden önce olamaz.")
+            self.add_error("valid_to", _("Bitiş tarihi başlangıç tarihinden önce olamaz."))
         if room_type and valid_from and valid_to:
             overlapping = RoomTypeRate.objects.filter(
                 room_type__iexact=room_type,
@@ -235,23 +236,23 @@ class RoomTypeRateForm(forms.ModelForm):
             if self.instance.pk:
                 overlapping = overlapping.exclude(pk=self.instance.pk)
             if overlapping.exists():
-                self.add_error("valid_from", "Aynı oda tipi için tarif dönemleri çakışamaz.")
+                self.add_error("valid_from", _("Aynı oda tipi için tarif dönemleri çakışamaz."))
         return cleaned_data
 
 
 class AssistantAvailabilityForm(forms.Form):
-    room_type = forms.ChoiceField(label="Oda tipi / genel kontrol", initial="ALL")
+    room_type = forms.ChoiceField(label=_("Oda tipi / genel kontrol"), initial="ALL")
     check_in = forms.DateField(
-        label="Giriş tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+        label=_("Giriş tarihi"), widget=forms.DateInput(attrs={"type": "date"}),
     )
     check_out = forms.DateField(
-        label="Çıkış tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+        label=_("Çıkış tarihi"), widget=forms.DateInput(attrs={"type": "date"}),
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         room_types = Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type")
-        self.fields["room_type"].choices = [("ALL", "Tüm oda tipleri / otel kısa durumu")] + [
+        self.fields["room_type"].choices = [("ALL", _("Tüm oda tipleri / otel kısa durumu"))] + [
             (room_type, room_type) for room_type in room_types
         ]
 
@@ -260,21 +261,21 @@ class AssistantAvailabilityForm(forms.Form):
         check_in = cleaned_data.get("check_in")
         check_out = cleaned_data.get("check_out")
         if check_in and check_out and check_out <= check_in:
-            self.add_error("check_out", "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+            self.add_error("check_out", _("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
         if check_in and check_out and (check_out - check_in).days > 365:
-            self.add_error("check_out", "Müsaitlik kontrolü en fazla 365 gece olabilir.")
+            self.add_error("check_out", _("Müsaitlik kontrolü en fazla 365 gece olabilir."))
         return cleaned_data
 
 
 class AssistantOnlineRateForm(forms.Form):
     check_in = forms.DateField(
-        label="Giriş tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+        label=_("Giriş tarihi"), widget=forms.DateInput(attrs={"type": "date"}),
     )
     check_out = forms.DateField(
-        label="Çıkış tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+        label=_("Çıkış tarihi"), widget=forms.DateInput(attrs={"type": "date"}),
     )
     adults = forms.IntegerField(
-        label="Yetişkin sayısı", min_value=1, max_value=16, initial=2,
+        label=_("Yetişkin sayısı"), min_value=1, max_value=16, initial=2,
     )
 
     def __init__(self, *args, business_date=None, **kwargs):
@@ -286,28 +287,28 @@ class AssistantOnlineRateForm(forms.Form):
         check_in = cleaned_data.get("check_in")
         check_out = cleaned_data.get("check_out")
         if check_in and check_out and check_out <= check_in:
-            self.add_error("check_out", "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+            self.add_error("check_out", _("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
         if check_in and check_in < self.business_date:
-            self.add_error("check_in", "Geçmiş tarih için çevrimiçi fiyat sorgulanamaz.")
+            self.add_error("check_in", _("Geçmiş tarih için çevrimiçi fiyat sorgulanamaz."))
         if check_in and check_out and (check_out - check_in).days > 30:
-            self.add_error("check_out", "Fiyat sorgusu en fazla 30 gece olabilir.")
+            self.add_error("check_out", _("Fiyat sorgusu en fazla 30 gece olabilir."))
         return cleaned_data
 
 
 class AssistantPreReservationForm(forms.Form):
-    guest_first_name = forms.CharField(label="Ad", max_length=100)
-    guest_last_name = forms.CharField(label="Soyad", max_length=100)
-    phone = forms.CharField(label="Telefon", max_length=40, required=False)
-    email = forms.EmailField(label="E-posta", required=False)
-    room_type = forms.ChoiceField(label="İstenen oda tipi")
-    guest_count = forms.IntegerField(label="Kişi sayısı", min_value=1, max_value=50, initial=1)
-    children_count = forms.IntegerField(label="Çocuk sayısı", min_value=0, max_value=20, initial=0)
-    board = forms.CharField(label="Pansiyon", max_length=40, required=False)
+    guest_first_name = forms.CharField(label=_("Ad"), max_length=100)
+    guest_last_name = forms.CharField(label=_("Soyad"), max_length=100)
+    phone = forms.CharField(label=_("Telefon"), max_length=40, required=False)
+    email = forms.EmailField(label=_("E-posta"), required=False)
+    room_type = forms.ChoiceField(label=_("İstenen oda tipi"))
+    guest_count = forms.IntegerField(label=_("Kişi sayısı"), min_value=1, max_value=50, initial=1)
+    children_count = forms.IntegerField(label=_("Çocuk sayısı"), min_value=0, max_value=20, initial=0)
+    board = forms.CharField(label=_("Pansiyon"), max_length=40, required=False)
     check_in = forms.DateField(
-        label="Giriş tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+        label=_("Giriş tarihi"), widget=forms.DateInput(attrs={"type": "date"}),
     )
     check_out = forms.DateField(
-        label="Çıkış tarihi", widget=forms.DateInput(attrs={"type": "date"}),
+        label=_("Çıkış tarihi"), widget=forms.DateInput(attrs={"type": "date"}),
     )
 
     def __init__(self, *args, business_date=None, **kwargs):
@@ -322,17 +323,17 @@ class AssistantPreReservationForm(forms.Form):
         check_out = cleaned_data.get("check_out")
         room_type = cleaned_data.get("room_type")
         if check_in and check_out and check_out <= check_in:
-            self.add_error("check_out", "Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+            self.add_error("check_out", _("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
         if check_in and check_out and (check_out - check_in).days > 365:
-            self.add_error("check_out", "Ön rezervasyon en fazla 365 gece olabilir.")
+            self.add_error("check_out", _("Ön rezervasyon en fazla 365 gece olabilir."))
         if check_in and check_in < self.business_date:
-            self.add_error("check_in", "Giriş tarihi geçmiş bir iş gününden önce olamaz.")
+            self.add_error("check_in", _("Giriş tarihi geçmiş bir iş gününden önce olamaz."))
         if room_type and check_in and check_out and check_out > check_in:
             if tariff_total(room_type, check_in, check_out) is None:
                 self.add_error(
                     "room_type",
-                    "Bu tarih aralığında tüm geceler için tarife tanımlı değil. "
-                    "Önce tarifeleri otel yönetiminde ekleyin.",
+                    _("Bu tarih aralığında tüm geceler için tarife tanımlı değil. "
+                      "Önce tarifeleri otel yönetiminde ekleyin."),
                 )
         return cleaned_data
 
@@ -342,34 +343,31 @@ country_names = gettext.translation("iso3166-1", pycountry.LOCALES_DIR, language
 
 class GuestForm(forms.ModelForm):
     nationality = forms.ChoiceField(
-        label="Uyruk",
-        choices=[("", "Seçiniz"), ("TC", "TC — Türkiye")] + sorted(
-            (
-                (country.alpha_3, f"{country.alpha_3} — {country_names.gettext(country.name)}")
-                for country in pycountry.countries if country.alpha_2 != "TR"
-            ),
-            key=lambda choice: choice[1],
-        ),
+        label=_("Uyruk"),
+        choices=[],
     )
     document_type = forms.ChoiceField(
-        label="Kimlik tipi",
-        choices=[("", "Seçiniz")] + [
-            (value, value) for value in (
-                "Avrupa Birliği Kimliği", "Diğer", "Ehliyet", "Nüfus Hüviyet Cüzdanı", "Pasaport",
-            )
+        label=_("Kimlik tipi"),
+        choices=[
+            ("", _("Seçiniz")),
+            ("Avrupa Birliği Kimliği", _("Avrupa Birliği Kimliği")),
+            ("Diğer", _("Diğer")),
+            ("Ehliyet", _("Ehliyet")),
+            ("Nüfus Hüviyet Cüzdanı", _("Nüfus Hüviyet Cüzdanı")),
+            ("Pasaport", _("Pasaport")),
         ],
     )
     title = forms.ChoiceField(
-        label="Ünvan",
-        choices=[("", "Seçiniz")] + [(value, value) for value in ("Bay", "Bayan", "Mr.", "Mrs.")],
+        label=_("Ünvan"),
+        choices=[("", _("Seçiniz")), ("Bay", _("Bay")), ("Bayan", _("Bayan")), ("Mr.", "Mr."), ("Mrs.", "Mrs.")],
     )
     marital_status = forms.ChoiceField(
-        label="Medeni hal",
-        choices=[("", "Seçiniz"), ("Bekar", "Bekar"), ("Evli", "Evli")],
+        label=_("Medeni hal"),
+        choices=[("", _("Seçiniz")), ("Bekar", _("Bekar")), ("Evli", _("Evli"))],
     )
     gender = forms.ChoiceField(
-        label="Cinsiyet",
-        choices=[("", "Seçiniz"), ("Erkek", "Erkek"), ("Kadın", "Kadın")],
+        label=_("Cinsiyet"),
+        choices=[("", _("Seçiniz")), ("Erkek", _("Erkek")), ("Kadın", _("Kadın"))],
     )
 
     class Meta:
@@ -385,10 +383,21 @@ class GuestForm(forms.ModelForm):
             "turkish_identity_number": forms.TextInput(attrs={"inputmode": "numeric"}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        english = (get_language() or "").startswith("en")
+        self.fields["nationality"].choices = [("", _("Seçiniz")), ("TC", _("TC — Türkiye"))] + sorted(
+            (
+                (country.alpha_3, f"{country.alpha_3} — {country.name if english else country_names.gettext(country.name)}")
+                for country in pycountry.countries if country.alpha_2 != "TR"
+            ),
+            key=lambda choice: choice[1],
+        )
+
     def clean_birth_date(self):
         birth_date = self.cleaned_data["birth_date"]
         if birth_date > timezone.localdate():
-            raise forms.ValidationError("Doğum tarihi gelecekte olamaz.")
+            raise forms.ValidationError(_("Doğum tarihi gelecekte olamaz."))
         return birth_date
 
     def clean(self):
@@ -396,7 +405,7 @@ class GuestForm(forms.ModelForm):
         if cleaned_data.get("nationality") == "TC":
             identity_number = cleaned_data.get("turkish_identity_number", "")
             if len(identity_number) != 11 or not identity_number.isascii() or not identity_number.isdigit():
-                self.add_error("turkish_identity_number", "11 haneli T.C. kimlik numarası girin.")
+                self.add_error("turkish_identity_number", _("11 haneli T.C. kimlik numarası girin."))
         return cleaned_data
 
     def save(self, commit=True):

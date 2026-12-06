@@ -1,5 +1,10 @@
 .drawer-open, .drawer-heading, .drawer-account,
 .workspace-navigation nav.drawer-shortcuts { display: none; }
+.language-switch { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.language-switch select { max-width: 90px; }
+.language-switch button { cursor: pointer; }
+.drawer-language { display: none; }
+.login-language { justify-content: flex-end; margin-bottom: 16px; }
 .drawer-backdrop[hidden] { display: none; }
 @media (max-width: 760px) {
   .topbar, .rooms-view .topbar, .folio-view .topbar, .reservation-entry-view .topbar {
@@ -31,6 +36,8 @@
   .workspace-row-break { display: none; }
   .workspace-note, .rooms-view .workspace-note { padding: 10px 16px; }
   .drawer-account { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid #e5e9f0; font-size: 13px; }
+  .drawer-language { display: flex; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid #e5e9f0; }
+  .workspace-navigation .drawer-language button { min-height: 32px; padding: 4px 8px; border: 1px solid #d5dce7; border-radius: 4px; }
   .drawer-account form { margin: 0; }
   .workspace-navigation .drawer-account button { min-height: 40px; padding: 8px; cursor: pointer; }
   body.drawer-opened { overflow: hidden; }

@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from .models import Reservation, ReservationNightlyRate, Room
 from .night_audit import lock_business_day
@@ -65,86 +66,99 @@ def _availability_reply(room_type, check_in, check_out, *, ignore_reservation_id
     )
     dates = f"{check_in:%d.%m.%Y}–{check_out:%d.%m.%Y}"
     if general_check:
-        reply = f"{dates} otel kısa kontrolü:"
+        reply = _("%(dates)s otel kısa kontrolü:") % {"dates": dates}
         for option in result["options"]:
             room_types = "/".join(option["compatible_types"])
             reply += (
-                f" {room_types}: {option['available_count']} oda müsait"
-                f" ({', '.join(option['room_numbers'])});"
+                _(" %(types)s: %(count)s oda müsait (%(rooms)s);") % {
+                    "types": room_types, "count": option["available_count"],
+                    "rooms": ", ".join(option["room_numbers"]),
+                }
             )
         if not result["options"]:
-            reply += " hiçbir tipte tüm tarihler için müsait oda yok."
+            reply += _(" hiçbir tipte tüm tarihler için müsait oda yok.")
         if result["shortages_by_day"]:
             shortage_items = []
             for item in result["shortages_by_day"]:
                 values = ", ".join(
-                    f"{room_type} {count} oda" for room_type, count in item["shortages"].items()
+                    _("%(type)s %(count)s oda") % {"type": room_type, "count": count}
+                    for room_type, count in item["shortages"].items()
                 )
                 shortage_items.append(f"{item['date']:%d.%m.%Y}: {values}")
-            reply += " Garantili, atanmamış taleplerde açık: " + "; ".join(shortage_items) + "."
+            reply += _(" Garantili, atanmamış taleplerde açık: ") + "; ".join(shortage_items) + "."
         else:
-            reply += " Garantili, atanmamış taleplerde kapasite açığı görünmüyor."
+            reply += _(" Garantili, atanmamış taleplerde kapasite açığı görünmüyor.")
         if result["tentative_bookings"]:
-            reply += " Ön ödemesiz atanmamış (garantisiz) kayıtlar: " + ", ".join(
+            reply += _(" Ön ödemesiz atanmamış (garantisiz) kayıtlar: ") + ", ".join(
                 f"#{item['reservation_id']} {item['room_type']} ({item['guest_name']})"
                 for item in result["tentative_bookings"]
-            ) + "; gelmeme ihtimalleri var ve garanti kapasiteden düşülmedi."
+            ) + _("; gelmeme ihtimalleri var ve garanti kapasiteden düşülmedi.")
         return reply, result
 
     same_rank = next((option for option in result["options"] if option["is_same_rank"]), None)
     if same_rank:
         reply = (
-            f"{dates}: {room_type} / eşdeğer ECO-STD için tüm konaklama boyunca "
-            f"{same_rank['available_count']} oda müsait ({', '.join(same_rank['room_numbers'])})."
+            _("%(dates)s: %(type)s / eşdeğer ECO-STD için tüm konaklama boyunca "
+              "%(count)s oda müsait (%(rooms)s).") % {
+                "dates": dates, "type": room_type, "count": same_rank["available_count"],
+                "rooms": ", ".join(same_rank["room_numbers"]),
+            }
         )
     else:
-        reply = f"{dates}: {room_type} ve eşdeğer ECO-STD için tüm gece müsait oda yok; kısa oluşuyor."
+        reply = _("%(dates)s: %(type)s ve eşdeğer ECO-STD için tüm gece müsait oda yok; kısa oluşuyor.") % {
+            "dates": dates, "type": room_type,
+        }
 
     upgrades = [option for option in result["options"] if not option["is_same_rank"]]
     if upgrades:
         parts = []
         for option in upgrades:
             if option["upgrade_difference"] is None:
-                difference = "tarife eksik, fiyat farkı hesaplanamadı"
+                difference = _("tarife eksik, fiyat farkı hesaplanamadı")
             elif option["upgrade_difference"] > 0:
                 difference = (
-                    f"{option['upgrade_difference']:.2f} TL toplam fark; "
-                    "ücretli upgrade veya ücretsiz upgrade için onayınızı sorun"
+                    _("%(difference)s TL toplam fark; ücretli upgrade veya ücretsiz upgrade için onayınızı sorun")
+                    % {"difference": f"{option['upgrade_difference']:.2f}"}
                 )
             else:
-                difference = "tarife farkı yok"
+                difference = _("tarife farkı yok")
             parts.append(
-                f"{option['room_type']}: {option['available_count']} oda "
-                f"({', '.join(option['room_numbers'])}), {difference}"
+                _("%(type)s: %(count)s oda (%(rooms)s), %(difference)s") % {
+                    "type": option["room_type"], "count": option["available_count"],
+                    "rooms": ", ".join(option["room_numbers"]), "difference": difference,
+                }
             )
-        reply += " Üst oda seçenekleri: " + "; ".join(parts) + "."
+        reply += _(" Üst oda seçenekleri: ") + "; ".join(parts) + "."
 
     if result["shortages_by_day"]:
         shortages = []
         for item in result["shortages_by_day"]:
             room_shortage = ", ".join(
-                f"{room_type} {count} oda" for room_type, count in item["shortages"].items()
+                _("%(type)s %(count)s oda") % {"type": room_type, "count": count}
+                for room_type, count in item["shortages"].items()
             )
             shortages.append(f"{item['date']:%d.%m.%Y}: {room_shortage}")
-        reply += " Garantili, oda atanmamış taleplerde mevcut açık: " + "; ".join(shortages) + "."
+        reply += _(" Garantili, oda atanmamış taleplerde mevcut açık: ") + "; ".join(shortages) + "."
 
     if result["tentative_bookings"]:
         bookings = ", ".join(
-            f"#{item['reservation_id']} {item['guest_name']} ({item['room_type']}, ön ödemesiz)"
+            _("#%(id)s %(name)s (%(type)s, ön ödemesiz)") % {
+                "id": item["reservation_id"], "name": item["guest_name"], "type": item["room_type"],
+            }
             for item in result["tentative_bookings"]
         )
         reply += (
-            f" Bilgi: çakışan oda atanmamış ön ödemesiz kayıtlar garanti kapasiteden düşülmedi "
-            f"ve gelmeme riski var: {bookings}."
+            _(" Bilgi: çakışan oda atanmamış ön ödemesiz kayıtlar garanti kapasiteden düşülmedi "
+              "ve gelmeme riski var: %(bookings)s.") % {"bookings": bookings}
         )
     else:
-        reply += " Bu aralıkta çakışan ön ödemesiz, oda atanmamış kayıt yok."
+        reply += _(" Bu aralıkta çakışan ön ödemesiz, oda atanmamış kayıt yok.")
     return reply, result
 
 
 def _room_move_request(reservation, text, session):
     if reservation.room_count != 1:
-        return "İlk sürümde yalnızca tek odalı rezervasyonlarda oda atama/değiştirme yapılabilir. Çok odalı rezervasyonları ayrı ayrı planlayın."
+        return _("İlk sürümde yalnızca tek odalı rezervasyonlarda oda atama/değiştirme yapılabilir. Çok odalı rezervasyonları ayrı ayrı planlayın.")
     target_match = re.search(
         r"\boda\s+(?:(?:no|numara(?:si)?)\s*)?(\d{1,3}[a-z]?)\b",
         text,
@@ -157,25 +171,27 @@ def _room_move_request(reservation, text, session):
             ignore_reservation_id=reservation.pk,
         )
         return (
-            f"Rezervasyon {reservation.reservation_id} için mevcut oda: "
-            f"{reservation.room.number if reservation.room else 'atanmamış'}. {reply} "
-            "Bir oda seçip “Rezervasyon 1001 oda 100A yap” şeklinde belirtin."
+            _("Rezervasyon %(reservation)s için mevcut oda: %(room)s. %(reply)s "
+              "Bir oda seçip “Rezervasyon 1001 oda 100A yap” şeklinde belirtin.") % {
+                "reservation": reservation.reservation_id,
+                "room": reservation.room.number if reservation.room else _("atanmamış"), "reply": reply,
+            }
         )
 
     target = Room.objects.filter(number__iexact=target_match.group(1)).first()
     if target is None:
-        return f"{target_match.group(1)} numaralı odayı bulamadım."
+        return _("%(number)s numaralı odayı bulamadım.") % {"number": target_match.group(1)}
     requested_rank = ROOM_TYPE_RANKS.get(reservation.room_type.upper(), 0)
     target_rank = ROOM_TYPE_RANKS.get(target.room_type.upper(), 0)
     if target_rank < requested_rank:
-        return "Bu öneri daha düşük oda tipine geçiş olur; ilk sürümde yalnızca eşdeğer veya üst oda öneriyorum."
+        return _("Bu öneri daha düşük oda tipine geçiş olur; ilk sürümde yalnızca eşdeğer veya üst oda öneriyorum.")
     if not room_available_for_stay(
         target,
         reservation.check_in,
         reservation.check_out,
         ignore_reservation_id=reservation.pk,
     ):
-        return f"Oda {target.number} bu konaklamanın tüm tarihleri için müsait değil veya garantili talebe ayrılmış."
+        return _("Oda %(number)s bu konaklamanın tüm tarihleri için müsait değil veya garantili talebe ayrılmış.") % {"number": target.number}
 
     source_total = tariff_total(reservation.room_type, reservation.check_in, reservation.check_out)
     target_total = tariff_total(target.room_type, reservation.check_in, reservation.check_out)
@@ -203,15 +219,17 @@ def _room_move_request(reservation, text, session):
     )
     if difference is None:
         return (
-            f"Oda {target.number} tüm tarihler için müsait. Tarife farkı hesaplanamadı; "
-            "oda atamasını mevcut fiyatı koruyarak onaylıyor musunuz?"
+            _("Oda %(number)s tüm tarihler için müsait. Tarife farkı hesaplanamadı; "
+              "oda atamasını mevcut fiyatı koruyarak onaylıyor musunuz?") % {"number": target.number}
         )
     if difference > 0:
         return (
-            f"Oda {target.number} ({target.room_type}) uygun. Toplam tarife farkı "
-            f"{difference:.2f} TL. Ücretli yükseltme mi, ücretsiz upgrade mi uygulayayım?"
+            _("Oda %(number)s (%(type)s) uygun. Toplam tarife farkı %(difference)s TL. "
+              "Ücretli yükseltme mi, ücretsiz upgrade mi uygulayayım?") % {
+                "number": target.number, "type": target.room_type, "difference": f"{difference:.2f}",
+            }
         )
-    return f"Oda {target.number} tüm tarihler için müsait. Oda değişikliğini onaylıyor musunuz?"
+    return _("Oda %(number)s tüm tarihler için müsait. Oda değişikliğini onaylıyor musunuz?") % {"number": target.number}
 
 
 def process_message(message, session):
@@ -227,7 +245,7 @@ def process_message(message, session):
         reply, _result = _availability_reply(requested_type or "ALL", *dates)
         return reply
     if re.search(r"\b(musait|musaitlik|doluluk|short|kisa|kapasite|blokaj)\b", text):
-        return "Müsaitlik/kısa kontrolü için oda tipiyle birlikte giriş ve çıkış tarihlerini yazın; ör. “STD müsaitlik 10.01.2027 12.01.2027” veya tüm tipleri kontrol edin."
+        return _("Müsaitlik/kısa kontrolü için oda tipiyle birlikte giriş ve çıkış tarihlerini yazın; ör. “STD müsaitlik 10.01.2027 12.01.2027” veya tüm tipleri kontrol edin.")
 
     room_match = re.search(
         r"\boda(?:\s+(?:no|numara(?:si)?))?\s*[:#]?\s*([a-z0-9-]{1,10})\b",
@@ -253,7 +271,7 @@ def process_message(message, session):
         room_number = room_match.group(1)
         room = Room.objects.filter(number__iexact=room_number).first()
         if room is None:
-            return f"{room_number} numaralı odayı bulamadım. Oda numarasını kontrol edin."
+            return _("%(number)s numaralı odayı bulamadım. Oda numarasını kontrol edin.") % {"number": room_number}
 
         if re.search(r"\b(temizle|temiz yap|temize al|clean)\b", text):
             status, label = Room.HousekeepingStatus.CLEAN, "Temiz"
@@ -263,12 +281,12 @@ def process_message(message, session):
             status, label = Room.HousekeepingStatus.DND, "DND"
         else:
             return (
-                f"Oda {room.number}: {room.get_housekeeping_status_display()}. "
-                "Durumu değiştirmek için “Oda 100A'yı temiz yap” gibi yazın."
+                _("Oda %(number)s: %(status)s. Durumu değiştirmek için “Oda 100A'yı temiz yap” gibi yazın.")
+                % {"number": room.number, "status": room.get_housekeeping_status_display()}
             )
 
         if room.housekeeping_status == status:
-            return f"Oda {room.number} zaten {label}."
+            return _("Oda %(number)s zaten %(status)s.") % {"number": room.number, "status": _(label)}
         session["help_agent_pending"] = _pending_action(
             "room_status",
             room_id=room.pk,
@@ -277,7 +295,9 @@ def process_message(message, session):
             new_status=status,
             new_status_label=label,
         )
-        return f"Oda {room.number} durumunu {label} yapmamı onaylıyor musunuz?"
+        return _("Oda %(number)s durumunu %(status)s yapmamı onaylıyor musunuz?") % {
+            "number": room.number, "status": _(label),
+        }
 
     if reservation_match:
         reservation_number = reservation_match.group(1)
@@ -285,13 +305,13 @@ def process_message(message, session):
             reservation_id__iexact=reservation_number
         ).first()
         if reservation is None:
-            return f"{reservation_number} numaralı rezervasyonu bulamadım."
+            return _("%(number)s numaralı rezervasyonu bulamadım.") % {"number": reservation_number}
 
         if re.search(r"\b(check\s*-?\s*out|checkout|cikis yap)\b", text):
             if reservation.status != Reservation.Status.CHECKED_IN:
-                return "Check-out yalnızca check-in yapılmış rezervasyonlarda mümkündür."
+                return _("Check-out yalnızca check-in yapılmış rezervasyonlarda mümkündür.")
             if reservation.room is None:
-                return "Check-out öncesinde bu ön rezervasyona müsait bir oda atayın."
+                return _("Check-out öncesinde bu ön rezervasyona müsait bir oda atayın.")
             session["help_agent_pending"] = _pending_action(
                 "reservation_checkout",
                 reservation_id=reservation.pk,
@@ -301,40 +321,45 @@ def process_message(message, session):
                 expected_status=reservation.status,
             )
             return (
-                f"{reservation.reservation_id} numaralı {reservation.guest_name} misafirini "
-                f"{reservation.room.number} numaralı odadan check-out yapmamı onaylıyor musunuz? "
-                "Check-out sonrası oda Kirli işaretlenecek."
+                _("%(reservation)s numaralı %(guest)s misafirini %(room)s numaralı odadan "
+                  "check-out yapmamı onaylıyor musunuz? Check-out sonrası oda Kirli işaretlenecek.") % {
+                    "reservation": reservation.reservation_id, "guest": reservation.guest_name,
+                    "room": reservation.room.number,
+                }
             )
 
         return (
-            f"Rezervasyon {reservation.reservation_id}: {reservation.guest_name}, "
-            f"Oda {reservation.room.number if reservation.room else 'atanmamış'}, {reservation.get_status_display()}, "
-            f"{reservation.check_in:%d.%m.%Y}–{reservation.check_out:%d.%m.%Y}. "
+            _("Rezervasyon %(reservation)s: %(guest)s, Oda %(room)s, %(status)s, %(dates)s. ") % {
+                "reservation": reservation.reservation_id, "guest": reservation.guest_name,
+                "room": reservation.room.number if reservation.room else _("atanmamış"),
+                "status": reservation.get_status_display(),
+                "dates": f"{reservation.check_in:%d.%m.%Y}–{reservation.check_out:%d.%m.%Y}",
+            }
             + (
-                "Ön ödeme var; garanti kabul ediliyor."
+                _("Ön ödeme var; garanti kabul ediliyor.")
                 if reservation.payments.filter(total_try__gt=0).exists()
-                else "Ön ödeme yok; garanti değil, gelmeme riski var."
+                else _("Ön ödeme yok; garanti değil, gelmeme riski var.")
             )
         )
 
     if "check-in" in text or "checkin" in text:
         return (
-            "Check-in için misafir kimlik bilgileri gerekir. Rezervasyonu açıp mevcut "
-            "Check-in formunu kullanın; bu prototip misafir kaydı oluşturmuyor."
+            _("Check-in için misafir kimlik bilgileri gerekir. Rezervasyonu açıp mevcut "
+              "Check-in formunu kullanın; bu prototip misafir kaydı oluşturmuyor.")
         )
 
     if "kirli oda" in text or "kirli odalar" in text:
         rooms = list(Room.objects.filter(
             housekeeping_status=Room.HousekeepingStatus.DIRTY
         ).values_list("number", flat=True))
-        return f"Kirli odalar: {', '.join(rooms)}." if rooms else "Kirli oda yok."
+        return _("Kirli odalar: %(rooms)s.") % {"rooms": ", ".join(rooms)} if rooms else _("Kirli oda yok.")
 
     return (
-        "Bu Yardım prototipi anahtarsız ve sınırlı komutlarla çalışıyor. "
-        "Oda durumu için “Oda 100A'yı temiz yap”, müsaitlik için "
-        "“STD müsaitlik 10.01.2027 12.01.2027”, rezervasyon bilgisi için "
-        "“Rezervasyon 1001”, oda değiştirmek için “Rezervasyon 1001 oda değiştir” "
-        "veya çıkış için “Rezervasyon 1001 check-out yap” yazın. Değişiklikten önce onay istenir."
+        _("Bu Yardım prototipi anahtarsız ve sınırlı komutlarla çalışıyor. "
+          "Oda durumu için “Oda 100A'yı temiz yap”, müsaitlik için "
+          "“STD müsaitlik 10.01.2027 12.01.2027”, rezervasyon bilgisi için "
+          "“Rezervasyon 1001”, oda değiştirmek için “Rezervasyon 1001 oda değiştir” "
+          "veya çıkış için “Rezervasyon 1001 check-out yap” yazın. Değişiklikten önce onay istenir.")
     )
 
 
@@ -350,7 +375,7 @@ def confirm_pending_action(pending, decision="confirm"):
                 {"service_date": row["service_date"].isoformat(), "amount": str(row["amount"])}
                 for row in current_rates
             ] != submitted_rates:
-                return "Sezon tarifesi değişmiş; ön rezervasyon oluşturulmadı. Lütfen yeniden kontrol edin."
+                return _("Sezon tarifesi değişmiş; ön rezervasyon oluşturulmadı. Lütfen yeniden kontrol edin.")
             existing_ids = Reservation.objects.values_list("reservation_id", flat=True)
             numeric_ids = [int(value) for value in existing_ids if value.isdigit()]
             reservation = Reservation.objects.create(
@@ -380,8 +405,9 @@ def confirm_pending_action(pending, decision="confirm"):
                 for row in current_rates
             ])
             return (
-                f"Ön rezervasyon #{reservation.reservation_id} oluşturuldu, oda henüz atanmadı. "
-                "Ön ödeme alınana kadar garanti değildir ve müsaitlik hesabında bekleyen talep olarak görünür."
+                _("Ön rezervasyon #%(reservation)s oluşturuldu, oda henüz atanmadı. "
+                  "Ön ödeme alınana kadar garanti değildir ve müsaitlik hesabında bekleyen talep olarak görünür.")
+                % {"reservation": reservation.reservation_id}
             )
 
         if pending["kind"] == "room_assignment":
@@ -391,31 +417,31 @@ def confirm_pending_action(pending, decision="confirm"):
                 pk=pending["reservation_id"]
             ).only("room_id").first()
             if reservation_snapshot is None:
-                return "Rezervasyon artık bulunamadı; işlem yapılmadı."
+                return _("Rezervasyon artık bulunamadı; işlem yapılmadı.")
             room_ids = {pending["target_room_id"], reservation_snapshot.room_id}
             list(Room.objects.select_for_update().filter(pk__in=room_ids).order_by("pk"))
             reservation = Reservation.objects.select_for_update().get(pk=pending["reservation_id"])
             target_room = Room.objects.get(pk=pending["target_room_id"])
             if reservation.room_id != pending["expected_room_id"]:
-                return "Rezervasyona başka bir oda atanmış; müsaitliği yeniden kontrol edin."
+                return _("Rezervasyona başka bir oda atanmış; müsaitliği yeniden kontrol edin.")
             if reservation.room_count != pending["expected_room_count"]:
-                return "Rezervasyon oda sayısı değişmiş; oda ataması yeniden değerlendirilmelidir."
+                return _("Rezervasyon oda sayısı değişmiş; oda ataması yeniden değerlendirilmelidir.")
             if (
                 reservation.status != pending["expected_status"]
                 or reservation.room_type != pending["expected_room_type"]
                 or reservation.check_in.isoformat() != pending["expected_check_in"]
                 or reservation.check_out.isoformat() != pending["expected_check_out"]
             ):
-                return "Rezervasyon bilgileri bu sırada değişmiş; oda ve fiyat teklifini yeniden kontrol edin."
+                return _("Rezervasyon bilgileri bu sırada değişmiş; oda ve fiyat teklifini yeniden kontrol edin.")
             if reservation.status not in ACTIVE_STATUSES:
-                return "İptal edilmiş veya tamamlanmış rezervasyona oda atanamaz."
+                return _("İptal edilmiş veya tamamlanmış rezervasyona oda atanamaz.")
             if not room_available_for_stay(
                 target_room,
                 reservation.check_in,
                 reservation.check_out,
                 ignore_reservation_id=reservation.pk,
             ):
-                return "Hedef oda artık tüm tarihler için müsait değil; başka bir oda seçin."
+                return _("Hedef oda artık tüm tarihler için müsait değil; başka bir oda seçin.")
 
             difference = (
                 Decimal(pending["price_difference"])
@@ -423,7 +449,7 @@ def confirm_pending_action(pending, decision="confirm"):
             )
             if difference is not None and difference > 0:
                 if decision not in ("confirm_paid", "confirm_free"):
-                    return "Ücretli veya ücretsiz upgrade seçin; oda değişikliği yapılmadı."
+                    return _("Ücretli veya ücretsiz upgrade seçin; oda değişikliği yapılmadı.")
                 if decision == "confirm_paid":
                     check_in, check_out = reservation.check_in, reservation.check_out
                     current_rates = tariff_schedule(target_room.room_type, check_in, check_out)
@@ -432,7 +458,7 @@ def confirm_pending_action(pending, decision="confirm"):
                         {"service_date": row["service_date"].isoformat(), "amount": str(row["amount"])}
                         for row in current_rates
                     ] != submitted_rates:
-                        return "Üst oda tarifesi değişmiş; fiyat farkını yeniden kontrol edin."
+                        return _("Üst oda tarifesi değişmiş; fiyat farkını yeniden kontrol edin.")
                     for row in current_rates:
                         ReservationNightlyRate.objects.update_or_create(
                             reservation=reservation,
@@ -443,7 +469,7 @@ def confirm_pending_action(pending, decision="confirm"):
             elif decision == "confirm_free" and difference is not None:
                 pass
             elif decision not in ("confirm", "confirm_paid"):
-                return "Oda değişikliği onayı geçersiz; işlem yapılmadı."
+                return _("Oda değişikliği onayı geçersiz; işlem yapılmadı.")
 
             reservation.room = target_room
             reservation.room_type = target_room.room_type
@@ -451,25 +477,27 @@ def confirm_pending_action(pending, decision="confirm"):
             if difference is not None and difference > 0:
                 if decision == "confirm_paid":
                     return (
-                        f"Oda değiştirildi: {target_room.number}. "
-                        f"{difference:.2f} TL'lik ücretli yükseltme, gecelik tarifelere uygulandı."
+                        _("Oda değiştirildi: %(room)s. %(difference)s TL'lik ücretli yükseltme, gecelik tarifelere uygulandı.")
+                        % {"room": target_room.number, "difference": f"{difference:.2f}"}
                     )
                 return (
-                    f"Oda değiştirildi: {target_room.number}. Ücretsiz upgrade yapıldı; "
-                    "önceki gecelik fiyatlar korundu."
+                    _("Oda değiştirildi: %(room)s. Ücretsiz upgrade yapıldı; önceki gecelik fiyatlar korundu.")
+                    % {"room": target_room.number}
                 )
-            return f"Rezervasyona Oda {target_room.number} atandı."
+            return _("Rezervasyona Oda %(room)s atandı.") % {"room": target_room.number}
 
         if pending["kind"] == "room_status":
             room = Room.objects.select_for_update().filter(pk=pending["room_id"]).first()
             if room is None:
-                return "Oda artık bulunamadı; işlem yapılmadı."
+                return _("Oda artık bulunamadı; işlem yapılmadı.")
             if room.housekeeping_status != pending["expected_status"]:
-                return "Oda durumu bu sırada değişmiş. Güncel durumu kontrol edip yeniden deneyin."
+                return _("Oda durumu bu sırada değişmiş. Güncel durumu kontrol edip yeniden deneyin.")
             room.housekeeping_status = pending["new_status"]
             room.housekeeping_updated_at = timezone.now()
             room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
-            return f"Oda {room.number} {pending['new_status_label']} olarak güncellendi."
+            return _("Oda %(number)s %(status)s olarak güncellendi.") % {
+                "number": room.number, "status": room.get_housekeeping_status_display(),
+            }
 
         if pending["kind"] == "reservation_checkout":
             lock_business_day()
@@ -477,15 +505,15 @@ def confirm_pending_action(pending, decision="confirm"):
                 pk=pending["reservation_id"]
             ).only("room_id").first()
             if reservation is None:
-                return "Rezervasyon artık bulunamadı; işlem yapılmadı."
+                return _("Rezervasyon artık bulunamadı; işlem yapılmadı.")
             room = Room.objects.select_for_update().get(pk=reservation.room_id)
             reservation = Reservation.objects.select_for_update().get(pk=pending["reservation_id"])
             if reservation.room_id != room.pk:
-                return "Rezervasyonun odası bu sırada değişmiş. Yeniden kontrol edin."
+                return _("Rezervasyonun odası bu sırada değişmiş. Yeniden kontrol edin.")
             if reservation.status != pending["expected_status"]:
-                return "Rezervasyon durumu bu sırada değişmiş. Yeniden kontrol edin."
+                return _("Rezervasyon durumu bu sırada değişmiş. Yeniden kontrol edin.")
             if reservation.status != Reservation.Status.CHECKED_IN:
-                return "Check-out yalnızca check-in yapılmış rezervasyonlarda mümkündür."
+                return _("Check-out yalnızca check-in yapılmış rezervasyonlarda mümkündür.")
             reservation.status = Reservation.Status.CHECKED_OUT
             reservation.checked_out_at = timezone.now()
             reservation.save(update_fields=["status", "checked_out_at"])
@@ -493,8 +521,8 @@ def confirm_pending_action(pending, decision="confirm"):
             room.housekeeping_updated_at = timezone.now()
             room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
             return (
-                f"Rezervasyon {reservation.reservation_id} check-out yapıldı; "
-                f"Oda {room.number} Kirli olarak işaretlendi."
+                _("Rezervasyon %(reservation)s check-out yapıldı; Oda %(room)s Kirli olarak işaretlendi.")
+                % {"reservation": reservation.reservation_id, "room": room.number}
             )
 
-    return "Onay bekleyen işlem geçerli değil."
+    return _("Onay bekleyen işlem geçerli değil.")

@@ -1,43 +1,43 @@
 {% extends "hotel/base.html" %}
-{% load static %}
-{% block title %}Oda Temizliği · OTELSYS{% endblock %}
+{% load static i18n %}
+{% block title %}{% translate "Oda Temizliği" %} · OTELSYS{% endblock %}
 {% block content %}
 <div class="page-heading">
   <div>
-    <p class="eyebrow">ODA BAKIM</p>
-    <h1>Oda temizliği</h1>
-    <p class="muted">Oda temizliğini takip edin ve durumları güncelleyin.</p>
+    <p class="eyebrow">{% translate "ODA BAKIM" %}</p>
+    <h1>{% translate "Oda temizliği" %}</h1>
+    <p class="muted">{% translate "Oda temizliğini takip edin ve durumları güncelleyin." %}</p>
   </div>
-  <a class="button secondary" href="{% url 'rooms' %}">Oda planına dön</a>
+  <a class="button secondary" href="{% url 'rooms' %}">{% translate "Oda planına dön" %}</a>
 </div>
-<div class="housekeeping-summary" aria-label="Oda durum özeti">
-  <span class="housekeeping-count clean"><i></i>Temiz <strong>{{ status_counts.clean }}</strong></span>
-  <span class="housekeeping-count dirty"><i></i>Kirli <strong>{{ status_counts.dirty }}</strong></span>
+<div class="housekeeping-summary" aria-label="{% translate 'Oda durum özeti' %}">
+  <span class="housekeeping-count clean"><i></i>{% translate "Temiz" %} <strong>{{ status_counts.clean }}</strong></span>
+  <span class="housekeeping-count dirty"><i></i>{% translate "Kirli" %} <strong>{{ status_counts.dirty }}</strong></span>
   <span class="housekeeping-count dnd"><i></i>DND <strong>{{ status_counts.dnd }}</strong></span>
 </div>
-<p class="field-error" data-status-sync-error role="status" hidden></p>
+<p class="field-error" data-status-sync-error data-message="{% translate 'Oda durumları güncellenemedi; bağlantınızı kontrol edin veya sayfayı yenileyin.' %}" role="status" hidden></p>
 <form method="post" class="housekeeping-form" data-housekeeping-sync="{% url 'housekeeping_statuses' %}">
   {% csrf_token %}
   <div class="housekeeping-toolbar">
-    <span>Seçili odaları güncelle:</span>
-    <button class="button housekeeping-button clean-button" type="submit" name="action" value="clean">⚑ Temiz</button>
-    <button class="button housekeeping-button dirty-button" type="submit" name="action" value="dirty">⚑ Kirli</button>
+    <span>{% translate "Seçili odaları güncelle:" %}</span>
+    <button class="button housekeeping-button clean-button" type="submit" name="action" value="clean">{% translate "⚑ Temiz" %}</button>
+    <button class="button housekeeping-button dirty-button" type="submit" name="action" value="dirty">{% translate "⚑ Kirli" %}</button>
     <button class="button housekeeping-button dnd-button" type="submit" name="action" value="dnd">■ DND</button>
-    <button class="button secondary" type="submit" name="action" value="all_clean">✓ Tümü Temiz</button>
+    <button class="button secondary" type="submit" name="action" value="all_clean">{% translate "✓ Tümü Temiz" %}</button>
   </div>
   <div class="table-wrap housekeeping-table-wrap">
     <table class="housekeeping-table">
       <thead>
         <tr>
-          <th><input type="checkbox" aria-label="Tüm odaları seç" data-select-all></th>
-          <th>Tip</th><th>Oda</th><th>Durum</th><th>Kat</th><th>Blok</th>
-          <th>Kişi</th><th>Check-in</th><th>Checkout</th><th>Temiz</th><th>Kirli</th><th>DND</th>
+          <th><input type="checkbox" aria-label="{% translate 'Tüm odaları seç' %}" data-select-all></th>
+          <th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Durum" %}</th><th>{% translate "Kat" %}</th><th>{% translate "Blok" %}</th>
+          <th>{% translate "Kişi" %}</th><th>Check-in</th><th>Checkout</th><th>{% translate "Temiz" %}</th><th>{% translate "Kirli" %}</th><th>DND</th>
         </tr>
       </thead>
       <tbody>
       {% for row in room_rows %}
         <tr{% if row.room.housekeeping_status == 'dirty' %} class="housekeeping-dirty"{% endif %}>
-          <td><input type="checkbox" name="room" value="{{ row.room.pk }}" aria-label="{{ row.room.number }} numaralı odayı seç"></td>
+          <td><input type="checkbox" name="room" value="{{ row.room.pk }}" aria-label="{% blocktranslate with number=row.room.number %}{{ number }} numaralı odayı seç{% endblocktranslate %}"></td>
           <td>{{ row.room.room_type }}</td>
           <td><strong>{{ row.room.number }}</strong></td>
           <td><span class="housekeeping-status {{ row.room.housekeeping_status }}">{{ row.room.get_housekeeping_status_display }}</span></td>
@@ -50,7 +50,7 @@
           <td><button class="row-status-button" type="submit" name="action" value="dnd" aria-label="{{ row.room.number }} DND" data-room-status>—</button></td>
         </tr>
       {% empty %}
-        <tr><td colspan="12" class="empty-state">Oda kaydı bulunamadı.</td></tr>
+        <tr><td colspan="12" class="empty-state">{% translate "Oda kaydı bulunamadı." %}</td></tr>
       {% endfor %}
       </tbody>
     </table>

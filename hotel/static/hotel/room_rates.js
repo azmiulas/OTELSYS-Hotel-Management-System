@@ -10,11 +10,11 @@
   fetch(panel.dataset.ratesUrl, {headers: {"Accept": "application/json"}})
     .then(async (response) => {
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "TCMB kurları alınamadı.");
+      if (!response.ok) throw new Error(result.error || panel.dataset.error);
 
       currencies.forEach((code) => {
         const value = Number(result.rates[code]);
-        if (!Number.isFinite(value)) throw new Error(`${code} kuru alınamadı.`);
+        if (!Number.isFinite(value)) throw new Error(panel.dataset.currencyError.replace("{currency}", code));
 
         const item = document.createElement("span");
         item.className = "room-rate";
@@ -26,9 +26,9 @@
         list.append(item);
       });
 
-      status.textContent = `${result.is_fallback ? "Son yayımlanan kur" : "TCMB döviz alış"} · Bülten tarihi: ${bulletinDate(result.published_date)}`;
+      status.textContent = `${result.is_fallback ? panel.dataset.latest : panel.dataset.source} · ${panel.dataset.dateLabel}: ${bulletinDate(result.published_date)}`;
     })
     .catch((error) => {
-      status.textContent = error.message || "TCMB kurları alınamadı.";
+      status.textContent = error.message || panel.dataset.error;
     });
 })();

@@ -5,6 +5,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 from .help_agent import _availability_reply, _room_move_request, normalize_message, process_message
 from .models import Reservation
@@ -17,9 +18,9 @@ class AssistantAIUnavailable(Exception):
 
 def _http_error_message(error):
     if error.code == 401:
-        return "OpenAI API anahtarı doğrulanamadı. Render'daki OPENAI_API_KEY değerini kontrol edin; işlem yapılmadı."
+        return _("OpenAI API anahtarı doğrulanamadı. Render'daki OPENAI_API_KEY değerini kontrol edin; işlem yapılmadı.")
     if error.code == 403:
-        return "OpenAI erişimi reddetti. API anahtarının proje izinlerini ve model erişimini kontrol edin; işlem yapılmadı."
+        return _("OpenAI erişimi reddetti. API anahtarının proje izinlerini ve model erişimini kontrol edin; işlem yapılmadı.")
     if error.code == 429:
         try:
             data = json.loads(error.read(65536).decode("utf-8"))
@@ -27,13 +28,13 @@ def _http_error_message(error):
         except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError):
             code = None
         if code == "insufficient_quota":
-            return "OpenAI kullanım kotası veya bakiyesi yetersiz. OpenAI API faturalandırmasını kontrol edin; işlem yapılmadı."
-        return "OpenAI istek sınırına veya kullanım kotasına ulaşıldı. Bir süre sonra tekrar deneyin ve API faturalandırmasını kontrol edin; işlem yapılmadı."
+            return _("OpenAI kullanım kotası veya bakiyesi yetersiz. OpenAI API faturalandırmasını kontrol edin; işlem yapılmadı.")
+        return _("OpenAI istek sınırına veya kullanım kotasına ulaşıldı. Bir süre sonra tekrar deneyin ve API faturalandırmasını kontrol edin; işlem yapılmadı.")
     if error.code in (400, 404, 422):
-        return f"OpenAI isteği veya model ayarı reddedildi (HTTP {error.code}). Sunucu model ayarını kontrol edin; işlem yapılmadı."
+        return _("OpenAI isteği veya model ayarı reddedildi (HTTP %(code)s). Sunucu model ayarını kontrol edin; işlem yapılmadı.") % {"code": error.code}
     if error.code >= 500:
-        return "OpenAI servisi geçici olarak yanıt veremiyor. Bir süre sonra tekrar deneyin; işlem yapılmadı."
-    return f"OpenAI isteği başarısız oldu (HTTP {error.code}); işlem yapılmadı."
+        return _("OpenAI servisi geçici olarak yanıt veremiyor. Bir süre sonra tekrar deneyin; işlem yapılmadı.")
+    return _("OpenAI isteği başarısız oldu (HTTP %(code)s); işlem yapılmadı.") % {"code": error.code}
 
 
 INSTRUCTIONS = """You interpret hotel staff requests for a reservation assistant.
@@ -110,7 +111,7 @@ def interpret_message(message, business_date):
     except (URLError, OSError, TimeoutError, UnicodeDecodeError, json.JSONDecodeError,
             KeyError, IndexError, TypeError) as error:
         raise AssistantAIUnavailable(
-            "OpenAI yanıtı alınamadı. API anahtarını ve bağlantıyı kontrol edin; işlem yapılmadı."
+            _("OpenAI yanıtı alınamadı. API anahtarını ve bağlantıyı kontrol edin; işlem yapılmadı.")
         ) from error
     if (
         not isinstance(result, dict)
@@ -119,7 +120,7 @@ def interpret_message(message, business_date):
         or result["intent"] not in INTENT_SCHEMA["properties"]["intent"]["enum"]
         or result["status"] not in ("clean", "dirty", "dnd", None)
     ):
-        raise AssistantAIUnavailable("OpenAI yanıtı geçersiz; işlem yapılmadı.")
+        raise AssistantAIUnavailable(_("OpenAI yanıtı geçersiz; işlem yapılmadı."))
     return result
 
 
@@ -140,28 +141,28 @@ def process_ai_message(message, session, business_date):
     if intent == "availability":
         room_type = result.get("room_type")
         if not isinstance(room_type, str) or room_type.upper() not in (*ROOM_TYPE_RANKS, "ALL"):
-            return "Müsaitlik için oda tipini veya tüm odaları belirtin."
+            return _("Müsaitlik için oda tipini veya tüm odaları belirtin.")
         try:
             check_in = date.fromisoformat(result["check_in"])
             check_out = date.fromisoformat(result["check_out"])
         except (KeyError, TypeError, ValueError):
-            return "Müsaitlik için giriş ve çıkış tarihlerini belirtin."
+            return _("Müsaitlik için giriş ve çıkış tarihlerini belirtin.")
         if not 0 < (check_out - check_in).days <= 365:
-            return "Çıkış tarihi girişten sonra olmalı; sorgu en fazla 365 gece olabilir."
-        reply, _ = _availability_reply(room_type.upper(), check_in, check_out)
+            return _("Çıkış tarihi girişten sonra olmalı; sorgu en fazla 365 gece olabilir.")
+        reply, _result = _availability_reply(room_type.upper(), check_in, check_out)
         return reply
 
     if intent in ("reservation_info", "checkout", "room_move"):
         if not reservation_id:
-            return "Lütfen rezervasyon numarasını mesajınızda belirtin."
+            return _("Lütfen rezervasyon numarasını mesajınızda belirtin.")
         if intent == "room_move":
             reservation = Reservation.objects.select_related("room").filter(
                 reservation_id__iexact=reservation_id,
             ).first()
             if reservation is None:
-                return f"{reservation_id} numaralı rezervasyonu bulamadım."
+                return _("%(number)s numaralı rezervasyonu bulamadım.") % {"number": reservation_id}
             if result.get("room_number") is not None and not room_number:
-                return "Lütfen hedef oda numarasını mesajınızda belirtin."
+                return _("Lütfen hedef oda numarasını mesajınızda belirtin.")
             return _room_move_request(
                 reservation, normalize_message(f"oda {room_number}") if room_number else "", session,
             )
@@ -170,16 +171,16 @@ def process_ai_message(message, session, business_date):
 
     if intent in ("room_info", "room_status_change"):
         if not room_number:
-            return "Lütfen oda numarasını mesajınızda belirtin."
+            return _("Lütfen oda numarasını mesajınızda belirtin.")
         if intent == "room_status_change":
             status = {"clean": "temiz yap", "dirty": "kirli yap", "dnd": "dnd"}.get(result.get("status"))
             if not status:
-                return "Oda için temiz, kirli veya DND durumunu belirtin."
+                return _("Oda için temiz, kirli veya DND durumunu belirtin.")
             return process_message(f"oda {room_number} {status}", session)
         return process_message(f"oda {room_number}", session)
 
     if intent == "dirty_rooms":
         return process_message("kirli odalar", session)
     if intent == "pre_reservation":
-        return "Ön rezervasyon için aşağıdaki formu doldurun; kayıt yalnızca onayınızla oluşturulur."
-    return "Bu isteği anlayamadım. Oda, rezervasyon veya müsaitlik hakkında daha açık yazar mısınız?"
+        return _("Ön rezervasyon için aşağıdaki formu doldurun; kayıt yalnızca onayınızla oluşturulur.")
+    return _("Bu isteği anlayamadım. Oda, rezervasyon veya müsaitlik hakkında daha açık yazar mısınız?")

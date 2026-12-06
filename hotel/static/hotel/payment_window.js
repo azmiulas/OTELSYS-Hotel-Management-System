@@ -41,29 +41,29 @@ if (paymentForm) {
     if (currency.value === "TRY") {
       rate.value = "1";
       rateReady = true;
-      rateStatus.textContent = "TL ödemelerinde kur 1 olarak uygulanır.";
+      rateStatus.textContent = paymentForm.dataset.tryRate;
       calculate();
       return;
     }
     const selected = currency.value;
     rate.value = "";
     rateReady = false;
-    rateStatus.textContent = "Güncel TCMB döviz alış kuru alınıyor...";
+    rateStatus.textContent = paymentForm.dataset.rateLoading;
     calculate();
     try {
       if (!rates) {
         const response = await fetch(paymentForm.dataset.ratesUrl, {headers: {"Accept": "application/json"}});
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "TCMB kurları alınamadı.");
+        if (!response.ok) throw new Error(result.error || paymentForm.dataset.rateError);
         rates = result;
       }
       if (currency.value !== selected) return;
       const selectedRate = rates.rates[selected];
-      if (!selectedRate) throw new Error(`${selected} için TCMB kuru bulunamadı.`);
+      if (!selectedRate) throw new Error(paymentForm.dataset.currencyError.replace("{currency}", selected));
       rate.value = selectedRate;
       rateReady = true;
-      const source = rates.is_fallback ? "Son yayımlanan TCMB kuru" : "TCMB döviz alış kuru";
-      rateStatus.textContent = `${source} · Bülten tarihi: ${rates.published_date.split("-").reverse().join(".")}`;
+      const source = rates.is_fallback ? paymentForm.dataset.latestRate : paymentForm.dataset.currentRate;
+      rateStatus.textContent = `${source} · ${paymentForm.dataset.dateLabel}: ${rates.published_date.split("-").reverse().join(".")}`;
     } catch (error) {
       if (currency.value === selected) rateStatus.textContent = error.message;
     }

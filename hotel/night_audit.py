@@ -3,6 +3,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from django.db.models import Sum
 from django.utils import timezone
+from django.utils.translation import gettext_noop
 
 from .models import BusinessDay, Reservation
 
@@ -42,16 +43,16 @@ def audit_snapshot(day):
     for reservation in reservations:
         if reservation.room_id is None:
             if reservation.status == Reservation.Status.RESERVED:
-                missing.append((reservation, "Ön rezervasyona oda atanmamış"))
+                missing.append((reservation, gettext_noop("Ön rezervasyona oda atanmamış")))
             else:
-                problems.append((reservation, "Check-in/check-out kaydında oda atanmamış."))
+                problems.append((reservation, gettext_noop("Check-in/check-out kaydında oda atanmamış.")))
             continue
         if reservation.status == Reservation.Status.RESERVED:
-            missing.append((reservation, "Check-in yapılmadı"))
+            missing.append((reservation, gettext_noop("Check-in yapılmadı")))
             continue
         if reservation.status == Reservation.Status.CHECKED_OUT:
             if not reservation.checked_out_at:
-                problems.append((reservation, "Check-out zamanı bilinmiyor."))
+                problems.append((reservation, gettext_noop("Check-out zamanı bilinmiyor.")))
                 continue
             if timezone.localdate(reservation.checked_out_at) <= day.date:
                 continue
@@ -63,17 +64,17 @@ def audit_snapshot(day):
         }
         charge_amount = nightly_rates.get(day.date, reservation.price)
         if charge_amount <= 0:
-            problems.append((reservation, "Gecelik oda fiyatı girilmemiş."))
+            problems.append((reservation, gettext_noop("Gecelik oda fiyatı girilmemiş.")))
         if reservation.currency != "TRY" and not reservation.exchange_rate:
-            problems.append((reservation, "Rezervasyon kuru sabitlenmemiş."))
+            problems.append((reservation, gettext_noop("Rezervasyon kuru sabitlenmemiş.")))
         balance = reservation_balance(reservation)
         if balance is None:
-            problems.append((reservation, "Başlangıç bakiyesi girilmemiş."))
+            problems.append((reservation, gettext_noop("Başlangıç bakiyesi girilmemiş.")))
         rate = Decimal("1") if reservation.currency == "TRY" else reservation.exchange_rate
         if charge_amount > 0 and rate:
             total = (charge_amount * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             if total <= 0 or total >= Decimal("1000000000000"):
-                problems.append((reservation, "Hesaplanan TL tutarı geçersiz."))
+                problems.append((reservation, gettext_noop("Hesaplanan TL tutarı geçersiz.")))
             else:
                 postings.append({
                     "reservation": reservation,

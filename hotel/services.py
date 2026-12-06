@@ -1,16 +1,18 @@
+from django.utils.translation import gettext as _
+
 from .models import Reservation
 from .night_audit import current_business_day
 
 
 def check_in_cancellation_error(reservation, today):
     if reservation.status != Reservation.Status.CHECKED_IN:
-        return "Check-in iptali yalnızca check-in yapılmış rezervasyonlarda kullanılabilir."
+        return _("Check-in iptali yalnızca check-in yapılmış rezervasyonlarda kullanılabilir.")
     if reservation.checked_in_on is None:
-        return "Check-in işlem tarihi bilinmediği için iptal yapılamaz."
+        return _("Check-in işlem tarihi bilinmediği için iptal yapılamaz.")
     if reservation.checked_in_on != today:
-        return "Check-in yalnızca giriş yapılan gün iptal edilebilir."
+        return _("Check-in yalnızca giriş yapılan gün iptal edilebilir.")
     if reservation.payments.all():
-        return "Ödemesi bulunan rezervasyonun check-in işlemi iptal edilemez."
+        return _("Ödemesi bulunan rezervasyonun check-in işlemi iptal edilemez.")
     return ""
 
 

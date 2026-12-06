@@ -65,6 +65,10 @@ The first service start applies database migrations and creates the initial admi
 python manage.py test
 ```
 
+### Translations
+
+The application uses Django's Turkish/English locale support and saves the chosen language in a browser cookie. New interface text must be marked for translation, with an English translation added to `locale/en/LC_MESSAGES/django.po` and compiled to `django.mo`; untranslated strings remain in Turkish. Templates use `{% load i18n %}` and `{% translate %}` or `{% blocktranslate %}`; Python uses Django's `gettext` / `gettext_lazy`. Update the catalog with `python manage.py makemessages -l en`, translate new entries, and compile with `python manage.py compilemessages`. Do not send guest or payment data to translation services.
+
 ## Migration scope
 
 The desktop app remains runnable with `python otelsys.py`. The web milestone covers room status, housekeeping, reservation create/list/detail, guest entry at check-in, check-out, and reservation-linked payments reflected in the daily cash ledger. Posting charges, broader guest management, invoices, and night audit remain follow-up migration work.

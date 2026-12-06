@@ -14,10 +14,11 @@ from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import override
 
 from .forms import (
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm,
-    ReservationForm, RoomTypeRateForm,
+    GuestForm, ReservationForm, RoomTypeRateForm,
 )
 from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
@@ -376,6 +377,40 @@ class ReservationWorkflowTests(TestCase):
         self.room.refresh_from_db()
         self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.CLEAN)
 
+    @override_settings(OPENAI_API_KEY="")
+    def test_english_assistant_confirms_room_change_before_applying(self):
+        self.client.post(reverse("set_language"), {
+            "language": "en", "next": reverse("help_assistant"),
+        })
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "send", "message": "Oda 100A'yı temiz yap",
+        })
+        self.assertContains(response, "Confirm changing room 100A to Clean?")
+        self.assertContains(response, "Rule-based commands currently require Turkish wording.")
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+        pending = self.client.session["help_agent_pending"]
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "confirm", "token": pending["token"],
+        })
+        self.assertContains(response, "Room 100A was updated to Clean.")
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.CLEAN)
+
+    @override_settings(OPENAI_API_KEY="")
+    def test_english_assistant_availability_form(self):
+        self.client.post(reverse("set_language"), {
+            "language": "en", "next": reverse("help_assistant"),
+        })
+        response = self.client.post(reverse("help_assistant"), {
+            "action": "availability", "room_type": "ALL",
+            "check_in": self.business_date.isoformat(),
+            "check_out": (self.business_date + timedelta(days=1)).isoformat(),
+        })
+        self.assertContains(response, "hotel availability check:")
+        self.assertContains(response, "rooms available")
+        self.assertContains(response, "No capacity shortfall for guaranteed unassigned requests.")
+
     def test_help_agent_cancel_leaves_room_unchanged(self):
         self.client.post(reverse("help_assistant"), {
             "action": "send",
@@ -602,6 +637,139 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, f'href="{reverse("reservation_list")}" aria-current="page"')
         modal = self.client.get(reverse("reservation_create"), {"modal": "1"})
         self.assertNotContains(modal, 'id="workspace-drawer"')
+
+    def test_language_selection_persists_across_pages_and_modal(self):
+        response = self.client.post(reverse("set_language"), {
+            "language": "en", "next": reverse("rooms"),
+        })
+        self.assertRedirects(response, reverse("rooms"))
+        for url in (reverse("rooms"), reverse("cash_dashboard")):
+            page = self.client.get(url)
+            self.assertContains(page, '<html lang="en">')
+            self.assertContains(page, "Business day")
+            self.assertContains(page, "Housekeeping")
+            self.assertContains(page, "Sign out")
+            self.assertContains(page, '<option value="en" selected>English</option>')
+        modal = self.client.get(reverse("reservation_create"), {"modal": "1"})
+        self.assertContains(modal, '<html lang="en">')
+        self.client.post(reverse("set_language"), {
+            "language": "tr", "next": reverse("rooms"),
+        })
+        self.assertContains(self.client.get(reverse("rooms")), '<html lang="tr">')
+        self.client.logout()
+        login = self.client.get(reverse("login"))
+        self.assertContains(login, "Tekrar hoş geldiniz")
+        self.client.post(reverse("set_language"), {
+            "language": "en", "next": reverse("login"),
+        })
+        login = self.client.get(reverse("login"))
+        self.assertContains(login, '<html lang="en">')
+        self.assertContains(login, "Welcome back")
+        self.assertContains(login, "<title>Sign in · OTELSYS</title>")
+
+    def test_language_switch_rejects_external_redirect(self):
+        response = self.client.post(reverse("set_language"), {
+            "language": "en", "next": "https://example.com/unsafe",
+        })
+        self.assertNotEqual(response.headers.get("Location"), "https://example.com/unsafe")
+
+    def test_guest_choices_translate_without_changing_values(self):
+        with override("en"):
+            form = GuestForm()
+            self.assertEqual(dict(form.fields["nationality"].choices)["TC"], "TC — Turkey")
+            self.assertEqual(dict(form.fields["nationality"].choices)["DEU"], "DEU — Germany")
+            self.assertEqual(dict(form.fields["document_type"].choices)["Pasaport"], "Passport")
+            self.assertEqual(dict(form.fields["gender"].choices)["Kadın"], "Female")
+        with override("tr"):
+            form = GuestForm()
+            self.assertEqual(dict(form.fields["nationality"].choices)["TC"], "TC — Türkiye")
+            self.assertEqual(dict(form.fields["gender"].choices)["Kadın"], "Kadın")
+
+    def test_payment_window_uses_selected_language(self):
+        reservation = self.create_reservation(check_in=self.today)
+        self.client.post(reverse("set_language"), {"language": "en", "next": reverse("rooms")})
+        page = self.client.get(reverse("room_payment", args=[reservation.pk]))
+        self.assertContains(page, '<html lang="en">')
+        self.assertContains(page, "Close payment window")
+        self.assertContains(page, "Payment")
+        self.assertContains(page, 'data-currency-error="No TCMB rate was found for {currency}."')
+        result = self.client.get(reverse("room_payment", args=[reservation.pk]), {"modal": "1", "saved": "1"})
+        self.assertContains(result, '<html lang="en">')
+        self.assertContains(result, "Payment saved.")
+
+    def test_dynamic_messages_use_selected_language(self):
+        reservation = self.create_reservation(check_in=self.business_date)
+        self.client.post(reverse("set_language"), {"language": "en", "next": reverse("rooms")})
+        rooms = self.client.get(reverse("rooms"))
+        self.assertContains(rooms, 'data-message="Room {number} selected."')
+        self.assertContains(rooms, 'data-error="Could not retrieve TCMB exchange rates."')
+        self.assertContains(rooms, "The payment could not be completed or its result could not be verified.")
+        check_in = self.client.get(reverse("check_in", args=[reservation.pk]))
+        self.assertContains(check_in, "A maximum of 50 guest forms can be added per operation.")
+        self.assertContains(check_in, "+ Add guest")
+        self.client.post(reverse("set_language"), {"language": "tr", "next": reverse("rooms")})
+        self.assertContains(self.client.get(reverse("rooms")), 'data-message="{number} numaralı oda seçildi."')
+
+    def test_tcmb_error_uses_selected_language(self):
+        cache.clear()
+        self.client.post(reverse("set_language"), {"language": "en", "next": reverse("rooms")})
+        with patch("hotel.exchange_rates.urlopen", side_effect=OSError("offline")):
+            response = self.client.get(reverse("tcmb_rates"))
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.json()["error"],
+            "Could not retrieve current TCMB rates. Check your internet connection and try again.",
+        )
+
+    def test_housekeeping_confirmation_uses_selected_language(self):
+        self.client.post(reverse("set_language"), {"language": "en", "next": reverse("housekeeping")})
+        response = self.client.post(reverse("room_housekeeping_status", args=[self.room.pk]), {
+            "status": Room.HousekeepingStatus.DIRTY,
+        }, follow=True)
+        self.assertContains(response, f"Room {self.room.number} was updated to Dirty.")
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+
+    def test_english_folio_extension_and_payment_keep_business_date(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            check_in=day - timedelta(days=2), check_out=day,
+            status=Reservation.Status.CHECKED_IN, price=Decimal("100.00"),
+        )
+        self.client.post(reverse("set_language"), {"language": "en", "next": reverse("rooms")})
+        response = self.client.post(reverse("extend_folio_stay", args=[reservation.pk]), {
+            "check_out": (day + timedelta(days=2)).isoformat(),
+        }, follow=True)
+        self.assertContains(response, "Departure date extended.")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.check_out, day + timedelta(days=2))
+        response = self.client.post(reverse("room_payment", args=[reservation.pk]), {
+            "method": "cash", "amount": "125.50", "currency": "TRY", "discount_percent": "0",
+        }, follow=True)
+        self.assertContains(response, "Payment recorded:")
+        payment = reservation.payments.get()
+        self.assertEqual(payment.total_try, Decimal("125.50"))
+        self.assertEqual(payment.business_date, day)
+
+    def test_english_audit_problem_keeps_its_action(self):
+        reservation = self.create_reservation(
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            price=0,
+        )
+        self.client.post(reverse("set_language"), {"language": "en", "next": reverse("night_audit")})
+        page = self.client.get(reverse("night_audit"))
+        self.assertContains(page, "Nightly room price has not been entered.")
+        self.assertContains(page, 'name="action" value="set_audit_price"')
+        response = self.client.post(reverse("night_audit"), {
+            "action": "set_audit_price",
+            "reservation": reservation.pk,
+            f"price-{reservation.pk}-price": "120.50",
+        })
+        self.assertRedirects(response, reverse("night_audit"))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.price, Decimal("120.50"))
 
     def test_screen_links_open_new_tabs_and_form_cancel_stays_in_current_tab(self):
         reservation = self.create_reservation(check_in=self.today)

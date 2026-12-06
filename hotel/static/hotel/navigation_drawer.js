@@ -39,7 +39,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     closeDrawer();
   } else if (event.key === "Tab") {
-    const focusable = [...drawer.querySelectorAll("a[href], button:not(:disabled)")];
+    const focusable = [...drawer.querySelectorAll("a[href], button:not(:disabled), select:not(:disabled)")];
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) {

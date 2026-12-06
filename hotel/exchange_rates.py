@@ -7,6 +7,7 @@ from xml.etree import ElementTree
 
 from django.core.cache import cache
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from .models import CURRENCY_CHOICES
 
@@ -44,13 +45,13 @@ def get_tcmb_rates():
         fallback = _cached_fallback(cache_key)
         if fallback:
             return fallback
-        raise TCMBRateUnavailable("Güncel TCMB kurları alınamadı. İnternet bağlantısını kontrol edip yeniden deneyin.") from error
+        raise TCMBRateUnavailable(_("Güncel TCMB kurları alınamadı. İnternet bağlantısını kontrol edip yeniden deneyin.")) from error
 
     if len(xml_data) > 1_000_000:
         fallback = _cached_fallback(cache_key)
         if fallback:
             return fallback
-        raise TCMBRateUnavailable("TCMB kur yanıtı beklenen boyutu aştı.")
+        raise TCMBRateUnavailable(_("TCMB kur yanıtı beklenen boyutu aştı."))
     try:
         root = ElementTree.fromstring(xml_data)
         published_date = datetime.strptime(root.attrib["Tarih"], "%d.%m.%Y").date()
@@ -58,7 +59,7 @@ def get_tcmb_rates():
         fallback = _cached_fallback(cache_key)
         if fallback:
             return fallback
-        raise TCMBRateUnavailable("TCMB kur yanıtı okunamadı.") from error
+        raise TCMBRateUnavailable(_("TCMB kur yanıtı okunamadı.")) from error
 
     rates = {"TRY": Decimal("1")}
     for currency in root.findall("Currency"):
@@ -81,7 +82,7 @@ def get_tcmb_rates():
         if fallback:
             return fallback
         raise TCMBRateUnavailable(
-            f"TCMB döviz alış kuru bulunamadı: {', '.join(sorted(missing))}."
+            _("TCMB döviz alış kuru bulunamadı: %(currencies)s.") % {"currencies": ", ".join(sorted(missing))}
         )
 
     result = {
@@ -98,9 +99,9 @@ def get_tcmb_rate(currency):
     if currency == "TRY":
         return Decimal("1"), None
     if currency not in TCMB_CURRENCIES:
-        raise TCMBRateUnavailable(f"{currency} için TCMB döviz alış kuru bulunamadı.")
+        raise TCMBRateUnavailable(_("%(currency)s için TCMB döviz alış kuru bulunamadı.") % {"currency": currency})
     result = get_tcmb_rates()
     try:
         return result["rates"][currency], result["published_date"]
     except KeyError as error:
-        raise TCMBRateUnavailable(f"{currency} için TCMB döviz alış kuru bulunamadı.") from error
+        raise TCMBRateUnavailable(_("%(currency)s için TCMB döviz alış kuru bulunamadı.") % {"currency": currency}) from error

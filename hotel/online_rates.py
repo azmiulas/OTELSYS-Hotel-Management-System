@@ -6,6 +6,7 @@ from urllib.request import Request, urlopen
 
 from django.conf import settings
 from django.core.cache import cache
+from django.utils.translation import gettext as _
 
 
 HOTEL_SEARCH_QUERY = "Cheya Hotel & Suites Beşiktaş İstanbul"
@@ -35,7 +36,7 @@ def _property_rates(properties):
     ]
     if not matching:
         raise OnlineRateUnavailable(
-            "Fiyat sağlayıcısı Cheya Hotel & Suites Beşiktaş için eşleşen bir otel bulamadı."
+            _("Fiyat sağlayıcısı Cheya Hotel & Suites Beşiktaş için eşleşen bir otel bulamadı.")
         )
 
     property_result = matching[0]
@@ -61,7 +62,7 @@ def _property_rates(properties):
 
     if not offers:
         raise OnlineRateUnavailable(
-            "Fiyat sağlayıcısı bu otel ve tarih aralığı için fiyat teklifi döndürmedi."
+            _("Fiyat sağlayıcısı bu otel ve tarih aralığı için fiyat teklifi döndürmedi.")
         )
 
     average = sum((offer["rate"] for offer in offers), Decimal("0")) / len(offers)
@@ -77,7 +78,7 @@ def search_online_hotel_rates(check_in, check_out, adults):
     api_key = getattr(settings, "SERPAPI_API_KEY", "")
     if not api_key:
         raise OnlineRateUnavailable(
-            "Çevrimiçi fiyat sorgusu ayarlı değil. Sunucuda SERPAPI_API_KEY tanımlayın."
+            _("Çevrimiçi fiyat sorgusu ayarlı değil. Sunucuda SERPAPI_API_KEY tanımlayın.")
         )
 
     cache_key = (
@@ -105,19 +106,19 @@ def search_online_hotel_rates(check_in, check_out, adults):
             payload = json.loads(response.read().decode("utf-8"))
     except (HTTPError, URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
         raise OnlineRateUnavailable(
-            "Çevrimiçi fiyat sağlayıcısına şu anda ulaşılamıyor; daha sonra tekrar deneyin."
+            _("Çevrimiçi fiyat sağlayıcısına şu anda ulaşılamıyor; daha sonra tekrar deneyin.")
         ) from error
 
     if not isinstance(payload, dict):
-        raise OnlineRateUnavailable("Fiyat sağlayıcısından geçersiz yanıt alındı.")
+        raise OnlineRateUnavailable(_("Fiyat sağlayıcısından geçersiz yanıt alındı."))
     if payload.get("error"):
         raise OnlineRateUnavailable(
-            "Fiyat sağlayıcısı sorguyu tamamlayamadı; API ayarınızı kontrol edin."
+            _("Fiyat sağlayıcısı sorguyu tamamlayamadı; API ayarınızı kontrol edin.")
         )
 
     properties = payload.get("properties")
     if not isinstance(properties, list):
-        raise OnlineRateUnavailable("Fiyat sağlayıcısından geçersiz yanıt alındı.")
+        raise OnlineRateUnavailable(_("Fiyat sağlayıcısından geçersiz yanıt alındı."))
     result = _property_rates(properties)
     cache.set(cache_key, result, CACHE_SECONDS)
     return result
