@@ -64,11 +64,11 @@
         <div class="folio-field"><b>Folyo No</b><span>—</span></div>
         <div class="folio-field"><b>Check-in</b><span>{{ reservation.check_in|date:"d.m.Y" }}</span></div>
         <div class="folio-field"><b>Bakiye</b><span class="balance">{% if balance is None %}Eksik{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
-        <div class="folio-field"><b>Checkout</b><span>{{ reservation.check_out|date:"d.m.Y" }}</span></div>
+        <div class="folio-field"><b>Checkout</b>{% if extend_form %}<form id="extend-stay-form" method="post" action="{% url 'extend_folio_stay' reservation.pk %}">{% csrf_token %}<label class="sr-only" for="{{ extend_form.check_out.id_for_label }}">Yeni çıkış tarihi</label>{{ extend_form.check_out }}</form>{% else %}<span>{{ reservation.check_out|date:"d.m.Y" }}</span>{% endif %}</div>
         <div class="folio-field"><b>Döviz Bakiye</b><span>—</span></div>
         <div class="folio-field"><b>Rezervasyon Grup</b><span>—</span></div>
       </div>
-      <div class="folio-detail-actions"><button type="button" disabled>Kaydet</button><button type="button" disabled>Log</button><button type="button" disabled>Fiyat</button><a target="_blank" rel="noopener" href="{% url 'reservation_screen' reservation.pk %}">Rezervasyon</a></div>
+      <div class="folio-detail-actions">{% if extend_form %}<button type="submit" form="extend-stay-form" title="Yeni gecelerde günlük fiyat yoksa kayıtlı gecelik fiyat kullanılır.">Çıkışı uzat</button>{% else %}<button type="button" disabled>Kaydet</button>{% endif %}<button type="button" disabled>Log</button><button type="button" disabled>Fiyat</button><a target="_blank" rel="noopener" href="{% url 'reservation_screen' reservation.pk %}">Rezervasyon</a></div>
     </aside>
   </div>
   <div class="folio-bottom">

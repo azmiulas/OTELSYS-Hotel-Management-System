@@ -1,4 +1,5 @@
 import gettext
+from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 import pycountry
@@ -58,6 +59,22 @@ class AuditReservationForm(forms.Form):
             status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED]
         ).exists():
             raise forms.ValidationError("Bu tarihlerde oda için başka bir aktif rezervasyon var.")
+        return check_out
+
+
+class FolioExtendStayForm(AuditReservationForm):
+    def __init__(self, *args, business_date, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.business_date = business_date
+        earliest = max(self.reservation.check_out, business_date) + timedelta(days=1)
+        self.fields["check_out"].widget.attrs["min"] = earliest.isoformat()
+
+    def clean_check_out(self):
+        check_out = super().clean_check_out()
+        if check_out <= max(self.reservation.check_out, self.business_date):
+            raise forms.ValidationError(
+                "Yeni çıkış tarihi mevcut çıkış tarihinden ve iş gününden sonra olmalıdır."
+            )
         return check_out
 
 

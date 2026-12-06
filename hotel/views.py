@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, AssistantAvailabilityForm,
-    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, NightAuditPriceForm,
+    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, FolioExtendStayForm, NightAuditPriceForm,
     OpeningBalanceForm, ReservationForm, RoomPaymentForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rates
@@ -585,11 +585,21 @@ def room_folio(request, pk):
         for posting in postings
     ]
     movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
+    business_date = current_business_day().date
+    extend_form = None
+    if (
+        reservation.status == Reservation.Status.CHECKED_IN
+        and reservation.room_id
+        and reservation.check_out <= business_date
+    ):
+        extend_form = FolioExtendStayForm(
+            reservation=reservation, business_date=business_date,
+            initial={"check_out": reservation.check_out},
+        )
     return render(request, "hotel/room_folio.html", {
         "reservation": reservation,
-        "check_in_cancel_error": check_in_cancellation_error(
-            reservation, current_business_day().date,
-        ),
+        "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
+        "extend_form": extend_form,
         "balance": reservation_balance(reservation),
         "has_prepayment": bool(payments),
         "guest_page": Paginator(reservation.guests.all(), 3).get_page(request.GET.get("guests")),
@@ -597,6 +607,33 @@ def room_folio(request, pk):
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
         "posting_total": sum((posting.total_try for posting in postings), Decimal("0")),
     })
+
+
+@login_required
+@require_POST
+def extend_folio_stay(request, pk):
+    with transaction.atomic():
+        day = lock_business_day()
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if (
+            reservation.status != Reservation.Status.CHECKED_IN
+            or reservation.room_id is None
+            or reservation.check_out > day.date
+        ):
+            messages.error(request, "Yalnızca çıkış tarihi gelmiş konaklamalar uzatılabilir.")
+        else:
+            Room.objects.select_for_update().get(pk=reservation.room_id)
+            form = FolioExtendStayForm(
+                request.POST, reservation=reservation, business_date=day.date,
+            )
+            if form.is_valid():
+                reservation.check_out = form.cleaned_data["check_out"]
+                reservation.save(update_fields=["check_out"])
+                messages.success(request, "Çıkış tarihi uzatıldı.")
+            else:
+                for error in form.errors.get("check_out", []):
+                    messages.error(request, error)
+    return redirect("room_folio", pk=pk)
 
 
 def night_audit_context(day, *, stage="check", signature=None):

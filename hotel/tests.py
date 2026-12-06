@@ -853,6 +853,77 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.check_out, self.today)
         self.assertEqual(self.client.get(url).context["snapshot"]["departures"], [])
 
+    def test_due_stay_can_be_extended_from_folio_using_business_day(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            check_in=day - timedelta(days=2), check_out=day,
+            status=Reservation.Status.CHECKED_IN, price=Decimal("100.00"),
+        )
+        folio_url = reverse("room_folio", args=[reservation.pk])
+        extend_url = reverse("extend_folio_stay", args=[reservation.pk])
+        page = self.client.get(folio_url)
+        self.assertContains(page, f'action="{extend_url}"')
+        self.assertContains(page, f'min="{(day + timedelta(days=1)).isoformat()}"')
+        self.assertContains(self.client.get(reverse("rooms")), "occupied dirty departing")
+
+        response = self.client.post(
+            extend_url, {"check_out": (day + timedelta(days=2)).isoformat()}, follow=True,
+        )
+        self.assertContains(response, "Çıkış tarihi uzatıldı.")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.check_out, day + timedelta(days=2))
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertNotContains(self.client.get(reverse("rooms")), "occupied dirty departing")
+        audit = self.client.get(reverse("night_audit"))
+        self.assertEqual(audit.context["snapshot"]["departures"], [])
+        self.assertEqual(audit.context["snapshot"]["postings"][0]["amount"], Decimal("100.00"))
+
+    def test_folio_extension_rejects_conflict_invalid_date_and_stale_status(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            check_in=day - timedelta(days=2), check_out=day,
+            status=Reservation.Status.CHECKED_IN,
+        )
+        self.create_reservation(
+            reservation_id="next", check_in=day + timedelta(days=1),
+            check_out=day + timedelta(days=3),
+        )
+        url = reverse("extend_folio_stay", args=[reservation.pk])
+        for value, error in (
+            (day.isoformat(), "Yeni çıkış tarihi"),
+            ("invalid", "Geçerli bir tarih"),
+            ((day + timedelta(days=2)).isoformat(), "başka bir aktif rezervasyon var"),
+        ):
+            with self.subTest(value=value):
+                response = self.client.post(url, {"check_out": value}, follow=True)
+                self.assertContains(response, error)
+                reservation.refresh_from_db()
+                self.assertEqual(reservation.check_out, day)
+        reservation.status = Reservation.Status.CHECKED_OUT
+        reservation.save(update_fields=["status"])
+        response = self.client.post(url, {"check_out": (day + timedelta(days=1)).isoformat()}, follow=True)
+        self.assertContains(response, "Yalnızca çıkış tarihi gelmiş konaklamalar uzatılabilir.")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.check_out, day)
+        self.assertNotContains(self.client.get(reverse("room_folio", args=[reservation.pk])), 'id="extend-stay-form"')
+        self.assertEqual(self.client.get(url).status_code, 405)
+
+    def test_folio_extension_rejects_future_stays_and_overdue_dates(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            check_in=day - timedelta(days=3), check_out=day + timedelta(days=1),
+            status=Reservation.Status.CHECKED_IN,
+        )
+        url = reverse("extend_folio_stay", args=[reservation.pk])
+        response = self.client.post(url, {"check_out": (day + timedelta(days=2)).isoformat()}, follow=True)
+        self.assertContains(response, "Yalnızca çıkış tarihi gelmiş konaklamalar uzatılabilir.")
+        reservation.check_out = day - timedelta(days=1)
+        reservation.save(update_fields=["check_out"])
+        response = self.client.post(url, {"check_out": day.isoformat()}, follow=True)
+        self.assertContains(response, "Yeni çıkış tarihi")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.check_out, day - timedelta(days=1))
+
     def test_night_audit_posts_fixed_price_once_and_updates_balance(self):
         Room.objects.update(housekeeping_status=Room.HousekeepingStatus.CLEAN)
         Room.objects.exclude(pk=self.room.pk).update(housekeeping_status=Room.HousekeepingStatus.DND)
