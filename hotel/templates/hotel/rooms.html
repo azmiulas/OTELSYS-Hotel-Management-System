@@ -121,7 +121,7 @@
     <button type="button" data-filter="clean_vacant" aria-pressed="false">{% translate "Temiz Boş" %}<strong data-count="clean_vacant">{{ room_counts.clean_vacant }}</strong></button>
     <button type="button" data-filter="clean_occupied" aria-pressed="false">{% translate "Temiz Dolu" %}<strong data-count="clean_occupied">{{ room_counts.clean_occupied }}</strong></button>
     <button type="button" data-filter="dnd" aria-pressed="false">DND<strong data-count="dnd">{{ room_counts.dnd }}</strong></button>
-    <button type="button" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">{% translate "Bloke" %}<strong>—</strong></button>
+    <button type="button" data-filter="blocked" aria-pressed="false">{% translate "Bloke" %}<strong data-count="blocked">{{ room_counts.blocked }}</strong></button>
     <button type="button" data-filter="departing" aria-pressed="false">{% translate "Gidecekler" %}<strong data-count="departing">{{ room_counts.departing }}</strong></button>
     <button type="button" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">{% translate "Servis Dışı" %}<strong>—</strong></button>
     <button type="button" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">{% translate "Satışa Kapalı" %}<strong>—</strong></button>

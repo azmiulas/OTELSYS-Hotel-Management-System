@@ -221,6 +221,7 @@ def rooms_dashboard(request):
     for item in room_cards:
         reservation = item["reservation"]
         occupied = reservation is not None and reservation.status == Reservation.Status.CHECKED_IN
+        vacant = not occupied and not item["has_arrival"]
         item["occupied"] = occupied
         item["arrived"] = any(
             candidate.checked_in_on == business_day.date
@@ -231,7 +232,9 @@ def rooms_dashboard(request):
         item["guest_count"] = reservation.guest_count if occupied else 0
         item["children_count"] = reservation.children_count if occupied else 0
         counts["all"] += 1
-        counts["occupied" if occupied else "vacant"] += 1
+        counts["occupied"] += occupied
+        counts["vacant"] += vacant
+        counts["blocked"] += item["has_arrival"]
         counts["guests"] += item["guest_count"]
         counts["children"] += item["children_count"]
         counts["arrivals"] += item["has_arrival"]
@@ -241,7 +244,7 @@ def rooms_dashboard(request):
         status = item["room"].housekeeping_status
         if status == Room.HousekeepingStatus.DND:
             counts["dnd"] += 1
-        else:
+        elif occupied or vacant:
             counts[f"{status}_{'occupied' if occupied else 'vacant'}"] += 1
         if reservation:
             item["check_in_cancel_error"] = check_in_cancellation_error(

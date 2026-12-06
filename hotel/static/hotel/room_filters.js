@@ -12,19 +12,21 @@
   const matches = (card, filter) => {
     const data = card.dataset;
     const occupied = data.occupied === "1";
+    const vacant = !occupied && data.arrival !== "1";
     switch (filter) {
       case "all": return true;
       case "occupied": case "staying": case "guests": return occupied;
-      case "vacant": return !occupied;
+      case "vacant": return vacant;
+      case "blocked": return data.arrival === "1";
       case "children": return occupied && Number(data.children) > 0;
       case "arrivals": return data.arrival === "1";
       case "arrived": return data.arrived === "1";
       case "departing": return data.departing === "1";
       case "dnd": return data.status === "dnd";
       case "dirty_occupied": return data.status === "dirty" && occupied;
-      case "dirty_vacant": return data.status === "dirty" && !occupied;
+      case "dirty_vacant": return data.status === "dirty" && vacant;
       case "clean_occupied": return data.status === "clean" && occupied;
-      case "clean_vacant": return data.status === "clean" && !occupied;
+      case "clean_vacant": return data.status === "clean" && vacant;
       default: return false;
     }
   };

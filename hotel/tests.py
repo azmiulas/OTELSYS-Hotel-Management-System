@@ -1574,14 +1574,43 @@ class ReservationWorkflowTests(TestCase):
         counts = response.context["room_counts"]
         self.assertEqual(counts["all"], Room.objects.count())
         self.assertEqual(counts["occupied"], 1)
-        self.assertEqual(counts["vacant"], Room.objects.count() - 1)
+        self.assertEqual(counts["vacant"], Room.objects.count() - 2)
+        self.assertEqual(counts["blocked"], 1)
         self.assertEqual(counts["clean_occupied"], 1)
-        self.assertEqual(counts["dirty_vacant"], Room.objects.count() - 2)
+        self.assertEqual(counts["dirty_vacant"], Room.objects.count() - 3)
         self.assertEqual(counts["dnd"], 1)
         self.assertEqual((counts["guests"], counts["children"]), (3, 1))
         self.assertEqual((counts["arrivals"], counts["arrived"], counts["departing"]), (1, 1, 1))
         self.assertContains(response, 'data-filter="arrivals"')
         self.assertContains(response, "Check-out iş günü henüz kaydedilmiyor.")
+
+    def test_blocked_rooms_are_excluded_from_vacant_filters(self):
+        day = self.business_date
+        clean_blocked = Room.objects.get(number="100B")
+        clean_blocked.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        clean_blocked.save(update_fields=["housekeeping_status"])
+        self.create_reservation(room=clean_blocked, check_in=day, check_out=day + timedelta(days=1))
+        dirty_blocked = Room.objects.get(number="100C")
+        self.create_reservation(
+            reservation_id="1001", room=dirty_blocked,
+            check_in=day, check_out=day + timedelta(days=1),
+        )
+        self.create_reservation(
+            reservation_id="1002", check_in=day - timedelta(days=1),
+            check_out=day, status=Reservation.Status.CHECKED_IN,
+        )
+        self.create_reservation(
+            reservation_id="1003", check_in=day, check_out=day + timedelta(days=1),
+        )
+        response = self.client.get(reverse("rooms"))
+        counts = response.context["room_counts"]
+        self.assertEqual(counts["blocked"], 3)
+        self.assertEqual(counts["occupied"], 1)
+        self.assertEqual(counts["dirty_occupied"], 1)
+        self.assertEqual(counts["vacant"], Room.objects.count() - 3)
+        self.assertEqual(counts["clean_vacant"], 0)
+        self.assertEqual(counts["dirty_vacant"], Room.objects.count() - 3)
+        self.assertContains(response, 'data-filter="blocked"')
 
     def test_room_filters_use_recorded_check_in_business_day(self):
         self.create_reservation(
