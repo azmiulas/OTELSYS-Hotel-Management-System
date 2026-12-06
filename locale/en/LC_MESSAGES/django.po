@@ -3607,3 +3607,27 @@ msgstr "Departures"
 
 msgid "Geçerli bir tarih aralığı seçin."
 msgstr "Select a valid date range."
+
+msgid "Ticari Ünvan"
+msgstr "Trade Name"
+
+msgid "Kayıtlı acente bulunamadı."
+msgstr "No agency recorded."
+
+msgid "Filtreleme henüz kullanılamıyor."
+msgstr "Filtering is not yet available."
+
+msgid "İnternet"
+msgstr "Internet"
+
+msgid "Münferit"
+msgstr "Individual"
+
+msgid "Ticari İşletme"
+msgstr "Commercial Business"
+
+msgid "Tümünü göster"
+msgstr "Show All"
+
+msgid "Oda tipi bulunamadı."
+msgstr "No room types found."

@@ -545,6 +545,8 @@ def reservation_plan(request):
         "selected_date": selected_date,
         "years": [month_range(year, selected_date.month) for year in range(max(1, selected_date.year - 3), min(9999, selected_date.year + 4) + 1)],
         "months": [month_range(selected_date.year, month) for month in range(1, 13)],
+        "agencies": [name for name in Reservation.objects.exclude(agency="").values_list("agency", flat=True).distinct().order_by("agency") if name.strip()],
+        "room_types": Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type"),
     })
 
 

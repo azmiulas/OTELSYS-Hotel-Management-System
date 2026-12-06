@@ -687,6 +687,18 @@ class ReservationWorkflowTests(TestCase):
             f'{reverse("login")}?next={reverse("reservation_plan")}',
         )
 
+    def test_reservation_plan_pickers_use_stored_agencies_and_room_types(self):
+        self.create_reservation(agency="Atlas & Tur")
+        response = self.client.get(reverse("reservation_plan"))
+        self.assertContains(response, "Atlas &amp; Tur")
+        self.assertContains(response, self.room.room_type)
+        self.assertContains(response, "Filtreleme henüz kullanılamıyor.", count=4)
+        self.assertContains(response, "City Ledger")
+        self.assertContains(response, "Münferit")
+        self.assertNotContains(response, "AIRBNB")
+        self.client.post(reverse("set_language"), {"language": "en", "next": reverse("reservation_plan")})
+        self.assertContains(self.client.get(reverse("reservation_plan")), "Filtering is not yet available.")
+
     def test_language_selection_persists_across_pages_and_modal(self):
         response = self.client.post(reverse("set_language"), {
             "language": "en", "next": reverse("rooms"),
