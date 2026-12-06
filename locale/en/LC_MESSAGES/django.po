@@ -3473,3 +3473,43 @@ msgstr "Housekeeper Inspection"
 #: hotel/templates/hotel/base.html
 msgid "Teknik Servis"
 msgstr "Technical Service"
+
+#: hotel/templates/hotel/base.html
+msgid "Folyo Hareketleri"
+msgstr "Folio Transactions"
+
+#: hotel/templates/hotel/base.html
+msgid "Açık Provizyonlar"
+msgstr "Open Authorizations"
+
+#: hotel/templates/hotel/base.html
+msgid "Fatura Arama"
+msgstr "Invoice Search"
+
+#: hotel/templates/hotel/base.html
+msgid "Fatura Hareketleri"
+msgstr "Invoice Transactions"
+
+#: hotel/templates/hotel/base.html
+msgid "Posting Transfer Kayıtları"
+msgstr "Posting Transfer Records"
+
+#: hotel/templates/hotel/base.html
+msgid "Posting İptal Hareketleri"
+msgstr "Posting Cancellation Transactions"
+
+#: hotel/templates/hotel/base.html
+msgid "Checkout Gerialma Hareketleri"
+msgstr "Checkout Reversal Transactions"
+
+#: hotel/templates/hotel/base.html
+msgid "Oda Bağlama Kayıtları"
+msgstr "Room Assignment Records"
+
+#: hotel/templates/hotel/base.html
+msgid "Oda/Folyo Transfer Hareketleri"
+msgstr "Room/Folio Transfer Transactions"
+
+#: hotel/templates/hotel/base.html
+msgid "Oda Müşteri Değiştirme Hareketleri"
+msgstr "Room Guest Change Transactions"

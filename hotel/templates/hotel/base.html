@@ -66,7 +66,22 @@
         </ul>
       </details>
       <a target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>{% translate "Kasa" %}</a>
-      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Hareketler" %}</button>
+      <details class="workspace-submenu transactions-menu">
+        <summary>{% translate "Hareketler" %}</summary>
+        <ul class="workspace-submenu-options" aria-label="{% translate 'Hareketler' %}">
+          <li aria-disabled="true">{% translate "Folyo Arama" %}</li>
+          <li aria-disabled="true">{% translate "Folyo Hareketleri" %}</li>
+          <li aria-disabled="true">{% translate "Açık Provizyonlar" %}</li>
+          <li class="menu-separator" aria-disabled="true">{% translate "Fatura Arama" %}</li>
+          <li aria-disabled="true">{% translate "Fatura Hareketleri" %}</li>
+          <li class="menu-separator" aria-disabled="true">{% translate "Posting Transfer Kayıtları" %}</li>
+          <li aria-disabled="true">{% translate "Posting İptal Hareketleri" %}</li>
+          <li class="menu-separator" aria-disabled="true">{% translate "Checkout Gerialma Hareketleri" %}</li>
+          <li class="menu-separator" aria-disabled="true">{% translate "Oda Bağlama Kayıtları" %}</li>
+          <li aria-disabled="true">{% translate "Oda/Folyo Transfer Hareketleri" %}</li>
+          <li aria-disabled="true">{% translate "Oda Müşteri Değiştirme Hareketleri" %}</li>
+        </ul>
+      </details>
       <a target="_blank" rel="noopener" href="{% url 'night_audit' %}"{% if request.resolver_match.url_name == "night_audit" %} aria-current="page"{% endif %}>{% translate "Gün Sonu" %}</a>
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Raporlar" %}</button>
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Araçlar" %}</button>
