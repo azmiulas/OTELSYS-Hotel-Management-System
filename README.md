@@ -8,6 +8,8 @@ The web app provides a responsive room dashboard, reservation list/create/detail
 
 An occupied or reserved room's folder contains a white ruled document showing the first registered guest's name, or the reservation holder's name if no guest has been registered, and the reservation's agency. The agency is optional on new reservations; existing reservations can be updated in Django admin. Empty rooms have no document.
 
+On mobile, the room dashboard uses compact square cards so the current room catalogue fits on screen; exceptionally small screens, additional rooms or messages can still make the page scroll rather than hide content.
+
 The room information popup shows the agency, reservation number and holder, guest count and list, stay dates and board. Reservation group names and arrival/departure times are not currently stored.
 
 Room check-in cancellation is permitted only on the active business day on which the room was checked in, and only when the reservation has no payment records. The actual check-in business date is recorded separately from the planned arrival date. Stays checked in before this date was tracked cannot be cancelled because their actual check-in day is unknown.
