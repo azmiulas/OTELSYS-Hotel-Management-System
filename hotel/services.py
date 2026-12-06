@@ -3,6 +3,18 @@ from django.utils import timezone
 from .models import Reservation
 
 
+def check_in_cancellation_error(reservation, today):
+    if reservation.status != Reservation.Status.CHECKED_IN:
+        return "Check-in iptali yalnızca check-in yapılmış rezervasyonlarda kullanılabilir."
+    if reservation.checked_in_on is None:
+        return "Check-in işlem tarihi bilinmediği için iptal yapılamaz."
+    if reservation.checked_in_on != today:
+        return "Check-in yalnızca giriş yapılan gün iptal edilebilir."
+    if reservation.payments.all():
+        return "Ödemesi bulunan rezervasyonun check-in işlemi iptal edilemez."
+    return ""
+
+
 def reservation_is_active(reservation, today=None):
     today = today or timezone.localdate()
     if reservation.status == Reservation.Status.CHECKED_IN:

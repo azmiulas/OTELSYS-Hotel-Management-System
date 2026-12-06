@@ -61,7 +61,7 @@
         {% endif %}
         <button type="button" disabled title="Henüz kullanılamıyor">Oda Blokaj</button>
         <div class="room-actions-divider"></div>
-        {% if item.reservation.status == "Check-in" %}<form method="post" action="{% url 'cancel_room_check_in' item.reservation.pk %}" onsubmit="return confirm('Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?')">{% csrf_token %}<input type="hidden" name="return_to" value="rooms"><button type="submit">Check-in İptal</button></form>{% else %}<button type="button" disabled title="Bu oda için kullanılamıyor">Check-in İptal</button>{% endif %}
+        {% if item.reservation.status == "Check-in" and not item.check_in_cancel_error %}<form method="post" action="{% url 'cancel_room_check_in' item.reservation.pk %}" onsubmit="return confirm('Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?')">{% csrf_token %}<input type="hidden" name="return_to" value="rooms"><button type="submit">Check-in İptal</button></form>{% else %}<button type="button" disabled title="{{ item.check_in_cancel_error|default:'Bu oda için kullanılamıyor' }}">Check-in İptal</button>{% endif %}
         <div class="room-actions-divider"></div>
         {% if item.reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'reservation_detail' item.reservation.pk %}">Checkout</a>{% else %}<button type="button" disabled title="Bu oda için kullanılamıyor">Checkout</button>{% endif %}
         <button type="button" disabled title="Henüz kullanılamıyor">Grup Checkout</button>

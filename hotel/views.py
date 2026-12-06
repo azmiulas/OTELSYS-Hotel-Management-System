@@ -34,7 +34,7 @@ from .night_audit import (
     audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
     reservation_balance,
 )
-from .services import room_reservation_for_today
+from .services import check_in_cancellation_error, room_reservation_for_today
 from .room_inventory import (
     ROOM_TYPE_RANKS, availability_options, free_rooms_for_stay, room_available_for_stay,
     tariff_schedule,
@@ -198,7 +198,8 @@ def help_assistant(request):
 @login_required
 def rooms_dashboard(request):
     business_day = current_business_day()
-    rooms = Room.objects.prefetch_related("reservations__guests").all()
+    today = timezone.localdate()
+    rooms = Room.objects.prefetch_related("reservations__guests", "reservations__payments").all()
     room_cards = [
         {
             "room": room,
@@ -211,6 +212,11 @@ def rooms_dashboard(request):
         }
         for room in rooms
     ]
+    for item in room_cards:
+        if item["reservation"]:
+            item["check_in_cancel_error"] = check_in_cancellation_error(
+                item["reservation"], today,
+            )
     return render(request, "hotel/rooms.html", {
         "room_cards": room_cards,
         "business_day": business_day,
@@ -580,6 +586,7 @@ def room_folio(request, pk):
     movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
     return render(request, "hotel/room_folio.html", {
         "reservation": reservation,
+        "check_in_cancel_error": check_in_cancellation_error(reservation, timezone.localdate()),
         "balance": reservation_balance(reservation),
         "has_prepayment": bool(payments),
         "guest_page": Paginator(reservation.guests.all(), 3).get_page(request.GET.get("guests")),
@@ -937,7 +944,8 @@ def check_in(request, pk):
                     saved_guests += 1
             if reservation.status == Reservation.Status.RESERVED:
                 reservation.status = Reservation.Status.CHECKED_IN
-                reservation.save(update_fields=["status"])
+                reservation.checked_in_on = timezone.localdate()
+                reservation.save(update_fields=["status", "checked_in_on"])
                 if not saved_guests:
                     messages.success(request, "Check-in tamamlandı. Misafir bilgilerini daha sonra ekleyin.")
                 else:
@@ -1029,7 +1037,8 @@ def group_check_in(request):
                             guest.reservation = reservation
                             guest.save()
                     reservation.status = Reservation.Status.CHECKED_IN
-                    reservation.save(update_fields=["status"])
+                    reservation.checked_in_on = timezone.localdate()
+                    reservation.save(update_fields=["status", "checked_in_on"])
             messages.success(request, "Seçilen odaların check-in işlemleri tamamlandı.")
             return redirect("rooms")
     return render(request, "hotel/group_check_in.html", {"groups": groups})
@@ -1041,16 +1050,18 @@ def cancel_room_check_in(request, pk):
     with transaction.atomic():
         lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-        if reservation.status != Reservation.Status.CHECKED_IN:
-            messages.error(request, "Yalnızca check-in yapılmış bir odanın check-in işlemi iptal edilebilir.")
+        cancellation_error = check_in_cancellation_error(reservation, timezone.localdate())
+        if cancellation_error:
+            messages.error(request, cancellation_error)
         elif reservation.room_id is None:
             messages.error(request, "Rezervasyona atanmış oda bulunamadı.")
         else:
             Room.objects.select_for_update().get(pk=reservation.room_id)
             reservation.guests.all().delete()
             reservation.status = Reservation.Status.RESERVED
+            reservation.checked_in_on = None
             reservation.checked_out_at = None
-            reservation.save(update_fields=["status", "checked_out_at"])
+            reservation.save(update_fields=["status", "checked_in_on", "checked_out_at"])
             messages.success(request, "Oda check-in işlemi iptal edildi; oda rezervasyon durumuna döndü.")
     if request.POST.get("return_to") == "rooms":
         return redirect("rooms")

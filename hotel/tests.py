@@ -1590,6 +1590,7 @@ class ReservationWorkflowTests(TestCase):
     def test_room_check_in_cancel_returns_room_to_reservation(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, guest_count=2,
+            checked_in_on=self.today,
         )
         self.create_saved_guest(reservation, first_name="Deniz")
         self.create_saved_guest(reservation, first_name="Mina")
@@ -1602,6 +1603,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertRedirects(response, reverse("rooms"))
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertIsNone(reservation.checked_in_on)
         self.assertEqual(reservation.guests.count(), 0)
         rooms = self.client.get(reverse("rooms"))
         self.assertContains(
@@ -1614,11 +1616,12 @@ class ReservationWorkflowTests(TestCase):
         )
         folio = self.client.get(reverse("room_folio", args=[reservation.pk]))
         self.assertContains(folio, "Oda Checkin İptal")
-        self.assertContains(folio, 'disabled title="En az iki kayıtlı misafir gerekir">Kişi Checkin İptal')
+        self.assertContains(folio, "Kişi Checkin İptal")
 
     def test_person_check_in_cancel_removes_only_selected_guest(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, guest_count=2,
+            checked_in_on=self.today,
         )
         leaving_guest = self.create_saved_guest(reservation, first_name="Deniz")
         staying_guest = self.create_saved_guest(reservation, first_name="Mina")
@@ -1651,7 +1654,10 @@ class ReservationWorkflowTests(TestCase):
         )
 
     def test_person_check_in_cancel_rejects_last_guest_and_invalid_selection(self):
-        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=self.today,
+        )
         guest = self.create_saved_guest(reservation)
         url = reverse("cancel_guest_check_in", args=[reservation.pk])
 
@@ -1668,6 +1674,49 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.post(url, {"guest_id": "not-an-id"})
         self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
         self.assertEqual(reservation.guests.count(), 2)
+
+    def test_room_check_in_cancellation_rejects_old_unknown_or_paid_stays(self):
+        day = self.today
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN, guest_count=2,
+            checked_in_on=day,
+        )
+        self.create_saved_guest(reservation, first_name="Deniz")
+        self.create_saved_guest(reservation, first_name="Mina")
+        cases = [
+            (day - timedelta(days=1), False, "yalnızca giriş yapılan gün"),
+            (None, False, "Check-in işlem tarihi bilinmediği"),
+            (day, True, "Ödemesi bulunan rezervasyonun"),
+        ]
+        for check_in_date, paid, reason in cases:
+            with self.subTest(check_in_date=check_in_date, paid=paid):
+                reservation.checked_in_on = check_in_date
+                reservation.save(update_fields=["checked_in_on"])
+                if paid:
+                    self.create_payment(reservation)
+                folio = self.client.get(reverse("room_folio", args=[reservation.pk]))
+                self.assertContains(folio, reason, count=1)
+                self.assertContains(self.client.get(reverse("rooms")), reason)
+                response = self.client.post(
+                    reverse("cancel_room_check_in", args=[reservation.pk]), follow=True,
+                )
+                self.assertContains(response, reason)
+                reservation.refresh_from_db()
+                self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+                self.assertEqual(reservation.guests.count(), 2)
+
+    def test_check_in_records_actual_calendar_day_not_planned_arrival(self):
+        reservation = self.create_reservation(check_in=self.today + timedelta(days=2))
+        self.client.post(
+            reverse("check_in", args=[reservation.pk]),
+            self.guest_formset(self.guest_data()),
+        )
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.checked_in_on, self.today)
+        response = self.client.post(reverse("cancel_room_check_in", args=[reservation.pk]))
+        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
 
     def test_check_in_validates_entered_guest_details_and_turkish_identity(self):
         reservation = self.create_reservation()
@@ -1886,6 +1935,8 @@ class ReservationWorkflowTests(TestCase):
         second.refresh_from_db()
         self.assertEqual(first.status, Reservation.Status.CHECKED_IN)
         self.assertEqual(second.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(first.checked_in_on, self.today)
+        self.assertEqual(second.checked_in_on, self.today)
         self.assertEqual(first.guests.count(), 1)
         self.assertEqual(second.guests.count(), 1)
 
@@ -2102,7 +2153,10 @@ class ReservationWorkflowTests(TestCase):
 
     def test_room_actions_show_all_options_and_enable_only_available_actions(self):
         reserved_room = Room.objects.get(number="100B")
-        occupied = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        occupied = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=self.today,
+        )
         reserved = self.create_reservation(reservation_id="1001", room=reserved_room)
         response = self.client.get(reverse("rooms"))
         cards = response.content.decode().split('<div class="room-card-wrap"')
@@ -2139,7 +2193,10 @@ class ReservationWorkflowTests(TestCase):
             occupied_menu,
         )
         self.assertIn(">Check-in İptal</button>", occupied_menu)
-        self.assertIn('disabled title="Bu oda için kullanılamıyor">Check-in İptal', reserved_menu)
+        self.assertIn(
+            'disabled title="Check-in iptali yalnızca check-in yapılmış rezervasyonlarda kullanılabilir.">Check-in İptal',
+            reserved_menu,
+        )
         self.assertIn(f'href="{reverse("reservation_detail", args=[occupied.pk])}">Checkout', occupied_menu)
         self.assertIn(f'href="{reverse("check_in", args=[occupied.pk])}">Misafir ekle', occupied_menu)
         self.assertIn(f'href="{reverse("room_payment", args=[occupied.pk])}">Ödeme', occupied_menu)

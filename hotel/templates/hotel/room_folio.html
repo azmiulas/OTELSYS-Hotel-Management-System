@@ -16,9 +16,9 @@
     <details class="folio-cancel-menu">
       <summary><span>■</span> İptal</summary>
       <div class="folio-cancel-options">
-        {% if reservation.status == "Check-in" %}
+        {% if not check_in_cancel_error %}
         <form method="post" action="{% url 'cancel_room_check_in' reservation.pk %}" onsubmit="return confirm('Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?')">{% csrf_token %}<button type="submit">Oda Checkin İptal</button></form>
-        {% else %}<button type="button" disabled title="Yalnızca check-in yapılmış odalarda kullanılabilir">Oda Checkin İptal</button>{% endif %}
+        {% else %}<button type="button" disabled title="{{ check_in_cancel_error }}">Oda Checkin İptal</button>{% endif %}
         {% if reservation.status == "Check-in" and guest_page.paginator.count > 1 %}
         <form id="guest-check-in-cancel-form" method="post" action="{% url 'cancel_guest_check_in' reservation.pk %}">{% csrf_token %}</form>
         <button type="submit" form="guest-check-in-cancel-form" onclick="return confirm('Seçilen misafirin check-in kaydı iptal edilsin mi?')">Kişi Checkin İptal</button>
