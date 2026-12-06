@@ -3513,3 +3513,7 @@ msgstr "Room/Folio Transfer Transactions"
 #: hotel/templates/hotel/base.html
 msgid "Oda Müşteri Değiştirme Hareketleri"
 msgstr "Room Guest Change Transactions"
+
+#: hotel/templates/hotel/base.html
+msgid "Cost & Pos Raporları"
+msgstr "Cost & POS Reports"

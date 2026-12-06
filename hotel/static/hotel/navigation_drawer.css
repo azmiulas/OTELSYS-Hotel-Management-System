@@ -35,7 +35,7 @@
   .workspace-navigation nav a[aria-current="page"] { color: #254fc5; background: #dce6ff; }
   .workspace-submenu summary { min-height: 44px; padding: 10px 16px; border-radius: 22px; font-size: 14px; }
   .workspace-submenu summary[aria-current="page"] { color: #254fc5; background: #dce6ff; }
-  .workspace-submenu-options, .housekeeping-menu .workspace-submenu-options, .transactions-menu .workspace-submenu-options { position: static; width: 100%; box-shadow: none; }
+  .workspace-submenu-options, .housekeeping-menu .workspace-submenu-options, .transactions-menu .workspace-submenu-options, .reports-menu .workspace-submenu-options { position: static; width: 100%; box-shadow: none; }
   .workspace-submenu-options li { white-space: normal; }
   .workspace-navigation nav .workspace-submenu-options a, .rooms-view .workspace-navigation nav .workspace-submenu-options a, .folio-view .workspace-navigation nav .workspace-submenu-options a, .reservation-entry-view .workspace-navigation nav .workspace-submenu-options a { display: block; min-height: 23px; padding: 4px 6px; border-radius: 0; font: inherit; }
   .workspace-row-break { display: none; }

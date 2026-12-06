@@ -53,6 +53,7 @@ a { color: inherit; text-decoration: none; }
 .workspace-submenu-options span { margin-left: 6px; }
 .housekeeping-menu .workspace-submenu-options { width: 168px; }
 .transactions-menu .workspace-submenu-options { width: 242px; }
+.reports-menu .workspace-submenu-options { width: 168px; }
 .workspace-navigation .workspace-submenu-options li.submenu-link { padding: 0; }
 .workspace-navigation .workspace-submenu-options li a { display: block; min-height: 23px; padding: 4px 6px; color: inherit; font: inherit; }
 .workspace-navigation .workspace-submenu-options a:hover { background: #dce6ff; }
