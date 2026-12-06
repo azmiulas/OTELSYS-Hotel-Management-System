@@ -68,6 +68,7 @@ a { color: inherit; text-decoration: none; }
 .room-filter-list [data-filter="dirty_occupied"], .room-filter-list [data-filter="dirty_vacant"] { border-top: 4px solid var(--room-status-dirty); }
 .room-filter-list [data-filter="clean_occupied"], .room-filter-list [data-filter="clean_vacant"] { border-top: 4px solid var(--room-status-clean); }
 .room-filter-list [data-filter="dnd"] { border-top: 4px solid var(--room-status-dnd); }
+.room-filter-list [data-filter="blocked"] { background: var(--room-reserved); color: #000; }
 .room-filter-list [data-filter="departing"] { background: var(--room-status-dirty); color: #000; }
 .room-filters-note { margin: 8px 0; color: var(--muted); line-height: 1.35; }
 .room-filter-actions { display: flex; justify-content: space-between; gap: 6px; }
