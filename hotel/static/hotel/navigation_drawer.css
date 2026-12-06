@@ -33,6 +33,8 @@
   .workspace-navigation nav a:hover, .workspace-navigation nav a:focus-visible { background: #edf2fb; }
   .workspace-navigation a:focus-visible, .workspace-navigation button:focus-visible { outline: 2px solid #315ee8; outline-offset: -2px; }
   .workspace-navigation nav a[aria-current="page"] { color: #254fc5; background: #dce6ff; }
+  .front-office-menu summary { min-height: 44px; padding: 10px 16px; border-radius: 22px; font-size: 14px; }
+  .front-office-options { position: static; width: 100%; box-shadow: none; }
   .workspace-row-break { display: none; }
   .workspace-note, .rooms-view .workspace-note { padding: 10px 16px; }
   .drawer-account { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid #e5e9f0; font-size: 13px; }

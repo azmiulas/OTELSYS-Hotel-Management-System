@@ -3421,3 +3421,43 @@ msgstr "Username"
 #: templates/registration/login.html:20
 msgid "Parola"
 msgstr "Password"
+
+#: hotel/templates/hotel/base.html
+msgid "Mevcut Odalar"
+msgstr "Current Rooms"
+
+#: hotel/templates/hotel/base.html
+msgid "Gelecek Odalar"
+msgstr "Arriving Rooms"
+
+#: hotel/templates/hotel/base.html
+msgid "Checkoutlar"
+msgstr "Check-outs"
+
+#: hotel/templates/hotel/base.html
+msgid "Gidecek Odalar"
+msgstr "Departing Rooms"
+
+#: hotel/templates/hotel/base.html
+msgid "Otel Durum"
+msgstr "Hotel Status"
+
+#: hotel/templates/hotel/base.html
+msgid "Emanetler"
+msgstr "Stored Items"
+
+#: hotel/templates/hotel/base.html
+msgid "Kayıp Bulundu"
+msgstr "Lost and Found"
+
+#: hotel/templates/hotel/base.html
+msgid "İçerdekiler Listesi"
+msgstr "In-house Guest List"
+
+#: hotel/templates/hotel/base.html
+msgid "Kayıtlı Müşteriler"
+msgstr "Registered Guests"
+
+#: hotel/templates/hotel/base.html
+msgid "Müşteri Görüşme"
+msgstr "Guest Interviews"

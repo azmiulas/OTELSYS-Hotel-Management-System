@@ -4,10 +4,12 @@ const drawerClose = document.querySelector("[data-drawer-close]");
 const drawerBackdrop = document.querySelector("[data-drawer-backdrop]");
 const mobileDrawer = window.matchMedia("(max-width: 760px)");
 const pageSections = document.querySelectorAll(".topbar, main.page");
+const frontOfficeMenu = document.querySelector("[data-front-office-menu]");
 
 function closeDrawer() {
   if (!drawer.classList.contains("drawer-visible")) return;
   drawer.classList.remove("drawer-visible");
+  frontOfficeMenu.open = false;
   drawer.removeAttribute("role");
   drawer.removeAttribute("aria-modal");
   drawerBackdrop.hidden = true;
@@ -34,12 +36,18 @@ drawer.addEventListener("click", (event) => {
   if (event.target.closest("a")) closeDrawer();
 });
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && frontOfficeMenu.open) {
+    event.preventDefault();
+    frontOfficeMenu.open = false;
+    frontOfficeMenu.querySelector("summary").focus();
+    return;
+  }
   if (!drawer.classList.contains("drawer-visible")) return;
   if (event.key === "Escape") {
     event.preventDefault();
     closeDrawer();
   } else if (event.key === "Tab") {
-    const focusable = [...drawer.querySelectorAll("a[href], button:not(:disabled), select:not(:disabled)")];
+    const focusable = [...drawer.querySelectorAll("a[href], button:not(:disabled), select:not(:disabled), summary")];
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) {
@@ -50,4 +58,7 @@ document.addEventListener("keydown", (event) => {
       first.focus();
     }
   }
+});
+document.addEventListener("click", (event) => {
+  if (!frontOfficeMenu.contains(event.target)) frontOfficeMenu.open = false;
 });
