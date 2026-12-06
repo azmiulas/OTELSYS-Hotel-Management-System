@@ -70,10 +70,10 @@ a { color: inherit; text-decoration: none; }
 .room-filter-list [data-filter="dnd"] { background: var(--room-status-dnd); color: #000; }
 .room-filter-list [data-filter="blocked"] { background: var(--room-reserved); color: #000; }
 .room-filter-list [data-room-color="departing"] { background: var(--room-status-dirty); color: #000; }
-.room-filter-list [data-room-color="service"] { background: #808080; color: #000; }
-.room-filter-list [data-room-color="closed"] { background: #000; color: #fff; }
-.room-filter-list [data-room-color="house"] { background: #c0c0c0; color: #000; }
-.room-filter-list [data-room-color="comp"] { background: #ffe0c0; color: #000; }
+.room-filter-list button[data-room-color="service"] { background: #808080; color: #000; }
+.room-filter-list button[data-room-color="closed"] { background: #000; color: #fff; }
+.room-filter-list button[data-room-color="house"] { background: #c0c0c0; color: #000; }
+.room-filter-list button[data-room-color="comp"] { background: #ffe0c0; color: #000; }
 .room-filters-note { margin: 8px 0; color: var(--muted); line-height: 1.35; }
 .room-filter-actions { display: flex; justify-content: space-between; gap: 6px; }
 .room-filter-actions button, .room-filter-actions a { padding: 5px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; font: inherit; cursor: pointer; }
