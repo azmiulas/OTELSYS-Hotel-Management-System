@@ -19,12 +19,24 @@ const selectRow = (row) => {
   setLink(edit, row.dataset.editUrl);
   setLink(checkin, row.dataset.checkinUrl);
 };
+const openReservation = (row) => {
+  if (row.dataset.editUrl) {
+    window.parent.postMessage(
+      { type: "reservation-search-edit", url: new URL(row.dataset.editUrl, window.location.href).href },
+      window.location.origin
+    );
+  }
+};
 for (const row of rows) {
-  row.addEventListener("click", () => selectRow(row));
+  row.addEventListener("click", () => {
+    selectRow(row);
+    openReservation(row);
+  });
   row.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       selectRow(row);
+      openReservation(row);
     }
   });
 }
@@ -73,18 +85,18 @@ for (const filter of filters) {
         setLink(edit, null);
         setLink(checkin, null);
       }
-      edit?.addEventListener("click", (event) => {
-        event.preventDefault();
-        if (edit.hasAttribute("href")) {
-          window.parent.postMessage({ type: "reservation-search-edit", url: edit.href }, window.location.origin);
-        }
-      });
       document.querySelectorAll(".arrival-filters input").forEach((input) => {
         if (input.type !== "hidden") input.addEventListener("change", () => input.form.requestSubmit());
       });
     }
   });
 }
+edit?.addEventListener("click", (event) => {
+  event.preventDefault();
+  if (edit.hasAttribute("href")) {
+    window.parent.postMessage({ type: "reservation-search-edit", url: edit.href }, window.location.origin);
+  }
+});
 document.querySelectorAll("[data-search-close]").forEach((button) => {
   button.addEventListener("click", () => window.parent.postMessage("reservation-search-close", window.location.origin));
 });

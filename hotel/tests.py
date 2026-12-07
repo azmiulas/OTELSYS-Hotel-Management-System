@@ -1739,6 +1739,7 @@ class ReservationWorkflowTests(TestCase):
         url = reverse("reservation_search_popup")
         response = self.client.get(url, {"tab": "arrivals"})
         self.assertEqual([r.pk for r in response.context["reservations"]], [arrival.pk])
+        self.assertContains(response, f'data-edit-url="{reverse("reservation_edit", args=[arrival.pk])}"')
         self.assertContains(response, f'name="start" value="{day.isoformat()}"')
         self.assertContains(response, f'name="end" value="{day.isoformat()}"')
         params = {
@@ -1753,6 +1754,7 @@ class ReservationWorkflowTests(TestCase):
         params["all_reservations"] = "on"
         response = self.client.get(url, params)
         self.assertEqual({r.pk for r in response.context["reservations"]}, {arrival.pk, future.pk, cancelled.pk})
+        self.assertNotContains(response, f'data-edit-url="{reverse("reservation_edit", args=[cancelled.pk])}"')
         params["end"] = (day - timedelta(days=1)).isoformat()
         response = self.client.get(url, params)
         self.assertContains(response, "Bitiş tarihi başlangıç tarihinden önce olamaz.")
