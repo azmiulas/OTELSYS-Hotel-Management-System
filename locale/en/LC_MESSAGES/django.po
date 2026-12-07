@@ -3730,3 +3730,24 @@ msgstr "Room status"
 
 msgid "Checkin"
 msgstr "Check-in"
+
+msgid "Oda Tipi"
+msgstr "Room Type"
+
+msgid "Fiyat Kodu"
+msgstr "Rate Code"
+
+msgid "Mevcut"
+msgstr "Guests"
+
+msgid "Çıkış Saat"
+msgstr "Departure Time"
+
+msgid "Giriş Açıklama"
+msgstr "Arrival Note"
+
+msgid "Çıkış Açıklama"
+msgstr "Departure Note"
+
+msgid "HK Açıklama"
+msgstr "Housekeeping Note"

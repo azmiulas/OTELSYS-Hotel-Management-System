@@ -34,6 +34,16 @@
       {% if arrival_form.errors %}<span role="alert">{{ arrival_form.errors }}</span>{% endif %}
     </form>
   </div>
+  {% elif active_tab == "departing" %}
+  <div class="search-actions departure-actions">
+    <form method="get" class="departure-filters">
+      <input type="hidden" name="tab" value="departing">
+      <label for="{{ departure_form.date.id_for_label }}" class="visually-hidden">{{ departure_form.date.label }}</label>{{ departure_form.date }}
+      <button type="submit">{% translate "Getir" %}</button>
+      {% if departure_form.errors %}<span role="alert">{{ departure_form.errors }}</span>{% endif %}
+    </form>
+    <a data-search-detail aria-disabled="true" target="_blank" rel="noopener">{% translate "▤ Oda Detay" %}</a>
+  </div>
   {% else %}<div class="search-actions"><a data-search-detail aria-disabled="true" target="_blank" rel="noopener">{% translate "▤ Oda Detay" %}</a></div>{% endif %}
   <div class="search-table-wrap">
     {% if active_tab == "arrivals" %}
@@ -44,6 +54,15 @@
         <tr tabindex="0" data-search-row data-room-count="{{ reservation.room_count }}" data-guest-count="{{ reservation.guest_count }}"{% if reservation.status == "Rezervasyon" %} data-edit-url="{% url 'reservation_edit' reservation.pk %}"{% if reservation.room %} data-checkin-url="{% url 'check_in' reservation.pk %}"{% endif %}{% endif %}><td>›</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.agency }}</td><td></td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>{{ reservation.room_count }}</td><td>{{ reservation.board }}</td><td>{{ reservation.guest_count }}</td><td>{{ reservation.currency }}</td><td>{{ reservation.search_stay_total|floatformat:2 }}</td><td>{{ reservation.room.number }}</td><td>{{ reservation.get_reservation_group_display }}</td><td>{{ reservation.get_payment_type_display }}</td><td>{{ reservation.children_count }}</td><td>{{ reservation.get_booking_status_display }}</td><td>{{ reservation.email }}</td><td>{{ reservation.created_at|date:"d.m.Y" }}</td></tr>
         {% if show_guests %}{% for guest in reservation.guests.all %}<tr data-search-guest><td></td><td></td><td>{{ guest.first_name }} {{ guest.last_name }}</td><td colspan="16"></td></tr>{% endfor %}{% endif %}
       {% empty %}<tr><td colspan="19">{% translate "Bu listede kayıt bulunamadı." %}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% elif active_tab == "departing" %}
+    <table class="departure-table">
+      <thead><tr><th></th><th>{% translate "Oda Tipi" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Adı Soyadı / Grup Adı" %}</th><th>{% translate "Fiyat Kodu" %}</th><th>{% translate "Mevcut" %}</th><th>{% translate "Giriş Tarihi" %}</th><th>{% translate "Çıkış Tarihi" %}</th><th>{% translate "Bakiye" %} (TL)</th><th>{% translate "Folyo" %}</th><th>{% translate "Ünvan" %}</th><th>{% translate "Çıkış Saat" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Giriş Açıklama" %}</th><th>{% translate "Çıkış Açıklama" %}</th><th>{% translate "HK Açıklama" %}</th></tr><tr class="search-filter-row" data-search-filters></tr></thead>
+      <tbody>
+      {% for reservation in reservations %}
+        <tr tabindex="0" data-search-row data-detail-url="{% url 'room_folio' reservation.pk %}"><td>›</td><td>{{ reservation.room.room_type }}</td><td>{{ reservation.room.number }}</td><td>{{ reservation.guest_name }}</td><td></td><td>{{ reservation.guest_count }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>{% if reservation.search_balance is not None %}{{ reservation.search_balance|floatformat:2 }}{% endif %}</td><td></td><td>{{ reservation.agency }}</td><td>{{ reservation.check_out_time|time:"H:i" }}</td><td>{{ reservation.reservation_description }}</td><td></td><td></td><td></td></tr>
+      {% empty %}<tr><td colspan="16">{% translate "Bu listede kayıt bulunamadı." %}</td></tr>{% endfor %}
       </tbody>
     </table>
     {% else %}

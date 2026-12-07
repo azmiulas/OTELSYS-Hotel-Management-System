@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, ArrivalSearchForm, AssistantAvailabilityForm,
-    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, FolioExtendStayForm, NightAuditPriceForm,
+    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, NightAuditPriceForm,
     OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
 )
@@ -280,6 +280,7 @@ def reservation_search_popup(request):
     if tab not in filters:
         return JsonResponse({"error": _("Geçersiz liste.")}, status=400)
     arrival_form = None
+    departure_form = None
     show_guests = False
     if tab == "arrivals":
         initial = {"start": day, "end": day}
@@ -303,6 +304,21 @@ def reservation_search_popup(request):
         if show_guests:
             queryset = queryset.prefetch_related("guests")
         queryset = queryset.order_by("check_in", "pk")
+    elif tab == "departing":
+        departure_form = DepartureSearchForm(
+            request.GET if "date" in request.GET else None, initial={"date": day},
+        )
+        if departure_form.is_bound:
+            if departure_form.is_valid():
+                queryset = Reservation.objects.filter(
+                    status=Reservation.Status.CHECKED_IN,
+                    check_out__lte=departure_form.cleaned_data["date"], room__isnull=False,
+                )
+            else:
+                queryset = Reservation.objects.none()
+        else:
+            queryset = Reservation.objects.filter(filters[tab], room__isnull=False)
+        queryset = queryset.order_by("room__number", "pk")
     else:
         queryset = Reservation.objects.filter(filters[tab], room__isnull=False).order_by("room__number", "pk")
     reservations = list(queryset.select_related("room"))
@@ -332,7 +348,7 @@ def reservation_search_popup(request):
             ) * reservation.room_count
     return render(request, "hotel/reservation_search_popup.html", {
         "reservations": reservations, "active_tab": tab, "arrival_form": arrival_form,
-        "show_guests": show_guests,
+        "show_guests": show_guests, "departure_form": departure_form,
     })
 
 

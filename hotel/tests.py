@@ -1721,6 +1721,41 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("reservation_search_popup"), {"tab": "staying"})
         self.assertEqual(response.context["reservations"][0].search_balance, Decimal("-180.00"))
 
+    def test_departure_search_uses_selected_date_for_checked_in_stays(self):
+        day = self.business_date
+        due = self.create_reservation(
+            reservation_id="due", status=Reservation.Status.CHECKED_IN,
+            check_in=day - timedelta(days=2), check_out=day,
+            agency="Test Agency", reservation_description="Test note",
+        )
+        overdue = self.create_reservation(
+            reservation_id="overdue", room=Room.objects.get(number="100B"),
+            status=Reservation.Status.CHECKED_IN,
+            check_in=day - timedelta(days=3), check_out=day - timedelta(days=1),
+        )
+        future = self.create_reservation(
+            reservation_id="future", room=Room.objects.get(number="100C"),
+            status=Reservation.Status.CHECKED_IN,
+            check_in=day - timedelta(days=1), check_out=day + timedelta(days=1),
+        )
+        self.create_reservation(
+            reservation_id="checked-out", room=Room.objects.create(number="T01", room_type="STD"),
+            status=Reservation.Status.CHECKED_OUT,
+            check_in=day - timedelta(days=2), check_out=day,
+        )
+        url = reverse("reservation_search_popup")
+        response = self.client.get(url, {"tab": "departing"})
+        self.assertEqual({r.pk for r in response.context["reservations"]}, {due.pk, overdue.pk})
+        self.assertContains(response, f'name="date" value="{day.isoformat()}"')
+        self.assertContains(response, reverse("room_folio", args=[due.pk]))
+        for text in ("Oda Tipi", "Fiyat Kodu", "HK Açıklama", "Test Agency", "Test note"):
+            self.assertContains(response, text)
+        response = self.client.get(url, {"tab": "departing", "date": (day + timedelta(days=1)).isoformat()})
+        self.assertEqual({r.pk for r in response.context["reservations"]}, {due.pk, overdue.pk, future.pk})
+        response = self.client.get(url, {"tab": "departing", "date": "invalid"})
+        self.assertEqual(list(response.context["reservations"]), [])
+        self.assertContains(response, 'role="alert"')
+
     def test_arrival_search_filters_dates_and_shows_all_and_guest_rows(self):
         day = self.business_date
         arrival = self.create_reservation(check_in=day, check_out=day + timedelta(days=1), room=None)

@@ -360,6 +360,12 @@ class ArrivalSearchForm(forms.Form):
         return data
 
 
+class DepartureSearchForm(forms.Form):
+    date = forms.DateField(
+        label=_("Çıkış tarihi"), widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+
 class RoomTypeRateForm(forms.ModelForm):
     class Meta:
         model = RoomTypeRate
