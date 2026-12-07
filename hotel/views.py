@@ -591,6 +591,13 @@ def reservation_room_search(request):
             floor = _("A Katı")
         else:
             floor = _("%(number)s. Kat") % {"number": room.number[0]}
+        if room.housekeeping_status == Room.HousekeepingStatus.DIRTY:
+            dirty_days = (
+                max(0, (timezone.localdate() - timezone.localtime(room.housekeeping_updated_at).date()).days)
+                if room.housekeeping_updated_at else None
+            )
+        else:
+            dirty_days = 0
         status = {
             Room.HousekeepingStatus.CLEAN: _("Temiz"),
             Room.HousekeepingStatus.DIRTY: _("Kirli"),
@@ -601,6 +608,8 @@ def reservation_room_search(request):
             "number": room.number,
             "room_type": room.room_type,
             "floor": floor,
+            "dirty_days": dirty_days,
+            "person_count": 0,
             "status": status,
         })
     return JsonResponse({"rooms": results})

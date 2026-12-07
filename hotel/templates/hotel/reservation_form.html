@@ -116,23 +116,37 @@
 <dialog class="room-search-dialog" aria-labelledby="room-search-title" data-room-search-dialog data-search-url="{% url 'reservation_room_search' %}" data-empty-message="{% translate 'Seçilen tarihlerde müsait oda bulunamadı.' %}" data-error-message="{% translate 'Müsait odalar yüklenemedi.' %}">
   <div class="room-search-heading"><strong id="room-search-title">{% translate "REZERVASYON ODA ARAMA" %}</strong></div>
   <div class="room-search-toolbar">
-    <button type="button" data-room-search-confirm>{% translate "Tamam" %}</button>
-    <button type="button" data-room-search-all>{% translate "Tüm Odalar" %}</button>
-    <button type="button" data-room-search-close>{% translate "Kapat" %}</button>
+    <button type="button" data-room-search-confirm>✓ {% translate "Tamam" %}</button>
+    <button type="button" data-room-search-all>▦ {% translate "Tüm Odalar" %}</button>
+    <button type="button" disabled>⊗ {% translate "Blokaj Sil" %}</button>
+    <button type="button" disabled>▦ {% translate "Otel Durum" %}</button>
+    <button type="button" data-room-search-close>× {% translate "Kapat" %}</button>
   </div>
-  <fieldset class="room-feature-filters" disabled>
-    <legend>{% translate "Oda Özellik" %}</legend>
-    <label><input type="checkbox"> {% translate "Tümünü Göster" %}</label>
-    <label><input type="checkbox"> {% translate "Klimalı" %}</label>
-    <label><input type="checkbox"> {% translate "Manzaralı" %}</label>
-    <label><input type="checkbox"> {% translate "Sigara İçilir" %}</label>
-    <label><input type="checkbox"> {% translate "Sigara İçilemez" %}</label>
-  </fieldset>
+  <div class="room-feature-bar">
+    <strong>{% translate "Oda Özellik" %}</strong>
+    <details class="room-feature-picker">
+      <summary aria-label="{% translate 'Oda özelliklerini seç' %}"></summary>
+      <fieldset disabled>
+        <label><input type="checkbox"> {% translate "(Tümünü Göster)" %}</label>
+        <label><input type="checkbox"> {% translate "Klimalı" %}</label>
+        <label><input type="checkbox"> {% translate "Manzaralı" %}</label>
+        <label><input type="checkbox"> {% translate "Sigara İçilir" %}</label>
+        <label><input type="checkbox"> {% translate "Sigara İçilemez" %}</label>
+        <div><button type="button" disabled>{% translate "Tamam" %}</button><button type="button" disabled>{% translate "İptal" %}</button></div>
+      </fieldset>
+    </details>
+  </div>
   <p class="room-search-status" role="status" data-room-search-status></p>
   <div class="room-search-table-wrap">
     <table class="room-search-table">
-      <thead><tr><th>{% translate "Oda No" %}</th><th>{% translate "Oda Tip" %}</th><th>{% translate "Kat" %}</th><th>{% translate "Oda Durum" %}</th></tr></thead>
+      <thead><tr><th>{% translate "Oda No" %}</th><th>{% translate "Oda Tip" %}</th><th>{% translate "Kat" %}</th><th>{% translate "Kirli Gün" %}</th><th>{% translate "Kişi Alanı" %}</th><th>{% translate "Oda Durum" %}</th></tr></thead>
       <tbody data-room-search-results></tbody>
+    </table>
+  </div>
+  <div class="room-search-guests">
+    <table>
+      <thead><tr><th>{% translate "Müşteri Ad" %}</th><th>{% translate "Müşteri Soyad" %}</th></tr></thead>
+      <tbody data-room-search-guests><tr><td></td><td></td></tr><tr><td></td><td></td></tr></tbody>
     </table>
   </div>
 </dialog>

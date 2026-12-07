@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from html.parser import HTMLParser
 from io import BytesIO, StringIO
@@ -1963,9 +1963,31 @@ class ReservationWorkflowTests(TestCase):
         available = response.json()["rooms"]
         self.assertGreater(len({room["room_type"] for room in available}), 1)
         room_100a = next(room for room in available if room["number"] == "100A")
-        self.assertEqual((room_100a["floor"], room_100a["status"]), ("A Katı", "Kirli"))
+        self.assertEqual(
+            (room_100a["floor"], room_100a["dirty_days"], room_100a["person_count"], room_100a["status"]),
+            ("A Katı", None, 0, "Kirli"),
+        )
         room_601a = next(room for room in available if room["number"] == "601A")
         self.assertEqual(room_601a["floor"], "6. Kat")
+
+    def test_room_search_shows_dirty_days_or_zero_for_clean_rooms(self):
+        clean_room = Room.objects.filter(room_type="ECO").first()
+        clean_room.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        clean_room.save(update_fields=["housekeeping_status"])
+        dirty_room = Room.objects.filter(room_type="ECO").exclude(pk=clean_room.pk).first()
+        dirty_room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+        dirty_room.housekeeping_updated_at = timezone.make_aware(datetime.combine(
+            timezone.localdate() - timedelta(days=3), time.min,
+        ))
+        dirty_room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+        response = self.client.get(reverse("reservation_room_search"), {
+            "check_in": (self.business_date + timedelta(days=10)).isoformat(),
+            "check_out": (self.business_date + timedelta(days=11)).isoformat(),
+            "room_type": "ECO",
+        })
+        rooms = {room["id"]: room for room in response.json()["rooms"]}
+        self.assertEqual(rooms[clean_room.pk]["dirty_days"], 0)
+        self.assertEqual(rooms[dirty_room.pk]["dirty_days"], 3)
 
     def test_room_search_validates_dates_and_requires_login(self):
         url = reverse("reservation_room_search")
@@ -2005,8 +2027,13 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Manzaralı")
         self.assertContains(response, "Sigara İçilir")
         self.assertContains(response, "Sigara İçilemez")
-        self.assertNotContains(response, "Kirli Gün")
-        self.assertNotContains(response, "Kişi Alanı")
+        self.assertContains(response, "Kirli Gün")
+        self.assertContains(response, "Kişi Alanı")
+        self.assertContains(response, "Blokaj Sil")
+        self.assertContains(response, "Otel Durum")
+        self.assertContains(response, "Müşteri Ad")
+        self.assertContains(response, "Müşteri Soyad")
+        self.assertContains(response, "(Tümünü Göster)")
 
     def test_reservation_room_type_selector_preserves_legacy_saved_type(self):
         reservation = self.create_reservation(room_type="LEGACY")

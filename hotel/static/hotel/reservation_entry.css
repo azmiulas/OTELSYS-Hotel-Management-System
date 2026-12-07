@@ -96,24 +96,38 @@
 .room-assignment-picker-cell button, .room-search-toolbar button { min-width: 32px; border: 1px solid #879bb7; background: linear-gradient(#f6f7fa, #c2cadd); color: #111; font: bold 12px Arial, sans-serif; cursor: pointer; }
 .room-assignment-picker-cell button[hidden] { display: none; }
 .room-assignment-picker-cell input[type="hidden"] { display: none; }
-.room-search-dialog { width: min(720px, calc(100vw - 32px)); max-height: min(620px, calc(100dvh - 32px)); padding: 0; border: 1px solid #758ba9; background: #adbfda; color: #080f1c; font: 12px Arial, sans-serif; }
+.room-search-dialog { width: min(720px, calc(100vw - 32px)); height: min(550px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid #758ba9; background: #adbfda; color: #080f1c; font: 12px Arial, sans-serif; }
 .room-search-dialog::backdrop { background: #17203370; }
 .room-search-heading { padding: 10px 12px; border-bottom: 1px solid #758ba9; background: #e8ebf3; }
 .room-search-toolbar { display: flex; gap: 4px; padding: 5px; border-bottom: 1px solid #758ba9; background: #d7dbe7; }
 .room-search-toolbar button { min-height: 28px; padding: 2px 9px; }
-.room-feature-filters { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0; padding: 7px 10px; border: 0; border-bottom: 1px solid #758ba9; }
-.room-feature-filters legend { float: left; margin-right: 14px; font-weight: bold; }
-.room-feature-filters label { white-space: nowrap; }
-.room-feature-filters input { vertical-align: middle; }
+.room-search-toolbar button:disabled { color: #111; cursor: default; opacity: 1; }
+.room-feature-bar { display: flex; align-items: center; gap: 36px; min-height: 38px; padding: 4px 12px; border-bottom: 1px solid #758ba9; }
+.room-feature-bar > strong { min-width: 64px; }
+.room-feature-picker { position: relative; width: 250px; }
+.room-feature-picker summary { position: relative; height: 20px; border: 1px solid #849abe; background: #fff; cursor: pointer; list-style: none; }
+.room-feature-picker summary::-webkit-details-marker { display: none; }
+.room-feature-picker summary::after { position: absolute; top: 0; right: 0; width: 18px; height: 18px; border-left: 1px solid #849abe; background: #e1e5ed; content: "▾"; text-align: center; }
+.room-feature-picker[open] fieldset { position: absolute; z-index: 3; top: 20px; left: 0; display: grid; width: 255px; gap: 3px; margin: 0; padding: 5px; border: 1px solid #849abe; background: #fff; }
+.room-feature-picker fieldset label { white-space: nowrap; }
+.room-feature-picker fieldset > div { display: flex; justify-content: flex-end; gap: 4px; padding-top: 5px; }
+.room-feature-picker fieldset button { min-width: 58px; }
 .room-search-status { min-height: 18px; margin: 0; padding: 4px 10px; }
-.room-search-table-wrap { max-height: 330px; overflow: auto; }
-.room-search-table { width: 100%; border-collapse: collapse; background: #fff; }
-.room-search-table th, .room-search-table td { padding: 4px 7px; border: 1px solid #a2b3cc; text-align: left; }
+.room-search-table-wrap { height: 100%; max-height: 340px; overflow: auto; }
+.room-search-table, .room-search-guests table { width: 100%; border-collapse: collapse; background: #fff; }
+.room-search-table th, .room-search-table td, .room-search-guests th, .room-search-guests td { padding: 3px 7px; border: 1px solid #a2b3cc; text-align: left; }
 .room-search-table th { position: sticky; top: 0; background: #e1e5ed; }
+.room-search-table th:nth-child(1) { width: 31%; }
+.room-search-table th:nth-child(2) { width: 29%; }
+.room-search-table th:nth-child(3), .room-search-table th:nth-child(4), .room-search-table th:nth-child(5) { width: 8%; }
+.room-search-table th:nth-child(6) { width: 16%; }
 .room-search-table tbody tr { cursor: pointer; }
 .room-search-table tbody tr:hover { background: #e8f0fc; }
 .room-search-table tbody tr.is-selected { background: #6b95d9; color: #fff; }
 .room-search-table tbody tr:focus-visible { outline: 2px solid #173b77; outline-offset: -2px; }
+.room-search-guests { position: absolute; right: 0; bottom: 0; left: 0; height: 90px; overflow: auto; }
+.room-search-guests th { background: #e1e5ed; }
+.room-search-guests th:first-child, .room-search-guests td:first-child { width: 51%; }
 .reservation-footer { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; border-top: 1px solid #7189a7; background: #d5d8e2; }
 .reservation-footer strong { display: inline-block; min-width: 90px; padding: 1px 5px; border: 1px solid #a3adbf; background: #f7f7f7; text-align: right; }
 @media (max-width: 1050px) {

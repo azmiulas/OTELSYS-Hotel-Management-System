@@ -3682,3 +3682,48 @@ msgstr "Reservation status saved."
 
 msgid "Tarih aralığında oda atamaları ve durumu seçilmiş aktif rezervasyonlar sayılır. Durumu bilinmeyen eski ön ödemesiz kayıtlar ayrıca uyarı olarak gösterilir."
 msgstr "Room assignments and active reservations with a selected status count against availability. Older unpaid reservations with an unknown status are shown separately."
+
+msgid "Blokaj Sil"
+msgstr "Delete block"
+
+msgid "Oda özelliklerini seç"
+msgstr "Select room features"
+
+msgid "(Tümünü Göster)"
+msgstr "(Show All)"
+
+msgid "Klimalı"
+msgstr "Air-conditioned"
+
+msgid "Manzaralı"
+msgstr "With a view"
+
+msgid "Sigara İçilir"
+msgstr "Smoking"
+
+msgid "Sigara İçilemez"
+msgstr "Non-smoking"
+
+msgid "Kirli Gün"
+msgstr "Dirty days"
+
+msgid "Kişi Alanı"
+msgstr "Person count"
+
+msgid "Müşteri Ad"
+msgstr "Guest first name"
+
+msgid "Müşteri Soyad"
+msgstr "Guest last name"
+
+msgid "Tamam"
+msgstr "OK"
+
+msgid "Tüm Odalar"
+msgstr "All Rooms"
+
+msgid "Oda Durum"
+msgstr "Room status"
+
+msgid "Checkin"
+msgstr "Check-in"

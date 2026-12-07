@@ -77,7 +77,14 @@ if (roomPicker && reservationForm) {
         const row = document.createElement("tr");
         row.tabIndex = 0;
         row.dataset.roomId = room.id;
-        for (const value of [room.number, room.room_type, room.floor, room.status]) {
+        for (const value of [
+          room.number,
+          room.room_type,
+          room.floor,
+          room.dirty_days ?? "",
+          room.person_count,
+          room.status,
+        ]) {
           const cell = document.createElement("td");
           cell.textContent = value;
           row.append(cell);
