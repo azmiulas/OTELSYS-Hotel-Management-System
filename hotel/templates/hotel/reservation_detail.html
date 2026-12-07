@@ -60,7 +60,7 @@
   {% if reservation.status == "Rezervasyon" %}
     {% if reservation.has_all_rooms_assigned %}<a class="button primary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">{% translate "Check-in yap" %}</a>{% else %}<a class="button primary" target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}">{% translate "Odaları Blokaj ekranında ata" %}</a>{% endif %}
   {% elif reservation.status == "Check-in" %}
-    <a class="button secondary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">{% translate "Misafir ekle" %}</a>
+    <a class="button secondary" target="_blank" rel="noopener" href="{% url 'customer_entry' reservation.pk %}">{% translate "Misafir ekle" %}</a>
     <form method="post" action="{% url 'check_out' reservation.pk %}">{% csrf_token %}<button class="button danger" type="submit">{% translate "Check-out yap" %}</button></form>
   {% endif %}
 </div>

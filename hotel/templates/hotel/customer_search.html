@@ -1,0 +1,54 @@
+{% load static i18n %}
+<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'tr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% translate "Müşteri Arama Ekranı" %} · OTELSYS</title>
+  <link rel="stylesheet" href="{% static 'hotel/customer.css' %}">
+  <script src="{% static 'hotel/customer_search.js' %}" defer></script>
+  <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
+</head>
+<body>
+<main class="customer-window customer-search">
+  <header class="window-title">{% translate "Müşteri Arama Ekranı" %}</header>
+  <div class="customer-toolbar">
+    <button type="button" id="select-customer" disabled>{% translate "Kayıt Seç" %}</button>
+    <a href="{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}">{% translate "Yeni" %}</a>
+    <button type="button" disabled>{% translate "Yeni Rezervasyon" %}</button>
+    <button type="button" disabled>{% translate "Kimlik Raporu" %}</button>
+    <button type="button" disabled>{% translate "Folyo Raporu" %}</button>
+    <label for="room-filter">{% translate "Oda No" %}</label>
+    <select id="room-filter"><option value="">{% translate "Tümü" %}</option>{% for room in rooms %}<option value="{{ room.number }}">{{ room.number }}</option>{% endfor %}</select>
+    {% if reservation %}<a href="{% url 'customer_entry' reservation.pk %}">{% translate "Kapat" %}</a>{% else %}<a href="{% url 'rooms' %}">{% translate "Kapat" %}</a>{% endif %}
+    <span id="customer-count"></span>
+  </div>
+  {% if messages %}<div class="customer-messages">{% for message in messages %}<div>{{ message }}</div>{% endfor %}</div>{% endif %}
+  <div class="customer-table-wrap">
+    <table class="customer-table">
+      <thead>
+        <tr>{% for field, label in columns %}<th>{{ label }}</th>{% endfor %}</tr>
+        <tr>{% for field, label in columns %}<th><input type="search" aria-label="{{ label }}" data-column-filter="{{ forloop.counter0 }}"{% if forloop.first %} data-initial-focus{% endif %}></th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        <tr data-customer-row data-rooms="{{ row.rooms|join:'|' }}" data-credit="{{ row.customer.get_credit_type_display }}" data-history="history-{{ row.customer.pk }}" data-select-url="{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}?customer={{ row.customer.pk }}" tabindex="0">
+          {% for value in row.values %}<td>{{ value }}</td>{% endfor %}
+        </tr>
+      {% empty %}<tr><td colspan="30">{% translate "Kayıtlı müşteri yok." %}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <section class="customer-details"><div class="credit-panel"></div><div class="requests-panel">{% translate "İstek Tip" %}<span>{% translate "Açıklama" %}</span></div></section>
+  <section class="customer-history">
+    <table><thead><tr><th>{% translate "Folyo No" %}</th><th>{% translate "Fatura No" %}</th><th>{% translate "Rezervasyon No" %}</th><th>{% translate "Ünvan" %}</th><th>Check-in</th><th>Check-out</th><th>{% translate "Fiyat" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Checkin K." %}</th><th>{% translate "Checkout K." %}</th><th>{% translate "Checkin S." %}</th><th>{% translate "Checkout S." %}</th><th>{% translate "Kişi" %}</th></tr></thead>
+    {% for row in rows %}
+    <tbody id="history-{{ row.customer.pk }}" data-history-panel hidden>
+      {% for stay in row.stays %}<tr><td></td><td></td><td>{{ stay.reservation.reservation_id }}</td><td>{{ stay.title }}</td><td>{{ stay.reservation.check_in|date:"d.m.Y" }}</td><td>{{ stay.reservation.check_out|date:"d.m.Y" }}</td><td>{{ stay.reservation.price }}</td><td>{{ stay.reservation.currency }}</td><td>{{ stay.room.number|default:"—" }}</td><td></td><td></td><td></td><td></td><td>{{ stay.reservation.guest_count }}</td></tr>{% endfor %}
+    </tbody>
+    {% endfor %}
+    </table>
+  </section>
+</main>
+</body>
+</html>

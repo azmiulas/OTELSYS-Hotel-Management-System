@@ -11,7 +11,7 @@ from django.core import signing
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, Q, Sum
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.clickjacking import xframe_options_sameorigin
@@ -20,7 +20,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from .forms import (
-    MAX_GUESTS_PER_CHECK_IN, ArrivalSearchForm, AssistantAvailabilityForm,
+    MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CustomerForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, NightAuditPriceForm,
     OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
@@ -31,7 +31,7 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    CURRENCY_CHOICES, Guest, NightAudit, NightAuditPosting, Reservation,
+    CURRENCY_CHOICES, Customer, Guest, NightAudit, NightAuditPosting, Reservation,
     ReservationAdditionalRoom, ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
@@ -1610,6 +1610,8 @@ def check_in(request, pk):
                 if form.cleaned_data:
                     guest = form.save(commit=False)
                     guest.reservation = reservation
+                    guest.room = form.cleaned_data.get("stay_room") or reservation.room
+                    guest.customer = customer_from_guest(guest)
                     guest.save()
                     saved_guests += 1
             if reservation.status == Reservation.Status.RESERVED:
@@ -1624,6 +1626,143 @@ def check_in(request, pk):
                 messages.success(request, _("Misafir eklendi."))
         return redirect("reservation_detail", pk=pk)
     return render(request, "hotel/check_in.html", {"reservation": reservation, "formset": formset})
+
+
+CUSTOMER_GUEST_FIELDS = (
+    "first_name", "last_name", "nationality", "turkish_identity_number",
+    "document_number", "document_type", "title", "birth_date", "marital_status",
+    "gender", "residence_address", "birthplace", "registry_province", "registry_district",
+)
+
+
+def customer_from_guest(guest):
+    return Customer.objects.create(**{
+        field: getattr(guest, field) for field in CUSTOMER_GUEST_FIELDS
+    })
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def customer_entry(request, pk=None):
+    reservation = get_object_or_404(Reservation, pk=pk) if pk is not None else None
+    if reservation and reservation.status != Reservation.Status.CHECKED_IN:
+        messages.error(request, _("Misafir bilgileri yalnızca check-in yapılmış konaklamaya eklenebilir."))
+        return redirect("reservation_detail", pk=pk)
+    customer_id = request.POST.get("customer") if request.method == "POST" else request.GET.get("customer")
+    if customer_id and (not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18):
+        raise Http404
+    customer = get_object_or_404(Customer, pk=customer_id) if customer_id else None
+    initial_room_ids = [room.pk for room in reservation.assigned_rooms] if reservation else []
+    form = CustomerForm(request.POST if request.method == "POST" else None, instance=customer, reservation=reservation)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            if not reservation:
+                form.save()
+                messages.success(request, _("Müşteri bilgileri kaydedildi."))
+                return redirect("customer_search")
+            reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+            if reservation.status != Reservation.Status.CHECKED_IN:
+                messages.error(request, _("Konaklama artık check-in durumunda değil."))
+                return redirect("reservation_detail", pk=pk)
+            if [room.pk for room in reservation.assigned_rooms] != initial_room_ids:
+                messages.error(request, _("Rezervasyonun oda atamaları değişti; lütfen yeniden deneyin."))
+                return redirect("customer_entry", pk=pk)
+            if customer and Guest.objects.filter(reservation=reservation, customer=customer).exists():
+                form.add_error(None, _("Bu misafir bu konaklamaya zaten eklenmiş."))
+            else:
+                customer = form.save()
+                guest = Guest(
+                    reservation=reservation, customer=customer,
+                    room=form.cleaned_data.get("stay_room") or reservation.room,
+                    citizenship=Guest.Citizenship.TURKISH if customer.nationality == "TC" else Guest.Citizenship.FOREIGN,
+                    **{field: getattr(customer, field) for field in CUSTOMER_GUEST_FIELDS},
+                )
+                guest.full_clean()
+                guest.save()
+                messages.success(request, _("Misafir bilgileri kaydedildi."))
+                return redirect("room_folio", pk=pk)
+    left = (
+        "last_name", "first_name", "credit_type", "credit_description", "document_type",
+        "nationality", "document_number", "language", "title", "vip", "currency",
+        "wedding_date", "notification_type", "accepts_email", "email", "phone",
+        "tax_office", "tax_number", "vehicle_plate", "occupation", "integration_code",
+    )
+    right = (
+        "turkish_identity_number", "gender", "father_name", "mother_name", "birthplace",
+        "birth_date", "marital_status", "blood_type", "registry_province", "registry_district",
+        "registry_village", "volume_number", "family_number", "sequence_number", "issued_date",
+        "issued_place", "residence_address", "city", "district", "residence_country",
+        "source", "description", "discount_percent",
+    )
+    return render(request, "hotel/customer_entry.html", {
+        "reservation": reservation, "customer": customer, "form": form,
+        "left_fields": [form[name] for name in left],
+        "right_fields": [form[name] for name in right],
+        "flags": [form[name] for name in ("is_member", "kvkk", "is_regular", "accepts_phone", "accepts_promotions")],
+        "districts": TURKEY_DISTRICTS,
+        "highlighted": {
+            "first_name", "last_name", "document_type", "nationality", "document_number",
+            "gender", "birthplace", "birth_date", "marital_status", "residence_address",
+        },
+    })
+
+
+@login_required
+@require_GET
+def customer_search(request):
+    reservation = None
+    reservation_id = request.GET.get("reservation")
+    if reservation_id:
+        if not reservation_id.isascii() or not reservation_id.isdecimal() or len(reservation_id) > 18:
+            raise Http404
+        reservation = get_object_or_404(Reservation, pk=reservation_id, status=Reservation.Status.CHECKED_IN)
+    customers = Customer.objects.prefetch_related(
+        "stays__room", "stays__reservation",
+    )
+    columns = [
+        ("first_name", _("Ad")), (None, _("Hes Kodu")), ("last_name", _("Soyad")),
+        ("birth_date", _("Doğum Tarihi")), ("volume_number", _("Cilt No")),
+        ("wedding_date", _("Evlilik Tarihi")), ("father_name", _("Baba Ad")),
+        ("mother_name", _("Anne Ad")), ("is_regular", _("Sürekli Müşteri")),
+        ("marital_status", _("Medeni Hali")), ("gender", _("Cinsiyet")),
+        ("title", _("Ünvan")), ("nationality", _("Ülke")), ("vip", _("Vip")),
+        ("currency", _("Döviz")), ("language", _("Dil")), ("credit_type", _("Kredi Tipi")),
+        ("email", _("Email")), ("is_member", _("Üyelik")), ("phone", _("Telefon")),
+        (None, _("GSM")), ("residence_address", _("Adres")), ("kvkk", _("KVKK")),
+        ("source", _("Müşteri Sob")), (None, _("Geceleme")), ("first_stay", _("İlk Konaklama")),
+        ("last_stay", _("Son Konaklama")), ("stay_count", _("Rez.Adet")), ("description", _("Müşteri Açıklama")),
+        ("discount_percent", _("İndirim Yüzde")),
+    ]
+    rows = []
+    for customer in customers:
+        stays = list(customer.stays.all())
+        rooms = sorted({str(stay.room.number) for stay in stays if stay.room_id})
+        values = []
+        for field, label in columns:
+            if field == "stay_count":
+                value = len(stays)
+            elif field in ("first_stay", "last_stay"):
+                dates = [stay.reservation.checked_in_on for stay in stays]
+                value = (min(dates) if field == "first_stay" else max(dates)) if dates and all(dates) else ""
+            else:
+                value = getattr(customer, field) if field else ""
+            if isinstance(value, date):
+                value = value.strftime("%d.%m.%Y")
+            elif isinstance(value, bool):
+                value = "✓" if value else ""
+            elif field == "credit_type":
+                value = customer.get_credit_type_display()
+            values.append(value if value is not None else "")
+        rows.append({
+            "customer": customer,
+            "values": values,
+            "rooms": rooms,
+            "stays": stays,
+        })
+    return render(request, "hotel/customer_search.html", {
+        "reservation": reservation, "columns": columns, "rows": rows,
+        "rooms": Room.objects.order_by("number"),
+    })
 
 
 @login_required
@@ -1732,6 +1871,8 @@ def group_check_in(request):
                         if form.cleaned_data:
                             guest = form.save(commit=False)
                             guest.reservation = reservation
+                            guest.room = form.cleaned_data.get("stay_room") or reservation.room
+                            guest.customer = customer_from_guest(guest)
                             guest.save()
                     reservation.status = Reservation.Status.CHECKED_IN
                     reservation.checked_in_on = day.date

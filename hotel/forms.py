@@ -1,6 +1,8 @@
 import gettext
+import json
 from datetime import time, timedelta
 from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
 
 import pycountry
 from django import forms
@@ -10,7 +12,7 @@ from django.utils import timezone
 from django.utils.translation import get_language, gettext_lazy as _
 
 from .models import (
-    CURRENCY_CHOICES, Guest, Reservation, Room, RoomPayment, RoomTypeRate,
+    CURRENCY_CHOICES, Customer, Guest, Reservation, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import current_business_day
 from .room_inventory import tariff_total
@@ -521,6 +523,8 @@ class AssistantPreReservationForm(forms.Form):
 
 
 country_names = gettext.translation("iso3166-1", pycountry.LOCALES_DIR, languages=["tr"], fallback=True)
+with (Path(__file__).parent / "static" / "hotel" / "turkey_districts.json").open(encoding="utf-8") as locations_file:
+    TURKEY_DISTRICTS = json.load(locations_file)
 
 
 def country_choices():
@@ -530,6 +534,93 @@ def country_choices():
         for country in pycountry.countries
     ]
     return [("", "")] + sorted(countries, key=lambda choice: choice[1].casefold())
+
+
+class CustomerForm(forms.ModelForm):
+    class Meta:
+        model = Customer
+        fields = "__all__"
+        widgets = {
+            "credit_description": forms.Textarea(attrs={"rows": 3}),
+            "birth_date": forms.DateInput(format="%d.%m.%Y", attrs={"data-customer-date": "", "autocomplete": "off"}),
+            "wedding_date": forms.DateInput(format="%d.%m.%Y", attrs={"data-customer-date": "", "autocomplete": "off"}),
+            "issued_date": forms.DateInput(format="%d.%m.%Y", attrs={"data-customer-date": "", "autocomplete": "off"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        reservation = kwargs.pop("reservation", None)
+        super().__init__(*args, **kwargs)
+        english = (get_language() or "").startswith("en")
+        countries = [("", ""), ("TC", _("TC — Türkiye"))] + sorted(
+            ((country.alpha_3, f"{country.alpha_3} — {country.name if english else country_names.gettext(country.name)}")
+             for country in pycountry.countries if country.alpha_2 != "TR"),
+            key=lambda choice: choice[1],
+        )
+        selections = {
+            "nationality": countries,
+            "residence_country": countries,
+            "document_type": [("", "")] + [(v, v) for v in (
+                "Avrupa Birliği Kimliği", "Diğer", "Ehliyet", "Nüfus Hüviyet Cüzdanı", "Pasaport",
+            )],
+            "language": [("", "")] + [(v, v) for v in (
+                "Almanca", "Arapça", "İngilizce", "İspanyolca", "Rusça", "Türkçe",
+            )],
+            "title": [("", "")] + [(v, v) for v in ("Bay", "Bayan", "Mr.", "Mrs.")],
+            "vip": [("", "")] + [(str(v), str(v)) for v in range(1, 6)],
+            "currency": [("", ""), ("EUR", "EUR"), ("GBP", "GBP"), ("TRY", "TL"), ("USD", "USD")],
+            "notification_type": [("", "")] + [(v, v) for v in ("Email", "Faks", "Posta", "Sms", "Telefon")],
+            "gender": [("", ""), ("Erkek", _("Erkek")), ("Kadın", _("Kadın"))],
+            "marital_status": [("", ""), ("Bekar", _("Bekar")), ("Evli", _("Evli"))],
+            "blood_type": [("", "")] + [(v, v) for v in (
+                "0 rh-", "0 rh+", "A rh-", "A rh+", "AB rh-", "AB rh+", "B rh-", "B rh+",
+            )],
+            "registry_province": [("", "")] + [(name, name) for name in TURKEY_DISTRICTS],
+        }
+        old_province = self.instance.registry_province
+        old_district = self.instance.registry_district
+        if old_province and old_province not in TURKEY_DISTRICTS:
+            selections["registry_province"].append((old_province, old_province))
+        province = self.data.get("registry_province", "") if self.is_bound else old_province
+        districts = list(TURKEY_DISTRICTS.get(province, ()))
+        if province == old_province and old_district and old_district not in districts:
+            districts.append(old_district)
+        selections["registry_district"] = [("", "")] + [(name, name) for name in districts]
+        for field, choices in selections.items():
+            original = self.fields[field]
+            self.fields[field] = forms.ChoiceField(
+                label=original.label, required=original.required, choices=choices, initial=original.initial,
+            )
+        for field in ("nationality", "document_number", "document_type", "title", "birth_date", "gender", "marital_status"):
+            self.fields[field].required = True
+        for field in ("birth_date", "wedding_date", "issued_date"):
+            self.fields[field].input_formats = ["%d.%m.%Y", "%Y-%m-%d"]
+        self.fields["last_name"].widget.attrs.update({"autofocus": True, "data-initial-focus": True})
+        if reservation and len(reservation.assigned_rooms) > 1:
+            self.fields["stay_room"] = forms.ModelChoiceField(
+                label=_("Misafirin odası"), queryset=Room.objects.filter(
+                    pk__in=[room.pk for room in reservation.assigned_rooms],
+                ).order_by("number"), empty_label="",
+            )
+
+    def clean_discount_percent(self):
+        discount = self.cleaned_data["discount_percent"]
+        if not Decimal("0") <= discount <= Decimal("100"):
+            raise forms.ValidationError(_("İndirim yüzdesi 0 ile 100 arasında olmalıdır."))
+        return discount
+
+    def clean_birth_date(self):
+        birth_date = self.cleaned_data["birth_date"]
+        if birth_date > timezone.localdate():
+            raise forms.ValidationError(_("Doğum tarihi gelecekte olamaz."))
+        return birth_date
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get("nationality") == "TC":
+            identity_number = cleaned_data.get("turkish_identity_number", "")
+            if len(identity_number) != 11 or not identity_number.isascii() or not identity_number.isdigit():
+                self.add_error("turkish_identity_number", _("11 haneli T.C. kimlik numarası girin."))
+        return cleaned_data
 
 
 class GuestForm(forms.ModelForm):
@@ -575,6 +666,7 @@ class GuestForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        reservation = kwargs.pop("reservation", None)
         super().__init__(*args, **kwargs)
         english = (get_language() or "").startswith("en")
         self.fields["nationality"].choices = [("", _("Seçiniz")), ("TC", _("TC — Türkiye"))] + sorted(
@@ -584,6 +676,12 @@ class GuestForm(forms.ModelForm):
             ),
             key=lambda choice: choice[1],
         )
+        if reservation and len(reservation.assigned_rooms) > 1:
+            self.fields["stay_room"] = forms.ModelChoiceField(
+                label=_("Misafirin odası"), queryset=Room.objects.filter(
+                    pk__in=[room.pk for room in reservation.assigned_rooms],
+                ).order_by("number"), empty_label="",
+            )
 
     def clean_birth_date(self):
         birth_date = self.cleaned_data["birth_date"]
@@ -641,7 +739,7 @@ def guest_formset(reservation, data=None, prefix="form", allow_empty=False):
     initial = None
     if reservation.status == Reservation.Status.RESERVED:
         initial = [{"first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name}]
-    formset = formset_class(data=data, initial=initial, prefix=prefix)
+    formset = formset_class(data=data, initial=initial, prefix=prefix, form_kwargs={"reservation": reservation})
     if allow_empty and formset.forms:
         formset.forms[0].empty_permitted = True
     return formset

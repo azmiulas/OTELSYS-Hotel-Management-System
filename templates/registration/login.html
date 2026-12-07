@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load static i18n %}
 {% get_current_language as LANGUAGE_CODE %}
 <!doctype html>
 <html lang="{{ LANGUAGE_CODE }}">
@@ -15,12 +15,13 @@
     <p class="eyebrow">{% translate "PERSONEL ERİŞİMİ" %}</p><h1>{% translate "Tekrar hoş geldiniz" %}</h1>
     <p class="muted">{% translate "Otel operasyonlarına devam etmek için giriş yapın." %}</p>
     {% if form.errors %}<div class="message error">{% translate "Kullanıcı adı veya parola hatalı." %}</div>{% endif %}
-    <form method="post">{% csrf_token %}
+    <form method="post" data-initial-focus-root>{% csrf_token %}
       <div class="field"><label for="{{ form.username.id_for_label }}">{% translate "Kullanıcı adı" %}</label>{{ form.username }}</div>
       <div class="field"><label for="{{ form.password.id_for_label }}">{% translate "Parola" %}</label>{{ form.password }}</div>
       <input type="hidden" name="next" value="{{ next }}">
       <button class="button primary login-submit" type="submit">{% translate "Giriş yap" %}</button>
     </form>
   </main>
+  <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
 </body>
 </html>

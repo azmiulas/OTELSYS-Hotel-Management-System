@@ -36,6 +36,14 @@ drawer.addEventListener("click", (event) => {
   if (event.target.closest("a")) closeDrawer();
 });
 document.addEventListener("keydown", (event) => {
+  if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "m") {
+    const link = document.querySelector("[data-customer-shortcut]");
+    if (link) {
+      event.preventDefault();
+      link.click();
+      return;
+    }
+  }
   const openMenu = submenus.find((menu) => menu.open);
   if (event.key === "Escape" && openMenu) {
     event.preventDefault();

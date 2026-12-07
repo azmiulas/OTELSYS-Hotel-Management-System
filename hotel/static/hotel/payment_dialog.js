@@ -28,7 +28,11 @@ paymentFrame.addEventListener("load", () => {
   paymentBusy = false;
   if (!paymentDialog.open || !paymentFrame.hasAttribute("src")) return;
   try {
-    if (paymentFrame.contentDocument?.querySelector("[data-payment-form], .payment-result")) return;
+    if (paymentFrame.contentDocument?.querySelector("[data-payment-form]")) {
+      paymentFrame.contentWindow.focusFirstEditable?.();
+      return;
+    }
+    if (paymentFrame.contentDocument?.querySelector(".payment-result")) return;
   } catch (error) {
     // The fallback below also covers a frame blocked by the browser.
   }

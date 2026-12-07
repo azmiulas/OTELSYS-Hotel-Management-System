@@ -1,0 +1,127 @@
+(() => {
+  const provinces = document.querySelector("#id_registry_province");
+  const districts = document.querySelector("#id_registry_district");
+  const locations = JSON.parse(document.querySelector("#turkey-districts").textContent);
+  provinces.addEventListener("change", () => {
+    const empty = districts.options[0].cloneNode(true);
+    districts.replaceChildren(empty);
+    for (const district of locations[provinces.value] || []) {
+      districts.add(new Option(district, district));
+    }
+  });
+
+  const form = document.querySelector("#customer-form");
+  const locale = document.documentElement.lang === "tr" ? "tr-TR" : document.documentElement.lang;
+  const dateText = date => `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}.${date.getFullYear()}`;
+  let openCalendar = null;
+  for (const input of document.querySelectorAll("[data-customer-date]")) {
+    const wrapper = document.createElement("span");
+    wrapper.className = "date-picker";
+    input.before(wrapper);
+    wrapper.append(input);
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "date-toggle";
+    toggle.setAttribute("aria-label", form.dataset.datePicker);
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.textContent = "⌄";
+    wrapper.append(toggle);
+    const calendar = document.createElement("div");
+    calendar.className = "date-calendar";
+    calendar.hidden = true;
+    wrapper.append(calendar);
+    let month;
+
+    function renderCalendar() {
+      calendar.replaceChildren();
+      const current = new Date();
+      const today = document.createElement("div");
+      today.className = "calendar-today";
+      today.textContent = new Intl.DateTimeFormat(locale, {day: "numeric", month: "long", year: "numeric"}).format(current);
+      calendar.append(today);
+      const navigation = document.createElement("div");
+      navigation.className = "calendar-navigation";
+      const previous = document.createElement("button");
+      previous.type = "button";
+      previous.textContent = "‹";
+      previous.setAttribute("aria-label", "Önceki ay");
+      previous.addEventListener("click", () => { month.setMonth(month.getMonth() - 1); renderCalendar(); });
+      const heading = document.createElement("span");
+      heading.textContent = new Intl.DateTimeFormat(locale, {month: "long", year: "numeric"}).format(month);
+      const next = document.createElement("button");
+      next.type = "button";
+      next.textContent = "›";
+      next.setAttribute("aria-label", "Sonraki ay");
+      next.addEventListener("click", () => { month.setMonth(month.getMonth() + 1); renderCalendar(); });
+      navigation.append(previous, heading, next);
+      calendar.append(navigation);
+      const grid = document.createElement("div");
+      grid.className = "calendar-grid";
+      const monday = new Date(2024, 0, 1);
+      for (let i = 0; i < 7; i++) {
+        const day = new Date(monday);
+        day.setDate(monday.getDate() + i);
+        const label = document.createElement("span");
+        label.textContent = new Intl.DateTimeFormat(locale, {weekday: "short"}).format(day);
+        grid.append(label);
+      }
+      const first = new Date(month.getFullYear(), month.getMonth(), 1);
+      const start = (first.getDay() + 6) % 7;
+      const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+      for (let i = 0; i < start; i++) grid.append(document.createElement("span"));
+      for (let day = 1; day <= days; day++) {
+        const date = new Date(month.getFullYear(), month.getMonth(), day);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = day;
+        if (input.value === dateText(date)) button.className = "selected-date";
+        button.addEventListener("click", () => {
+          input.value = dateText(date);
+          input.dispatchEvent(new Event("change", {bubbles: true}));
+          closeCalendar();
+          input.focus();
+        });
+        grid.append(button);
+      }
+      calendar.append(grid);
+      const clear = document.createElement("button");
+      clear.type = "button";
+      clear.className = "calendar-clear";
+      clear.textContent = form.dataset.clearDate;
+      clear.addEventListener("click", () => {
+        input.value = "";
+        input.dispatchEvent(new Event("change", {bubbles: true}));
+        closeCalendar();
+        input.focus();
+      });
+      calendar.append(clear);
+    }
+
+    function closeCalendar() {
+      calendar.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+      openCalendar = null;
+    }
+
+    toggle.addEventListener("click", () => {
+      if (!calendar.hidden) { closeCalendar(); return; }
+      if (openCalendar) openCalendar();
+      const match = input.value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+      const parsed = match ? new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])) : new Date();
+      month = new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+      renderCalendar();
+      calendar.hidden = false;
+      toggle.setAttribute("aria-expanded", "true");
+      openCalendar = closeCalendar;
+    });
+    document.addEventListener("click", event => {
+      if (!calendar.hidden && !wrapper.contains(event.target)) closeCalendar();
+    });
+    wrapper.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !calendar.hidden) {
+        closeCalendar();
+        toggle.focus();
+      }
+    });
+  }
+})();

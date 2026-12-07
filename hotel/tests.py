@@ -23,7 +23,7 @@ from .forms import (
 from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
 from .models import (
-    BusinessDay, Guest, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
+    BusinessDay, Customer, Guest, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
     ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import current_business_day, reservation_balance
@@ -2860,6 +2860,131 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
 
+    def test_customer_entry_saves_profile_and_validates_details(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        url = reverse("customer_entry", args=[reservation.pk])
+        page = self.client.get(url)
+        self.assertContains(page, 'value="standard" selected')
+        self.assertContains(page, 'value="Pasaport" selected')
+        self.assertIn("autofocus", page.context["form"]["last_name"].field.widget.attrs)
+        data = {
+            **self.guest_data(residence_address="", birthplace=""),
+            "credit_type": "standard", "discount_percent": "0",
+        }
+        response = self.client.post(url, {**data, "nationality": "TC", "turkish_identity_number": "123"})
+        self.assertContains(response, "11 haneli T.C. kimlik numarası girin.")
+        self.assertFalse(Customer.objects.exists())
+        response = self.client.post(url, {**data, "registry_province": "Adana", "registry_district": "Kadıköy"})
+        self.assertTrue(response.context["form"].has_error("registry_district"))
+        self.assertFalse(Customer.objects.exists())
+        response = self.client.post(url, {
+            **data, "birth_date": "01.01.1990", "wedding_date": "12.05.2020",
+            "registry_province": "Adana", "registry_district": "Ceyhan",
+        })
+        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
+        guest = reservation.guests.get()
+        self.assertEqual(guest.customer.first_name, "Ada")
+        self.assertEqual(guest.registry_district, "Ceyhan")
+        self.assertEqual(guest.birth_date, date(1990, 1, 1))
+        self.assertEqual(guest.customer.wedding_date, date(2020, 5, 12))
+        self.assertEqual(guest.residence_address, "")
+        self.assertEqual(guest.birthplace, "")
+
+    def test_existing_customer_keeps_old_stay_and_cannot_be_added_twice(self):
+        old_reservation = self.create_reservation(reservation_id="old", status=Reservation.Status.CHECKED_OUT)
+        reservation = self.create_reservation(reservation_id="new", status=Reservation.Status.CHECKED_IN)
+        customer = Customer.objects.create(**{
+            **self.guest_data(), "birth_date": date(1990, 1, 1),
+        })
+        old_guest = self.create_saved_guest(old_reservation, customer=customer)
+        url = reverse("customer_entry", args=[reservation.pk])
+        data = {
+            **self.guest_data(first_name="Yeni"), "customer": str(customer.pk),
+            "credit_type": "standard", "discount_percent": "0",
+        }
+        self.assertRedirects(self.client.post(url, data), reverse("room_folio", args=[reservation.pk]))
+        old_guest.refresh_from_db()
+        self.assertEqual(old_guest.first_name, "Ada")
+        self.assertEqual(reservation.guests.get().customer_id, customer.pk)
+        self.assertContains(self.client.post(url, data), "Bu misafir bu konaklamaya zaten eklenmiş.")
+        self.assertEqual(reservation.guests.count(), 1)
+
+    def test_customer_search_shows_historical_rooms_and_requires_login(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_OUT)
+        customer = Customer.objects.create(first_name="Ada", last_name="Yilmaz")
+        self.create_saved_guest(reservation, customer=customer, room=self.room)
+        response = self.client.get(reverse("customer_search"))
+        self.assertContains(response, 'data-rooms="100A"')
+        self.assertContains(response, reservation.reservation_id)
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("customer_search")).status_code, 302)
+        self.assertEqual(self.client.get(reverse("customer_entry", args=[reservation.pk])).status_code, 302)
+
+    def test_customer_search_new_creates_independent_profile(self):
+        search = self.client.get(reverse("customer_search"))
+        self.assertContains(search, f'href="{reverse("customer_create")}"')
+        url = reverse("customer_create")
+        self.assertContains(self.client.get(url), "Müşteri Ekranı")
+        data = {**self.guest_data(), "credit_type": "standard", "discount_percent": "0"}
+        self.assertRedirects(self.client.post(url, data), reverse("customer_search"))
+        customer = Customer.objects.get(first_name="Ada")
+        self.assertFalse(customer.stays.exists())
+        self.assertContains(self.client.get(reverse("customer_search")), f'{url}?customer={customer.pk}')
+
+    def test_editing_independent_profile_preserves_stay_snapshot(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_OUT)
+        customer = Customer.objects.create(**{
+            **self.guest_data(), "birth_date": date(1990, 1, 1),
+        })
+        guest = self.create_saved_guest(reservation, customer=customer, room=self.room)
+        data = {
+            **self.guest_data(first_name="Yeni"), "customer": str(customer.pk),
+            "credit_type": "standard", "discount_percent": "0",
+        }
+        self.assertRedirects(self.client.post(reverse("customer_create"), data), reverse("customer_search"))
+        customer.refresh_from_db()
+        guest.refresh_from_db()
+        self.assertEqual(customer.first_name, "Yeni")
+        self.assertEqual(guest.first_name, "Ada")
+
+    def test_existing_check_in_creates_customer_profile(self):
+        reservation = self.create_reservation()
+        self.client.post(reverse("check_in", args=[reservation.pk]), self.guest_formset(self.guest_data()))
+        guest = reservation.guests.get()
+        self.assertEqual(guest.customer.first_name, guest.first_name)
+        self.assertEqual(guest.room_id, self.room.pk)
+
+    def test_multi_room_customer_requires_one_assigned_room(self):
+        second_room = Room.objects.exclude(pk=self.room.pk).first()
+        other_room = Room.objects.exclude(pk__in=[self.room.pk, second_room.pk]).first()
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN, room_count=2)
+        ReservationAdditionalRoom.objects.create(reservation=reservation, room=second_room)
+        url = reverse("customer_entry", args=[reservation.pk])
+        data = {**self.guest_data(), "credit_type": "standard", "discount_percent": "0"}
+        self.assertTrue(self.client.post(url, data).context["form"].has_error("stay_room"))
+        self.assertTrue(self.client.post(url, {**data, "stay_room": other_room.pk}).context["form"].has_error("stay_room"))
+        self.assertRedirects(
+            self.client.post(url, {**data, "stay_room": second_room.pk}),
+            reverse("room_folio", args=[reservation.pk]),
+        )
+        guest = reservation.guests.get()
+        self.assertEqual(guest.room, second_room)
+        response = self.client.get(reverse("customer_search"))
+        self.assertContains(response, f'data-rooms="{second_room.number}"')
+        self.assertNotContains(response, f'data-rooms="{self.room.number}"')
+
+    def test_multi_room_check_in_requires_guest_room(self):
+        second_room = Room.objects.exclude(pk=self.room.pk).first()
+        reservation = self.create_reservation(room_count=2)
+        ReservationAdditionalRoom.objects.create(reservation=reservation, room=second_room)
+        url = reverse("check_in", args=[reservation.pk])
+        response = self.client.post(url, self.guest_formset(self.guest_data()))
+        self.assertTrue(response.context["formset"].forms[0].has_error("stay_room"))
+        self.assertFalse(reservation.guests.exists())
+        response = self.client.post(url, self.guest_formset(self.guest_data(stay_room=str(second_room.pk))))
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertEqual(reservation.guests.get().room, second_room)
+
     def test_check_in_without_guest_information_can_be_completed_later(self):
         reservation = self.create_reservation(
             check_in=self.today - timedelta(days=1),
@@ -3324,7 +3449,7 @@ class ReservationWorkflowTests(TestCase):
             reserved_menu,
         )
         self.assertIn(f'href="{reverse("reservation_detail", args=[occupied.pk])}">Checkout', occupied_menu)
-        self.assertIn(f'href="{reverse("check_in", args=[occupied.pk])}">Misafir ekle', occupied_menu)
+        self.assertIn(f'href="{reverse("customer_entry", args=[occupied.pk])}">Misafir ekle', occupied_menu)
         self.assertIn(f'href="{reverse("room_payment", args=[occupied.pk])}">Ödeme', occupied_menu)
         self.assertIn(f'href="{reverse("room_folio", args=[occupied.pk])}">Rezervasyonu Aç', occupied_menu)
         self.assertIn('disabled title="Bu oda için kullanılamıyor">Rezervasyonu Aç', free_menu)

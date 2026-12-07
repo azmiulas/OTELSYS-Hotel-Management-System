@@ -1,0 +1,52 @@
+{% load static i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'tr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% translate "Müşteri Ekranı" %} · OTELSYS</title>
+  <link rel="stylesheet" href="{% static 'hotel/customer.css' %}">
+</head>
+<body>
+<main class="customer-window customer-entry">
+  <header class="window-title">{% translate "Müşteri Ekranı" %}</header>
+  <div class="customer-toolbar">
+    <button type="button" disabled><span aria-hidden="true">▤</span> {% translate "Yeni" %}</button>
+    <button type="submit" form="customer-form"><span aria-hidden="true">▣</span> {% translate "Kaydet" %}</button>
+    <button type="button" disabled><span aria-hidden="true">⊗</span> {% translate "Sil" %}</button>
+    <button type="button" disabled><span aria-hidden="true">↶</span> {% translate "Vazgeç" %}</button>
+    <button type="button" disabled><span aria-hidden="true">⌕</span> Log</button>
+    <button type="button" disabled><span aria-hidden="true">▤</span> {% translate "Not" %}</button>
+    <button type="button" disabled><span aria-hidden="true">⟳</span> {% translate "Yenile" %}</button>
+    <a href="{% if reservation %}{% url 'room_folio' reservation.pk %}{% else %}{% url 'customer_search' %}{% endif %}"><span aria-hidden="true">×</span> {% translate "Kapat" %}</a>
+  </div>
+  <div class="customer-tabs">
+    <strong>{% translate "Müşteri Bilgileri" %}</strong>
+    <span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Adres Bilgileri" %}</span><span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Dosya ve Dokümanlar" %}</span>
+    <span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Görüşme Kayıtları" %}</span><span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Özel İstekler" %}</span>
+    <span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Notlar" %}</span><span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Paket İstekleri" %}</span><span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Tarihçe" %}</span>
+  </div>
+  <form method="post" id="customer-form" class="customer-form" data-clear-date="{% translate 'Temizle' %}" data-date-picker="{% translate 'Takvimi aç' %}">
+    {% csrf_token %}
+    {% if customer %}<input type="hidden" name="customer" value="{{ customer.pk }}">{% endif %}
+    {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% if form.stay_room %}<div class="stay-room"><label for="{{ form.stay_room.id_for_label }}">{{ form.stay_room.label }}</label> {{ form.stay_room }}{{ form.stay_room.errors }}</div>{% endif %}
+    <div class="customer-columns">
+      <fieldset><legend>{% translate "Müşteri Bilgileri" %}</legend>
+        <div class="customer-field"><label>ID</label><div><input value="{{ customer.pk|default:'0' }}" readonly class="customer-id"> <a class="old-button" href="{% url 'customer_search' %}{% if reservation %}?reservation={{ reservation.pk }}{% endif %}">{% translate "Eski" %}</a></div></div>
+        {% for field in left_fields %}<div class="customer-field{% if field.name in highlighted %} required{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label><div>{{ field }}{{ field.errors }}</div></div>{% endfor %}
+      </fieldset>
+      <fieldset class="identity-fields"><legend>{% translate "Kimlik Detayları" %}</legend>
+        <div class="photo-placeholder"><div>No image data</div><button type="button" disabled>{% translate "Fotoğraf - Belge" %}</button><button type="button" disabled>{% translate "Müşteri Birleştir" %}</button></div>
+        {% for field in right_fields %}<div class="customer-field{% if field.name in highlighted %} required{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label><div>{{ field }}{{ field.errors }}</div></div>{% endfor %}
+        <div class="customer-flags">{% for field in flags %}<label>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}</div>
+      </fieldset>
+    </div>
+  </form>
+</main>
+{{ districts|json_script:"turkey-districts" }}
+<script src="{% static 'hotel/customer_entry.js' %}" defer></script>
+<script src="{% static 'hotel/initial_focus.js' %}" defer></script>
+</body>
+</html>

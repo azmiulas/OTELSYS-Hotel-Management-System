@@ -245,12 +245,72 @@ class ReservationNightlyRate(models.Model):
         ]
 
 
+class Customer(models.Model):
+    first_name = models.CharField(_("Müşteri Adı"), max_length=100)
+    last_name = models.CharField(_("Müşteri Soyadı"), max_length=100)
+    credit_type = models.CharField(_("Kredi Tipi"), max_length=20, choices=Reservation.CreditType.choices, blank=True, default=Reservation.CreditType.STANDARD)
+    credit_description = models.TextField(_("Kredi Tip Açıklama"), blank=True)
+    document_type = models.CharField(_("Kimlik Tipi"), max_length=50, default="Pasaport")
+    nationality = models.CharField(_("Ülkesi"), max_length=100, blank=True)
+    document_number = models.CharField(_("Kimlik Numarası"), max_length=50, blank=True)
+    language = models.CharField(_("Dili"), max_length=30, blank=True)
+    title = models.CharField(_("Ünvanı"), max_length=50, blank=True)
+    vip = models.CharField(_("Vip Sıralaması"), max_length=1, blank=True)
+    currency = models.CharField(_("Döviz Tipi"), max_length=3, blank=True)
+    wedding_date = models.DateField(_("Evlilik Tarihi"), null=True, blank=True)
+    notification_type = models.CharField(_("Bilgilendirme Tipi"), max_length=30, blank=True)
+    accepts_email = models.BooleanField(_("Email Kabul Ediyor"), default=False)
+    email = models.EmailField(_("Email Adres"), blank=True)
+    phone = models.CharField(_("Tel"), max_length=40, blank=True)
+    tax_office = models.CharField(_("Vergi Dairesi"), max_length=100, blank=True)
+    tax_number = models.CharField(_("Vergi No"), max_length=50, blank=True)
+    vehicle_plate = models.CharField(_("Araç Plaka"), max_length=30, blank=True)
+    occupation = models.CharField(_("Meslek"), max_length=100, blank=True)
+    integration_code = models.CharField(_("Entegrasyon Kod"), max_length=100, blank=True)
+    turkish_identity_number = models.CharField(_("TC Kimlik No"), max_length=11, blank=True)
+    gender = models.CharField(_("Cinsiyeti"), max_length=50, default="Erkek")
+    father_name = models.CharField(_("Baba Adı"), max_length=100, blank=True)
+    mother_name = models.CharField(_("Anne Adı"), max_length=100, blank=True)
+    birthplace = models.CharField(_("Doğum Yeri"), max_length=100, blank=True)
+    birth_date = models.DateField(_("Doğum Tarihi"), null=True, blank=True)
+    marital_status = models.CharField(_("Medeni Hali"), max_length=50, default="Bekar")
+    blood_type = models.CharField(_("Kan Grubu"), max_length=10, blank=True)
+    registry_province = models.CharField(_("Nüfus Kayıt İl"), max_length=100, blank=True)
+    registry_district = models.CharField(_("Nüfus Kayıt İlçe"), max_length=100, blank=True)
+    registry_village = models.CharField(_("Nüfus Mahalle/Köy"), max_length=100, blank=True)
+    volume_number = models.CharField(_("Cilt No"), max_length=50, blank=True)
+    family_number = models.CharField(_("Aile Sıra No"), max_length=50, blank=True)
+    sequence_number = models.CharField(_("Sıra No"), max_length=50, blank=True)
+    issued_date = models.DateField(_("Veriliş Tarihi"), null=True, blank=True)
+    issued_place = models.CharField(_("Verildiği Yer"), max_length=100, blank=True)
+    residence_address = models.CharField(_("İkamet Adresi"), max_length=255, blank=True)
+    city = models.CharField(_("İl"), max_length=100, blank=True)
+    district = models.CharField(_("İlçe"), max_length=100, blank=True)
+    residence_country = models.CharField(_("Ülke"), max_length=100, blank=True)
+    source = models.CharField(_("Müşteri Sob"), max_length=100, blank=True)
+    description = models.CharField(_("Açıklama"), max_length=255, blank=True)
+    discount_percent = models.DecimalField(_("İndirim Yüzde"), max_digits=5, decimal_places=2, default=Decimal("0"))
+    is_member = models.BooleanField(_("Üyelik Var Mı"), default=False)
+    kvkk = models.BooleanField(_("KVKK"), default=False)
+    is_regular = models.BooleanField(_("Sürekli Müşteri"), default=False)
+    accepts_phone = models.BooleanField(_("Telefon Kabul"), default=False)
+    accepts_promotions = models.BooleanField(_("Promosyon Kabul"), default=False)
+
+    class Meta:
+        ordering = ["last_name", "first_name", "pk"]
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"
+
+
 class Guest(models.Model):
     class Citizenship(models.TextChoices):
         TURKISH = "TR", _("T.C. vatandaşı")
         FOREIGN = "OTHER", _("Yabancı")
 
     reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="guests")
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="stays", null=True, blank=True)
+    room = models.ForeignKey(Room, on_delete=models.PROTECT, related_name="guest_stays", null=True, blank=True)
     citizenship = models.CharField(_("Vatandaşlık durumu"), max_length=5, choices=Citizenship.choices)
     nationality = models.CharField(_("Uyruk"), max_length=100)
     turkish_identity_number = models.CharField(_("T.C. kimlik numarası"), max_length=11, blank=True)

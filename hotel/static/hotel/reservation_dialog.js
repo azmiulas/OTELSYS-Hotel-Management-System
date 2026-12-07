@@ -68,7 +68,7 @@ reservationFrame.addEventListener("load", () => {
       reservationDialog.close();
     }, true);
     if (frameDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved]")) {
-      frameDocument.querySelector("[autofocus]")?.focus();
+      reservationFrame.contentWindow.focusFirstEditable?.();
       return;
     }
   } catch (error) {

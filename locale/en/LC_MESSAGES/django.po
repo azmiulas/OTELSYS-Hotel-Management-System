@@ -3751,3 +3751,249 @@ msgstr "Departure Note"
 
 msgid "HK Açıklama"
 msgstr "Housekeeping Note"
+
+msgid "Müşteri Ekranı"
+msgstr "Customer Screen"
+
+msgid "Müşteri Arama Ekranı"
+msgstr "Customer Search"
+
+msgid "Müşteri Bilgileri"
+msgstr "Customer Details"
+
+msgid "Müşteri Adı"
+msgstr "First Name"
+
+msgid "Müşteri Soyadı"
+msgstr "Last Name"
+
+msgid "Kredi Tipi"
+msgstr "Credit Type"
+
+msgid "Kredi Tip Açıklama"
+msgstr "Credit Type Description"
+
+msgid "Kimlik Tipi"
+msgstr "Document Type"
+
+msgid "Kimlik Numarası"
+msgstr "Document Number"
+
+msgid "Ülkesi"
+msgstr "Nationality"
+
+msgid "Dili"
+msgstr "Language"
+
+msgid "Ünvanı"
+msgstr "Title"
+
+msgid "Vip Sıralaması"
+msgstr "VIP Level"
+
+msgid "Döviz Tipi"
+msgstr "Currency"
+
+msgid "Evlilik Tarihi"
+msgstr "Wedding Date"
+
+msgid "Bilgilendirme Tipi"
+msgstr "Notification Type"
+
+msgid "Email Kabul Ediyor"
+msgstr "Accepts Email"
+
+msgid "Email Adres"
+msgstr "Email Address"
+
+msgid "Tel"
+msgstr "Telephone"
+
+msgid "Vergi Dairesi"
+msgstr "Tax Office"
+
+msgid "Vergi No"
+msgstr "Tax Number"
+
+msgid "Araç Plaka"
+msgstr "Vehicle Plate"
+
+msgid "Meslek"
+msgstr "Occupation"
+
+msgid "Entegrasyon Kod"
+msgstr "Integration Code"
+
+msgid "Cinsiyeti"
+msgstr "Gender"
+
+msgid "Baba Adı"
+msgstr "Father's Name"
+
+msgid "Anne Adı"
+msgstr "Mother's Name"
+
+msgid "Medeni Hali"
+msgstr "Marital Status"
+
+msgid "Kan Grubu"
+msgstr "Blood Type"
+
+msgid "Nüfus Kayıt İl"
+msgstr "Registry Province"
+
+msgid "Nüfus Kayıt İlçe"
+msgstr "Registry District"
+
+msgid "Nüfus Mahalle/Köy"
+msgstr "Registry Neighborhood/Village"
+
+msgid "Cilt No"
+msgstr "Volume Number"
+
+msgid "Aile Sıra No"
+msgstr "Family Number"
+
+msgid "Sıra No"
+msgstr "Sequence Number"
+
+msgid "Veriliş Tarihi"
+msgstr "Date Issued"
+
+msgid "Verildiği Yer"
+msgstr "Place Issued"
+
+msgid "İkamet Adresi"
+msgstr "Residential Address"
+
+msgid "İl"
+msgstr "Province"
+
+msgid "İlçe"
+msgstr "District"
+
+msgid "Ülke"
+msgstr "Country"
+
+msgid "Müşteri Sob"
+msgstr "Customer Source"
+
+msgid "Üyelik Var Mı"
+msgstr "Member"
+
+msgid "Sürekli Müşteri"
+msgstr "Regular Customer"
+
+msgid "Telefon Kabul"
+msgstr "Accepts Phone Calls"
+
+msgid "Promosyon Kabul"
+msgstr "Accepts Promotions"
+
+msgid "Adres Bilgileri"
+msgstr "Address Details"
+
+msgid "Dosya ve Dokümanlar"
+msgstr "Files and Documents"
+
+msgid "Görüşme Kayıtları"
+msgstr "Meeting Records"
+
+msgid "Özel İstekler"
+msgstr "Special Requests"
+
+msgid "Notlar"
+msgstr "Notes"
+
+msgid "Paket İstekleri"
+msgstr "Package Requests"
+
+msgid "Kimlik Detayları"
+msgstr "Identity Details"
+
+msgid "Eski"
+msgstr "Existing"
+
+msgid "Fotoğraf - Belge"
+msgstr "Photo - Document"
+
+msgid "Müşteri Birleştir"
+msgstr "Merge Customers"
+
+msgid "Kayıt Seç"
+msgstr "Select Record"
+
+msgid "Kimlik Raporu"
+msgstr "Identity Report"
+
+msgid "Folyo Raporu"
+msgstr "Folio Report"
+
+msgid "Kayıtlı müşteri yok."
+msgstr "No registered customers."
+
+msgid "Tümü"
+msgstr "All"
+
+msgid "Temizle"
+msgstr "Clear"
+
+msgid "Takvimi aç"
+msgstr "Open calendar"
+
+msgid "Hes Kodu"
+msgstr "Account Code"
+
+msgid "Baba Ad"
+msgstr "Father's Name"
+
+msgid "Anne Ad"
+msgstr "Mother's Name"
+
+msgid "Üyelik"
+msgstr "Membership"
+
+msgid "Adres"
+msgstr "Address"
+
+msgid "Geceleme"
+msgstr "Nights"
+
+msgid "İlk Konaklama"
+msgstr "First Stay"
+
+msgid "Son Konaklama"
+msgstr "Last Stay"
+
+msgid "Rez.Adet"
+msgstr "Reservations"
+
+msgid "Müşteri Açıklama"
+msgstr "Customer Notes"
+
+msgid "İstek Tip"
+msgstr "Request Type"
+
+msgid "Fatura No"
+msgstr "Invoice Number"
+
+msgid "İndirim yüzdesi 0 ile 100 arasında olmalıdır."
+msgstr "Discount percentage must be between 0 and 100."
+
+msgid "Misafir bilgileri yalnızca check-in yapılmış konaklamaya eklenebilir."
+msgstr "Guest details can only be added to a checked-in stay."
+
+msgid "Konaklama artık check-in durumunda değil."
+msgstr "The stay is no longer checked in."
+
+msgid "Bu misafir bu konaklamaya zaten eklenmiş."
+msgstr "This guest has already been added to this stay."
+
+msgid "Misafir bilgileri kaydedildi."
+msgstr "Guest details saved."
+
+msgid "Misafirin odası"
+msgstr "Guest's room"
+
+msgid "Müşteri bilgileri kaydedildi."
+msgstr "Customer details saved."
