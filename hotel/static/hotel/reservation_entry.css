@@ -58,6 +58,7 @@
 .entry-control select { padding: 0 2px; }
 .reservation-entry .entry-control input:not(:disabled):is(:hover, :focus),
 .reservation-entry .entry-control select:not(:disabled):is(:hover, :focus) { background: #ffffc0; }
+.reservation-entry .entry-control select option { background: #fff; }
 .entry-control input[type="date"] { max-width: 160px; }
 .entry-date-time { display: flex; align-items: flex-start; gap: 5px; }
 .entry-date-time > div:first-child { flex: 0 1 160px; min-width: 0; }
