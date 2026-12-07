@@ -92,8 +92,9 @@
 .room-assignment-table { width: 100%; border-collapse: collapse; background: #fff; font-size: 10px; white-space: nowrap; }
 .room-assignment-table th, .room-assignment-table td { min-width: 34px; height: 22px; padding: 2px 5px; border: 1px solid #8da4c4; text-align: left; }
 .room-assignment-table th { background: #e1e5ed; }
-.room-assignment-picker-cell { min-width: 48px !important; cursor: pointer; }
+.room-assignment-picker-cell { position: relative; min-width: 48px !important; padding-right: 26px !important; cursor: pointer; }
 .room-assignment-picker-cell button, .room-search-toolbar button { min-width: 32px; border: 1px solid #879bb7; background: linear-gradient(#f6f7fa, #c2cadd); color: #111; font: bold 12px Arial, sans-serif; cursor: pointer; }
+.room-assignment-picker-cell button { position: absolute; top: 1px; right: 1px; width: 21px; min-width: 21px; height: 18px; padding: 0; }
 .room-assignment-picker-cell button[hidden] { display: none; }
 .room-assignment-picker-cell input[type="hidden"] { display: none; }
 .room-search-dialog { width: min(720px, calc(100vw - 32px)); height: min(550px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid #758ba9; background: #adbfda; color: #080f1c; font: 12px Arial, sans-serif; }
