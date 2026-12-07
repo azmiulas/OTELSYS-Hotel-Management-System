@@ -12,7 +12,18 @@ h1 { margin: 0; padding: 5px; background: #f7ddb0; text-align: center; font: bol
 .search-actions { padding: 7px; border-bottom: 1px solid #758ba9; }
 .search-actions a { display: inline-flex; align-items: center; min-width: 112px; height: 40px; padding: 5px; border: 1px solid #758ba9; background: linear-gradient(#f6f7fa, #c2cadd); color: #111; font-weight: bold; text-decoration: none; }
 .search-actions a[aria-disabled="true"] { color: #777; }
+.arrivals-actions { display: flex; align-items: center; gap: 2px; padding: 3px; flex-wrap: wrap; }
+.arrivals-actions a, .arrivals-actions > button { min-width: 90px; height: 40px; padding: 5px; border: 1px solid #758ba9; background: linear-gradient(#f6f7fa, #c2cadd); color: #111; font: bold 11px Arial, sans-serif; text-decoration: none; }
+.arrivals-actions > button:disabled { color: #777; }
+.arrival-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: 35px; }
+.arrival-filters > div { display: grid; }
+.arrival-filters input[type="date"] { width: 120px; }
+.arrival-filters label { font-weight: bold; }
 .search-table-wrap { overflow: auto; }
+.arrival-table { min-width: 1500px; }
+.arrival-totals { margin-top: auto; padding: 6px; border-top: 1px solid #758ba9; font-weight: bold; }
+.arrival-totals output { display: inline-block; min-width: 65px; margin: 0 15px; padding: 3px; background: #f7ddb0; text-align: right; }
+[data-search-guest] td { background: #edf2fb; color: #31415b; }
 table { width: 100%; border-collapse: collapse; table-layout: auto; background: #fff; white-space: nowrap; }
 th, td { height: 21px; padding: 2px 4px; border: 1px solid #8da4c4; text-align: left; }
 th { background: #e1e5ed; }

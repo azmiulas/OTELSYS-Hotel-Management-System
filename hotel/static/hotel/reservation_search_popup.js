@@ -1,10 +1,23 @@
 const rows = [...document.querySelectorAll("[data-search-row]")];
 const detail = document.querySelector("[data-search-detail]");
+const edit = document.querySelector("[data-search-edit]");
+const checkin = document.querySelector("[data-search-checkin]");
+const setLink = (link, url) => {
+  if (!link) return;
+  if (url) {
+    link.href = url;
+    link.removeAttribute("aria-disabled");
+  } else {
+    link.removeAttribute("href");
+    link.setAttribute("aria-disabled", "true");
+  }
+};
 const selectRow = (row) => {
   document.querySelector("[data-search-row].is-selected")?.classList.remove("is-selected");
   row.classList.add("is-selected");
-  detail.href = row.dataset.detailUrl;
-  detail.removeAttribute("aria-disabled");
+  setLink(detail, row.dataset.detailUrl);
+  setLink(edit, row.dataset.editUrl);
+  setLink(checkin, row.dataset.checkinUrl);
 };
 for (const row of rows) {
   row.addEventListener("click", () => selectRow(row));
@@ -29,22 +42,46 @@ const filters = headers.map((header, index) => {
   return input;
 });
 const normalize = (text) => text.toLocaleLowerCase("tr");
+const updateTotals = () => {
+  const rooms = document.querySelector("[data-total-rooms]");
+  const guests = document.querySelector("[data-total-guests]");
+  if (!rooms || !guests) return;
+  rooms.value = rows.filter((row) => !row.hidden).reduce((sum, row) => sum + Number(row.dataset.roomCount), 0);
+  guests.value = rows.filter((row) => !row.hidden).reduce((sum, row) => sum + Number(row.dataset.guestCount), 0);
+};
+updateTotals();
 for (const filter of filters) {
   filter?.addEventListener("input", () => {
     for (const row of rows) {
       row.hidden = filters.some((input, index) =>
         input && !normalize(row.cells[index].textContent).includes(normalize(input.value.trim()))
       );
+      let guestRow = row.nextElementSibling;
+      while (guestRow?.hasAttribute("data-search-guest")) {
+        guestRow.hidden = row.hidden;
+        guestRow = guestRow.nextElementSibling;
+      }
     }
+    updateTotals();
     const selected = rows.find((row) => row.classList.contains("is-selected") && !row.hidden);
     if (!selected) {
       const firstVisible = rows.find((row) => !row.hidden);
       if (firstVisible) selectRow(firstVisible);
       else {
         document.querySelector("[data-search-row].is-selected")?.classList.remove("is-selected");
-        detail.removeAttribute("href");
-        detail.setAttribute("aria-disabled", "true");
+        setLink(detail, null);
+        setLink(edit, null);
+        setLink(checkin, null);
       }
+      edit?.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (edit.hasAttribute("href")) {
+          window.parent.postMessage({ type: "reservation-search-edit", url: edit.href }, window.location.origin);
+        }
+      });
+      document.querySelectorAll(".arrival-filters input").forEach((input) => {
+        if (input.type !== "hidden") input.addEventListener("change", () => input.form.requestSubmit());
+      });
     }
   });
 }

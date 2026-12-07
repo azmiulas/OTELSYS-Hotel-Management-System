@@ -20,8 +20,33 @@
     <a href="?tab=departed"{% if active_tab == "departed" %} aria-current="page"{% endif %}>{% translate "Gidenler" %}</a>
     <a href="?tab=staying"{% if active_tab == "staying" %} aria-current="page"{% endif %}>{% translate "Kalanlar" %}</a>
   </nav>
-  <div class="search-actions"><a data-search-detail aria-disabled="true" target="_blank" rel="noopener">{% translate "▤ Oda Detay" %}</a></div>
+  {% if active_tab == "arrivals" %}
+  <div class="search-actions arrivals-actions">
+    <a data-search-checkin aria-disabled="true" target="_blank" rel="noopener">{% translate "Check-In" %}</a>
+    <button type="button" disabled>{% translate "Blokaj" %}</button>
+    <a data-search-edit aria-disabled="true">{% translate "Düzenle" %}</a>
+    <form method="get" class="arrival-filters">
+      <input type="hidden" name="tab" value="arrivals">
+      <label for="{{ arrival_form.start.id_for_label }}">{{ arrival_form.start.label }}</label>{{ arrival_form.start }}
+      <label for="{{ arrival_form.end.id_for_label }}">{{ arrival_form.end.label }}</label>{{ arrival_form.end }}
+      <div><label>{{ arrival_form.show_guests }} {{ arrival_form.show_guests.label }}</label><label>{{ arrival_form.all_reservations }} {{ arrival_form.all_reservations.label }}</label></div>
+      <button type="submit">{% translate "Göster" %}</button>
+      {% if arrival_form.errors %}<span role="alert">{{ arrival_form.errors }}</span>{% endif %}
+    </form>
+  </div>
+  {% else %}<div class="search-actions"><a data-search-detail aria-disabled="true" target="_blank" rel="noopener">{% translate "▤ Oda Detay" %}</a></div>{% endif %}
   <div class="search-table-wrap">
+    {% if active_tab == "arrivals" %}
+    <table class="arrival-table">
+      <thead><tr><th></th><th>{% translate "Rezervasyon No" %}</th><th>{% translate "Adı Soyadı / Grup Adı" %}</th><th>{% translate "Acente" %}</th><th>{% translate "Giriş Açıklama" %}</th><th>{% translate "Giriş" %}</th><th>{% translate "Çıkış" %}</th><th>{% translate "Toplam Oda" %}</th><th>{% translate "Pansiyon" %}</th><th>{% translate "Toplam Kişi" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Rezervasyon Grup" %}</th><th>{% translate "Ödeme Tip" %}</th><th>{% translate "Çocuk" %}</th><th>{% translate "Rezervasyon Durum" %}</th><th>Email</th><th>{% translate "Kayıt Tarih" %}</th></tr><tr class="search-filter-row" data-search-filters></tr></thead>
+      <tbody>
+      {% for reservation in reservations %}
+        <tr tabindex="0" data-search-row data-room-count="{{ reservation.room_count }}" data-guest-count="{{ reservation.guest_count }}"{% if reservation.status == "Rezervasyon" %} data-edit-url="{% url 'reservation_edit' reservation.pk %}"{% if reservation.room %} data-checkin-url="{% url 'check_in' reservation.pk %}"{% endif %}{% endif %}><td>›</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.agency }}</td><td></td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>{{ reservation.room_count }}</td><td>{{ reservation.board }}</td><td>{{ reservation.guest_count }}</td><td>{{ reservation.currency }}</td><td>{{ reservation.search_stay_total|floatformat:2 }}</td><td>{{ reservation.room.number }}</td><td>{{ reservation.get_reservation_group_display }}</td><td>{{ reservation.get_payment_type_display }}</td><td>{{ reservation.children_count }}</td><td>{{ reservation.get_booking_status_display }}</td><td>{{ reservation.email }}</td><td>{{ reservation.created_at|date:"d.m.Y" }}</td></tr>
+        {% if show_guests %}{% for guest in reservation.guests.all %}<tr data-search-guest><td></td><td></td><td>{{ guest.first_name }} {{ guest.last_name }}</td><td colspan="16"></td></tr>{% endfor %}{% endif %}
+      {% empty %}<tr><td colspan="19">{% translate "Bu listede kayıt bulunamadı." %}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% else %}
     <table>
       <thead><tr><th></th><th>{% translate "Oda" %}</th><th>{% translate "Ünvan" %}</th><th>{% translate "Adı Soyadı / Grup" %}</th><th>{% translate "Giriş Tarih" %}</th><th>{% translate "Çıkış Tarih" %}</th><th>{% translate "Mev." %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Bakiye" %} (TL)</th><th>{% translate "Folyo Id" %}</th><th>{% translate "Folyo" %}</th><th>{% translate "Oda Tip" %}</th><th>{% translate "Gün" %}</th><th>{% translate "Çıkış" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Giriş Saat" %}</th></tr><tr class="search-filter-row" data-search-filters></tr></thead>
       <tbody>
@@ -32,6 +57,8 @@
       {% endfor %}
       </tbody>
     </table>
+    {% endif %}
   </div>
+  {% if active_tab == "arrivals" %}<footer class="arrival-totals">{% translate "Toplam Oda" %} <output data-total-rooms>0</output> {% translate "Toplam Kişi" %} <output data-total-guests>0</output></footer>{% endif %}
 </body>
 </html>

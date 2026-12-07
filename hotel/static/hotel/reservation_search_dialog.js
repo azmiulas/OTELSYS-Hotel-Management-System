@@ -17,5 +17,12 @@
       dialog.close();
       window.openReservationDialog(document.querySelector("a[data-reservation-modal]"));
     }
+    if (event.data?.type === "reservation-search-edit") {
+      const url = new URL(event.data.url, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      const link = document.createElement("a");
+      link.href = url.href;
+      window.openReservationDialog(link);
+    }
   });
 })();

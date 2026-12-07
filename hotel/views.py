@@ -20,7 +20,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from .forms import (
-    MAX_GUESTS_PER_CHECK_IN, AssistantAvailabilityForm,
+    MAX_GUESTS_PER_CHECK_IN, ArrivalSearchForm, AssistantAvailabilityForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, FolioExtendStayForm, NightAuditPriceForm,
     OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
@@ -279,8 +279,33 @@ def reservation_search_popup(request):
     }
     if tab not in filters:
         return JsonResponse({"error": _("Geçersiz liste.")}, status=400)
-    reservations = list(Reservation.objects.filter(filters[tab], room__isnull=False)
-                        .select_related("room").order_by("room__number", "pk"))
+    arrival_form = None
+    show_guests = False
+    if tab == "arrivals":
+        initial = {"start": day, "end": day}
+        arrival_form = ArrivalSearchForm(
+            request.GET if "start" in request.GET or "end" in request.GET else None,
+            initial=initial,
+        )
+        if arrival_form.is_bound:
+            if arrival_form.is_valid():
+                data = arrival_form.cleaned_data
+                show_guests = data["show_guests"]
+                arrival_filter = Q() if data["all_reservations"] else Q(
+                    status=Reservation.Status.RESERVED, check_in__range=(data["start"], data["end"])
+                )
+                queryset = Reservation.objects.filter(arrival_filter)
+            else:
+                queryset = Reservation.objects.none()
+        else:
+            queryset = Reservation.objects.filter(filters[tab])
+        queryset = queryset.prefetch_related("nightly_rates")
+        if show_guests:
+            queryset = queryset.prefetch_related("guests")
+        queryset = queryset.order_by("check_in", "pk")
+    else:
+        queryset = Reservation.objects.filter(filters[tab], room__isnull=False).order_by("room__number", "pk")
+    reservations = list(queryset.select_related("room"))
     ids = [reservation.pk for reservation in reservations]
     payments = dict(RoomPayment.objects.filter(reservation_id__in=ids).filter(
         Q(reservation__opening_balance_at__isnull=True) |
@@ -297,8 +322,17 @@ def reservation_search_popup(request):
             reservation.pk, Decimal("0")
         ) - payments.get(reservation.pk, Decimal("0"))
         reservation.search_nights = (reservation.check_out - reservation.check_in).days
+        if tab == "arrivals":
+            reservation.search_stay_total = (
+                reservation.price * reservation.search_nights
+                + sum(
+                    rate.amount - reservation.price for rate in reservation.nightly_rates.all()
+                    if reservation.check_in <= rate.service_date < reservation.check_out
+                )
+            ) * reservation.room_count
     return render(request, "hotel/reservation_search_popup.html", {
-        "reservations": reservations, "active_tab": tab,
+        "reservations": reservations, "active_tab": tab, "arrival_form": arrival_form,
+        "show_guests": show_guests,
     })
 
 
@@ -614,6 +648,12 @@ def reservation_room_search(request):
         return JsonResponse({"error": _("Çıkış tarihi giriş tarihinden sonra olmalıdır.")}, status=400)
 
     all_rooms = request.GET.get("all") == "1"
+    ignore_reservation_id = request.GET.get("reservation")
+    if ignore_reservation_id:
+        if not ignore_reservation_id.isascii() or not ignore_reservation_id.isdigit() or len(ignore_reservation_id) > 18:
+            return JsonResponse({"error": _("Geçersiz rezervasyon.")}, status=400)
+        reservation = get_object_or_404(Reservation, pk=ignore_reservation_id, status=Reservation.Status.RESERVED)
+        ignore_reservation_id = reservation.pk
     room_type = request.GET.get("room_type", "ECO")
     known_types = set(Room.objects.values_list("room_type", flat=True).distinct())
     if not all_rooms and room_type not in known_types:
@@ -623,6 +663,7 @@ def reservation_room_search(request):
         number
         for option in availability_options(
             "ECO", check_in, check_out, include_tariffs=False,
+            ignore_reservation_id=ignore_reservation_id,
         )["options"]
         for number in option["room_numbers"]
     }
@@ -721,6 +762,63 @@ def reservation_create(request):
             _("Ad"), _("Doğum Tarihi"), _("Medeni Hal"), _("Cinsiyet"), _("İkamet"), _("Doğum Yeri"),
             _("Nüfus İl"), _("Nüfus İlçe"),
         ),
+    })
+
+
+@login_required
+@xframe_options_sameorigin
+@require_http_methods(["GET", "POST"])
+def reservation_edit(request, pk):
+    reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    if reservation.status != Reservation.Status.RESERVED:
+        messages.error(request, _("Yalnızca bekleyen rezervasyonlar düzenlenebilir."))
+        return redirect("reservation_screen", pk=pk)
+    modal = request.GET.get("modal") == "1"
+    old_currency = reservation.currency
+    form = ReservationEntryForm(
+        request.POST if request.method == "POST" else None,
+        instance=reservation, business_date=current_business_day().date,
+    )
+    if request.method == "POST" and form.is_valid():
+        requested_currency = form.cleaned_data["currency"]
+        rate = rate_date = rate_error = None
+        if requested_currency != old_currency:
+            try:
+                rate, rate_date = get_tcmb_rate(requested_currency)
+            except TCMBRateUnavailable as error:
+                rate_error = str(error)
+        with transaction.atomic():
+            day = lock_business_day()
+            Room.objects.select_for_update().order_by("pk").first()
+            locked = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+            old_price, locked_currency = locked.price, locked.currency
+            if locked.status != Reservation.Status.RESERVED:
+                form.add_error(None, _("Rezervasyon durumu değişti; düzenleme kaydedilmedi."))
+            elif locked_currency != old_currency:
+                form.add_error(None, _("Rezervasyon değişti; sayfayı yenileyip tekrar deneyin."))
+            else:
+                form = ReservationEntryForm(request.POST, instance=locked, business_date=day.date)
+                if form.is_valid():
+                    if requested_currency != locked_currency and rate is None:
+                        form.add_error("currency", rate_error or _("Döviz kuru alınamadı."))
+                    if (form.cleaned_data["booking_status"] == Reservation.BookingStatus.CANCELLED
+                            and locked.payments.exists()):
+                        form.add_error("booking_status", _("Ödemesi bulunan rezervasyon iptal edilemez."))
+                if form.is_valid():
+                    updated = form.save(commit=False)
+                    if requested_currency != locked_currency:
+                        updated.exchange_rate, updated.exchange_rate_date = rate, rate_date
+                    if updated.booking_status == Reservation.BookingStatus.CANCELLED:
+                        updated.status = Reservation.Status.CANCELLED
+                    updated.save()
+                    if updated.price != old_price or updated.currency != locked_currency:
+                        updated.nightly_rates.all().delete()
+                    messages.success(request, _("Rezervasyon güncellendi."))
+                    if modal:
+                        return render(request, "hotel/walk_in_saved.html", {"reservation": updated})
+                    return redirect("reservation_screen", pk=pk)
+    return render(request, "hotel/reservation_form.html", {
+        "form": form, "reservation": reservation, "edit_mode": True, "modal": modal,
     })
 
 

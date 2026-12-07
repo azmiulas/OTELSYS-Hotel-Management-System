@@ -1721,6 +1721,100 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("reservation_search_popup"), {"tab": "staying"})
         self.assertEqual(response.context["reservations"][0].search_balance, Decimal("-180.00"))
 
+    def test_arrival_search_filters_dates_and_shows_all_and_guest_rows(self):
+        day = self.business_date
+        arrival = self.create_reservation(check_in=day, check_out=day + timedelta(days=1), room=None)
+        future = self.create_reservation(
+            reservation_id="future", room=None,
+            check_in=day + timedelta(days=5), check_out=day + timedelta(days=7), room_count=2,
+        )
+        ReservationNightlyRate.objects.create(
+            reservation=future, service_date=day + timedelta(days=5), amount=Decimal("90.00"),
+        )
+        self.create_saved_guest(future, first_name="Misafir", last_name="Örnek")
+        cancelled = self.create_reservation(
+            reservation_id="cancelled", room=None, status=Reservation.Status.CANCELLED,
+            check_in=day, check_out=day + timedelta(days=1),
+        )
+        url = reverse("reservation_search_popup")
+        response = self.client.get(url, {"tab": "arrivals"})
+        self.assertEqual([r.pk for r in response.context["reservations"]], [arrival.pk])
+        params = {
+            "tab": "arrivals", "start": day.isoformat(),
+            "end": (day + timedelta(days=6)).isoformat(), "show_guests": "on",
+        }
+        response = self.client.get(url, params)
+        self.assertEqual({r.pk for r in response.context["reservations"]}, {arrival.pk, future.pk})
+        future_result = next(r for r in response.context["reservations"] if r.pk == future.pk)
+        self.assertEqual(future_result.search_stay_total, Decimal("420.00"))
+        self.assertContains(response, "Misafir Örnek")
+        params["all_reservations"] = "on"
+        response = self.client.get(url, params)
+        self.assertEqual({r.pk for r in response.context["reservations"]}, {arrival.pk, future.pk, cancelled.pk})
+        params["end"] = (day - timedelta(days=1)).isoformat()
+        response = self.client.get(url, params)
+        self.assertContains(response, "Bitiş tarihi başlangıç tarihinden önce olamaz.")
+
+    def test_pending_reservation_edit_saves_and_replaces_nightly_prices(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            check_in=day, check_out=day + timedelta(days=2),
+            booking_status=Reservation.BookingStatus.GUARANTEED,
+            check_in_time=time(12), check_out_time=time(12),
+        )
+        ReservationNightlyRate.objects.create(reservation=reservation, service_date=day, amount="90.00")
+        data = {
+            "guest_first_name": "Mina", "guest_last_name": "Kaya", "room": self.room.pk,
+            "room_type": self.room.room_type, "room_count": "1", "guest_count": "1", "children_count": "0",
+            "price": "150.00", "currency": "TRY", "check_in": day.isoformat(),
+            "check_out": (day + timedelta(days=2)).isoformat(), "check_in_time": "12:00",
+            "check_out_time": "12:00", "board": "RO", "payment_type": "self_payment",
+            "source": "individual", "credit_type": "standard", "booking_status": "guaranteed",
+        }
+        response = self.client.post(reverse("reservation_edit", args=[reservation.pk]), data)
+        self.assertRedirects(response, reverse("reservation_screen", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual((reservation.guest_first_name, reservation.price), ("Mina", Decimal("150.00")))
+        self.assertFalse(reservation.nightly_rates.exists())
+        reservation.status = Reservation.Status.CHECKED_IN
+        reservation.save(update_fields=["status"])
+        data["price"] = "200.00"
+        self.client.post(reverse("reservation_edit", args=[reservation.pk]), data)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.price, Decimal("150.00"))
+
+    def test_edit_preserves_nightly_rates_until_currency_changes(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            check_in=day, check_out=day + timedelta(days=2),
+            booking_status=Reservation.BookingStatus.GUARANTEED,
+            check_in_time=time(12), check_out_time=time(12), currency="TRY",
+        )
+        ReservationNightlyRate.objects.create(reservation=reservation, service_date=day, amount="90.00")
+        data = {
+            "guest_first_name": "Ada", "guest_last_name": "Yilmaz", "room": self.room.pk,
+            "room_type": self.room.room_type, "room_count": "1", "guest_count": "1", "children_count": "0",
+            "price": "120.00", "currency": "TRY", "check_in": day.isoformat(),
+            "check_out": (day + timedelta(days=2)).isoformat(), "check_in_time": "12:00",
+            "check_out_time": "12:00", "board": "RO", "payment_type": "self_payment",
+            "source": "individual", "credit_type": "standard", "booking_status": "guaranteed",
+        }
+        url = reverse("reservation_edit", args=[reservation.pk])
+        self.client.post(url, data)
+        self.assertEqual(reservation.nightly_rates.count(), 1)
+        data["currency"] = "EUR"
+        with patch("hotel.views.get_tcmb_rate", return_value=(Decimal("40.00"), day)):
+            self.client.post(url, data)
+        reservation.refresh_from_db()
+        self.assertEqual((reservation.currency, reservation.exchange_rate), ("EUR", Decimal("40.00")))
+        self.assertFalse(reservation.nightly_rates.exists())
+        self.create_payment(reservation)
+        data["booking_status"] = "cancelled"
+        response = self.client.post(url, data)
+        self.assertContains(response, "Ödemesi bulunan rezervasyon iptal edilemez.")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+
     def test_blocked_rooms_are_excluded_from_vacant_filters(self):
         day = self.business_date
         clean_blocked = Room.objects.get(number="100B")

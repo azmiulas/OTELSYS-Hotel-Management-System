@@ -1,3 +1,4 @@
+(() => {
 const roomPicker = document.querySelector("[data-room-search-dialog]");
 const reservationForm = document.querySelector("[data-reservation-form]");
 
@@ -59,6 +60,9 @@ if (roomPicker && reservationForm) {
     const url = new URL(roomPicker.dataset.searchUrl, window.location.href);
     url.searchParams.set("check_in", checkIn.value);
     url.searchParams.set("check_out", checkOut.value);
+    if (roomPicker.dataset.reservationId) {
+      url.searchParams.set("reservation", roomPicker.dataset.reservationId);
+    }
     if (showAllRooms) {
       url.searchParams.set("all", "1");
     } else {
@@ -161,3 +165,4 @@ if (roomPicker && reservationForm) {
   }
   updateAssignmentValues();
 }
+})();

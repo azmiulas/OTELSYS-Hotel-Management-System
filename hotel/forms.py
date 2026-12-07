@@ -347,6 +347,19 @@ class ReservationStatusForm(forms.Form):
     )
 
 
+class ArrivalSearchForm(forms.Form):
+    start = forms.DateField(label=_("Başlangıç Tarih"), widget=forms.DateInput(attrs={"type": "date"}))
+    end = forms.DateField(label=_("Bitiş Tarih"), widget=forms.DateInput(attrs={"type": "date"}))
+    show_guests = forms.BooleanField(label=_("Müşterileri Göster"), required=False)
+    all_reservations = forms.BooleanField(label=_("Tüm Rezervasyonlar"), required=False)
+
+    def clean(self):
+        data = super().clean()
+        if data.get("start") and data.get("end") and data["start"] > data["end"]:
+            self.add_error("end", _("Bitiş tarihi başlangıç tarihinden önce olamaz."))
+        return data
+
+
 class RoomTypeRateForm(forms.ModelForm):
     class Meta:
         model = RoomTypeRate
