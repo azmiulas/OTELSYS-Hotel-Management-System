@@ -230,17 +230,45 @@ class ReservationEntryForm(ReservationForm):
         label=_("Komisyon Tip"), required=False,
         choices=[("", "")] + [(str(value), f"%{value}") for value in (10, 15, 20, 25, 30, 5)],
     )
+    early_discount_percent = forms.DecimalField(
+        label=_("Erken İndirim Yüzde"), required=False, max_digits=5, decimal_places=2,
+        min_value=0, max_value=100,
+        widget=forms.NumberInput(attrs={"min": "0", "max": "100", "step": "0.01"}),
+    )
+    discount_percent = forms.DecimalField(
+        label=_("İndirim Yüzde"), required=False, max_digits=5, decimal_places=2,
+        min_value=0, max_value=100,
+        widget=forms.NumberInput(attrs={"min": "0", "max": "100", "step": "0.01"}),
+    )
+    discount_amount = forms.DecimalField(
+        label=_("İndirim Tutar"), initial=Decimal("0.000"), required=False,
+        max_digits=12, decimal_places=3,
+        min_value=0, widget=forms.NumberInput(attrs={"min": "0", "step": "0.001"}),
+    )
+    origin_country = forms.ChoiceField(label=_("Geldiği Yer"), required=False)
+    reservation_description = forms.CharField(
+        label=_("Rezervasyon Açıklama"), required=False,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
 
     class Meta(ReservationForm.Meta):
         fields = ReservationForm.Meta.fields + [
             "agency_reference", "payment_type", "source", "credit_type",
             "check_in_time", "check_out_time", "commission_type", "reservation_group",
-            "booking_status",
+            "booking_status", "quota", "free_apply", "early_discount_enabled",
+            "early_discount_percent", "discount_enabled", "discount_percent",
+            "discount_amount", "discount_description", "origin_country",
+            "reservation_description",
         ]
         widgets = {
             **ReservationForm.Meta.widgets,
             "check_in_time": forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
             "check_out_time": forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
+            "quota": forms.CheckboxInput(),
+            "free_apply": forms.CheckboxInput(),
+            "early_discount_enabled": forms.CheckboxInput(),
+            "discount_enabled": forms.CheckboxInput(),
+            "discount_description": forms.TextInput(),
         }
 
     def __init__(self, *args, **kwargs):
@@ -259,6 +287,7 @@ class ReservationEntryForm(ReservationForm):
         self.fields["room_count"].label = _("O.Adet")
         self.fields["guest_count"].label = _("K.Adet")
         self.fields["currency"].label = _("Döviz")
+        self.fields["origin_country"].choices = country_choices()
         agency = self.instance.agency if self.instance.pk else ""
         agencies = ["Agoda", "Booking.com", "Expedia", "Hotelbeds", "Odamax (ETS)", "Trip.com", "Walkin"]
         if agency and agency not in agencies:
@@ -307,6 +336,9 @@ class ReservationEntryForm(ReservationForm):
             self.fields["guest_first_name"].widget.attrs["autofocus"] = True
             self.fields["check_in"].initial = self.business_date
             self.fields["check_out"].initial = self.business_date + timedelta(days=1)
+
+    def clean_discount_amount(self):
+        return self.cleaned_data.get("discount_amount") or Decimal("0.000")
 
 
 class ReservationStatusForm(forms.Form):
@@ -452,6 +484,15 @@ class AssistantPreReservationForm(forms.Form):
 
 
 country_names = gettext.translation("iso3166-1", pycountry.LOCALES_DIR, languages=["tr"], fallback=True)
+
+
+def country_choices():
+    english = (get_language() or "").startswith("en")
+    countries = [
+        (country.alpha_2, f"{country.alpha_2} — {country.name if english else country_names.gettext(country.name)}")
+        for country in pycountry.countries
+    ]
+    return [("", "")] + sorted(countries, key=lambda choice: choice[1].casefold())
 
 
 class GuestForm(forms.ModelForm):

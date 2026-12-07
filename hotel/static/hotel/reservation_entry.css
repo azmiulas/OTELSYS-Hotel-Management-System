@@ -74,8 +74,12 @@
 .entry-row input[data-stay-days]:disabled { background: #e8e9eb; color: #6b7280; }
 .entry-error { display: block; margin: 1px 0 3px; font-size: 10px; line-height: 1.2; white-space: normal; }
 .entry-row input[type="checkbox"] { width: 13px; height: 13px; margin: 4px 0; }
+.entry-toggle-input { display: flex; align-items: center; gap: 7px; }
+.entry-toggle-input input[type="number"] { width: 86px; height: 20px; padding: 1px 3px; border: 1px solid #849abe; border-radius: 0; font: 11px Arial, sans-serif; }
+.reservation-options input[name="discount_amount"] { max-width: 96px; }
 .reservation-options .entry-row { grid-template-columns: 128px minmax(0, 1fr); }
 .entry-description { display: grid; gap: 3px; padding-top: 3px; }
+.entry-description textarea { width: 100%; min-height: 46px; padding: 2px 3px; border: 1px solid #849abe; border-radius: 0; background: #fff; color: #0b0f16; font: 11px Arial, sans-serif; resize: vertical; }
 .entry-description div { min-height: 46px; border: 1px solid #849abe; padding: 2px 4px; background: #e8e9eb; color: #6b7280; }
 .reservation-report-actions { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; }
 .reservation-report-actions button { min-width: 110px; }

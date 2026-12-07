@@ -52,14 +52,14 @@
         {% if reservation %}{% include "hotel/reservation_entry_field.html" with field=status_form.booking_status %}{% else %}{% include "hotel/reservation_entry_field.html" with field=form.booking_status %}{% endif %}
         <div class="entry-row"><b>{% translate "Opsiyon Tarih" %}</b><span class="entry-placeholder">—</span></div>
         <div class="entry-row"><b>{% translate "Breakdown Kullanma" %}</b><input type="checkbox" disabled aria-label="{% translate 'Breakdown Kullanma' %}"></div>
-        <div class="entry-row"><b>{% translate "Kontenjan" %}</b><input type="checkbox" disabled aria-label="{% translate 'Kontenjan' %}"></div>
-        <div class="entry-row"><b>{% translate "Ücretsiz Uygula" %}</b><input type="checkbox" disabled aria-label="{% translate 'Ücretsiz Uygula' %}"></div>
-        <div class="entry-row"><b>{% translate "Erken İndirim Yüzde" %}</b><input type="checkbox" disabled aria-label="{% translate 'Erken İndirim Yüzde' %}"></div>
-        <div class="entry-row"><b>{% translate "İndirim Yüzde" %}</b><input type="checkbox" disabled aria-label="{% translate 'İndirim Yüzde' %}"></div>
-        <div class="entry-row"><b>{% translate "İndirim Tutar" %}</b><span class="entry-placeholder short">—</span></div>
-        <div class="entry-row"><b>{% translate "İndirim Açıklama" %}</b><span class="entry-placeholder">—</span></div>
-        <div class="entry-row"><b>{% translate "Geldiği Yer" %}</b><span class="entry-placeholder">—</span></div>
-        <div class="entry-description"><b>{% translate "Rezervasyon Açıklama" %}</b><div>—</div></div>
+        <div class="entry-row"><b>{% translate "Kontenjan" %}</b><div class="entry-control"><label class="sr-only" for="{{ form.quota.id_for_label }}">{{ form.quota.label }}</label>{{ form.quota }}</div></div>
+        <div class="entry-row"><b>{% translate "Ücretsiz Uygula" %}</b><div class="entry-control"><label class="sr-only" for="{{ form.free_apply.id_for_label }}">{{ form.free_apply.label }}</label>{{ form.free_apply }}</div></div>
+        <div class="entry-row"><b>{% translate "Erken İndirim Yüzde" %}</b><div class="entry-toggle-input"><label class="sr-only" for="{{ form.early_discount_enabled.id_for_label }}">{{ form.early_discount_enabled.label }}</label>{{ form.early_discount_enabled }}{{ form.early_discount_percent }}{% for error in form.early_discount_percent.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div></div>
+        <div class="entry-row"><b>{% translate "İndirim Yüzde" %}</b><div class="entry-toggle-input"><label class="sr-only" for="{{ form.discount_enabled.id_for_label }}">{{ form.discount_enabled.label }}</label>{{ form.discount_enabled }}{{ form.discount_percent }}{% for error in form.discount_percent.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div></div>
+        <div class="entry-row"><label for="{{ form.discount_amount.id_for_label }}">{{ form.discount_amount.label }}</label><div class="entry-control">{{ form.discount_amount }}{% for error in form.discount_amount.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div></div>
+        <div class="entry-row"><label for="{{ form.discount_description.id_for_label }}">{{ form.discount_description.label }}</label><div class="entry-control">{{ form.discount_description }}</div></div>
+        <div class="entry-row"><label for="{{ form.origin_country.id_for_label }}">{{ form.origin_country.label }}</label><div class="entry-control">{{ form.origin_country }}{% for error in form.origin_country.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div></div>
+        <div class="entry-description"><label for="{{ form.reservation_description.id_for_label }}">{{ form.reservation_description.label }}</label>{{ form.reservation_description }}</div>
       </section>
       <aside class="reservation-report-actions" aria-label="{% translate 'Rapor işlemleri' %}">
         <button type="button" disabled>{% translate "⌕ Rapor" %}</button>

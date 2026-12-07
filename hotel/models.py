@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -97,6 +99,22 @@ class Reservation(models.Model):
     commission_type = models.CharField(_("Komisyon Tip"), max_length=2, blank=True)
     reservation_group = models.CharField(_("Rezervasyon Grup"), max_length=20, choices=ReservationGroup.choices, blank=True)
     booking_status = models.CharField(_("Rezervasyon Durum"), max_length=20, choices=BookingStatus.choices, blank=True)
+    quota = models.BooleanField(_("Kontenjan"), default=False)
+    free_apply = models.BooleanField(_("Ücretsiz Uygula"), default=False)
+    early_discount_enabled = models.BooleanField(_("Erken indirim uygula"), default=False)
+    early_discount_percent = models.DecimalField(
+        _("Erken indirim yüzdesi"), max_digits=5, decimal_places=2, null=True, blank=True,
+    )
+    discount_enabled = models.BooleanField(_("İndirim uygula"), default=False)
+    discount_percent = models.DecimalField(
+        _("İndirim yüzdesi"), max_digits=5, decimal_places=2, null=True, blank=True,
+    )
+    discount_amount = models.DecimalField(
+        _("İndirim tutarı"), max_digits=12, decimal_places=3, default=Decimal("0.000"),
+    )
+    discount_description = models.CharField(_("İndirim açıklaması"), max_length=255, blank=True)
+    origin_country = models.CharField(_("Geldiği Yer"), max_length=2, blank=True)
+    reservation_description = models.TextField(_("Rezervasyon Açıklama"), blank=True)
     price = models.DecimalField(_("Fiyat"), max_digits=10, decimal_places=2, default=0)
     currency = models.CharField(_("Para birimi"), max_length=3, choices=CURRENCY_CHOICES, default="TRY")
     exchange_rate = models.DecimalField(_("Rezervasyon kuru"), max_digits=12, decimal_places=6, null=True, blank=True)

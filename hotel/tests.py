@@ -1840,6 +1840,10 @@ class ReservationWorkflowTests(TestCase):
         url = reverse("reservation_create")
         response = self.client.get(url)
         form = response.context["form"]
+        self.assertEqual(form["discount_amount"].value(), Decimal("0.000"))
+        self.assertContains(response, 'name="discount_amount"')
+        self.assertContains(response, 'step="0.001"')
+        self.assertContains(response, 'value="0.000"')
         self.assertContains(response, 'name="guest_first_name" maxlength="100" autofocus')
         self.assertEqual(form["board"].value(), "RO")
         self.assertEqual(form["payment_type"].value(), "self_payment")
@@ -1901,6 +1905,38 @@ class ReservationWorkflowTests(TestCase):
                 "Odamax (ETS)", "Trip.com", "Walkin",
             )]],
         )
+
+    def test_reservation_entry_saves_options_and_origin_country(self):
+        response = self.client.get(reverse("reservation_create"))
+        self.assertContains(response, '<option value="TR">TR — Türkiye</option>')
+        payload = {
+            "guest_first_name": "Mina", "guest_last_name": "Kaya", "room_type": "STD",
+            "room_count": "1", "guest_count": "1", "children_count": "0",
+            "price": "120", "currency": "TRY",
+            "check_in": self.business_date.isoformat(),
+            "check_out": (self.business_date + timedelta(days=1)).isoformat(),
+            "check_in_time": "12:00", "check_out_time": "12:00",
+            "board": "RO", "payment_type": "self_payment", "source": "individual",
+            "credit_type": "standard", "booking_status": "guaranteed",
+            "quota": "on", "free_apply": "on",
+            "early_discount_enabled": "on", "early_discount_percent": "10.5",
+            "discount_enabled": "on", "discount_percent": "5",
+            "discount_amount": "12.345", "discount_description": "Kampanya",
+            "origin_country": "TR", "reservation_description": "Özel not",
+        }
+        response = self.client.post(reverse("reservation_create"), payload)
+        reservation = Reservation.objects.get()
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertTrue(reservation.quota)
+        self.assertTrue(reservation.free_apply)
+        self.assertTrue(reservation.early_discount_enabled)
+        self.assertEqual(reservation.early_discount_percent, Decimal("10.50"))
+        self.assertTrue(reservation.discount_enabled)
+        self.assertEqual(reservation.discount_percent, Decimal("5.00"))
+        self.assertEqual(reservation.discount_amount, Decimal("12.345"))
+        self.assertEqual(reservation.discount_description, "Kampanya")
+        self.assertEqual(reservation.origin_country, "TR")
+        self.assertEqual(reservation.reservation_description, "Özel not")
 
     def test_reservation_room_type_selector_uses_current_inventory(self):
         Room.objects.create(number="701", room_type="DELUXE")
