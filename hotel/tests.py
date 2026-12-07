@@ -1886,7 +1886,7 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("reservation_create"))
         self.assertEqual(
             list(response.context["form"].fields["agency"].choices),
-            [("", "—"), *[(name, name) for name in (
+            [("", ""), *[(name, name) for name in (
                 "Agoda", "Booking.com", "Expedia", "Hotelbeds",
                 "Odamax (ETS)", "Trip.com", "Walkin",
             )]],

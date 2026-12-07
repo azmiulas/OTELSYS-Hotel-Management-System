@@ -266,7 +266,7 @@ class ReservationEntryForm(ReservationForm):
             agencies.sort(key=str.casefold)
         self.fields["agency"] = forms.ChoiceField(
             label=_("Acente"), required=False,
-            choices=[("", "—"), *((name, name) for name in agencies)],
+            choices=[("", ""), *((name, name) for name in agencies)],
         )
         self.fields["board"] = forms.ChoiceField(
             label=_("Pansiyon Tip"), choices=[("RO", "RO"), ("BB", "BB")], initial="RO",
