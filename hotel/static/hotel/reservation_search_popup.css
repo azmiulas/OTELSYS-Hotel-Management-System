@@ -1,0 +1,24 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: #adbfda; color: #080f1c; font: 11px Arial, sans-serif; }
+body { display: flex; flex-direction: column; }
+.search-title { display: flex; justify-content: space-between; align-items: center; min-height: 31px; padding-left: 8px; background: #f0f0f2; }
+.search-title button { width: 40px; height: 30px; border: 0; background: transparent; font-size: 17px; cursor: pointer; }
+.search-toolbar { display: flex; min-height: 33px; background: #d7dbe7; }
+.search-toolbar a, .search-toolbar button { display: inline-flex; align-items: center; padding: 3px 8px; border: 0; border-right: 1px solid #879bb7; background: transparent; color: #111; font: 11px Arial, sans-serif; text-decoration: none; cursor: pointer; }
+h1 { margin: 0; padding: 5px; background: #f7ddb0; text-align: center; font: bold 15px Arial, sans-serif; }
+.search-tabs { display: flex; }
+.search-tabs a { flex: 1; padding: 4px; border: 1px solid #758ba9; background: linear-gradient(#f7f7fa, #c0c4d2); color: #111; font-weight: bold; text-align: center; text-decoration: none; }
+.search-tabs a[aria-current="page"] { border-color: #244ec9; background: #ffc286; }
+.search-actions { padding: 7px; border-bottom: 1px solid #758ba9; }
+.search-actions a { display: inline-flex; align-items: center; min-width: 112px; height: 40px; padding: 5px; border: 1px solid #758ba9; background: linear-gradient(#f6f7fa, #c2cadd); color: #111; font-weight: bold; text-decoration: none; }
+.search-actions a[aria-disabled="true"] { color: #777; }
+.search-table-wrap { overflow: auto; }
+table { width: 100%; border-collapse: collapse; table-layout: auto; background: #fff; white-space: nowrap; }
+th, td { height: 21px; padding: 2px 4px; border: 1px solid #8da4c4; text-align: left; }
+th { background: #e1e5ed; }
+.search-filter-row th { padding: 0; background: #fff; }
+.search-filter-row input { width: 100%; min-width: 20px; height: 20px; border: 0; font: inherit; }
+td { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+tbody tr:nth-child(even) { background: #f0f3f9; }
+tbody tr[data-search-row] { cursor: pointer; }
+tbody tr.is-selected { background: #6b95d9; color: #fff; }

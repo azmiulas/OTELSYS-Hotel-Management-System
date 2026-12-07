@@ -10,6 +10,8 @@ An occupied or reserved room's folder contains a white ruled document showing th
 
 On mobile, the room dashboard uses compact square cards so the current room catalogue fits on screen; exceptionally small screens, additional rooms or messages can still make the page scroll rather than hide content.
 
+The dashboard's Gelecekler, Gelenler, Gidecekler, Gidenler and Kalanlar counters open a reservation-search dialog with five corresponding lists and a link to the selected room's folio. Lists use the active business day; Kalanlar includes checked-in stays, including those due to leave. Check-out now records its business day for Gidenler; older check-outs without a recorded business day are not included.
+
 The room information popup shows the agency, reservation number and holder, guest count and list, stay dates and board. Reservation group names and arrival/departure times are not currently stored.
 
 Room check-in cancellation is permitted only on the active business day on which the room was checked in, and only when the reservation has no payment records. The actual check-in business date is recorded separately from the planned arrival date. Stays checked in before this date was tracked cannot be cancelled because their actual check-in day is unknown.

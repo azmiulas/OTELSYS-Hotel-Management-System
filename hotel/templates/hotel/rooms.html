@@ -132,16 +132,20 @@
     <button type="button" data-filter="occupied" aria-pressed="false">{% translate "Dolu Oda" %}<strong data-count="occupied">{{ room_counts.occupied }}</strong></button>
     <button type="button" data-filter="guests" aria-pressed="false">{% translate "Toplam Kişi" %}<strong data-count="guests">{{ room_counts.guests }}</strong></button>
     <button type="button" data-filter="children" aria-pressed="false">{% translate "Toplam Çocuk" %}<strong data-count="children">{{ room_counts.children }}</strong></button>
-    <button type="button" data-filter="arrivals" aria-pressed="false">{% translate "Gelecekler" %}<strong data-count="arrivals">{{ room_counts.arrivals }}</strong></button>
-    <button type="button" data-filter="arrived" aria-pressed="false">{% translate "Gelenler" %}<strong data-count="arrived">{{ room_counts.arrived }}</strong></button>
-    <button type="button" data-filter="departing" aria-pressed="false">{% translate "Gidecekler" %}<strong data-count="departing">{{ room_counts.departing }}</strong></button>
-    <button type="button" disabled title="{% translate 'Check-out iş günü henüz kaydedilmiyor.' %}">{% translate "Gidenler" %}<strong>—</strong></button>
-    <button type="button" data-filter="staying" aria-pressed="false">{% translate "Kalanlar" %}<strong data-count="staying">{{ room_counts.staying }}</strong></button>
+    <button type="button" data-reservation-search-tab="arrivals">{% translate "Gelecekler" %}<strong data-count="arrivals">{{ room_counts.arrivals }}</strong></button>
+    <button type="button" data-reservation-search-tab="arrived">{% translate "Gelenler" %}<strong data-count="arrived">{{ room_counts.arrived }}</strong></button>
+    <button type="button" data-reservation-search-tab="departing">{% translate "Gidecekler" %}<strong data-count="departing">{{ room_counts.departing }}</strong></button>
+    <button type="button" data-reservation-search-tab="departed">{% translate "Gidenler" %}<strong>{{ room_counts.departed }}</strong></button>
+    <button type="button" data-reservation-search-tab="staying">{% translate "Kalanlar" %}<strong data-count="staying">{{ room_counts.staying }}</strong></button>
   </div>
   <p class="room-filters-note">{% translate "Sayılar iş gününü ve tüm odaları gösterir. — işareti henüz kaydedilmeyen bilgidir." %} {% translate "Diğer işlemlerden sonra Yenile'yi kullanın." %}</p>
   <div class="room-filter-actions"><button type="button" data-clear-filters>{% translate "Filtreleri temizle" %}</button><button type="button" data-refresh-rooms>{% translate "Yenile" %}</button></div>
 </aside>
 </div>
+<dialog class="reservation-search-dialog" data-reservation-search-dialog data-url="{% url 'reservation_search_popup' %}" aria-label="{% translate 'Rezervasyon Arama' %}">
+  <iframe title="{% translate 'Rezervasyon Arama' %}" data-reservation-search-frame></iframe>
+</dialog>
+<script src="{% static 'hotel/reservation_search_dialog.js' %}" defer></script>
 <script src="{% static 'hotel/room_actions.js' %}" defer></script>
 <script src="{% static 'hotel/housekeeping_sync.js' %}" defer></script>
 <script src="{% static 'hotel/room_filters.js' %}" defer></script>

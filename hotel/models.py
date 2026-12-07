@@ -134,6 +134,7 @@ class Reservation(models.Model):
     )
     no_show = models.BooleanField("No-show", default=False)
     checked_in_on = models.DateField(_("Check-in işlem tarihi"), null=True, blank=True)
+    checked_out_on = models.DateField(_("Check-out iş günü"), null=True, blank=True)
     checked_out_at = models.DateTimeField(_("Çıkış zamanı"), null=True, blank=True)
     created_at = models.DateTimeField(_("Oluşturulma zamanı"), auto_now_add=True)
 

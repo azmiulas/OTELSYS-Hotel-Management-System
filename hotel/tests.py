@@ -456,6 +456,7 @@ class ReservationWorkflowTests(TestCase):
         self.room.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
         self.assertIsNotNone(reservation.checked_out_at)
+        self.assertEqual(reservation.checked_out_on, self.business_date)
         self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
 
     def test_help_agent_checkout_allows_missing_guest_records(self):
@@ -1662,8 +1663,63 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(counts["dnd"], 1)
         self.assertEqual((counts["guests"], counts["children"]), (3, 1))
         self.assertEqual((counts["arrivals"], counts["arrived"], counts["departing"]), (1, 1, 1))
-        self.assertContains(response, 'data-filter="arrivals"')
-        self.assertContains(response, "Check-out iş günü henüz kaydedilmiyor.")
+        self.assertContains(response, 'data-reservation-search-tab="arrivals"')
+        self.assertContains(response, 'data-reservation-search-tab="departed"')
+
+    def test_reservation_search_popup_uses_business_day_and_selected_tab(self):
+        day = self.business_date
+        arrived = self.create_reservation(
+            reservation_id="arrived", status=Reservation.Status.CHECKED_IN,
+            checked_in_on=day, check_in=day, check_out=day + timedelta(days=1),
+        )
+        departing = self.create_reservation(
+            reservation_id="departing", room=Room.objects.get(number="100B"),
+            status=Reservation.Status.CHECKED_IN, check_in=day - timedelta(days=2),
+            check_out=day, checked_in_on=day - timedelta(days=2),
+        )
+        arrival = self.create_reservation(
+            reservation_id="arrival", room=Room.objects.get(number="100C"),
+            status=Reservation.Status.RESERVED, check_in=day, check_out=day + timedelta(days=1),
+        )
+        departed = self.create_reservation(
+            reservation_id="departed", room=Room.objects.create(number="T01", room_type="STD"),
+            status=Reservation.Status.CHECKED_OUT, checked_out_on=day,
+            check_in=day - timedelta(days=2), check_out=day,
+        )
+        old = self.create_reservation(
+            reservation_id="old", room=Room.objects.create(number="T02", room_type="STD"),
+            status=Reservation.Status.CHECKED_OUT, checked_out_on=None,
+            check_in=day - timedelta(days=2), check_out=day,
+        )
+        expected = {
+            "arrivals": {arrival.pk}, "arrived": {arrived.pk},
+            "departing": {departing.pk}, "departed": {departed.pk},
+            "staying": {arrived.pk, departing.pk},
+        }
+        for tab, ids in expected.items():
+            with self.subTest(tab=tab):
+                response = self.client.get(reverse("reservation_search_popup"), {"tab": tab})
+                self.assertEqual({reservation.pk for reservation in response.context["reservations"]}, ids)
+                self.assertContains(response, f'href="?tab={tab}" aria-current="page"')
+        response = self.client.get(reverse("reservation_search_popup"), {"tab": "departed"})
+        self.assertNotContains(response, reverse("room_folio", args=[old.pk]))
+        self.assertContains(response, reverse("room_folio", args=[departed.pk]))
+        self.assertEqual(self.client.get(reverse("reservation_search_popup"), {"tab": "invalid"}).status_code, 400)
+        self.assertEqual(self.client.get(reverse("rooms")).context["room_counts"]["departed"], 1)
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("reservation_search_popup")).status_code, 302)
+
+    def test_reservation_search_popup_balance_matches_folio(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        self.create_payment(reservation, "300.00")
+        audit = NightAudit.objects.create(date=self.business_date, completed_by=self.user)
+        NightAuditPosting.objects.create(
+            audit=audit, reservation=reservation, room_number=self.room.number,
+            guest_name=reservation.guest_name, currency="TRY", amount="120.00",
+            exchange_rate="1", total_try="120.00",
+        )
+        response = self.client.get(reverse("reservation_search_popup"), {"tab": "staying"})
+        self.assertEqual(response.context["reservations"][0].search_balance, Decimal("-180.00"))
 
     def test_blocked_rooms_are_excluded_from_vacant_filters(self):
         day = self.business_date
@@ -2359,6 +2415,7 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
         self.assertIsNotNone(reservation.checked_out_at)
+        self.assertEqual(reservation.checked_out_on, self.business_date)
         self.room.refresh_from_db()
         self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
         self.assertIsNotNone(self.room.housekeeping_updated_at)

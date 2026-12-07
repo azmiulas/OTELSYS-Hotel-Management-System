@@ -506,7 +506,7 @@ def confirm_pending_action(pending, decision="confirm"):
             }
 
         if pending["kind"] == "reservation_checkout":
-            lock_business_day()
+            day = lock_business_day()
             reservation = Reservation.objects.filter(
                 pk=pending["reservation_id"]
             ).only("room_id").first()
@@ -522,7 +522,8 @@ def confirm_pending_action(pending, decision="confirm"):
                 return _("Check-out yalnızca check-in yapılmış rezervasyonlarda mümkündür.")
             reservation.status = Reservation.Status.CHECKED_OUT
             reservation.checked_out_at = timezone.now()
-            reservation.save(update_fields=["status", "checked_out_at"])
+            reservation.checked_out_on = day.date
+            reservation.save(update_fields=["status", "checked_out_at", "checked_out_on"])
             room.housekeeping_status = Room.HousekeepingStatus.DIRTY
             room.housekeeping_updated_at = timezone.now()
             room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])

@@ -10,6 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import F, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -220,6 +221,10 @@ def rooms_dashboard(request):
         for room in rooms
     ]
     counts = defaultdict(int)
+    counts["departed"] = Reservation.objects.filter(
+        status=Reservation.Status.CHECKED_OUT, checked_out_on=business_day.date,
+        room__isnull=False,
+    ).values("room_id").distinct().count()
     for item in room_cards:
         reservation = item["reservation"]
         occupied = reservation is not None and reservation.status == Reservation.Status.CHECKED_IN
@@ -256,6 +261,44 @@ def rooms_dashboard(request):
         "room_cards": room_cards,
         "business_day": business_day,
         "room_counts": counts,
+    })
+
+
+@login_required
+@require_GET
+@xframe_options_sameorigin
+def reservation_search_popup(request):
+    day = current_business_day().date
+    tab = request.GET.get("tab", "staying")
+    filters = {
+        "arrivals": Q(status=Reservation.Status.RESERVED, check_in=day),
+        "arrived": Q(status__in=[Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT], checked_in_on=day),
+        "departing": Q(status=Reservation.Status.CHECKED_IN, check_out__lte=day),
+        "departed": Q(status=Reservation.Status.CHECKED_OUT, checked_out_on=day),
+        "staying": Q(status=Reservation.Status.CHECKED_IN),
+    }
+    if tab not in filters:
+        return JsonResponse({"error": _("Geçersiz liste.")}, status=400)
+    reservations = list(Reservation.objects.filter(filters[tab], room__isnull=False)
+                        .select_related("room").order_by("room__number", "pk"))
+    ids = [reservation.pk for reservation in reservations]
+    payments = dict(RoomPayment.objects.filter(reservation_id__in=ids).filter(
+        Q(reservation__opening_balance_at__isnull=True) |
+        Q(created_at__gt=F("reservation__opening_balance_at"))
+    ).values("reservation_id").annotate(total=Sum("total_try")).values_list("reservation_id", "total"))
+    postings = dict(NightAuditPosting.objects.filter(reservation_id__in=ids).filter(
+        Q(reservation__opening_balance_at__isnull=True) |
+        Q(audit__completed_at__gt=F("reservation__opening_balance_at"))
+    ).values("reservation_id").annotate(total=Sum("total_try")).values_list("reservation_id", "total"))
+    for reservation in reservations:
+        reservation.search_balance = None if (
+            reservation.needs_opening_balance and reservation.opening_balance is None
+        ) else (reservation.opening_balance or Decimal("0")) + postings.get(
+            reservation.pk, Decimal("0")
+        ) - payments.get(reservation.pk, Decimal("0"))
+        reservation.search_nights = (reservation.check_out - reservation.check_in).days
+    return render(request, "hotel/reservation_search_popup.html", {
+        "reservations": reservations, "active_tab": tab,
     })
 
 
@@ -1272,7 +1315,8 @@ def cancel_room_check_in(request, pk):
             reservation.status = Reservation.Status.RESERVED
             reservation.checked_in_on = None
             reservation.checked_out_at = None
-            reservation.save(update_fields=["status", "checked_in_on", "checked_out_at"])
+            reservation.checked_out_on = None
+            reservation.save(update_fields=["status", "checked_in_on", "checked_out_at", "checked_out_on"])
             messages.success(request, _("Oda check-in işlemi iptal edildi; oda rezervasyon durumuna döndü."))
     if request.POST.get("return_to") == "rooms":
         return redirect("rooms")
@@ -1313,7 +1357,7 @@ def check_out(request, pk):
     if request.method != "POST":
         return redirect("reservation_detail", pk=pk)
     with transaction.atomic():
-        lock_business_day()
+        day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if reservation.room_id is None:
             messages.error(request, _("Check-out öncesinde bu rezervasyona oda atayın."))
@@ -1322,7 +1366,8 @@ def check_out(request, pk):
         else:
             reservation.status = Reservation.Status.CHECKED_OUT
             reservation.checked_out_at = timezone.now()
-            reservation.save(update_fields=["status", "checked_out_at"])
+            reservation.checked_out_on = day.date
+            reservation.save(update_fields=["status", "checked_out_at", "checked_out_on"])
             room = Room.objects.select_for_update().get(pk=reservation.room_id)
             room.housekeeping_status = Room.HousekeepingStatus.DIRTY
             room.housekeeping_updated_at = timezone.now()

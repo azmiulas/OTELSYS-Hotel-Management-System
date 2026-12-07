@@ -1,0 +1,37 @@
+{% load static i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% translate "Rezervasyon Arama Ekranı" %}</title>
+  <link rel="stylesheet" href="{% static 'hotel/reservation_search_popup.css' %}">
+  <script src="{% static 'hotel/reservation_search_popup.js' %}" defer></script>
+</head>
+<body>
+  <header class="search-title"><span>{% translate "REZERVASYON ARAMA EKRANI" %}</span><button type="button" data-search-close aria-label="{% translate 'Kapat' %}">×</button></header>
+  <nav class="search-toolbar"><a href="{% url 'reservation_create' %}" data-search-new>{% translate "▦ Yeni Kayıt" %}</a><button type="button" data-search-close>{% translate "× Kapat" %}</button></nav>
+  <h1>{% translate "Rezervasyon Arama" %}</h1>
+  <nav class="search-tabs" aria-label="{% translate 'Rezervasyon listeleri' %}">
+    <a href="?tab=arrivals"{% if active_tab == "arrivals" %} aria-current="page"{% endif %}>{% translate "Gelecekler" %}</a>
+    <a href="?tab=arrived"{% if active_tab == "arrived" %} aria-current="page"{% endif %}>{% translate "Gelenler" %}</a>
+    <a href="?tab=departing"{% if active_tab == "departing" %} aria-current="page"{% endif %}>{% translate "Gidecekler" %}</a>
+    <a href="?tab=departed"{% if active_tab == "departed" %} aria-current="page"{% endif %}>{% translate "Gidenler" %}</a>
+    <a href="?tab=staying"{% if active_tab == "staying" %} aria-current="page"{% endif %}>{% translate "Kalanlar" %}</a>
+  </nav>
+  <div class="search-actions"><a data-search-detail aria-disabled="true" target="_blank" rel="noopener">{% translate "▤ Oda Detay" %}</a></div>
+  <div class="search-table-wrap">
+    <table>
+      <thead><tr><th></th><th>{% translate "Oda" %}</th><th>{% translate "Ünvan" %}</th><th>{% translate "Adı Soyadı / Grup" %}</th><th>{% translate "Giriş Tarih" %}</th><th>{% translate "Çıkış Tarih" %}</th><th>{% translate "Mev." %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Bakiye" %} (TL)</th><th>{% translate "Folyo Id" %}</th><th>{% translate "Folyo" %}</th><th>{% translate "Oda Tip" %}</th><th>{% translate "Gün" %}</th><th>{% translate "Çıkış" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Giriş Saat" %}</th></tr><tr class="search-filter-row" data-search-filters></tr></thead>
+      <tbody>
+      {% for reservation in reservations %}
+        <tr tabindex="0" data-search-row data-detail-url="{% url 'room_folio' reservation.pk %}"><td>›</td><td>{{ reservation.room.number }}</td><td>{{ reservation.agency }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>{{ reservation.guest_count }}</td><td>{{ reservation.price }}</td><td>{{ reservation.currency }}</td><td>{% if reservation.search_balance is not None %}{{ reservation.search_balance|floatformat:2 }}{% endif %}</td><td></td><td></td><td>{{ reservation.room.room_type }}</td><td>{{ reservation.search_nights }}</td><td>{{ reservation.check_out_time|time:"H:i" }}</td><td>{{ reservation.reservation_description }}</td><td>{{ reservation.check_in_time|time:"H:i" }}</td></tr>
+      {% empty %}
+        <tr><td colspan="17">{% translate "Bu listede kayıt bulunamadı." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>
