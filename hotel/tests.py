@@ -2025,6 +2025,8 @@ class ReservationWorkflowTests(TestCase):
     def test_reservation_screen_renders_room_picker_controls(self):
         response = self.client.get(reverse("reservation_create"))
         self.assertContains(response, 'data-reservation-tab="rooms"')
+        self.assertContains(response, 'data-room-total')
+        self.assertContains(response, "hotel/reservation_total.js")
         self.assertContains(response, 'data-reservation-panel="room-type"')
         self.assertContains(response, 'data-reservation-panel="rooms" hidden')
         self.assertContains(response, 'data-room-picker-cell')
