@@ -53,7 +53,7 @@
 .entry-row label, .entry-row b { padding-top: 3px; font-weight: bold; }
 .entry-control { min-width: 0; }
 .entry-control input, .entry-control select, .entry-placeholder {
-  display: block; width: 100%; height: 20px; min-width: 0; padding: 1px 3px; border: 1px solid #849abe;
+  display: block; width: 100%; height: 19px; min-width: 0; padding: 1px 3px; border: 1px solid #849abe;
   border-radius: 0; background: #fff; color: #0b0f16; font: 11px Arial, sans-serif;
 }
 .entry-control select { padding: 0 2px; }
@@ -68,7 +68,7 @@
 .entry-placeholder { overflow: hidden; background: #e8e9eb; color: #6b7280; text-overflow: ellipsis; white-space: nowrap; }
 .entry-placeholder.short { max-width: 96px; }
 .entry-row input[data-stay-days] {
-  width: 96px; height: 20px; padding: 1px 3px; border: 1px solid #849abe;
+  width: 96px; height: 19px; padding: 1px 3px; border: 1px solid #849abe;
   border-radius: 0; background: #fff; color: #0b0f16; font: 11px Arial, sans-serif;
 }
 .reservation-entry .entry-row input[data-stay-days]:not(:disabled):is(:hover, :focus) { background: #ffffc0; }
@@ -76,14 +76,14 @@
 .entry-error { display: block; margin: 1px 0 3px; font-size: 10px; line-height: 1.2; white-space: normal; }
 .entry-row input[type="checkbox"] { width: 13px; height: 13px; margin: 4px 0; }
 .entry-toggle-input { display: flex; align-items: center; gap: 7px; }
-.entry-toggle-input input[type="number"] { width: 86px; height: 20px; padding: 1px 3px; border: 1px solid #849abe; border-radius: 0; font: 11px Arial, sans-serif; }
+.entry-toggle-input input[type="number"] { width: 86px; height: 19px; padding: 1px 3px; border: 1px solid #849abe; border-radius: 0; font: 11px Arial, sans-serif; }
 .reservation-options input[name="discount_amount"] { max-width: 96px; }
-.reservation-options .entry-row { grid-template-columns: 128px minmax(0, 1fr); }
+.reservation-options .entry-row { grid-template-columns: 129px minmax(0, 1fr); }
 .entry-description { display: grid; gap: 3px; padding-top: 3px; }
 .entry-description textarea { width: 100%; min-height: 46px; padding: 2px 3px; border: 1px solid #849abe; border-radius: 0; background: #fff; color: #0b0f16; font: 11px Arial, sans-serif; resize: vertical; }
 .entry-description div { min-height: 46px; border: 1px solid #849abe; padding: 2px 4px; background: #e8e9eb; color: #6b7280; }
-.reservation-report-actions { display: grid; grid-template-columns: 110px 1fr; grid-template-rows: repeat(4, 32px); align-content: center; align-items: start; gap: 5px 6px; min-width: 0; transform: translateY(26px); }
-.reservation-report-actions button { min-width: 110px; }
+.reservation-report-actions { display: grid; grid-template-columns: 110px 1fr; grid-template-rows: repeat(4, 32px); align-content: center; align-items: start; gap: 3px 6px; min-width: 0; transform: translateY(23px); }
+.reservation-report-actions button { min-width: 110px; min-height: 32px; }
 .reservation-report-actions button:nth-child(1) { grid-column: 1; grid-row: 1; }
 .reservation-report-actions button:nth-child(2) { grid-column: 1; grid-row: 2; }
 .reservation-report-actions button:nth-child(3) { grid-column: 1; grid-row: 3; }
