@@ -1,0 +1,50 @@
+.drawer-open, .drawer-heading, .drawer-account,
+.workspace-navigation nav.drawer-shortcuts { display: none; }
+.language-switch { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.language-switch select { max-width: 90px; }
+.language-switch button { cursor: pointer; }
+.drawer-language { display: none; }
+.login-language { justify-content: flex-end; margin-bottom: 16px; }
+.drawer-backdrop[hidden] { display: none; }
+@media (max-width: 760px) {
+  .topbar, .rooms-view .topbar, .folio-view .topbar, .reservation-entry-view .topbar {
+    display: flex; flex-wrap: nowrap; gap: 12px; min-height: 60px; padding: 8px 16px;
+  }
+  .drawer-open { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #172033; font: 24px/1 Arial, sans-serif; cursor: pointer; }
+  .drawer-open:hover, .drawer-open:focus-visible { background: #e9eef8; }
+  .topbar > nav { display: none; }
+  .topbar .account { min-width: 0; margin-left: auto; font-size: 11px; }
+  .topbar .account > span:not(.business-day-label), .topbar .account form { display: none; }
+  .topbar .business-day-label { white-space: normal; text-align: right; }
+  .drawer-backdrop:not([hidden]) { display: block; position: fixed; z-index: 99; inset: 0; background: #0008; }
+  .workspace-navigation, .rooms-view .workspace-navigation {
+    position: fixed; z-index: 100; inset: 0 auto 0 0; width: min(320px, 85vw); max-width: none; margin: 0; padding: 0; overflow-y: auto;
+    background: #fff; box-shadow: 6px 0 24px #17203340; visibility: hidden; transform: translateX(-100%); transition: transform .18s ease;
+  }
+  .workspace-navigation.drawer-visible { visibility: visible; transform: translateX(0); }
+  .workspace-inner, .folio-view .workspace-inner, .reservation-entry-view .workspace-inner { min-height: 100%; padding: 0 12px 20px; border: 0; background: #fff; }
+  .drawer-heading { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 0 12px; border-bottom: 1px solid #e5e9f0; font-size: 20px; }
+  .workspace-navigation .drawer-heading button { display: inline-flex; width: 40px; height: 40px; justify-content: center; padding: 0; border-radius: 50%; font: 26px/1 Arial, sans-serif; cursor: pointer; }
+  .workspace-navigation nav, .rooms-view .workspace-navigation nav, .folio-view .workspace-navigation nav, .reservation-entry-view .workspace-navigation nav { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 10px 0; }
+  .workspace-navigation nav.drawer-shortcuts { display: flex; border-bottom: 1px solid #e5e9f0; }
+  .workspace-navigation nav a, .workspace-navigation nav button, .rooms-view .workspace-navigation nav a, .rooms-view .workspace-navigation nav button, .folio-view .workspace-navigation nav a, .folio-view .workspace-navigation nav button, .reservation-entry-view .workspace-navigation nav a, .reservation-entry-view .workspace-navigation nav button {
+    display: flex; justify-content: flex-start; width: 100%; min-height: 44px; padding: 10px 16px; border-radius: 22px; font-size: 14px; text-align: left; white-space: normal;
+  }
+  .workspace-navigation nav a:hover, .workspace-navigation nav a:focus-visible { background: #edf2fb; }
+  .workspace-navigation a:focus-visible, .workspace-navigation button:focus-visible { outline: 2px solid #315ee8; outline-offset: -2px; }
+  .workspace-navigation nav a[aria-current="page"] { color: #254fc5; background: #dce6ff; }
+  .workspace-submenu summary { min-height: 44px; padding: 10px 16px; border-radius: 22px; font-size: 14px; }
+  .workspace-submenu summary[aria-current="page"] { color: #254fc5; background: #dce6ff; }
+  .workspace-submenu-options, .housekeeping-menu .workspace-submenu-options, .transactions-menu .workspace-submenu-options, .reports-menu .workspace-submenu-options { position: static; width: 100%; box-shadow: none; }
+  .workspace-submenu-options li { white-space: normal; }
+  .workspace-navigation nav .workspace-submenu-options a, .rooms-view .workspace-navigation nav .workspace-submenu-options a, .folio-view .workspace-navigation nav .workspace-submenu-options a, .reservation-entry-view .workspace-navigation nav .workspace-submenu-options a { display: block; min-height: 23px; padding: 4px 6px; border-radius: 0; font: inherit; }
+  .workspace-row-break { display: none; }
+  .workspace-note, .rooms-view .workspace-note { padding: 10px 16px; }
+  .drawer-account { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid #e5e9f0; font-size: 13px; }
+  .drawer-language { display: flex; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid #e5e9f0; }
+  .workspace-navigation .drawer-language button { min-height: 32px; padding: 4px 8px; border: 1px solid #d5dce7; border-radius: 4px; }
+  .drawer-account form { margin: 0; }
+  .workspace-navigation .drawer-account button { min-height: 40px; padding: 8px; cursor: pointer; }
+  body.drawer-opened { overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .workspace-navigation { transition: none; } }

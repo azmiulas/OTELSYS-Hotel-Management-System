@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; background: #adbfda; color: #080f1c; font: 11px Arial, sans-serif; }
+.walk-in { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.walk-in-title { display: flex; justify-content: space-between; align-items: center; min-height: 30px; padding: 3px 10px; background: #f0f0f2; font-weight: normal; }
+.walk-in-title strong { font-weight: normal; }
+.walk-in-title a { padding: 0 5px; color: #111; font-size: 19px; text-decoration: none; }
+.walk-in-toolbar { display: flex; flex-wrap: wrap; border-bottom: 1px solid #7186a4; background: #d7dbe7; }
+.walk-in-toolbar button, .walk-in-toolbar a { display: inline-flex; align-items: center; min-height: 30px; padding: 3px 9px; border: 1px solid #879bb7; background: linear-gradient(#f6f7fa, #c2cadd); color: #111; font: 11px Arial, sans-serif; text-decoration: none; cursor: pointer; }
+.walk-in-toolbar button:disabled { color: #777f8d; cursor: not-allowed; }
+.walk-in-toolbar button:not(:disabled):hover, .walk-in-toolbar a:hover { background: #fff1c8; }
+.walk-in-fields { display: grid; grid-template-columns: 1fr 1.35fr; gap: 18px; padding: 7px 10px; border-bottom: 1px solid #7186a4; }
+.walk-in-column { min-width: 0; }
+.walk-in .entry-row { grid-template-columns: 130px minmax(0, 1fr); min-height: 22px; }
+.walk-in .entry-control input, .walk-in .entry-control select { max-width: 100%; }
+.walk-in .entry-guest_first_name input, .walk-in .entry-guest_last_name input { background: #ffffcf; }
+.walk-in-guest { flex: 1; width: min(270px, 100%); padding: 7px 10px; border-right: 1px solid #c9d5e5; }
+.walk-in-guest-title { display: inline-block; padding: 4px 8px; border: 1px solid #849abe; background: #dfe5f1; font-weight: bold; }
+.walk-in-guest p { margin: 14px 0; color: #34445a; line-height: 1.4; }
+.walk-in-guest .entry-row { grid-template-columns: 80px minmax(0, 1fr); }
+.walk-in-guest input { width: 100%; height: 19px; border: 1px solid #a3adbf; background: #e8e9eb; }
+.walk-in-footer { padding: 5px 10px; border-top: 1px solid #879bb7; background: #d5d8e2; color: #445064; }
+@media (max-width: 650px) {
+  .walk-in-fields { grid-template-columns: 1fr; gap: 8px; }
+  .walk-in-guest { width: 100%; border-right: 0; }
+}

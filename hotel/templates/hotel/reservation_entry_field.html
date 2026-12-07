@@ -1,0 +1,4 @@
+<div class="entry-row entry-field entry-{{ field.name }}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+  <div class="entry-control">{{ field }}{% for error in field.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
+</div>

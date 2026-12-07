@@ -1,24 +1,25 @@
 {% extends "hotel/base.html" %}
+{% load i18n %}
 {% block title %}Rezervasyonlar · OTELSYS{% endblock %}
 {% block content %}
 <div class="page-heading">
-  <div><p class="eyebrow">ÖN BÜRO</p><h1>Rezervasyonlar</h1><p class="muted">Tüm konaklama kayıtları</p></div>
-  <a class="button primary" href="{% url 'reservation_create' %}">+ Yeni rezervasyon</a>
+  <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Rezervasyonlar" %}</h1><p class="muted">{% translate "Tüm konaklama kayıtları" %}</p></div>
+  <a class="button primary" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "+ Yeni rezervasyon" %}</a>
 </div>
 <div class="table-wrap">
   <table>
-    <thead><tr><th>Rez. No</th><th>Misafir</th><th>Oda</th><th>Giriş</th><th>Çıkış</th><th>Durum</th><th></th></tr></thead>
+    <thead><tr><th>{% translate "Rez. No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Giriş" %}</th><th>{% translate "Çıkış" %}</th><th>{% translate "Durum" %}</th><th></th></tr></thead>
     <tbody>
       {% for reservation in reservations %}
         <tr>
-          <td><a class="table-link" href="{% url 'reservation_detail' reservation.pk %}">#{{ reservation.reservation_id }}</a></td>
-          <td>{{ reservation.guest_name }}</td><td>{{ reservation.room.number }} · {{ reservation.room_type }}</td>
+          <td><a class="table-link" target="_blank" rel="noopener" href="{% url 'reservation_detail' reservation.pk %}">#{{ reservation.reservation_id }}</a></td>
+          <td>{{ reservation.guest_name }}</td><td>{% if reservation.room %}{{ reservation.room.number }}{% else %}<strong>{% translate "Oda atanmamış" %}</strong>{% endif %} · {{ reservation.room_type }}{% if reservation.booking_status %} · {{ reservation.get_booking_status_display }}{% else %}{% with payments=reservation.payments.all %}{% if payments %} {% translate "· Garantili" %}{% else %} {% translate "· Ön ödemesiz, garanti değil" %}{% endif %}{% endwith %}{% endif %}</td>
           <td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
           <td><span class="status {{ reservation.status|slugify }}">{{ reservation.get_status_display }}</span></td>
-          <td><a class="table-link" href="{% url 'reservation_detail' reservation.pk %}">Aç →</a></td>
+          <td><a class="table-link" target="_blank" rel="noopener" href="{% url 'reservation_detail' reservation.pk %}">{% translate "Aç →" %}</a></td>
         </tr>
       {% empty %}
-        <tr><td colspan="7" class="empty-state">Henüz rezervasyon yok.</td></tr>
+        <tr><td colspan="7" class="empty-state">{% translate "Henüz rezervasyon yok." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

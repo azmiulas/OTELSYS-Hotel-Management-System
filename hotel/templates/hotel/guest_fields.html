@@ -1,5 +1,6 @@
 <fieldset class="guest-fields">
-  <legend>Misafir {{ number }}</legend>
+{% load i18n %}
+  <legend>{% translate "Misafir" %} {{ number }}</legend>
   {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
   <div class="form-grid">
     {% for field in form %}

@@ -1,13 +1,26 @@
-from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from .models import Reservation
+from .night_audit import current_business_day
+
+
+def check_in_cancellation_error(reservation, today):
+    if reservation.status != Reservation.Status.CHECKED_IN:
+        return _("Check-in iptali yalnızca check-in yapılmış rezervasyonlarda kullanılabilir.")
+    if reservation.checked_in_on is None:
+        return _("Check-in işlem tarihi bilinmediği için iptal yapılamaz.")
+    if reservation.checked_in_on != today:
+        return _("Check-in yalnızca giriş yapılan gün iptal edilebilir.")
+    if reservation.payments.all():
+        return _("Ödemesi bulunan rezervasyonun check-in işlemi iptal edilemez.")
+    return ""
 
 
 def reservation_is_active(reservation, today=None):
-    today = today or timezone.localdate()
+    today = today or current_business_day().date
     if reservation.status == Reservation.Status.CHECKED_IN:
         return True
-    if reservation.status == Reservation.Status.CHECKED_OUT:
+    if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
         return False
     return reservation.check_out is None or reservation.check_out >= today
 

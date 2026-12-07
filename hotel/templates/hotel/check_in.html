@@ -1,22 +1,23 @@
 {% extends "hotel/base.html" %}
-{% load static %}
-{% block title %}Misafir bilgileri · OTELSYS{% endblock %}
+{% load static i18n %}
+{% block title %}{% translate "Misafir bilgileri" %} · OTELSYS{% endblock %}
 {% block content %}
 <div class="page-heading">
   <div>
-    <p class="eyebrow">REZERVASYON #{{ reservation.reservation_id }}</p>
-    <h1>{% if reservation.status == "Check-in" %}Misafir ekle{% else %}Check-in{% endif %}</h1>
-    <p class="muted">Oda {{ reservation.room.number }} · {{ reservation.room_type }} · {{ reservation.check_in|date:"d.m.Y" }} - {{ reservation.check_out|date:"d.m.Y" }} · {{ reservation.guest_count }} kişi · {{ reservation.price }} {{ reservation.currency }}</p>
+    <p class="eyebrow">{% translate "REZERVASYON" %} #{{ reservation.reservation_id }}</p>
+    <h1>{% if reservation.status == "Check-in" %}{% translate "Misafir ekle" %}{% else %}Check-in{% endif %}</h1>
+    <p class="muted">{% translate "Oda" %} {{ reservation.room.number }} · {{ reservation.room_type }} · {{ reservation.check_in|date:"d.m.Y" }} - {{ reservation.check_out|date:"d.m.Y" }} · {{ reservation.guest_count }} {% translate "kişi" %} · {{ reservation.price }} {{ reservation.currency }}</p>
   </div>
 </div>
-<form class="form-panel check-in-panel" method="post" data-check-in-form>
+<form class="form-panel check-in-panel" method="post" data-check-in-form data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">
   {% csrf_token %}
-  <h2>Misafir bilgileri</h2>
-  <p class="muted">T.C. vatandaşları için T.C. kimlik numarası ve nüfus bilgileri zorunludur.</p>
+  <h2>{% translate "Misafir bilgileri" %}</h2>
+  <p class="muted">{% translate "T.C. vatandaşları için T.C. kimlik numarası zorunludur. İkamet adresi, doğum yeri ve nüfus bilgileri isteğe bağlıdır." %}</p>
+  {% if reservation.status != "Check-in" %}<p class="muted">{% translate "Misafir bilgilerini daha sonra girebilirsiniz; eksik bilgiler gün sonunu veya check-out işlemini engellemez." %}</p>{% endif %}
   {% include "hotel/guest_formset.html" %}
   <div class="form-actions">
-    <a class="button secondary" href="{% url 'reservation_detail' reservation.pk %}">İptal</a>
-    <button class="button primary" type="submit">{% if reservation.status == "Check-in" %}Misafiri kaydet{% else %}Kaydet ve check-in yap{% endif %}</button>
+    <a class="button secondary" href="{% url 'reservation_detail' reservation.pk %}">{% translate "İptal" %}</a>
+    <button class="button primary" type="submit">{% if reservation.status == "Check-in" %}{% translate "Misafiri kaydet" %}{% else %}{% translate "Kaydet ve check-in yap" %}{% endif %}</button>
   </div>
 </form>
 <script src="{% static 'hotel/check_in.js' %}" defer></script>

@@ -9,7 +9,7 @@ document.querySelectorAll(".guest-formset").forEach((group) => {
     const total = [...form.querySelectorAll('[name$="-TOTAL_FORMS"]')]
       .reduce((sum, input) => sum + Number(input.value), 0);
     if (total >= 50) {
-      alert("Bir işlemde en fazla 50 misafir alanı açılabilir.");
+      alert(form.dataset.guestLimitMessage);
       return;
     }
     const index = Number(totalForms.value);

@@ -1,0 +1,132 @@
+{% extends "hotel/base.html" %}
+{% load i18n %}
+{% load l10n %}
+{% block title %}{% translate "Gün Sonu" %} · OTELSYS{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">{% translate "ÖN BÜRO" %}</p>
+    <h1>{% translate "Gün Sonu" %}</h1>
+    <p class="muted">{% translate "Kapatılacak otel günü:" %} <strong>{{ day.date|date:"d.m.Y" }}</strong></p>
+  </div>
+</div>
+{% if stage == "review" %}
+  <div class="cash-notice">{% translate "Bu ekrandaki fiyatlar ve sabit rezervasyon kurları gün sonu kaydına alınır. Günlük ücret her odada bir kez işlenir." %}</div>
+  <form method="post" class="night-audit-panel">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="complete">
+    <input type="hidden" name="signature" value="{{ signature }}">
+    <div class="table-wrap">
+      <table class="audit-table">
+        <thead><tr><th>{% translate "Posting Folyo" %}</th><th>{% translate "Oda Folyo" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Gecelik fiyat" %}</th><th>{% translate "Kur" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Bakiye önce" %}</th><th>{% translate "Bakiye sonra" %}</th></tr></thead>
+        <tbody>
+          {% for row in review_rows %}
+          <tr>
+            <td>AUD-{{ day.date|date:"Ymd" }}-{{ row.reservation.room.number }}</td>
+            <td>{{ row.reservation.reservation_id }}</td>
+            <td>{{ row.reservation.room.number }}</td>
+            <td>{{ row.reservation.guest_name }}{% if row.reservation.no_show %} · No-show{% endif %}</td>
+            <td>{{ row.reservation.get_currency_display }}</td>
+            <td><input type="number" data-audit-price data-rate="{{ row.rate|unlocalize }}" name="price_{{ row.reservation.pk }}" min="0.01" step="0.01" required value="{{ row.amount|unlocalize }}"></td>
+            <td>{{ row.rate }}{% if row.rate_date %}<small>{{ row.rate_date|date:"d.m.Y" }}</small>{% endif %}</td>
+            <td data-audit-total>{{ row.total|floatformat:2 }} TL</td>
+            <td>{% translate "Konaklama Bedeli / Accommodation" %}</td>
+            <td>{{ row.reservation.room.number }} · {{ row.reservation.guest_name }} · {{ day.date|date:"d.m.Y" }}</td>
+            <td>{{ row.balance|floatformat:2 }} TL</td>
+            <td data-audit-balance data-balance="{{ row.balance|unlocalize }}">{{ row.balance_after|floatformat:2 }} TL</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="12" class="empty-state">{% translate "Bu gün için oda ücreti işlenecek konaklama yok." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted audit-confirm-note">{% translate "Kontrol ettiğiniz fiyatlarla gün sonunu tamamlayın. İşlemden sonra bu tarih tekrar işlenemez." %}</p>
+    <div class="form-actions"><a class="button secondary" href="{% url 'night_audit' %}">{% translate "Kontrole dön" %}</a><button class="button primary" type="submit">{% translate "Gün Sonunu Tamamla" %}</button></div>
+  </form>
+{% else %}
+  {% if has_missing_rates %}
+  <section class="night-audit-panel audit-warning">
+    <h2>{% translate "Eski dövizli rezervasyonlar" %}</h2>
+    <p>{% translate "Bu rezervasyonlarda kayıtlı sabit kur yok. Onaylarsanız son yayımlanmış TCMB kuru rezervasyona kaydedilir ve sonraki gecelerde değişmez." %}</p>
+    <form method="post">{% csrf_token %}<button class="button secondary" name="action" value="lock_legacy_rates">{% translate "TCMB kurunu onayla ve sabitle" %}</button></form>
+  </section>
+  {% endif %}
+
+  <section class="night-audit-panel">
+    <h2>{% translate "Check-in yapılmamış rezervasyonlar" %}</h2>
+    {% if snapshot.missing %}
+    <div class="table-wrap"><table class="audit-table">
+      <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Rezervasyon" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Durum" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
+      <tbody>{% for row in missing_rows %}{% with reservation=row.reservation %}
+      <tr>
+        <td>{% if reservation.room %}{{ reservation.room.number }}{% else %}{% translate "Atanmamış" %}{% endif %}</td><td>{{ reservation.reservation_id }}</td>
+        <td>{{ reservation.guest_name }}</td><td>{{ row.reason }}</td>
+        <td class="audit-actions">
+          {% if reservation.status == "Rezervasyon" %}
+            <a class="button secondary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">Check-in</a>
+            {% if reservation.payments.exists %}
+              <form method="post">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}"><button class="button secondary" name="action" value="mark_no_show">{% translate "Ödemeli no-show yap" %}</button></form>
+            {% else %}
+              <form method="post" data-confirm="{% translate 'Bu rezervasyonu iptal etmek istiyor musunuz?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}"><button class="button danger" name="action" value="cancel_no_show">{% translate "Gelmedi · iptal et" %}</button></form>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>{% endwith %}{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="muted">{% translate "Check-in yapılmamış rezervasyon yok." %}</p>{% endif %}
+  </section>
+
+  <section class="night-audit-panel">
+    <h2>{% translate "Çıkış tarihi gelen odalar" %}</h2>
+    {% if snapshot.departures %}
+    <div class="table-wrap"><table class="audit-table">
+      <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Rezervasyon" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Çıkış" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
+      <tbody>{% for row in departure_rows %}{% with reservation=row.reservation %}
+      <tr><td>{{ reservation.room.number }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
+      <td><form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">
+        {{ row.form.check_out }}<button class="button secondary" name="action" value="extend_stay">{% translate "Çıkışı uzat" %}</button>
+        <a class="button primary" target="_blank" rel="noopener" href="{% url 'reservation_detail' reservation.pk %}">Check-out</a>
+      </form></td></tr>
+      {% endwith %}{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="muted">{% translate "Çıkış tarihi gelen, halen açık oda yok." %}</p>{% endif %}
+  </section>
+
+  <section class="night-audit-panel">
+    <h2>{% translate "Günlük oda fiyatı ve başlangıç bakiyesi" %}</h2>
+    {% if snapshot.problems %}
+    <div class="table-wrap"><table class="audit-table">
+      <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Rezervasyon" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Eksik bilgi" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
+      <tbody>{% for row in problem_rows %}{% with reservation=row.reservation %}
+      <tr><td>{% if reservation.room %}{{ reservation.room.number }}{% else %}{% translate "Atanmamış" %}{% endif %}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ row.problem_label }}</td><td>
+        {% if row.problem == "Gecelik oda fiyatı girilmemiş." %}
+        <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.form.price }}<button class="button secondary" name="action" value="set_audit_price">{% translate "Fiyatı kaydet" %}</button></form>
+        {% elif row.problem == "Başlangıç bakiyesi girilmemiş." %}
+        <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.form.balance }}<small>{{ row.form.balance.help_text }}</small><button class="button secondary" name="action" value="set_opening_balance">{% translate "Bakiyeyi kaydet" %}</button></form>
+        {% else %}<span class="muted">{% translate "Yukarıdaki kur sabitleme işlemini kullanın." %}</span>{% endif %}
+      </td></tr>
+      {% endwith %}{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="muted">{% translate "Fiyat, kur ve başlangıç bakiyesi eksikliği yok." %}</p>{% endif %}
+  </section>
+
+  <div class="form-actions"><form method="post">{% csrf_token %}<button class="button primary" name="action" value="start" {% if snapshot.missing or snapshot.departures or snapshot.problems %}disabled{% endif %}>{% translate "Audit Başlat · Fiyatları Kontrol Et" %}</button></form></div>
+{% endif %}
+{% if stage == "review" %}
+<script>
+  (() => {
+    const format = new Intl.NumberFormat("tr-TR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.querySelectorAll("[data-audit-price]").forEach((input) => {
+      input.addEventListener("input", () => {
+        const row = input.closest("tr");
+        const total = Number(input.value) * Number(input.dataset.rate);
+        const balance = Number(row.querySelector("[data-audit-balance]").dataset.balance);
+        row.querySelector("[data-audit-total]").textContent = `${format.format(total)} TL`;
+        row.querySelector("[data-audit-balance]").textContent = `${format.format(balance + total)} TL`;
+      });
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

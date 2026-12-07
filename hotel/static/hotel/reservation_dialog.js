@@ -1,0 +1,85 @@
+const reservationDialog = document.querySelector(".reservation-dialog");
+const reservationFrame = reservationDialog.querySelector("[data-reservation-frame]");
+const reservationError = reservationDialog.querySelector("[data-reservation-error]");
+const reservationFallback = reservationDialog.querySelector("[data-reservation-fallback]");
+const reservationRestore = document.querySelector("[data-reservation-restore]");
+let reservationBusy = false;
+let reservationMinimized = false;
+
+function restoreReservation() {
+  reservationMinimized = false;
+  reservationRestore.hidden = true;
+  reservationDialog.showModal();
+}
+
+window.openReservationDialog = (link) => {
+  if (!reservationDialog.showModal) {
+    window.location.href = link.href;
+    return;
+  }
+  if (reservationMinimized) {
+    restoreReservation();
+    return;
+  }
+  const card = link.closest(".room-card-wrap")?.querySelector(".room-card");
+  if (card) {
+    document.querySelector(".room-card.is-selected")?.classList.remove("is-selected");
+    card.classList.add("is-selected");
+    document.querySelectorAll(".room-info").forEach((info) => { info.hidden = true; });
+  }
+  document.querySelectorAll(".room-actions[open]").forEach((menu) => { menu.open = false; });
+  const url = new URL(link.href, window.location.href);
+  reservationFallback.href = url.href;
+  url.searchParams.set("modal", "1");
+  reservationFrame.hidden = false;
+  reservationError.hidden = true;
+  reservationFrame.src = url.href;
+  reservationDialog.showModal();
+};
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[data-reservation-modal]");
+  if (!link || event.defaultPrevented || event.button !== 0) return;
+  event.preventDefault();
+  window.openReservationDialog(link);
+});
+reservationDialog.addEventListener("cancel", (event) => {
+  if (reservationBusy) event.preventDefault();
+});
+reservationDialog.addEventListener("close", () => {
+  if (reservationMinimized || reservationDialog.open) return;
+  reservationBusy = false;
+  reservationDialog.classList.remove("is-maximized");
+  reservationFrame.removeAttribute("src");
+});
+reservationRestore.addEventListener("click", restoreReservation);
+reservationDialog.querySelector("[data-reservation-dismiss]").addEventListener("click", () => reservationDialog.close());
+reservationFrame.addEventListener("load", () => {
+  reservationBusy = false;
+  if (!reservationDialog.open || !reservationFrame.hasAttribute("src")) return;
+  try {
+    if (reservationFrame.contentDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved]")) {
+      reservationFrame.contentDocument.querySelector("[autofocus]")?.focus();
+      return;
+    }
+  } catch (error) {
+    // A blocked frame uses the same-page fallback.
+  }
+  reservationFrame.hidden = true;
+  reservationError.hidden = false;
+});
+window.addEventListener("message", (event) => {
+  if (event.origin !== window.location.origin || event.source !== reservationFrame.contentWindow) return;
+  if (event.data === "reservation-submitting") reservationBusy = true;
+  if (event.data === "walk-in-close" && !reservationBusy) reservationDialog.close();
+  if (event.data === "reservation-minimize" && !reservationBusy && reservationDialog.open) {
+    reservationMinimized = true;
+    reservationDialog.close();
+    reservationRestore.hidden = false;
+    reservationRestore.focus();
+  }
+  if (event.data === "reservation-maximize" && !reservationBusy) {
+    reservationDialog.classList.toggle("is-maximized");
+  }
+  if (event.data === "walk-in-saved") window.location.reload();
+});

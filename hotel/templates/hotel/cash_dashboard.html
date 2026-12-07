@@ -1,0 +1,95 @@
+{% extends "hotel/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Kasa" %} · OTELSYS{% endblock %}
+{% block content %}
+<div class="cash-dashboard">
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">{% translate "ÖN BÜRO" %}</p>
+    <h1>{% translate "Kasa" %}</h1>
+    <p class="muted">{% translate "Günlük oda işlemleri ve kasa hareketleri" %}</p>
+  </div>
+</div>
+<div class="cash-notice" role="status">
+{% translate "Tahsilat kayıtları ve seçilen günün oda ücretleri ayrı gösterilir. Oda ücretleri tahsilat değildir; rezervasyon bakiyesine işlenir." %}
+{% translate "Gün sonu tamamlandığında yeni iş gününün nakit, kredi kartı ve banka havale toplamları sıfırdan başlar; önceki günün kayıtları raporda korunur." %}
+{% if selected_date and selected_date != business_day.date %}{% translate "Geçmiş veya farklı bir tarih görüntüleniyor." %} <a href="{% url 'cash_dashboard' %}">{% translate "Aktif iş gününe dön" %}</a>.{% endif %}
+</div>
+<form method="get" class="cash-filters">
+  <div class="field">
+    <label for="{{ date_form.date.id_for_label }}">{% translate "İş günü / rapor tarihi" %}</label>
+    {{ date_form.date }}
+    <small class="business-day-text">{% translate "Aktif otel iş günü:" %} {{ business_day.date|date:"d.m.Y" }}</small>
+    {% for error in date_form.date.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+  </div>
+  <button type="submit" class="button secondary">{% translate "Görüntüle" %}</button>
+  <div class="field">
+    <label for="{{ date_form.user.id_for_label }}">{{ date_form.user.label }}</label>
+    {{ date_form.user }}
+    {% for error in date_form.user.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+  </div>
+</form>
+<div class="cash-overview">
+  <section class="cash-panel" aria-labelledby="currency-heading">
+    <div class="cash-panel-heading"><h2 id="currency-heading">{% translate "Döviz Durumları" %}</h2></div>
+    <div class="table-wrap cash-table-wrap">
+      <table>
+        <thead><tr><th>{% translate "Döviz" %}</th><th>{% translate "Nakit Tahsilat" %}</th><th>{% translate "Kredi Kartı" %}</th><th>{% translate "Banka Havale" %}</th><th>{% translate "Toplam TL" %}</th></tr></thead>
+        <tbody>
+          {% for row in currency_rows %}
+          <tr><td><strong>{{ row.label }}</strong></td><td>{{ row.cash|floatformat:2 }}</td><td>{{ row.card|floatformat:2 }}</td><td>{{ row.bank|floatformat:2 }}</td><td>{{ row.try|floatformat:2 }} TL</td></tr>
+          {% empty %}<tr><td colspan="5" class="empty-state">{% translate "Bu tarihte ödeme yok." %}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="cash-panel cash-summary" aria-labelledby="cash-summary-heading">
+    <div class="cash-panel-heading"><h2 id="cash-summary-heading">{% translate "Kasa Durumu" %}</h2></div>
+    <p class="muted">{% if selected_date %}{{ selected_date|date:"d.m.Y" }} {% translate "tarihli ödeme toplamları" %}{% else %}{% translate "Tarih seçimini kontrol edin" %}{% endif %}</p>
+    <dl>
+      <div><dt>{% translate "Nakit" %}</dt><dd>{{ method_totals.cash|default:0|floatformat:2 }} TL</dd></div>
+      <div><dt>{% translate "Kredi Kartı" %}</dt><dd>{{ method_totals.card|default:0|floatformat:2 }} TL</dd></div>
+      <div><dt>{% translate "Banka Havale" %}</dt><dd>{{ method_totals.bank|default:0|floatformat:2 }} TL</dd></div>
+      <div class="cash-total"><dt>{% translate "Toplam Tahsilat" %}</dt><dd>{{ total_try|floatformat:2 }} TL</dd></div>
+    </dl>
+  </section>
+</div>
+<section class="cash-panel cash-movements" aria-labelledby="audit-postings-heading">
+  <div class="cash-panel-heading"><h2 id="audit-postings-heading">{% translate "Gün Sonu Oda Ücretleri" %}</h2></div>
+  <div class="table-wrap cash-table-wrap">
+    <table>
+      <thead><tr><th>{% translate "Posting Folyo" %}</th><th>{% translate "Oda Folyo" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Gecelik ücret" %}</th><th>{% translate "Sabit kur" %}</th><th>{% translate "Toplam TL" %}</th><th>{% translate "İş Günü / Saat" %}</th></tr></thead>
+      <tbody>
+        {% for posting in audit_postings %}
+        <tr><td>AUD-{{ posting.audit.date|date:"Ymd" }}-{{ posting.room_number }}</td><td>{{ posting.reservation.reservation_id }}</td><td>{{ posting.room_number }}</td><td>{{ posting.guest_name }}</td>
+          <td>{% translate "Konaklama Bedeli / Accommodation" %}</td>
+          <td>{{ posting.get_currency_display }}</td><td>{{ posting.amount|floatformat:2 }}</td>
+          <td>{{ posting.exchange_rate|floatformat:4 }}</td><td>{{ posting.total_try|floatformat:2 }} TL</td><td>{{ posting.audit.date|date:"d.m.Y" }} · {{ posting.audit.completed_at|date:"H:i" }}</td></tr>
+        {% empty %}<tr><td colspan="10" class="empty-state">{% translate "Seçilen tarihte gün sonu oda ücreti yok." %}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="cash-panel cash-movements" aria-labelledby="movements-heading">
+  <div class="cash-panel-heading"><h2 id="movements-heading">{% translate "Kasa Hareketleri" %}</h2></div>
+  <div class="table-wrap cash-table-wrap">
+    <table>
+      <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Folyo No" %}</th><th>{% translate "Belge No" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Hesap Adı" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Kur" %}</th><th>{% translate "Kur Tarihi" %}</th><th>{% translate "Döviz Tutar" %}</th><th>{% translate "İskonto" %}</th><th>{% translate "Toplam TL" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Kullanıcı" %}</th></tr></thead>
+      <tbody>
+        {% for payment in payments %}
+        <tr>
+          <td><a class="table-link" target="_blank" rel="noopener" href="{% url 'reservation_detail' payment.reservation_id %}">{% if payment.reservation.room %}{{ payment.reservation.room.number }}{% else %}{% translate "Oda atanmamış" %}{% endif %}</a></td>
+          <td>{{ payment.reservation.reservation_id }}</td><td>{{ payment.document_number|default:"—" }}</td>
+          <td>{% if payment.description %}{{ payment.description }}{% else %}{% translate "Oda ödemesi" %}{% endif %}</td><td>{{ payment.get_method_display }}</td>
+          <td>{{ payment.get_currency_display }}</td><td>{{ payment.exchange_rate|floatformat:4 }}</td>
+          <td>{{ payment.exchange_rate_date|date:"d.m.Y"|default:"—" }}</td>
+          <td>{{ payment.total_currency|floatformat:2 }}</td><td>{{ payment.discount_percent|floatformat:2 }}%</td>
+          <td>{{ payment.total_try|floatformat:2 }} TL</td><td>{{ payment.business_date|date:"d.m.Y" }} · {{ payment.created_at|date:"H:i" }}</td><td>{{ payment.created_by.get_username }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="13" class="empty-state">{% translate "Seçilen tarihte kayıtlı oda ödemesi yok." %}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+{% endblock %}

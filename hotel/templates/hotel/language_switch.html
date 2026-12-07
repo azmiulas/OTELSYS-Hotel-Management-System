@@ -1,0 +1,12 @@
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<form class="language-switch {{ switch_class }}" method="post" action="{% url 'set_language' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <label for="{{ switch_class }}-select">{% translate "Dil" %}</label>
+  <select id="{{ switch_class }}-select" name="language">
+    <option value="tr"{% if LANGUAGE_CODE == "tr" %} selected{% endif %}>Türkçe</option>
+    <option value="en"{% if LANGUAGE_CODE == "en" %} selected{% endif %}>English</option>
+  </select>
+  <button type="submit">{% translate "Uygula" %}</button>
+</form>

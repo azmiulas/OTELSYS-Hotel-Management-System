@@ -1,0 +1,11 @@
+<!doctype html>
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head><meta charset="utf-8"><title>{% translate "Rezervasyon oluşturuldu" %}</title></head>
+<body data-walk-in-saved>
+<p>{% translate "Rezervasyon oluşturuldu." %}</p>
+<p><a href="{% url 'reservation_detail' reservation.pk %}" target="_top">{% translate "Rezervasyonu aç" %}</a></p>
+<script>if (window.parent !== window) window.parent.postMessage("walk-in-saved", window.location.origin);</script>
+</body>
+</html>

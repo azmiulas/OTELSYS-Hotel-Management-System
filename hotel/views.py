@@ -1,97 +1,1108 @@
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
+import calendar
+import secrets
+from collections import defaultdict
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
-from .forms import MAX_GUESTS_PER_CHECK_IN, ReservationForm, guest_formset
-from .models import Reservation, Room
-from .services import room_reservation_for_today
+from django.contrib import messages
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.core import signing
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from .forms import (
+    MAX_GUESTS_PER_CHECK_IN, AssistantAvailabilityForm,
+    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, FolioExtendStayForm, NightAuditPriceForm,
+    OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm,
+    ReservationStatusForm, RoomPaymentForm, guest_formset,
+)
+from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rates
+from .ai_assistant import AssistantAIUnavailable, process_ai_message
+from .help_agent import (
+    _availability_reply, add_message, confirm_pending_action, process_message,
+)
+from .models import (
+    CURRENCY_CHOICES, Guest, NightAudit, NightAuditPosting, Reservation,
+    ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
+)
+from .night_audit import (
+    audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
+    reservation_balance,
+)
+from .services import check_in_cancellation_error, room_reservation_for_today
+from .room_inventory import (
+    ROOM_TYPE_RANKS, availability_options, free_rooms_for_stay, room_available_for_stay,
+    tariff_schedule,
+)
+from .online_rates import OnlineRateUnavailable, search_online_hotel_rates
+
+
+@login_required
+def help_assistant(request):
+    history = request.session.get("help_agent_history", [])
+    pending = request.session.get("help_agent_pending")
+    business_date = current_business_day().date
+    availability_form = AssistantAvailabilityForm(initial={
+        "check_in": business_date,
+        "check_out": business_date + timedelta(days=1),
+    })
+    online_rate_form = AssistantOnlineRateForm(initial={
+        "check_in": business_date,
+        "check_out": business_date + timedelta(days=1),
+        "adults": 2,
+    })
+    online_rate_result = None
+    online_rate_error = None
+    pre_reservation_form = AssistantPreReservationForm(business_date=business_date)
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action in ("confirm", "confirm_paid", "confirm_free", "cancel"):
+            token = request.POST.get("token", "")
+            if (
+                not pending or not token.isascii()
+                or not secrets.compare_digest(token, pending.get("token", ""))
+            ):
+                history = add_message(
+                    history, "assistant",
+                    _("Onay isteği geçersiz veya süresi dolmuş. İşlemi yeniden başlatın."),
+                )
+            elif action == "cancel":
+                request.session.pop("help_agent_pending", None)
+                pending = None
+                history = add_message(history, "assistant", _("İşlem iptal edildi; hiçbir değişiklik yapılmadı."))
+            else:
+                result = confirm_pending_action(pending, decision=action)
+                request.session.pop("help_agent_pending", None)
+                pending = None
+                history = add_message(history, "assistant", result)
+        elif action == "send":
+            message = request.POST.get("message", "").strip()
+            request.session.pop("help_agent_pending", None)
+            pending = None
+            if not message:
+                history = add_message(history, "assistant", _("Mesajınızı yazın."))
+            elif len(message) > 500:
+                history = add_message(history, "assistant", _("Mesaj en fazla 500 karakter olabilir."))
+            else:
+                history = add_message(history, "user", message)
+                if settings.OPENAI_API_KEY:
+                    try:
+                        reply = process_ai_message(message, request.session, business_date)
+                    except AssistantAIUnavailable as error:
+                        reply = str(error)
+                else:
+                    reply = process_message(message, request.session)
+                history = add_message(history, "assistant", reply)
+                pending = request.session.get("help_agent_pending")
+        elif action == "availability":
+            request.session.pop("help_agent_pending", None)
+            pending = None
+            availability_form = AssistantAvailabilityForm(request.POST)
+            if availability_form.is_valid():
+                data = availability_form.cleaned_data
+                reply, _result = _availability_reply(
+                    data["room_type"], data["check_in"], data["check_out"]
+                )
+                history = add_message(history, "user", (
+                    _("%(type)s müsaitliği: %(dates)s") % {
+                        "type": data["room_type"],
+                        "dates": f"{data['check_in']:%d.%m.%Y}–{data['check_out']:%d.%m.%Y}",
+                    }
+                ))
+                history = add_message(history, "assistant", reply)
+        elif action == "online_rates":
+            request.session.pop("help_agent_pending", None)
+            pending = None
+            online_rate_form = AssistantOnlineRateForm(
+                request.POST, business_date=business_date,
+            )
+            if online_rate_form.is_valid():
+                data = online_rate_form.cleaned_data
+                try:
+                    online_rate_result = search_online_hotel_rates(
+                        data["check_in"], data["check_out"], data["adults"],
+                    )
+                    online_rate_result.update({
+                        "check_in": data["check_in"],
+                        "check_out": data["check_out"],
+                        "adults": data["adults"],
+                        "fetched_at": timezone.localtime(),
+                    })
+                except OnlineRateUnavailable as error:
+                    online_rate_error = str(error)
+        elif action == "pre_reservation_preview":
+            request.session.pop("help_agent_pending", None)
+            pending = None
+            pre_reservation_form = AssistantPreReservationForm(
+                request.POST, business_date=business_date,
+            )
+            if pre_reservation_form.is_valid():
+                data = pre_reservation_form.cleaned_data
+                rates = tariff_schedule(data["room_type"], data["check_in"], data["check_out"])
+                if not rates:
+                    history = add_message(
+                        history, "assistant",
+                        _("Ön rezervasyon oluşturulmadı; bu aralık için eksiksiz sezon tarifesi bulunamadı."),
+                    )
+                else:
+                    availability_text, result = _availability_reply(
+                        data["room_type"], data["check_in"], data["check_out"],
+                    )
+                    pending = {
+                        "token": secrets.token_hex(16),
+                        "kind": "pre_reservation",
+                        "room_count": 1,
+                        **{
+                            key: value.isoformat() if hasattr(value, "isoformat") else value
+                            for key, value in data.items()
+                        },
+                        "nightly_rates": [
+                            {
+                                "service_date": row["service_date"].isoformat(),
+                                "amount": str(row["amount"]),
+                            }
+                            for row in rates
+                        ],
+                    }
+                    request.session["help_agent_pending"] = pending
+                    warning = _(" Bu kayıt ön ödemesiz oluşturulacağı için garantili olmayacak.")
+                    history = add_message(
+                        history,
+                        "assistant",
+                        _("Ön rezervasyon taslağı: %(first_name)s %(last_name)s, 1 × %(type)s, "
+                          "%(dates)s. %(availability)s%(warning)s Oluşturmayı onaylayın.") % {
+                            "first_name": data["guest_first_name"], "last_name": data["guest_last_name"],
+                            "type": data["room_type"],
+                            "dates": f"{data['check_in']:%d.%m.%Y}–{data['check_out']:%d.%m.%Y}",
+                            "availability": availability_text, "warning": warning,
+                        },
+                    )
+        request.session["help_agent_history"] = history
+
+    pending = request.session.get("help_agent_pending")
+
+    return render(request, "hotel/help_assistant.html", {
+        "history": history,
+        "ai_enabled": bool(settings.OPENAI_API_KEY),
+        "pending": pending,
+        "availability_form": availability_form,
+        "online_rate_form": online_rate_form,
+        "online_rate_result": online_rate_result,
+        "online_rate_error": online_rate_error,
+        "room_types": Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type"),
+        "pre_reservation_form": pre_reservation_form,
+    })
 
 
 @login_required
 def rooms_dashboard(request):
-    rooms = Room.objects.prefetch_related("reservations").all()
+    business_day = current_business_day()
+    rooms = Room.objects.prefetch_related("reservations__guests", "reservations__payments").all()
     room_cards = [
         {
             "room": room,
-            "reservation": room_reservation_for_today(room.reservations.all()),
+            "reservation": room_reservation_for_today(room.reservations.all(), business_day.date),
+            "has_arrival": any(
+                reservation.status == Reservation.Status.RESERVED
+                and reservation.check_in == business_day.date
+                for reservation in room.reservations.all()
+            ),
         }
         for room in rooms
     ]
-    return render(request, "hotel/rooms.html", {"room_cards": room_cards})
+    counts = defaultdict(int)
+    for item in room_cards:
+        reservation = item["reservation"]
+        occupied = reservation is not None and reservation.status == Reservation.Status.CHECKED_IN
+        vacant = not occupied and not item["has_arrival"]
+        item["occupied"] = occupied
+        item["arrived"] = any(
+            candidate.checked_in_on == business_day.date
+            and candidate.status in (Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT)
+            for candidate in item["room"].reservations.all()
+        )
+        item["departing"] = occupied and reservation.check_out <= business_day.date
+        item["guest_count"] = reservation.guest_count if occupied else 0
+        item["children_count"] = reservation.children_count if occupied else 0
+        counts["all"] += 1
+        counts["occupied"] += occupied
+        counts["vacant"] += vacant
+        counts["blocked"] += item["has_arrival"]
+        counts["guests"] += item["guest_count"]
+        counts["children"] += item["children_count"]
+        counts["arrivals"] += item["has_arrival"]
+        counts["arrived"] += item["arrived"]
+        counts["departing"] += item["departing"]
+        counts["staying"] += occupied
+        status = item["room"].housekeeping_status
+        if status == Room.HousekeepingStatus.DND:
+            counts["dnd"] += 1
+        elif occupied or vacant:
+            counts[f"{status}_{'occupied' if occupied else 'vacant'}"] += 1
+        if reservation:
+            item["check_in_cancel_error"] = check_in_cancellation_error(
+                reservation, business_day.date,
+            )
+    return render(request, "hotel/rooms.html", {
+        "room_cards": room_cards,
+        "business_day": business_day,
+        "room_counts": counts,
+    })
+
+
+@login_required
+def cash_dashboard(request):
+    business_day = current_business_day()
+    has_selected_date = "date" in request.GET
+    form = CashDateForm(
+        request.GET if has_selected_date else None,
+        initial={"date": business_day.date},
+    )
+    valid_form = form.is_valid() if has_selected_date else True
+    selected_date = (
+        form.cleaned_data["date"] if has_selected_date and valid_form
+        else None if has_selected_date else business_day.date
+    )
+    selected_user = form.cleaned_data.get("user") if has_selected_date and valid_form else None
+    payments = RoomPayment.objects.select_related("reservation__room", "created_by")
+    audit_postings = NightAuditPosting.objects.select_related("reservation").filter(audit__date=selected_date) if selected_date else NightAuditPosting.objects.none()
+    if selected_date:
+        payments = payments.filter(business_date=selected_date)
+    else:
+        payments = payments.none()
+    if selected_user:
+        payments = payments.filter(created_by=selected_user)
+
+    totals = defaultdict(
+        lambda: {
+            RoomPayment.Method.CASH: Decimal("0"),
+            RoomPayment.Method.CARD: Decimal("0"),
+            RoomPayment.Method.BANK: Decimal("0"),
+            "try": Decimal("0"),
+        }
+    )
+    method_totals = defaultdict(lambda: Decimal("0"))
+    total_try = Decimal("0")
+    for payment in payments:
+        totals[payment.currency][payment.method] += payment.total_currency
+        totals[payment.currency]["try"] += payment.total_try
+        method_totals[payment.method] += payment.total_try
+        total_try += payment.total_try
+    currency_rows = [
+        {"code": code, "label": label, **totals[code]}
+        for code, label in CURRENCY_CHOICES
+    ]
+    return render(
+        request,
+        "hotel/cash_dashboard.html",
+        {
+            "date_form": form,
+            "business_day": business_day,
+            "selected_date": selected_date,
+            "selected_user": selected_user,
+            "users": form.fields["user"].queryset,
+            "payments": payments,
+            "audit_postings": audit_postings,
+            "currency_rows": currency_rows,
+            "method_totals": method_totals,
+            "total_try": total_try,
+        },
+    )
+
+
+@login_required
+@xframe_options_sameorigin
+def room_payment(request, pk):
+    modal = request.GET.get("modal") == "1"
+    reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    if reservation.status == Reservation.Status.CANCELLED:
+        if modal:
+            return render(request, "hotel/payment_result.html", {
+                "reservation": reservation, "error": _("İptal edilmiş rezervasyona ödeme eklenemez."),
+            }, status=400)
+        messages.error(request, _("İptal edilmiş rezervasyona ödeme eklenemez."))
+        return redirect("reservation_detail", pk=pk)
+    if request.method == "GET" and modal and request.GET.get("saved") == "1":
+        return render(request, "hotel/payment_result.html", {"reservation": reservation, "saved": True})
+    rate_error = None
+    exchange_rate = 1 if reservation.currency == "TRY" else None
+    exchange_rate_date = None
+    if request.method == "POST":
+        currency = request.POST.get("currency", "")
+        try:
+            exchange_rate, exchange_rate_date = get_tcmb_rate(currency)
+        except TCMBRateUnavailable as error:
+            rate_error = str(error)
+
+    form = RoomPaymentForm(
+        request.POST if request.method == "POST" else None,
+        initial={
+            "currency": reservation.currency,
+            "exchange_rate": exchange_rate,
+        },
+    )
+    if rate_error:
+        form.add_error("currency", rate_error)
+    if request.method == "POST" and form.is_valid():
+        cleaned = form.cleaned_data
+        total_currency = (
+            cleaned["amount"] * (Decimal("100") - cleaned["discount_percent"]) / Decimal("100")
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total_try = (total_currency * cleaned["exchange_rate"]).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        with transaction.atomic():
+            business_day = lock_business_day()
+            locked_reservation = get_object_or_404(
+                Reservation.objects.select_for_update(), pk=pk
+            )
+            if locked_reservation.status == Reservation.Status.CANCELLED:
+                if modal:
+                    return render(request, "hotel/payment_result.html", {
+                        "reservation": locked_reservation, "error": _("İptal edilmiş rezervasyona ödeme eklenemez."),
+                    }, status=400)
+                messages.error(request, _("İptal edilmiş rezervasyona ödeme eklenemez."))
+                return redirect("reservation_detail", pk=pk)
+            payment = RoomPayment.objects.create(
+                reservation=locked_reservation,
+                business_date=business_day.date,
+                created_by=request.user,
+                document_number=cleaned["document_number"],
+                method=cleaned["method"],
+                currency=cleaned["currency"],
+                amount=cleaned["amount"],
+                exchange_rate=cleaned["exchange_rate"],
+                exchange_rate_date=exchange_rate_date,
+                discount_percent=cleaned["discount_percent"],
+                total_currency=total_currency,
+                total_try=total_try,
+                description=cleaned["description"],
+            )
+        messages.success(
+            request,
+            _("Ödeme kaydedildi: %(amount)s %(currency)s (%(total)s TL).") % {
+                "amount": payment.total_currency, "currency": payment.get_currency_display(), "total": payment.total_try,
+            },
+        )
+        if modal:
+            return redirect(f"{reverse('room_payment', args=[reservation.pk])}?modal=1&saved=1")
+        return redirect("reservation_detail", pk=reservation.pk)
+    return render(request, "hotel/room_payment.html", {
+        "reservation": reservation, "form": form, "modal": modal,
+        "balance": reservation_balance(reservation),
+        "payments": reservation.payments.select_related("created_by")[:12],
+    })
+
+
+@login_required
+@require_GET
+def tcmb_rates(request):
+    try:
+        result = get_tcmb_rates()
+    except TCMBRateUnavailable as error:
+        return JsonResponse({"error": str(error)}, status=503)
+    return JsonResponse({
+        "rates": {code: str(rate) for code, rate in result["rates"].items()},
+        "published_date": result["published_date"].isoformat(),
+        "is_fallback": result.get("is_fallback", False),
+    })
+
+
+@login_required
+@require_POST
+def room_housekeeping_status(request, room_id):
+    room = get_object_or_404(Room, pk=room_id)
+    status = request.POST.get("status", "")
+    if status not in Room.HousekeepingStatus.values:
+        messages.error(request, _("Geçersiz oda durumu; değişiklik yapılmadı."))
+        return redirect("rooms")
+    room.housekeeping_status = status
+    room.housekeeping_updated_at = timezone.now()
+    room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+    messages.success(request, _("Oda %(number)s %(status)s olarak güncellendi.") % {
+        "number": room.number, "status": room.get_housekeeping_status_display(),
+    })
+    return redirect("rooms")
+
+
+@login_required
+@require_GET
+def housekeeping_statuses(request):
+    response = JsonResponse({
+        "rooms": [
+            {"id": room.pk, "status": room.housekeeping_status, "label": room.get_housekeeping_status_display()}
+            for room in Room.objects.all()
+        ],
+    })
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@login_required
+def housekeeping(request):
+    if request.method == "POST":
+        action = request.POST.get("action", "")
+        selected_ids = request.POST.getlist("room")
+        status_actions = {
+            "clean": Room.HousekeepingStatus.CLEAN,
+            "dirty": Room.HousekeepingStatus.DIRTY,
+            "dnd": Room.HousekeepingStatus.DND,
+        }
+        if action == "all_clean":
+            updated = Room.objects.filter(
+                housekeeping_status__in=[
+                    Room.HousekeepingStatus.DIRTY,
+                    Room.HousekeepingStatus.CLEAN,
+                ]
+            ).update(
+                housekeeping_status=Room.HousekeepingStatus.CLEAN,
+                housekeeping_updated_at=timezone.now(),
+            )
+            messages.success(
+                request,
+                _("%(count)s oda temiz olarak işaretlendi. DND odaları olduğu gibi bırakıldı.") % {"count": updated},
+            )
+            return redirect("housekeeping")
+
+        if action not in status_actions:
+            messages.error(request, _("Geçersiz oda durumu işlemi."))
+            return redirect("housekeeping")
+        if not selected_ids:
+            messages.error(request, _("İşlem yapmak için en az bir oda seçin."))
+            return redirect("housekeeping")
+        if (
+            len(selected_ids) > 100 or len(set(selected_ids)) != len(selected_ids)
+            or any(not value.isascii() or not value.isdigit() or len(value) > 18 for value in selected_ids)
+        ):
+            messages.error(request, _("Geçerli oda seçimi yapın."))
+            return redirect("housekeeping")
+
+        rooms = Room.objects.filter(pk__in=selected_ids)
+        if rooms.count() != len(selected_ids):
+            messages.error(request, _("Seçilen odalardan biri bulunamadı; listeyi yenileyin."))
+            return redirect("housekeeping")
+        updated = rooms.update(
+            housekeeping_status=status_actions[action],
+            housekeeping_updated_at=timezone.now(),
+        )
+        messages.success(request, _("%(count)s odanın durumu güncellendi.") % {"count": updated})
+        return redirect("housekeeping")
+
+    business_day = current_business_day()
+    rooms = list(Room.objects.prefetch_related("reservations").all())
+    room_rows = [
+        {
+            "room": room,
+            "reservation": room_reservation_for_today(room.reservations.all(), business_day.date),
+        }
+        for room in rooms
+    ]
+    status_counts = {
+        status: sum(room.housekeeping_status == status for room in rooms)
+        for status, _label in Room.HousekeepingStatus.choices
+    }
+    return render(
+        request,
+        "hotel/housekeeping.html",
+        {"room_rows": room_rows, "status_counts": status_counts},
+    )
+
+
+@login_required
+@require_GET
+def reservation_plan(request):
+    business_date = current_business_day().date
+    has_dates = "start" in request.GET or "end" in request.GET
+    form = ReservationPlanDateForm(
+        request.GET if has_dates else None,
+        initial={"start": business_date, "end": business_date + timedelta(days=31)},
+    )
+    dates = []
+    selected_date = business_date
+    if not has_dates or form.is_valid():
+        start = form.cleaned_data["start"] if has_dates else business_date
+        end = form.cleaned_data["end"] if has_dates else business_date + timedelta(days=31)
+        selected_date = start
+        dates = [start + timedelta(days=offset) for offset in range((end - start).days + 1)]
+
+    def month_range(year, month):
+        first = date(year, month, 1)
+        last = date(year, month, calendar.monthrange(year, month)[1])
+        return {"first": first.isoformat(), "last": last.isoformat(), "date": first}
+
+    return render(request, "hotel/reservation_plan.html", {
+        "date_form": form,
+        "dates": dates,
+        "empty_columns": range(17),
+        "selected_date": selected_date,
+        "years": [month_range(year, selected_date.month) for year in range(max(1, selected_date.year - 3), min(9999, selected_date.year + 4) + 1)],
+        "months": [month_range(selected_date.year, month) for month in range(1, 13)],
+        "agencies": [name for name in Reservation.objects.exclude(agency="").values_list("agency", flat=True).distinct().order_by("agency") if name.strip()],
+        "room_types": Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type"),
+    })
 
 
 @login_required
 def reservation_list(request):
-    reservations = Reservation.objects.select_related("room")
+    reservations = Reservation.objects.select_related("room").prefetch_related("payments")
     return render(request, "hotel/reservation_list.html", {"reservations": reservations})
 
 
 @login_required
+@xframe_options_sameorigin
 def reservation_create(request):
-    form = ReservationForm(request.POST if request.method == "POST" else None)
-    if request.method == "GET" and request.GET.get("room"):
-        form.fields["room"].initial = request.GET["room"]
+    business_day = current_business_day()
+    walk_in = bool(request.GET.get("room"))
+    modal = request.GET.get("modal") == "1"
+    form_class = ReservationForm if walk_in else ReservationEntryForm
+    form = form_class(
+        request.POST if request.method == "POST" else None,
+        business_date=business_day.date,
+    )
+    if request.method == "GET" and walk_in:
+        room_id = request.GET["room"]
+        room = Room.objects.filter(pk=room_id).first() if room_id.isascii() and room_id.isdigit() and len(room_id) <= 18 else None
+        if room is None:
+            messages.error(request, _("Seçilen oda bulunamadı."))
+            return redirect("rooms")
+        form.fields["room"].initial = room.pk
+        form.fields["room_type"].initial = room.room_type
+        form.fields["check_in"].initial = business_day.date
+        form.fields["check_out"].initial = business_day.date + timedelta(days=1)
     if request.method == "POST":
+        exchange_rate, exchange_rate_date, rate_error = None, None, None
+        if form.is_valid():
+            try:
+                exchange_rate, exchange_rate_date = get_tcmb_rate(form.cleaned_data["currency"])
+            except TCMBRateUnavailable as error:
+                rate_error = str(error)
         room_id = request.POST.get("room")
         with transaction.atomic():
+            business_day = lock_business_day()
+            Room.objects.select_for_update().order_by("pk").first()
             if room_id and room_id.isdecimal() and Room.objects.filter(pk=room_id).exists():
                 # Serialize reference allocation and same-room availability checks.
-                Room.objects.select_for_update().order_by("pk").first()
                 Room.objects.select_for_update().get(pk=room_id)
+            form = form_class(request.POST, business_date=business_day.date)
+            if form.is_valid() and exchange_rate is None:
+                form.add_error("currency", rate_error or _("Rezervasyon değişti; lütfen tekrar deneyin."))
             if form.is_valid():
                 reservation = form.save(commit=False)
+                if walk_in:
+                    reservation.booking_status = Reservation.BookingStatus.GUARANTEED
+                if reservation.booking_status == Reservation.BookingStatus.CANCELLED:
+                    reservation.status = Reservation.Status.CANCELLED
+                reservation.exchange_rate = exchange_rate
+                reservation.exchange_rate_date = exchange_rate_date
                 existing_ids = Reservation.objects.values_list("reservation_id", flat=True)
-                numeric_ids = [int(value) for value in existing_ids if value.isdigit()]
-                reservation.reservation_id = str(max(numeric_ids, default=999) + 1)
+                numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
+                reservation.reservation_id = str(max([999, *numeric_ids]) + 1)
                 reservation.save()
-                messages.success(request, "Rezervasyon oluşturuldu.")
+                messages.success(request, _("Rezervasyon oluşturuldu."))
+                if modal:
+                    return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
                 return redirect("reservation_detail", pk=reservation.pk)
-    return render(request, "hotel/reservation_form.html", {"form": form})
+    return render(request, "hotel/walk_in.html" if walk_in else "hotel/reservation_form.html", {
+        "form": form, "modal": modal,
+        "guest_detail_labels": (
+            _("Uyruk"), _("TC Kimlik No"), _("Kimlik No"), _("Kimlik Tip"), _("Ünvan"), _("Soyad"),
+            _("Ad"), _("Doğum Tarihi"), _("Medeni Hal"), _("Cinsiyet"), _("İkamet"), _("Doğum Yeri"),
+            _("Nüfus İl"), _("Nüfus İlçe"),
+        ),
+    })
+
+
+@login_required
+@xframe_options_sameorigin
+@require_http_methods(["GET", "POST"])
+def reservation_screen(request, pk):
+    reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    if request.method == "POST":
+        status_form = ReservationStatusForm(request.POST)
+        if status_form.is_valid():
+            with transaction.atomic():
+                lock_business_day()
+                reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+                selected = status_form.cleaned_data["booking_status"]
+                if reservation.status != Reservation.Status.RESERVED:
+                    status_form.add_error("booking_status", _("Yalnızca bekleyen rezervasyonların durumu değiştirilebilir."))
+                elif selected == Reservation.BookingStatus.CANCELLED and reservation.payments.exists():
+                    status_form.add_error("booking_status", _("Ödemesi bulunan rezervasyon iptal edilemez."))
+                else:
+                    reservation.booking_status = selected
+                    if selected == Reservation.BookingStatus.CANCELLED:
+                        reservation.status = Reservation.Status.CANCELLED
+                    reservation.save(update_fields=["booking_status", "status"])
+                    messages.success(request, _("Rezervasyon durumu kaydedildi."))
+                    return redirect("reservation_screen", pk=pk)
+    else:
+        initial_status = reservation.booking_status
+        if reservation.status == Reservation.Status.CANCELLED:
+            initial_status = Reservation.BookingStatus.CANCELLED
+        status_form = ReservationStatusForm(initial={"booking_status": initial_status})
+        if not initial_status:
+            status_form.fields["booking_status"].choices = [("", "—"), *Reservation.BookingStatus.choices]
+    form = ReservationEntryForm(instance=reservation, business_date=current_business_day().date)
+    for field in form.fields.values():
+        field.disabled = True
+    if reservation.status != Reservation.Status.RESERVED:
+        status_form.fields["booking_status"].disabled = True
+    return render(request, "hotel/reservation_form.html", {
+        "form": form, "reservation": reservation, "status_form": status_form,
+    })
 
 
 @login_required
 def reservation_detail(request, pk):
     reservation = get_object_or_404(
-        Reservation.objects.select_related("room").prefetch_related("guests"), pk=pk
+        Reservation.objects.select_related("room").prefetch_related("guests", "payments__created_by"), pk=pk
     )
-    return render(request, "hotel/reservation_detail.html", {"reservation": reservation})
+    return render(request, "hotel/reservation_detail.html", {
+        "reservation": reservation,
+        "has_prepayment": reservation.payments.filter(total_try__gt=0).exists(),
+        "balance": reservation_balance(reservation),
+        "missing_guests": max(0, reservation.guest_count - reservation.guests.count()),
+    })
+
+
+@login_required
+def room_folio(request, pk):
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related(
+            "guests", "payments__created_by", "audit_postings__audit",
+        ), pk=pk,
+    )
+    payments = list(reservation.payments.all())
+    postings = list(reservation.audit_postings.all())
+    movements = [
+        {"kind": "payment", "date": payment.business_date, "timestamp": payment.created_at,
+         "payment": payment}
+        for payment in payments
+    ] + [
+        {"kind": "posting", "date": posting.audit.date, "timestamp": posting.audit.completed_at,
+         "posting": posting}
+        for posting in postings
+    ]
+    movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
+    business_date = current_business_day().date
+    extend_form = None
+    if (
+        reservation.status == Reservation.Status.CHECKED_IN
+        and reservation.room_id
+        and reservation.check_out <= business_date
+    ):
+        extend_form = FolioExtendStayForm(
+            reservation=reservation, business_date=business_date,
+            initial={"check_out": reservation.check_out},
+        )
+    return render(request, "hotel/room_folio.html", {
+        "reservation": reservation,
+        "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
+        "extend_form": extend_form,
+        "balance": reservation_balance(reservation),
+        "has_prepayment": bool(payments),
+        "guest_page": Paginator(reservation.guests.all(), 3).get_page(request.GET.get("guests")),
+        "movement_page": Paginator(movements, 13).get_page(request.GET.get("movements")),
+        "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
+        "posting_total": sum((posting.total_try for posting in postings), Decimal("0")),
+    })
+
+
+@login_required
+@require_POST
+def extend_folio_stay(request, pk):
+    with transaction.atomic():
+        day = lock_business_day()
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if (
+            reservation.status != Reservation.Status.CHECKED_IN
+            or reservation.room_id is None
+            or reservation.check_out > day.date
+        ):
+            messages.error(request, _("Yalnızca çıkış tarihi gelmiş konaklamalar uzatılabilir."))
+        else:
+            Room.objects.select_for_update().get(pk=reservation.room_id)
+            form = FolioExtendStayForm(
+                request.POST, reservation=reservation, business_date=day.date,
+            )
+            if form.is_valid():
+                reservation.check_out = form.cleaned_data["check_out"]
+                reservation.save(update_fields=["check_out"])
+                messages.success(request, _("Çıkış tarihi uzatıldı."))
+            else:
+                for error in form.errors.get("check_out", []):
+                    messages.error(request, error)
+    return redirect("room_folio", pk=pk)
+
+
+def night_audit_context(day, *, stage="check", signature=None):
+    snapshot = audit_snapshot(day)
+    review_rows = []
+    for posting in snapshot["postings"]:
+        reservation = posting["reservation"]
+        review_rows.append({
+            **posting,
+            "balance_after": (
+                posting["balance"] + posting["total"] if posting["balance"] is not None else None
+            ),
+            "rate_date": reservation.exchange_rate_date,
+        })
+    missing_rows = []
+    for reservation, reason in snapshot["missing"]:
+        missing_rows.append({
+            "reservation": reservation,
+            "reason": _(reason),
+        })
+    departure_rows = [
+        {
+            "reservation": reservation,
+            "form": AuditReservationForm(
+                reservation=reservation,
+                initial={"check_out": reservation.check_out + timedelta(days=1)},
+                prefix=f"stay-{reservation.pk}",
+            ),
+        }
+        for reservation in snapshot["departures"]
+    ]
+    problem_rows = []
+    for reservation, problem in snapshot["problems"]:
+        form = None
+        if problem == "Başlangıç bakiyesi girilmemiş.":
+            form = OpeningBalanceForm(prefix=f"balance-{reservation.pk}")
+        elif problem == "Gecelik oda fiyatı girilmemiş.":
+            form = NightAuditPriceForm(
+                initial={
+                    "price": next(
+                        (
+                            rate.amount for rate in reservation.nightly_rates.all()
+                            if rate.service_date == day.date
+                        ),
+                        reservation.price,
+                    )
+                },
+                prefix=f"price-{reservation.pk}",
+            )
+        problem_rows.append({"reservation": reservation, "problem": problem, "problem_label": _(problem), "form": form})
+    return {
+        "day": day,
+        "snapshot": snapshot,
+        "stage": stage,
+        "review_rows": review_rows,
+        "signature": signature,
+        "missing_rows": missing_rows,
+        "departure_rows": departure_rows,
+        "problem_rows": problem_rows,
+        "has_missing_rates": any(
+            problem == "Rezervasyon kuru sabitlenmemiş."
+            for _reservation, problem in snapshot["problems"]
+        ),
+    }
+
+
+def reservation_has_audit_problem(day, reservation, message):
+    return any(
+        candidate.pk == reservation.pk and problem == message
+        for candidate, problem in audit_snapshot(day)["problems"]
+    )
+
+
+@login_required
+def night_audit(request):
+    if request.method == "POST":
+        action = request.POST.get("action", "")
+        try:
+            with transaction.atomic():
+                day = lock_business_day()
+                today = timezone.localdate()
+                if day.date > today - timedelta(days=1):
+                    messages.error(request, _("Yalnızca tamamlanmış bir otel günü kapatılabilir."))
+                    return redirect("night_audit")
+                if action == "cancel_no_show":
+                    reservation = get_object_or_404(
+                        Reservation.objects.select_for_update().prefetch_related("payments"),
+                        pk=request.POST.get("reservation"),
+                    )
+                    if (
+                        reservation.status != Reservation.Status.RESERVED
+                        or reservation.check_in > day.date
+                        or reservation.payments.exists()
+                    ):
+                        messages.error(request, _("Bu kayıt iptal edilemiyor; ödemeli kaydı check-in yapın."))
+                    else:
+                        reservation.status = Reservation.Status.CANCELLED
+                        reservation.booking_status = Reservation.BookingStatus.CANCELLED
+                        reservation.save(update_fields=["status", "booking_status"])
+                        messages.success(request, _("Gelmedi kaydı iptal edildi."))
+                    return redirect("night_audit")
+
+                if action == "mark_no_show":
+                    reservation = get_object_or_404(
+                        Reservation.objects.select_for_update().prefetch_related("payments"),
+                        pk=request.POST.get("reservation"),
+                    )
+                    if (
+                        reservation.status != Reservation.Status.RESERVED
+                        or reservation.check_in > day.date
+                        or reservation.check_out <= day.date
+                        or not reservation.payments.exists()
+                        or Reservation.objects.filter(
+                            room_id=reservation.room_id,
+                            status=Reservation.Status.CHECKED_IN,
+                        ).exclude(pk=reservation.pk).exists()
+                    ):
+                        messages.error(request, _("Yalnızca giriş tarihi geçmiş ve ödemesi bulunan gelmeyen kayıt no-show yapılabilir."))
+                    else:
+                        reservation.status = Reservation.Status.CHECKED_IN
+                        reservation.no_show = True
+                        reservation.save(update_fields=["status", "no_show"])
+                        messages.success(request, _("Ödemeli kayıt no-show olarak işaretlendi; oda ücreti gün sonuna dahil edilecek."))
+                    return redirect("night_audit")
+
+                if action == "set_opening_balance":
+                    reservation = get_object_or_404(
+                        Reservation.objects.select_for_update(), pk=request.POST.get("reservation")
+                    )
+                    form = OpeningBalanceForm(request.POST, prefix=f"balance-{reservation.pk}")
+                    if (
+                        not form.is_valid()
+                        or not reservation.needs_opening_balance
+                        or not reservation_has_audit_problem(
+                            day, reservation, "Başlangıç bakiyesi girilmemiş."
+                        )
+                    ):
+                        messages.error(request, _("Geçerli bir başlangıç bakiyesi girin."))
+                    else:
+                        reservation.opening_balance = form.cleaned_data["balance"]
+                        reservation.opening_balance_at = timezone.now()
+                        reservation.needs_opening_balance = False
+                        reservation.save(update_fields=[
+                            "opening_balance", "opening_balance_at", "needs_opening_balance",
+                        ])
+                        messages.success(request, _("Başlangıç bakiyesi kaydedildi."))
+                    return redirect("night_audit")
+
+                if action == "set_audit_price":
+                    reservation = get_object_or_404(
+                        Reservation.objects.select_for_update(), pk=request.POST.get("reservation")
+                    )
+                    form = NightAuditPriceForm(request.POST, prefix=f"price-{reservation.pk}")
+                    if not form.is_valid() or not reservation_has_audit_problem(
+                        day, reservation, "Gecelik oda fiyatı girilmemiş."
+                    ):
+                        messages.error(request, _("Geçerli oda fiyatını girin."))
+                    else:
+                        reservation.price = form.cleaned_data["price"]
+                        reservation.save(update_fields=["price"])
+                        messages.success(request, _("Gecelik oda fiyatı kaydedildi."))
+                    return redirect("night_audit")
+
+                if action == "extend_stay":
+                    reservation = get_object_or_404(
+                        Reservation.objects.select_for_update(), pk=request.POST.get("reservation")
+                    )
+                    form = AuditReservationForm(
+                        request.POST, reservation=reservation, prefix=f"stay-{reservation.pk}"
+                    )
+                    if not form.is_valid() or                     reservation.status not in (
+                        Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT
+                    ):
+                        messages.error(request, _("Geçerli bir yeni çıkış tarihi girin."))
+                    else:
+                        reservation.check_out = form.cleaned_data["check_out"]
+                        reservation.save(update_fields=["check_out"])
+                        messages.success(request, _("Çıkış tarihi uzatıldı."))
+                    return redirect("night_audit")
+
+                if action == "lock_legacy_rates":
+                    try:
+                        rates = get_tcmb_rates()
+                    except TCMBRateUnavailable as error:
+                        messages.error(request, str(error))
+                        return redirect("night_audit")
+                    reservations = Reservation.objects.select_for_update().filter(
+                        check_in__lte=day.date,
+                        status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
+                        exchange_rate__isnull=True,
+                    ).exclude(currency="TRY")
+                    reservations = list(reservations)
+                    missing_currencies = sorted({
+                        reservation.currency for reservation in reservations
+                        if reservation.currency not in rates["rates"]
+                    })
+                    if missing_currencies:
+                        messages.error(
+                            request,
+                            _("TCMB kurunda eksik döviz var: %(currencies)s. Hiçbir rezervasyon değiştirilmedi.") % {
+                                "currencies": ", ".join(missing_currencies),
+                            },
+                        )
+                        return redirect("night_audit")
+                    for reservation in reservations:
+                        rate = rates["rates"][reservation.currency]
+                        reservation.exchange_rate = rate
+                        reservation.exchange_rate_date = rates["published_date"]
+                        reservation.save(update_fields=["exchange_rate", "exchange_rate_date"])
+                    messages.success(request, _("Mevcut rezervasyonların kuru TCMB bülten kuruyla sabitlendi."))
+                    return redirect("night_audit")
+
+                if action in ("start", "complete"):
+                    if NightAudit.objects.filter(date=day.date).exists():
+                        messages.error(request, _("Bu tarih için gün sonu zaten tamamlanmış."))
+                        return redirect("night_audit")
+                    snapshot = audit_snapshot(day)
+                    if snapshot["missing"]:
+                        messages.error(request, _("Check-in yapılmamış rezervasyonlar çözülmeden gün sonu başlayamaz."))
+                        return redirect("night_audit")
+                    if snapshot["departures"]:
+                        messages.error(request, _("Çıkış tarihi gelen odalar için check-out yapın veya kalışı uzatın."))
+                        return redirect("night_audit")
+                    if snapshot["problems"]:
+                        messages.error(request, _("Eksik fiyat, kur veya başlangıç bakiyesi tamamlanmadan devam edilemez."))
+                        return redirect("night_audit")
+                    expected = audit_signature_data(day, snapshot)
+                    if action == "start":
+                        token = signing.dumps(expected, salt="hotel.night-audit")
+                        return render(
+                            request, "hotel/night_audit.html",
+                            night_audit_context(day, stage="review", signature=token),
+                        )
+
+                    try:
+                        submitted = signing.loads(
+                            request.POST.get("signature", ""), salt="hotel.night-audit", max_age=1800
+                        )
+                    except signing.BadSignature:
+                        messages.error(request, _("Gün sonu kontrolü zaman aşımına uğradı; yeniden başlatın."))
+                        return redirect("night_audit")
+                    if submitted != expected:
+                        messages.error(request, _("Rezervasyon veya bakiye değişti; fiyatları yeniden kontrol edin."))
+                        return redirect("night_audit")
+
+                    prices = {}
+                    for row in snapshot["postings"]:
+                        raw_price = request.POST.get(f"price_{row['reservation'].pk}", "")
+                        try:
+                            price = Decimal(raw_price)
+                        except InvalidOperation:
+                            price = Decimal("0")
+                        if not price.is_finite() or price <= 0 or price >= Decimal("100000000"):
+                            messages.error(request, _("Tüm odalara geçerli ve sıfırdan büyük gecelik fiyat girin."))
+                            return redirect("night_audit")
+                        if price != price.quantize(Decimal("0.01")):
+                            messages.error(request, _("Oda fiyatları en fazla iki ondalık basamak içerebilir."))
+                            return redirect("night_audit")
+                        if (price * row["rate"]).quantize(
+                            Decimal("0.01"), rounding=ROUND_HALF_UP
+                        ) >= Decimal("1000000000000"):
+                            messages.error(request, _("Hesaplanan TL tutarı izin verilen üst sınırı aşıyor."))
+                            return redirect("night_audit")
+                        prices[row["reservation"].pk] = price
+
+                    audit = NightAudit.objects.create(date=day.date, completed_by=request.user)
+                    for row in snapshot["postings"]:
+                        reservation = row["reservation"]
+                        price = prices[reservation.pk]
+                        total = (price * row["rate"]).quantize(
+                            Decimal("0.01"), rounding=ROUND_HALF_UP
+                        )
+                        if total <= 0:
+                            raise ValueError(_("Gün sonu TL tutarı sıfır olamaz."))
+                        reservation.price = price
+                        reservation.save(update_fields=["price"])
+                        ReservationNightlyRate.objects.filter(
+                            reservation=reservation, service_date=day.date,
+                        ).update(amount=price)
+                        NightAuditPosting.objects.create(
+                            audit=audit,
+                            reservation=reservation,
+                            room_number=reservation.room.number,
+                            guest_name=reservation.guest_name,
+                            currency=reservation.currency,
+                            amount=price,
+                            exchange_rate=row["rate"],
+                            exchange_rate_date=reservation.exchange_rate_date,
+                            total_try=total,
+                        )
+                    Room.objects.filter(reservations__status=Reservation.Status.CHECKED_IN).update(
+                        housekeeping_status=Room.HousekeepingStatus.DIRTY,
+                        housekeeping_updated_at=timezone.now(),
+                    )
+                    day.date += timedelta(days=1)
+                    day.save(update_fields=["date"])
+                    messages.success(request, _("%(date)s gün sonu tamamlandı.") % {"date": audit.date.strftime("%d.%m.%Y")})
+                    return redirect("night_audit")
+                messages.error(request, _("Geçersiz gün sonu işlemi."))
+        except ValueError as error:
+            messages.error(request, str(error))
+            return redirect("night_audit")
+
+    with transaction.atomic():
+        day = lock_business_day()
+    return render(request, "hotel/night_audit.html", night_audit_context(day))
 
 
 @login_required
 def check_in(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
-    if reservation.status == Reservation.Status.CHECKED_OUT:
-        messages.error(request, "Check-out yapılmış bir rezervasyona misafir eklenemez.")
+    if reservation.room_id is None:
+        messages.error(request, _("Check-in öncesinde bu ön rezervasyona müsait bir oda atayın."))
+        return redirect("reservation_detail", pk=pk)
+    if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
+        messages.error(request, _("Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez."))
         return redirect("reservation_detail", pk=pk)
     if reservation.guest_count > MAX_GUESTS_PER_CHECK_IN:
-        messages.error(request, "Bir check-in işleminde en fazla 50 misafir alanı açılabilir.")
+        messages.error(request, _("Bir check-in işleminde en fazla 50 misafir alanı açılabilir."))
         return redirect("reservation_detail", pk=pk)
-    formset = guest_formset(reservation, request.POST if request.method == "POST" else None)
+    allow_empty = reservation.status == Reservation.Status.RESERVED
+    formset = guest_formset(
+        reservation, request.POST if request.method == "POST" else None, allow_empty=allow_empty,
+    )
     if request.method == "POST" and formset.is_valid():
         with transaction.atomic():
+            day = lock_business_day()
             Room.objects.select_for_update().get(pk=reservation.room_id)
-            reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-            if reservation.status == Reservation.Status.CHECKED_OUT:
-                messages.error(request, "Check-out yapılmış bir rezervasyona misafir eklenemez.")
+            locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+            if locked_reservation.room_id != reservation.room_id:
+                messages.error(request, _("Rezervasyonun odası değişti; lütfen yeniden deneyin."))
+                return redirect("reservation_detail", pk=pk)
+            reservation = locked_reservation
+            if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
+                messages.error(request, _("Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez."))
+                return redirect("reservation_detail", pk=pk)
+            if allow_empty and reservation.status != Reservation.Status.RESERVED:
+                messages.error(request, _("Rezervasyon değişti; lütfen yeniden deneyin."))
                 return redirect("reservation_detail", pk=pk)
             if reservation.status == Reservation.Status.RESERVED and Reservation.objects.filter(
                 room=reservation.room, status=Reservation.Status.CHECKED_IN
             ).exclude(pk=reservation.pk).exists():
-                messages.error(request, "Bu odada halen konaklayan bir rezervasyon var.")
+                messages.error(request, _("Bu odada halen konaklayan bir rezervasyon var."))
                 return redirect("reservation_detail", pk=pk)
+            saved_guests = 0
             for form in formset:
                 if form.cleaned_data:
                     guest = form.save(commit=False)
                     guest.reservation = reservation
                     guest.save()
+                    saved_guests += 1
             if reservation.status == Reservation.Status.RESERVED:
                 reservation.status = Reservation.Status.CHECKED_IN
-                reservation.save(update_fields=["status"])
-                messages.success(request, "Misafir kaydedildi ve check-in tamamlandı.")
+                reservation.checked_in_on = day.date
+                reservation.save(update_fields=["status", "checked_in_on"])
+                if not saved_guests:
+                    messages.success(request, _("Check-in tamamlandı. Misafir bilgilerini daha sonra ekleyin."))
+                else:
+                    messages.success(request, _("Misafir kaydedildi ve check-in tamamlandı."))
             else:
-                messages.success(request, "Misafir eklendi.")
+                messages.success(request, _("Misafir eklendi."))
         return redirect("reservation_detail", pk=pk)
     return render(request, "hotel/check_in.html", {"reservation": reservation, "formset": formset})
 
@@ -104,7 +1115,7 @@ def group_check_in(request):
     )
     if not selected_ids and request.method == "GET":
         reservations = Reservation.objects.filter(
-            status=Reservation.Status.RESERVED
+            status=Reservation.Status.RESERVED, room__isnull=False,
         ).select_related("room").order_by("check_in", "room__number", "pk")
         return render(request, "hotel/group_check_in_select.html", {"reservations": reservations})
 
@@ -113,7 +1124,7 @@ def group_check_in(request):
         or len(set(selected_ids)) != len(selected_ids)
         or any(not value.isascii() or not value.isdigit() or len(value) > 18 for value in selected_ids)
     ):
-        messages.error(request, "Check-in için geçerli rezervasyonlar seçin.")
+        messages.error(request, _("Check-in için geçerli rezervasyonlar seçin."))
         return redirect("group_check_in")
 
     reservations = list(
@@ -122,14 +1133,14 @@ def group_check_in(request):
     )
     if len(reservations) != len(selected_ids) or any(
         reservation.status != Reservation.Status.RESERVED for reservation in reservations
-    ):
-        messages.error(request, "Seçilen rezervasyonlardan biri artık check-in için uygun değil.")
+    ) or any(reservation.room_id is None for reservation in reservations):
+        messages.error(request, _("Seçilen rezervasyonlardan biri artık check-in için uygun değil."))
         return redirect("group_check_in")
     if len({reservation.room_id for reservation in reservations}) != len(reservations):
-        messages.error(request, "Aynı odadan yalnızca bir rezervasyon seçebilirsiniz.")
+        messages.error(request, _("Aynı odadan yalnızca bir rezervasyon seçebilirsiniz."))
         return redirect("group_check_in")
     if sum(max(1, reservation.guest_count) for reservation in reservations) > MAX_GUESTS_PER_CHECK_IN:
-        messages.error(request, "Bir grup işleminde en fazla 50 misafir alanı açılabilir.")
+        messages.error(request, _("Bir grup işleminde en fazla 50 misafir alanı açılabilir."))
         return redirect("group_check_in")
 
     groups = [
@@ -146,10 +1157,11 @@ def group_check_in(request):
         form_counts = sum(group["formset"].total_form_count() for group in groups)
         valid = [group["formset"].is_valid() for group in groups]
         if form_counts > MAX_GUESTS_PER_CHECK_IN:
-            messages.error(request, "Bir grup işleminde en fazla 50 misafir alanı açılabilir.")
+            messages.error(request, _("Bir grup işleminde en fazla 50 misafir alanı açılabilir."))
         elif all(valid):
             room_ids = [reservation.room_id for reservation in reservations]
             with transaction.atomic():
+                day = lock_business_day()
                 list(Room.objects.select_for_update().filter(pk__in=room_ids).order_by("pk"))
                 locked = {
                     reservation.pk: reservation
@@ -161,12 +1173,12 @@ def group_check_in(request):
                     or locked[reservation.pk].room_id != reservation.room_id
                     for reservation in reservations
                 ):
-                    messages.error(request, "Bir rezervasyon değişti; lütfen yeniden seçim yapın.")
+                    messages.error(request, _("Bir rezervasyon değişti; lütfen yeniden seçim yapın."))
                     return redirect("group_check_in")
                 if Reservation.objects.filter(
                     room_id__in=room_ids, status=Reservation.Status.CHECKED_IN
                 ).exists():
-                    messages.error(request, "Seçilen odalardan en az birinde halen konaklayan misafir var.")
+                    messages.error(request, _("Seçilen odalardan en az birinde halen konaklayan misafir var."))
                     return redirect("group_check_in")
                 for group in groups:
                     reservation = locked[group["reservation"].pk]
@@ -176,10 +1188,64 @@ def group_check_in(request):
                             guest.reservation = reservation
                             guest.save()
                     reservation.status = Reservation.Status.CHECKED_IN
-                    reservation.save(update_fields=["status"])
-            messages.success(request, "Seçilen odaların check-in işlemleri tamamlandı.")
+                    reservation.checked_in_on = day.date
+                    reservation.save(update_fields=["status", "checked_in_on"])
+            messages.success(request, _("Seçilen odaların check-in işlemleri tamamlandı."))
             return redirect("rooms")
     return render(request, "hotel/group_check_in.html", {"groups": groups})
+
+
+@login_required
+@require_POST
+def cancel_room_check_in(request, pk):
+    with transaction.atomic():
+        day = lock_business_day()
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        cancellation_error = check_in_cancellation_error(reservation, day.date)
+        if cancellation_error:
+            messages.error(request, cancellation_error)
+        elif reservation.room_id is None:
+            messages.error(request, _("Rezervasyona atanmış oda bulunamadı."))
+        else:
+            Room.objects.select_for_update().get(pk=reservation.room_id)
+            reservation.guests.all().delete()
+            reservation.status = Reservation.Status.RESERVED
+            reservation.checked_in_on = None
+            reservation.checked_out_at = None
+            reservation.save(update_fields=["status", "checked_in_on", "checked_out_at"])
+            messages.success(request, _("Oda check-in işlemi iptal edildi; oda rezervasyon durumuna döndü."))
+    if request.POST.get("return_to") == "rooms":
+        return redirect("rooms")
+    return redirect("room_folio", pk=pk)
+
+
+@login_required
+@require_POST
+def cancel_guest_check_in(request, pk):
+    with transaction.atomic():
+        lock_business_day()
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if reservation.status != Reservation.Status.CHECKED_IN:
+            messages.error(request, _("Kişi check-in iptali yalnızca check-in yapılmış rezervasyonda kullanılabilir."))
+        elif reservation.guests.count() <= 1:
+            messages.error(request, _("Kişi check-in iptali için odada en az iki kayıtlı misafir olmalıdır."))
+        else:
+            guest_id = request.POST.get("guest_id", "")
+            if not guest_id.isascii() or not guest_id.isdigit() or len(guest_id) > 18:
+                messages.error(request, _("Check-in iptali için listeden bir misafir seçin."))
+            else:
+                guest = Guest.objects.filter(pk=guest_id, reservation=reservation).first()
+                if guest is None:
+                    messages.error(request, _("Check-in iptali için listeden bir misafir seçin."))
+                else:
+                    guest.delete()
+                    messages.success(
+                        request,
+                        _("%(first_name)s %(last_name)s misafirinin check-in kaydı kaldırıldı.") % {
+                            "first_name": guest.first_name, "last_name": guest.last_name,
+                        },
+                    )
+    return redirect("room_folio", pk=pk)
 
 
 @login_required
@@ -187,12 +1253,19 @@ def check_out(request, pk):
     if request.method != "POST":
         return redirect("reservation_detail", pk=pk)
     with transaction.atomic():
+        lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-        if reservation.status != Reservation.Status.CHECKED_IN:
-            messages.error(request, "Check-out öncesinde check-in yapılmış olmalıdır.")
+        if reservation.room_id is None:
+            messages.error(request, _("Check-out öncesinde bu rezervasyona oda atayın."))
+        elif reservation.status != Reservation.Status.CHECKED_IN:
+            messages.error(request, _("Check-out öncesinde check-in yapılmış olmalıdır."))
         else:
             reservation.status = Reservation.Status.CHECKED_OUT
             reservation.checked_out_at = timezone.now()
             reservation.save(update_fields=["status", "checked_out_at"])
-            messages.success(request, "Check-out tamamlandı.")
+            room = Room.objects.select_for_update().get(pk=reservation.room_id)
+            room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+            room.housekeeping_updated_at = timezone.now()
+            room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+            messages.success(request, _("Check-out tamamlandı."))
     return redirect("reservation_detail", pk=pk)

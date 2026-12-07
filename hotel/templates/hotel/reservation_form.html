@@ -1,22 +1,91 @@
 {% extends "hotel/base.html" %}
-{% block title %}Yeni rezervasyon · OTELSYS{% endblock %}
+{% load static i18n %}
+{% block title %}{% if reservation %}{% translate "Rezervasyon" %} {{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %} · OTELSYS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}">{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">REZERVASYONLAR</p><h1>Yeni rezervasyon</h1><p class="muted">Konaklama ve misafir bilgilerini girin.</p></div></div>
-<form method="post" class="form-panel">
+<form method="post" class="reservation-entry" data-reservation-form>
   {% csrf_token %}
-  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
-  <h2>Misafir</h2>
-  <div class="form-grid">
-    {% for field in form %}
-      <div class="field {% if field.name == 'board' %}wide-field{% endif %}">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
-      </div>
-      {% if field.name == "email" %}<div class="form-section-title"><h2>Konaklama</h2></div>{% endif %}
-    {% endfor %}
+  <div class="reservation-title"><strong>{% translate "REZERVASYON EKRANI" %}</strong><span>{% if reservation %}{% translate "Rezervasyon #" %}{{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %}</span>
+    <div class="reservation-window-controls"><button type="button" data-window-minimize aria-label="{% translate 'Küçült' %}" title="{% translate 'Küçült' %}">−</button><button type="button" data-window-maximize aria-label="{% translate 'Büyüt veya eski boyuta getir' %}" title="{% translate 'Büyüt veya eski boyuta getir' %}">□</button><a href="{% if reservation %}{% url 'reservation_detail' reservation.pk %}{% else %}{% url 'reservation_list' %}{% endif %}"{% if modal %} data-reservation-close{% endif %} aria-label="{% translate 'Kapat' %}" title="{% translate 'Kapat' %}">×</a></div>
   </div>
-  <div class="form-actions"><a class="button secondary" href="{% url 'reservation_list' %}">Vazgeç</a><button class="button primary" type="submit">Rezervasyonu kaydet</button></div>
+  <nav class="reservation-toolbar" aria-label="{% translate 'Rezervasyon işlemleri' %}">
+    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "▤ Yeni" %}</button>
+    {% if reservation and reservation.status != "Rezervasyon" %}<button type="button" disabled>{% translate "▣ Kaydet" %}</button>{% else %}<button type="submit">{% translate "▣ Kaydet" %}</button>{% endif %}
+    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">⊗ {% translate "Sil" %}</button>
+    {% if reservation %}<a href="{% url 'room_folio' reservation.pk %}">{% translate "↶ Vazgeç" %}</a>{% else %}<a href="{% url 'reservation_list' %}"{% if modal %} data-reservation-close{% endif %}>{% translate "↶ Vazgeç" %}</a>{% endif %}
+    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "▣ Farklı Kaydet" %}</button>
+    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">⌕ Log</button>
+    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">▤ {% translate "Not" %}</button>
+    {% if reservation %}<a href="{% url 'reservation_screen' reservation.pk %}">{% translate "⟳ Yenile" %}</a><a href="{% url 'reservation_detail' reservation.pk %}">{% translate "▤ Konaklama detayı" %}</a><a href="{% url 'room_folio' reservation.pk %}">{% translate "× Kapat" %}</a>{% else %}<a href="{% url 'reservation_create' %}{% if modal %}?modal=1{% endif %}">{% translate "⟳ Yenile" %}</a><a href="{% url 'reservation_list' %}"{% if modal %} data-reservation-close{% endif %}>{% translate "× Kapat" %}</a>{% endif %}
+  </nav>
+  {% if form.non_field_errors %}<div class="entry-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="reservation-workspace">
+    <div class="reservation-columns">
+      <section class="reservation-column" aria-label="{% translate 'Rezervasyon ve misafir bilgileri' %}">
+        <div class="entry-row"><b>{% translate "Rezervasyon No" %}</b><span class="entry-placeholder short" title="{% if reservation %}{% translate 'Rezervasyon numarası' %}{% else %}{% translate 'Kayıt sırasında otomatik oluşturulur' %}{% endif %}">{% if reservation %}{{ reservation.reservation_id }}{% else %}{% translate "Otomatik" %}{% endif %}</span></div>
+        {% include "hotel/reservation_entry_field.html" with field=form.guest_first_name %}
+        {% include "hotel/reservation_entry_field.html" with field=form.guest_last_name %}
+        <div class="entry-row"><label for="{{ form.check_in.id_for_label }}">{{ form.check_in.label }} *</label><div class="entry-control entry-date-time">
+          <div>{{ form.check_in }}{% for error in form.check_in.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
+          <div><label class="sr-only" for="{{ form.check_in_time.id_for_label }}">{{ form.check_in_time.label }}</label>{{ form.check_in_time }}{% for error in form.check_in_time.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
+        </div></div>
+        <div class="entry-row"><b>{% translate "Kaç Gün" %}</b><output class="entry-placeholder short" data-stay-days>—</output></div>
+        <div class="entry-row"><label for="{{ form.check_out.id_for_label }}">{{ form.check_out.label }} *</label><div class="entry-control entry-date-time">
+          <div>{{ form.check_out }}{% for error in form.check_out.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
+          <div><label class="sr-only" for="{{ form.check_out_time.id_for_label }}">{{ form.check_out_time.label }}</label>{{ form.check_out_time }}{% for error in form.check_out_time.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
+        </div></div>
+        {% include "hotel/reservation_entry_field.html" with field=form.agency %}
+        <div class="entry-row"><label for="price-list">{% translate "Fiyat" %}</label><div class="entry-control"><select id="price-list" disabled title="{% translate 'Henüz kullanılamıyor' %}"><option></option></select></div></div>
+        {% include "hotel/reservation_entry_field.html" with field=form.agency_reference %}
+        {% include "hotel/reservation_entry_field.html" with field=form.board %}
+        {% include "hotel/reservation_entry_field.html" with field=form.payment_type %}
+        {% include "hotel/reservation_entry_field.html" with field=form.source %}
+        {% include "hotel/reservation_entry_field.html" with field=form.credit_type %}
+        {% include "hotel/reservation_entry_field.html" with field=form.phone %}
+        {% include "hotel/reservation_entry_field.html" with field=form.email %}
+      </section>
+      <section class="reservation-column reservation-options" aria-label="{% translate 'Rezervasyon seçenekleri' %}">
+        {% include "hotel/reservation_entry_field.html" with field=form.commission_type %}
+        {% include "hotel/reservation_entry_field.html" with field=form.reservation_group %}
+        {% if reservation %}{% include "hotel/reservation_entry_field.html" with field=status_form.booking_status %}{% else %}{% include "hotel/reservation_entry_field.html" with field=form.booking_status %}{% endif %}
+        <div class="entry-row"><b>{% translate "Opsiyon Tarih" %}</b><span class="entry-placeholder">—</span></div>
+        <div class="entry-row"><b>{% translate "Breakdown Kullanma" %}</b><input type="checkbox" disabled aria-label="{% translate 'Breakdown Kullanma' %}"></div>
+        <div class="entry-row"><b>{% translate "Kontenjan" %}</b><input type="checkbox" disabled aria-label="{% translate 'Kontenjan' %}"></div>
+        <div class="entry-row"><b>{% translate "Ücretsiz Uygula" %}</b><input type="checkbox" disabled aria-label="{% translate 'Ücretsiz Uygula' %}"></div>
+        <div class="entry-row"><b>{% translate "Erken İndirim Yüzde" %}</b><input type="checkbox" disabled aria-label="{% translate 'Erken İndirim Yüzde' %}"></div>
+        <div class="entry-row"><b>{% translate "İndirim Yüzde" %}</b><input type="checkbox" disabled aria-label="{% translate 'İndirim Yüzde' %}"></div>
+        <div class="entry-row"><b>{% translate "İndirim Tutar" %}</b><span class="entry-placeholder short">—</span></div>
+        <div class="entry-row"><b>{% translate "İndirim Açıklama" %}</b><span class="entry-placeholder">—</span></div>
+        <div class="entry-row"><b>{% translate "Geldiği Yer" %}</b><span class="entry-placeholder">—</span></div>
+        <div class="entry-description"><b>{% translate "Rezervasyon Açıklama" %}</b><div>—</div></div>
+      </section>
+      <aside class="reservation-report-actions" aria-label="{% translate 'Rapor işlemleri' %}">
+        <button type="button" disabled>{% translate "⌕ Rapor" %}</button>
+        <button type="button" disabled>{% translate "⌕ Rapor Detay" %}</button>
+        <button type="button" disabled>{% translate "⌕ Onay Raporu" %}</button>
+        <button type="button" disabled>{% translate "▣ Yemek Planı" %}</button>
+        <button type="button" disabled>{% translate "▤ Proforma" %}</button>
+      </aside>
+    </div>
+    <div class="reservation-shortcuts"><button type="button" disabled>Max</button><button type="button" disabled>{% translate "▥ Doluluk" %}</button></div>
+    <nav class="reservation-tabs" aria-label="{% translate 'Rezervasyon detay sekmeleri' %}">
+      <span aria-current="page">{% translate "Oda Tip" %}</span><button type="button" disabled>{% translate "Oda" %}</button><button type="button" disabled>{% translate "Müşteri" %}</button><button type="button" disabled>{% translate "Demirbaş" %}</button><button type="button" disabled>{% translate "Özel İstek" %}</button><button type="button" disabled>{% translate "Not" %}</button><button type="button" disabled>Transfer</button><button type="button" disabled>{% translate "Dosya" %}</button><button type="button" disabled>{% translate "Açıklamalar" %}</button><button type="button" disabled>{% translate "Günlük Fiyat" %}</button><button type="button" disabled>{% translate "Erken Ödeme" %}</button><button type="button" disabled>{% translate "Folyo" %}</button><button type="button" disabled>{% translate "Fatura" %}</button><button type="button" disabled>{% translate "Fiyat Kontrol" %}</button>
+    </nav>
+    <section class="reservation-rooms" aria-label="{% translate 'Oda bilgileri' %}">
+      <div class="reservation-room-fields">
+        {% include "hotel/reservation_entry_field.html" with field=form.room_type %}
+        {% include "hotel/reservation_entry_field.html" with field=form.room %}
+        {% include "hotel/reservation_entry_field.html" with field=form.room_count %}
+        {% include "hotel/reservation_entry_field.html" with field=form.guest_count %}
+        {% include "hotel/reservation_entry_field.html" with field=form.children_count %}
+        {% include "hotel/reservation_entry_field.html" with field=form.price %}
+        {% include "hotel/reservation_entry_field.html" with field=form.currency %}
+      </div>
+      <div class="reservation-room-actions"><button type="button" disabled>R</button><button type="button" disabled>+</button><button type="button" disabled>X</button><button type="button" disabled>{% translate "G.Fiyat" %}</button><button type="button" disabled>F</button></div>
+    </section>
+  </div>
+  <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation %}{% translate "Yalnızca rezervasyon durumu değiştirilebilir." %} {% endif %}{% translate "Soluk alanlar ve işlemler henüz kullanılamıyor." %}</span></footer>
 </form>
+{% if not modal %}<button type="button" class="reservation-restore" data-window-restore hidden>{% translate "REZERVASYON EKRANI" %}</button>{% endif %}
+{% if not modal %}<script src="{% static 'hotel/reservation_modal.js' %}" defer></script>{% endif %}
 {% endblock %}
