@@ -46,6 +46,7 @@
         {% include "hotel/reservation_entry_field.html" with field=form.phone %}
         {% include "hotel/reservation_entry_field.html" with field=form.email %}
       </section>
+      <div class="reservation-side-columns">
       <section class="reservation-column reservation-options" aria-label="{% translate 'Rezervasyon seçenekleri' %}">
         {% include "hotel/reservation_entry_field.html" with field=form.commission_type %}
         {% include "hotel/reservation_entry_field.html" with field=form.reservation_group %}
@@ -68,6 +69,7 @@
         <button type="button" disabled>{% translate "▣ Yemek Planı" %}</button>
         <button type="button" disabled>{% translate "▤ Proforma" %}</button>
       </aside>
+      </div>
     </div>
     <div class="reservation-shortcuts"><button type="button" disabled>Max</button><button type="button" disabled>{% translate "▥ Doluluk" %}</button></div>
     <nav class="reservation-tabs" aria-label="{% translate 'Rezervasyon detay sekmeleri' %}">
