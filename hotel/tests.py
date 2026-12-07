@@ -23,8 +23,8 @@ from .forms import (
 from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
 from .models import (
-    BusinessDay, Guest, NightAudit, NightAuditPosting, Reservation, ReservationNightlyRate,
-    Room, RoomPayment, RoomTypeRate,
+    BusinessDay, Guest, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
+    ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import current_business_day, reservation_balance
 from .help_agent import confirm_pending_action, process_message
@@ -1023,6 +1023,40 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
 
+    def test_multi_room_night_audit_charges_and_marks_every_assigned_room(self):
+        reservation = self.create_reservation(
+            check_in=self.today - timedelta(days=1),
+            check_out=self.today + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            room_count=2,
+            price=Decimal("100.00"),
+        )
+        second_room = Room.objects.get(number="100B")
+        ReservationAdditionalRoom.objects.create(reservation=reservation, room=second_room)
+        Room.objects.filter(pk__in=[self.room.pk, second_room.pk]).update(
+            housekeeping_status=Room.HousekeepingStatus.CLEAN,
+        )
+
+        url = reverse("night_audit")
+        review = self.client.post(url, {"action": "start"})
+        self.assertEqual(review.status_code, 200)
+        self.assertEqual(review.context["review_rows"][0]["total"], Decimal("200.00"))
+        completed = self.client.post(url, {
+            "action": "complete",
+            "signature": review.context["signature"],
+            f"price_{reservation.pk}": "100.00",
+        })
+
+        self.assertRedirects(completed, url)
+        posting = NightAuditPosting.objects.get(reservation=reservation)
+        self.assertEqual(posting.amount, Decimal("100.00"))
+        self.assertEqual(posting.total_try, Decimal("200.00"))
+        self.assertEqual(reservation_balance(reservation), Decimal("200.00"))
+        self.room.refresh_from_db()
+        second_room.refresh_from_db()
+        self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+        self.assertEqual(second_room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
+
     def test_night_audit_includes_checked_out_reservation_without_guests(self):
         reservation = self.create_reservation(
             check_in=self.today - timedelta(days=1),
@@ -1720,6 +1754,119 @@ class ReservationWorkflowTests(TestCase):
         )
         response = self.client.get(reverse("reservation_search_popup"), {"tab": "staying"})
         self.assertEqual(response.context["reservations"][0].search_balance, Decimal("-180.00"))
+
+    def test_room_block_lists_arrivals_and_shows_the_weekly_room_plan(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            reservation_id="block-1", room=None, room_count=2,
+            check_in=day, check_out=day + timedelta(days=2),
+        )
+        self.create_reservation(
+            reservation_id="block-2", room=Room.objects.get(number="100B"),
+            check_in=day, check_out=day + timedelta(days=1),
+        )
+        response = self.client.get(reverse("room_block"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["selected_date"], day)
+        self.assertEqual(response.context["selected_reservation"], reservation)
+        self.assertEqual(len(response.context["visible_dates"]), 7)
+        self.assertEqual(response.context["remaining_rooms"], 2)
+        self.assertContains(response, f'name="date" value="{day.isoformat()}"')
+        self.assertContains(response, "Rez. No")
+        self.assertContains(response, "Otel Durum")
+        self.assertContains(response, "Aylık Göster")
+        self.assertContains(response, "100A")
+        self.assertContains(response, "100B")
+        self.assertContains(response, 'id="workspace-drawer"')
+        self.assertContains(response, f'href="{reverse("room_block")}"')
+
+    def test_room_block_assigns_multiple_rooms_and_applies_upgrade_tariffs(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            reservation_id="block-upgrade", room=None, room_type="STD", room_count=2,
+            price=Decimal("120.00"), check_in=day, check_out=day + timedelta(days=2),
+        )
+        first_room = Room.objects.get(number="100D")
+        second_room = Room.objects.get(number="604D")
+        for offset, amount in enumerate(("150.00", "200.00")):
+            RoomTypeRate.objects.create(
+                room_type="SUIT", valid_from=day + timedelta(days=offset),
+                valid_to=day + timedelta(days=offset), nightly_rate=amount,
+            )
+        url = reverse("room_block")
+        response = self.client.post(url, {
+            "date": day.isoformat(), "reservation": reservation.pk,
+            "room_number": first_room.number,
+        })
+        self.assertRedirects(
+            response,
+            f'{url}?date={day.isoformat()}&reservation={reservation.pk}',
+        )
+        reservation.refresh_from_db()
+        self.assertEqual((reservation.room, reservation.room_type), (first_room, "SUIT"))
+        self.assertEqual(reservation.price, Decimal("150.00"))
+        self.assertEqual(
+            list(reservation.nightly_rates.values_list("amount", flat=True)),
+            [Decimal("150.00"), Decimal("200.00")],
+        )
+        response = self.client.post(url, {
+            "date": day.isoformat(), "reservation": reservation.pk,
+            "room": second_room.pk, "stay_date": (day + timedelta(days=1)).isoformat(),
+        })
+        self.assertEqual(response.status_code, 302)
+        reservation.refresh_from_db()
+        self.assertEqual(len(reservation.assigned_rooms), 2)
+        available_numbers = {
+            number for option in availability_options(
+                "ECO", day, day + timedelta(days=2), include_tariffs=False,
+            )["options"] for number in option["room_numbers"]
+        }
+        self.assertNotIn(first_room.number, available_numbers)
+        self.assertNotIn(second_room.number, available_numbers)
+        expected_room_numbers = f"{first_room.number}, {second_room.number}"
+        for url_name in ("reservation_detail", "room_folio"):
+            detail = self.client.get(reverse(url_name, args=[reservation.pk]))
+            self.assertContains(detail, expected_room_numbers)
+        self.assertContains(self.client.get(reverse("reservation_list")), expected_room_numbers)
+        self.assertContains(
+            self.client.get(reverse("reservation_search_popup"), {"tab": "arrivals"}),
+            expected_room_numbers,
+        )
+        self.assertContains(
+            self.client.get(reverse("group_check_in")),
+            expected_room_numbers,
+        )
+
+    def test_room_block_keeps_price_without_tariff_and_rejects_conflicts(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            reservation_id="block-no-rate", room=None, room_type="STD",
+            price=Decimal("88.00"), check_in=day, check_out=day + timedelta(days=2),
+        )
+        busy_room = Room.objects.get(number="100D")
+        self.create_reservation(
+            reservation_id="block-conflict", room=busy_room,
+            check_in=day + timedelta(days=1), check_out=day + timedelta(days=2),
+        )
+        url = reverse("room_block")
+        response = self.client.post(url, {
+            "date": day.isoformat(), "reservation": reservation.pk,
+            "room_number": busy_room.number,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Seçilen oda, rezervasyonun tüm konaklama tarihleri boyunca müsait değil.")
+        reservation.refresh_from_db()
+        self.assertIsNone(reservation.room)
+        free_room = Room.objects.get(number="604D")
+        response = self.client.post(url, {
+            "date": day.isoformat(), "reservation": reservation.pk,
+            "room_number": free_room.number,
+        })
+        self.assertEqual(response.status_code, 302)
+        reservation.refresh_from_db()
+        self.assertEqual((reservation.room, reservation.room_type, reservation.price), (
+            free_room, "SUIT", Decimal("88.00"),
+        ))
 
     def test_departure_search_uses_selected_date_for_checked_in_stays(self):
         day = self.business_date
@@ -3156,8 +3303,9 @@ class ReservationWorkflowTests(TestCase):
         for menu in (free_menu, reserved_menu, occupied_menu):
             positions = [menu.index(f">{label}") for label in labels]
             self.assertEqual(positions, sorted(positions))
-            for label in ("Oda Blokaj", "Posting", "Oda Detay", "Müşteri Fotoğrafları"):
+            for label in ("Posting", "Oda Detay", "Müşteri Fotoğrafları"):
                 self.assertIn(f'disabled title="Henüz kullanılamıyor">{label}', menu)
+            self.assertIn(f'href="{reverse("room_block")}">Oda Blokaj</a>', menu)
 
         self.assertIn(f'href="{reverse("reservation_create")}?room=', free_menu)
         self.assertIn('disabled title="Ödeme için önce rezervasyon oluşturun">Ödeme', free_menu)

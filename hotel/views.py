@@ -10,7 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import F, Q, Sum
+from django.db.models import Count, F, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -22,7 +22,7 @@ from django.utils.translation import gettext as _
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, ArrivalSearchForm, AssistantAvailabilityForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, NightAuditPriceForm,
-    OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm,
+    OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rates
@@ -32,7 +32,7 @@ from .help_agent import (
 )
 from .models import (
     CURRENCY_CHOICES, Guest, NightAudit, NightAuditPosting, Reservation,
-    ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
+    ReservationAdditionalRoom, ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
     audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
@@ -207,24 +207,49 @@ def help_assistant(request):
 @login_required
 def rooms_dashboard(request):
     business_day = current_business_day()
-    rooms = Room.objects.prefetch_related("reservations__guests", "reservations__payments").all()
+    rooms = list(Room.objects.all())
+    reservations = list(
+        Reservation.objects.filter(
+            Q(room__isnull=False) | Q(additional_room_assignments__isnull=False),
+        ).filter(
+            Q(status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN])
+            | Q(status=Reservation.Status.CHECKED_OUT, checked_in_on=business_day.date)
+            | Q(status=Reservation.Status.CHECKED_OUT, checked_out_on=business_day.date),
+        ).select_related("room").prefetch_related(
+            "guests", "payments", "additional_room_assignments__room",
+        ).distinct()
+    )
+    reservations_by_room = defaultdict(list)
+    for reservation in reservations:
+        if reservation.room_id:
+            reservations_by_room[reservation.room_id].append(reservation)
+        for assignment in reservation.additional_room_assignments.all():
+            reservations_by_room[assignment.room_id].append(reservation)
     room_cards = [
         {
             "room": room,
-            "reservation": room_reservation_for_today(room.reservations.all(), business_day.date),
+            "reservations": reservations_by_room[room.pk],
+            "reservation": room_reservation_for_today(
+                reservations_by_room[room.pk], business_day.date,
+            ),
             "has_arrival": any(
                 reservation.status == Reservation.Status.RESERVED
                 and reservation.check_in == business_day.date
-                for reservation in room.reservations.all()
+                for reservation in reservations_by_room[room.pk]
             ),
         }
         for room in rooms
     ]
     counts = defaultdict(int)
-    counts["departed"] = Reservation.objects.filter(
-        status=Reservation.Status.CHECKED_OUT, checked_out_on=business_day.date,
-        room__isnull=False,
-    ).values("room_id").distinct().count()
+    counts["departed"] = sum(
+        reservation.status == Reservation.Status.CHECKED_OUT
+        and reservation.checked_out_on == business_day.date
+        for reservation in reservations
+        for room_id in (
+            ([reservation.room_id] if reservation.room_id else [])
+            + [assignment.room_id for assignment in reservation.additional_room_assignments.all()]
+        )
+    )
     for item in room_cards:
         reservation = item["reservation"]
         occupied = reservation is not None and reservation.status == Reservation.Status.CHECKED_IN
@@ -233,7 +258,7 @@ def rooms_dashboard(request):
         item["arrived"] = any(
             candidate.checked_in_on == business_day.date
             and candidate.status in (Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT)
-            for candidate in item["room"].reservations.all()
+            for candidate in item["reservations"]
         )
         item["departing"] = occupied and reservation.check_out <= business_day.date
         item["guest_count"] = reservation.guest_count if occupied else 0
@@ -321,7 +346,9 @@ def reservation_search_popup(request):
         queryset = queryset.order_by("room__number", "pk")
     else:
         queryset = Reservation.objects.filter(filters[tab], room__isnull=False).order_by("room__number", "pk")
-    reservations = list(queryset.select_related("room"))
+    reservations = list(
+        queryset.select_related("room").prefetch_related("additional_room_assignments__room")
+    )
     ids = [reservation.pk for reservation in reservations]
     payments = dict(RoomPayment.objects.filter(reservation_id__in=ids).filter(
         Q(reservation__opening_balance_at__isnull=True) |
@@ -353,6 +380,244 @@ def reservation_search_popup(request):
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
+def room_block(request):
+    business_date = current_business_day().date
+    date_form = RoomBlockDateForm(
+        request.POST if request.method == "POST" else (
+            request.GET if "date" in request.GET else None
+        ),
+        initial={"date": business_date},
+    )
+    selected_date = business_date
+    if date_form.is_valid():
+        selected_date = date_form.cleaned_data["date"]
+
+    if request.method == "POST":
+        reservation_value = request.POST.get("reservation", "")
+        room_value = request.POST.get("room", "")
+        room_number = request.POST.get("room_number", "").strip()
+        stay_date_value = request.POST.get("stay_date", "")
+        reservation_id = (
+            int(reservation_value)
+            if reservation_value.isascii() and reservation_value.isdecimal()
+            and len(reservation_value) <= 18 else None
+        )
+        room_id = (
+            int(room_value)
+            if room_value.isascii() and room_value.isdecimal() and len(room_value) <= 18
+            else None
+        )
+        requested_room = (
+            Room.objects.filter(pk=room_id).first() if room_id
+            else Room.objects.filter(number__iexact=room_number).first() if room_number
+            else None
+        )
+        reservation = Reservation.objects.filter(
+            pk=reservation_id, status=Reservation.Status.RESERVED, check_in=selected_date,
+        ).first() if reservation_id else None
+        error = None
+        if not date_form.is_valid():
+            error = _("Geçerli bir tarih seçin.")
+        elif reservation is None:
+            error = _("Rezervasyon bulunamadı veya seçilen güne ait değil.")
+        elif requested_room is None:
+            error = _("Geçerli bir oda seçin.")
+        elif stay_date_value:
+            try:
+                clicked_date = date.fromisoformat(stay_date_value)
+            except ValueError:
+                error = _("Geçerli bir oda tarihi seçin.")
+            else:
+                if not reservation.check_in <= clicked_date < reservation.check_out:
+                    error = _("Oda yalnızca rezervasyonun konaklama tarihleri için atanabilir.")
+
+        if error is None:
+            with transaction.atomic():
+                Room.objects.select_for_update().order_by("pk").first()
+                locked_reservation = get_object_or_404(
+                    Reservation.objects.select_for_update(), pk=reservation.pk,
+                )
+                room = get_object_or_404(Room.objects.select_for_update(), pk=requested_room.pk)
+                existing_extra_ids = set(locked_reservation.additional_room_assignments.values_list(
+                    "room_id", flat=True,
+                ))
+                assigned_count = int(locked_reservation.room_id is not None) + len(existing_extra_ids)
+                if locked_reservation.status != Reservation.Status.RESERVED:
+                    error = _("Yalnızca bekleyen rezervasyonlara oda atanabilir.")
+                elif assigned_count >= max(1, locked_reservation.room_count):
+                    error = _("Rezervasyon için gerekli oda sayısı zaten atanmış.")
+                elif room.pk == locked_reservation.room_id or room.pk in existing_extra_ids:
+                    error = _("Bu oda rezervasyona zaten atanmış.")
+                elif not room_available_for_stay(
+                    room, locked_reservation.check_in, locked_reservation.check_out,
+                    ignore_reservation_id=locked_reservation.pk,
+                ):
+                    error = _("Seçilen oda, rezervasyonun tüm konaklama tarihleri boyunca müsait değil.")
+                else:
+                    current_rank = ROOM_TYPE_RANKS.get(locked_reservation.room_type.upper(), 0)
+                    target_rank = ROOM_TYPE_RANKS.get(room.room_type.upper(), 0)
+                    if target_rank < current_rank:
+                        error = _("Rezervasyondan daha düşük oda tipine blokaj yapılamaz.")
+                    else:
+                        if locked_reservation.room_id is None:
+                            locked_reservation.room = room
+                            locked_reservation.save(update_fields=["room"])
+                        else:
+                            ReservationAdditionalRoom.objects.create(
+                                reservation=locked_reservation, room=room,
+                            )
+                        price_updated = False
+                        if room.room_type != locked_reservation.room_type:
+                            schedule = tariff_schedule(
+                                room.room_type, locked_reservation.check_in,
+                                locked_reservation.check_out,
+                            )
+                            converted_rates = None
+                            if schedule and locked_reservation.currency == "TRY":
+                                converted_rates = [
+                                    (row["service_date"], row["amount"]) for row in schedule
+                                ]
+                            elif (
+                                schedule and locked_reservation.exchange_rate
+                                and locked_reservation.exchange_rate > 0
+                            ):
+                                converted_rates = [
+                                    (
+                                        row["service_date"],
+                                        (row["amount"] / locked_reservation.exchange_rate).quantize(
+                                            Decimal("0.01"), rounding=ROUND_HALF_UP,
+                                        ),
+                                    )
+                                    for row in schedule
+                                ]
+                            if converted_rates:
+                                locked_reservation.room_type = room.room_type
+                                locked_reservation.price = converted_rates[0][1]
+                                locked_reservation.save(update_fields=["room_type", "price"])
+                                locked_reservation.nightly_rates.all().delete()
+                                ReservationNightlyRate.objects.bulk_create([
+                                    ReservationNightlyRate(
+                                        reservation=locked_reservation,
+                                        service_date=service_date, amount=amount,
+                                    )
+                                    for service_date, amount in converted_rates
+                                ])
+                                price_updated = True
+                            else:
+                                locked_reservation.room_type = room.room_type
+                                locked_reservation.save(update_fields=["room_type"])
+                        assigned_count += 1
+                        if price_updated:
+                            messages.success(
+                                request,
+                                _("Oda %(room)s atandı; oda tipi ve kayıtlı tarife fiyatları güncellendi.") % {
+                                    "room": room.number,
+                                },
+                            )
+                        elif room.room_type != reservation.room_type:
+                            messages.warning(
+                                request,
+                                _("Oda %(room)s atandı; yeni oda tipi için tam tarife bulunmadığından fiyat korundu.") % {
+                                    "room": room.number,
+                                },
+                            )
+                        else:
+                            messages.success(request, _("Oda %(room)s atandı.") % {"room": room.number})
+                        if assigned_count < max(1, locked_reservation.room_count):
+                            messages.info(
+                                request,
+                                _("Bu rezervasyon için %(remaining)s oda daha atanmalı.") % {
+                                    "remaining": max(1, locked_reservation.room_count) - assigned_count,
+                                },
+                            )
+                        return redirect(
+                            f'{reverse("room_block")}?date={selected_date.isoformat()}'
+                            f'&reservation={locked_reservation.pk}'
+                        )
+        messages.error(request, error)
+
+    arrivals = list(
+        Reservation.objects.filter(
+            status=Reservation.Status.RESERVED, check_in=selected_date,
+        ).select_related("room").prefetch_related("payments",
+            "additional_room_assignments__room",
+        ).order_by("reservation_id", "pk")
+    )
+    selected_id = request.GET.get("reservation") or request.POST.get("reservation")
+    selected_reservation = next(
+        (reservation for reservation in arrivals if str(reservation.pk) == str(selected_id)),
+        arrivals[0] if arrivals else None,
+    )
+    assigned_rooms = []
+    if selected_reservation:
+        assigned_rooms = selected_reservation.assigned_rooms
+    assigned_count = len(assigned_rooms)
+    remaining_rooms = max(0, selected_reservation.room_count - assigned_count) if selected_reservation else 0
+    assignable = bool(
+        selected_reservation
+        and remaining_rooms
+        and selected_reservation.status == Reservation.Status.RESERVED
+    )
+    available_numbers = set()
+    if assignable:
+        availability = availability_options(
+            "ECO", selected_reservation.check_in, selected_reservation.check_out,
+            ignore_reservation_id=selected_reservation.pk, include_tariffs=False,
+        )
+        available_numbers = {
+            number for option in availability["options"] for number in option["room_numbers"]
+        }
+
+    visible_dates = [selected_date + timedelta(days=offset) for offset in range(7)]
+    reservations = Reservation.objects.filter(
+        status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
+        check_in__lt=visible_dates[-1] + timedelta(days=1),
+        check_out__gt=visible_dates[0],
+    ).select_related("room").prefetch_related("additional_room_assignments__room")
+    occupancy = {}
+    for reservation in reservations:
+        for assigned_room in reservation.assigned_rooms:
+            for visible_date in visible_dates:
+                if reservation.check_in <= visible_date < reservation.check_out:
+                    occupancy.setdefault((assigned_room.pk, visible_date), reservation)
+
+    room_rows = []
+    for room in Room.objects.order_by("room_type", "number"):
+        cells = []
+        for visible_date in visible_dates:
+            current_reservation = occupancy.get((room.pk, visible_date))
+            can_assign = bool(
+                assignable and room.number in available_numbers
+                and ROOM_TYPE_RANKS.get(room.room_type.upper(), 0)
+                >= ROOM_TYPE_RANKS.get(selected_reservation.room_type.upper(), 0)
+                and selected_reservation.check_in <= visible_date < selected_reservation.check_out
+            )
+            cells.append({
+                "date": visible_date, "reservation": current_reservation,
+                "can_assign": can_assign and current_reservation is None,
+                "is_selected": bool(
+                    current_reservation and selected_reservation
+                    and current_reservation.pk == selected_reservation.pk
+                ),
+                "is_departure": bool(
+                    current_reservation and current_reservation.check_out == visible_date + timedelta(days=1)
+                ),
+            })
+        room_rows.append({"room": room, "cells": cells})
+
+    return render(request, "hotel/room_block.html", {
+        "date_form": date_form, "selected_date": selected_date,
+        "previous_date": selected_date - timedelta(days=1),
+        "next_date": selected_date + timedelta(days=1),
+        "visible_dates": visible_dates, "arrivals": arrivals,
+        "selected_reservation": selected_reservation, "assigned_rooms": assigned_rooms,
+        "assigned_count": assigned_count, "remaining_rooms": remaining_rooms,
+        "assignable": assignable, "room_rows": room_rows,
+    })
+
+
+@login_required
 def cash_dashboard(request):
     business_day = current_business_day()
     has_selected_date = "date" in request.GET
@@ -366,7 +631,9 @@ def cash_dashboard(request):
         else None if has_selected_date else business_day.date
     )
     selected_user = form.cleaned_data.get("user") if has_selected_date and valid_form else None
-    payments = RoomPayment.objects.select_related("reservation__room", "created_by")
+    payments = RoomPayment.objects.select_related("reservation__room", "created_by").prefetch_related(
+        "reservation__additional_room_assignments__room",
+    )
     audit_postings = NightAuditPosting.objects.select_related("reservation").filter(audit__date=selected_date) if selected_date else NightAuditPosting.objects.none()
     if selected_date:
         payments = payments.filter(business_date=selected_date)
@@ -416,7 +683,11 @@ def cash_dashboard(request):
 @xframe_options_sameorigin
 def room_payment(request, pk):
     modal = request.GET.get("modal") == "1"
-    reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related(
+            "additional_room_assignments__room",
+        ), pk=pk,
+    )
     if reservation.status == Reservation.Status.CANCELLED:
         if modal:
             return render(request, "hotel/payment_result.html", {
@@ -646,7 +917,9 @@ def reservation_plan(request):
 
 @login_required
 def reservation_list(request):
-    reservations = Reservation.objects.select_related("room").prefetch_related("payments")
+    reservations = Reservation.objects.select_related("room").prefetch_related(
+        "payments", "additional_room_assignments__room",
+    )
     return render(request, "hotel/reservation_list.html", {"reservations": reservations})
 
 
@@ -881,7 +1154,9 @@ def reservation_screen(request, pk):
 @login_required
 def reservation_detail(request, pk):
     reservation = get_object_or_404(
-        Reservation.objects.select_related("room").prefetch_related("guests", "payments__created_by"), pk=pk
+        Reservation.objects.select_related("room").prefetch_related(
+            "guests", "payments__created_by", "additional_room_assignments__room",
+        ), pk=pk
     )
     return render(request, "hotel/reservation_detail.html", {
         "reservation": reservation,
@@ -896,6 +1171,7 @@ def room_folio(request, pk):
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
             "guests", "payments__created_by", "audit_postings__audit",
+            "additional_room_assignments__room",
         ), pk=pk,
     )
     payments = list(reservation.payments.all())
@@ -914,7 +1190,7 @@ def room_folio(request, pk):
     extend_form = None
     if (
         reservation.status == Reservation.Status.CHECKED_IN
-        and reservation.room_id
+        and reservation.has_all_rooms_assigned
         and reservation.check_out <= business_date
     ):
         extend_form = FolioExtendStayForm(
@@ -942,12 +1218,14 @@ def extend_folio_stay(request, pk):
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if (
             reservation.status != Reservation.Status.CHECKED_IN
-            or reservation.room_id is None
+            or len(reservation.assigned_rooms) < max(1, reservation.room_count)
             or reservation.check_out > day.date
         ):
             messages.error(request, _("Yalnızca çıkış tarihi gelmiş konaklamalar uzatılabilir."))
         else:
-            Room.objects.select_for_update().get(pk=reservation.room_id)
+            list(Room.objects.select_for_update().filter(
+                pk__in=[room.pk for room in reservation.assigned_rooms],
+            ).order_by("pk"))
             form = FolioExtendStayForm(
                 request.POST, reservation=reservation, business_date=day.date,
             )
@@ -1217,7 +1495,15 @@ def night_audit(request):
                         if price != price.quantize(Decimal("0.01")):
                             messages.error(request, _("Oda fiyatları en fazla iki ondalık basamak içerebilir."))
                             return redirect("night_audit")
-                        if (price * row["rate"]).quantize(
+                        room_count = max(1, row["reservation"].room_count)
+                        total_currency = price * room_count
+                        if total_currency >= Decimal("100000000"):
+                            messages.error(
+                                request,
+                                _("Toplam gecelik döviz tutarı izin verilen üst sınırı aşıyor."),
+                            )
+                            return redirect("night_audit")
+                        if (total_currency * row["rate"]).quantize(
                             Decimal("0.01"), rounding=ROUND_HALF_UP
                         ) >= Decimal("1000000000000"):
                             messages.error(request, _("Hesaplanan TL tutarı izin verilen üst sınırı aşıyor."))
@@ -1228,7 +1514,7 @@ def night_audit(request):
                     for row in snapshot["postings"]:
                         reservation = row["reservation"]
                         price = prices[reservation.pk]
-                        total = (price * row["rate"]).quantize(
+                        total = (price * max(1, reservation.room_count) * row["rate"]).quantize(
                             Decimal("0.01"), rounding=ROUND_HALF_UP
                         )
                         if total <= 0:
@@ -1249,7 +1535,10 @@ def night_audit(request):
                             exchange_rate_date=reservation.exchange_rate_date,
                             total_try=total,
                         )
-                    Room.objects.filter(reservations__status=Reservation.Status.CHECKED_IN).update(
+                    Room.objects.filter(
+                        Q(reservations__status=Reservation.Status.CHECKED_IN)
+                        | Q(additional_reservations__reservation__status=Reservation.Status.CHECKED_IN),
+                    ).update(
                         housekeeping_status=Room.HousekeepingStatus.DIRTY,
                         housekeeping_updated_at=timezone.now(),
                     )
@@ -1269,9 +1558,14 @@ def night_audit(request):
 
 @login_required
 def check_in(request, pk):
-    reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
-    if reservation.room_id is None:
-        messages.error(request, _("Check-in öncesinde bu ön rezervasyona müsait bir oda atayın."))
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related(
+            "additional_room_assignments__room",
+        ), pk=pk,
+    )
+    initial_room_ids = [room.pk for room in reservation.assigned_rooms]
+    if len(initial_room_ids) < max(1, reservation.room_count):
+        messages.error(request, _("Check-in öncesinde rezervasyonun tüm odalarını atayın."))
         return redirect("reservation_detail", pk=pk)
     if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
         messages.error(request, _("Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez."))
@@ -1286,11 +1580,12 @@ def check_in(request, pk):
     if request.method == "POST" and formset.is_valid():
         with transaction.atomic():
             day = lock_business_day()
-            Room.objects.select_for_update().get(pk=reservation.room_id)
             locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-            if locked_reservation.room_id != reservation.room_id:
-                messages.error(request, _("Rezervasyonun odası değişti; lütfen yeniden deneyin."))
+            current_room_ids = [room.pk for room in locked_reservation.assigned_rooms]
+            if current_room_ids != initial_room_ids:
+                messages.error(request, _("Rezervasyonun oda atamaları değişti; lütfen yeniden deneyin."))
                 return redirect("reservation_detail", pk=pk)
+            list(Room.objects.select_for_update().filter(pk__in=current_room_ids).order_by("pk"))
             reservation = locked_reservation
             if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
                 messages.error(request, _("Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez."))
@@ -1298,9 +1593,16 @@ def check_in(request, pk):
             if allow_empty and reservation.status != Reservation.Status.RESERVED:
                 messages.error(request, _("Rezervasyon değişti; lütfen yeniden deneyin."))
                 return redirect("reservation_detail", pk=pk)
-            if reservation.status == Reservation.Status.RESERVED and Reservation.objects.filter(
-                room=reservation.room, status=Reservation.Status.CHECKED_IN
-            ).exclude(pk=reservation.pk).exists():
+            if len(current_room_ids) < max(1, reservation.room_count):
+                messages.error(request, _("Check-in öncesinde rezervasyonun tüm odalarını atayın."))
+                return redirect("reservation_detail", pk=pk)
+            if reservation.status == Reservation.Status.RESERVED and any(
+                not room_available_for_stay(
+                    room, reservation.check_in, reservation.check_out,
+                    ignore_reservation_id=reservation.pk,
+                )
+                for room in reservation.assigned_rooms
+            ):
                 messages.error(request, _("Bu odada halen konaklayan bir rezervasyon var."))
                 return redirect("reservation_detail", pk=pk)
             saved_guests = 0
@@ -1333,7 +1635,13 @@ def group_check_in(request):
     if not selected_ids and request.method == "GET":
         reservations = Reservation.objects.filter(
             status=Reservation.Status.RESERVED, room__isnull=False,
-        ).select_related("room").order_by("check_in", "room__number", "pk")
+        ).annotate(
+            additional_room_count=Count("additional_room_assignments", distinct=True),
+        ).filter(
+            room_count__lte=F("additional_room_count") + 1,
+        ).select_related("room").prefetch_related(
+            "additional_room_assignments__room",
+        ).order_by("check_in", "room__number", "pk")
         return render(request, "hotel/group_check_in_select.html", {"reservations": reservations})
 
     if (
@@ -1346,14 +1654,26 @@ def group_check_in(request):
 
     reservations = list(
         Reservation.objects.filter(pk__in=selected_ids)
-        .select_related("room").order_by("room_id", "pk")
+        .select_related("room").prefetch_related(
+            "additional_room_assignments__room",
+        ).order_by("room_id", "pk")
     )
     if len(reservations) != len(selected_ids) or any(
         reservation.status != Reservation.Status.RESERVED for reservation in reservations
-    ) or any(reservation.room_id is None for reservation in reservations):
+    ) or any(
+        len(reservation.assigned_rooms) < max(1, reservation.room_count)
+        for reservation in reservations
+    ):
         messages.error(request, _("Seçilen rezervasyonlardan biri artık check-in için uygun değil."))
         return redirect("group_check_in")
-    if len({reservation.room_id for reservation in reservations}) != len(reservations):
+    room_ids_by_reservation = {
+        reservation.pk: [room.pk for room in reservation.assigned_rooms]
+        for reservation in reservations
+    }
+    room_ids = [
+        room_id for assigned_ids in room_ids_by_reservation.values() for room_id in assigned_ids
+    ]
+    if len(set(room_ids)) != len(room_ids):
         messages.error(request, _("Aynı odadan yalnızca bir rezervasyon seçebilirsiniz."))
         return redirect("group_check_in")
     if sum(max(1, reservation.guest_count) for reservation in reservations) > MAX_GUESTS_PER_CHECK_IN:
@@ -1376,25 +1696,34 @@ def group_check_in(request):
         if form_counts > MAX_GUESTS_PER_CHECK_IN:
             messages.error(request, _("Bir grup işleminde en fazla 50 misafir alanı açılabilir."))
         elif all(valid):
-            room_ids = [reservation.room_id for reservation in reservations]
             with transaction.atomic():
                 day = lock_business_day()
                 list(Room.objects.select_for_update().filter(pk__in=room_ids).order_by("pk"))
                 locked = {
                     reservation.pk: reservation
                     for reservation in Reservation.objects.select_for_update()
-                    .filter(pk__in=selected_ids).order_by("pk")
+                    .filter(pk__in=selected_ids).select_related("room")
+                    .prefetch_related("additional_room_assignments__room").order_by("pk")
                 }
                 if len(locked) != len(reservations) or any(
                     locked[reservation.pk].status != Reservation.Status.RESERVED
-                    or locked[reservation.pk].room_id != reservation.room_id
+                    or [room.pk for room in locked[reservation.pk].assigned_rooms]
+                    != room_ids_by_reservation[reservation.pk]
                     for reservation in reservations
                 ):
                     messages.error(request, _("Bir rezervasyon değişti; lütfen yeniden seçim yapın."))
                     return redirect("group_check_in")
-                if Reservation.objects.filter(
-                    room_id__in=room_ids, status=Reservation.Status.CHECKED_IN
-                ).exists():
+                locked_rooms = Room.objects.in_bulk(room_ids)
+                if any(
+                    not room_available_for_stay(
+                        locked_rooms[room_id],
+                        locked[reservation.pk].check_in,
+                        locked[reservation.pk].check_out,
+                        ignore_reservation_id=reservation.pk,
+                    )
+                    for reservation in reservations
+                    for room_id in room_ids_by_reservation[reservation.pk]
+                ):
                     messages.error(request, _("Seçilen odalardan en az birinde halen konaklayan misafir var."))
                     return redirect("group_check_in")
                 for group in groups:
@@ -1424,7 +1753,8 @@ def cancel_room_check_in(request, pk):
         elif reservation.room_id is None:
             messages.error(request, _("Rezervasyona atanmış oda bulunamadı."))
         else:
-            Room.objects.select_for_update().get(pk=reservation.room_id)
+            room_ids = [room.pk for room in reservation.assigned_rooms]
+            list(Room.objects.select_for_update().filter(pk__in=room_ids).order_by("pk"))
             reservation.guests.all().delete()
             reservation.status = Reservation.Status.RESERVED
             reservation.checked_in_on = None
@@ -1475,6 +1805,8 @@ def check_out(request, pk):
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if reservation.room_id is None:
             messages.error(request, _("Check-out öncesinde bu rezervasyona oda atayın."))
+        elif not reservation.has_all_rooms_assigned:
+            messages.error(request, _("Check-out öncesinde rezervasyonun tüm odalarını atayın."))
         elif reservation.status != Reservation.Status.CHECKED_IN:
             messages.error(request, _("Check-out öncesinde check-in yapılmış olmalıdır."))
         else:
@@ -1482,9 +1814,12 @@ def check_out(request, pk):
             reservation.checked_out_at = timezone.now()
             reservation.checked_out_on = day.date
             reservation.save(update_fields=["status", "checked_out_at", "checked_out_on"])
-            room = Room.objects.select_for_update().get(pk=reservation.room_id)
-            room.housekeeping_status = Room.HousekeepingStatus.DIRTY
-            room.housekeeping_updated_at = timezone.now()
-            room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+            rooms = Room.objects.select_for_update().filter(
+                pk__in=[room.pk for room in reservation.assigned_rooms],
+            ).order_by("pk")
+            for room in rooms:
+                room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                room.housekeeping_updated_at = timezone.now()
+                room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
             messages.success(request, _("Check-out tamamlandı."))
     return redirect("reservation_detail", pk=pk)

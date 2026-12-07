@@ -6,7 +6,7 @@
   <div>
     <p class="eyebrow">{% translate "REZERVASYON" %} #{{ reservation.reservation_id }}</p>
     <h1>{% if reservation.status == "Check-in" %}{% translate "Misafir ekle" %}{% else %}Check-in{% endif %}</h1>
-    <p class="muted">{% translate "Oda" %} {{ reservation.room.number }} · {{ reservation.room_type }} · {{ reservation.check_in|date:"d.m.Y" }} - {{ reservation.check_out|date:"d.m.Y" }} · {{ reservation.guest_count }} {% translate "kişi" %} · {{ reservation.price }} {{ reservation.currency }}</p>
+    <p class="muted">{% translate "Oda" %} {{ reservation.assigned_room_numbers }} · {{ reservation.room_type }} · {{ reservation.check_in|date:"d.m.Y" }} - {{ reservation.check_out|date:"d.m.Y" }} · {{ reservation.guest_count }} {% translate "kişi" %} · {{ reservation.price }} {{ reservation.currency }}</p>
   </div>
 </div>
 <form class="form-panel check-in-panel" method="post" data-check-in-form data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">

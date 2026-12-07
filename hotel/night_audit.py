@@ -38,14 +38,16 @@ def audit_snapshot(day):
     reservations = Reservation.objects.filter(
         check_in__lte=day.date,
         status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
-    ).select_related("room").prefetch_related("nightly_rates").order_by("room__number", "pk")
+    ).select_related("room").prefetch_related(
+        "nightly_rates", "additional_room_assignments__room",
+    ).order_by("room__number", "pk")
     missing, departures, problems, postings = [], [], [], []
     for reservation in reservations:
-        if reservation.room_id is None:
+        if len(reservation.assigned_rooms) < max(1, reservation.room_count):
             if reservation.status == Reservation.Status.RESERVED:
-                missing.append((reservation, gettext_noop("Ön rezervasyona oda atanmamış")))
+                missing.append((reservation, gettext_noop("Ön rezervasyona tüm odalar atanmamış")))
             else:
-                problems.append((reservation, gettext_noop("Check-in/check-out kaydında oda atanmamış.")))
+                problems.append((reservation, gettext_noop("Check-in/check-out kaydında tüm odalar atanmamış.")))
             continue
         if reservation.status == Reservation.Status.RESERVED:
             missing.append((reservation, gettext_noop("Check-in yapılmadı")))
@@ -72,7 +74,9 @@ def audit_snapshot(day):
             problems.append((reservation, gettext_noop("Başlangıç bakiyesi girilmemiş.")))
         rate = Decimal("1") if reservation.currency == "TRY" else reservation.exchange_rate
         if charge_amount > 0 and rate:
-            total = (charge_amount * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            total = (
+                charge_amount * rate * max(1, reservation.room_count)
+            ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             if total <= 0 or total >= Decimal("1000000000000"):
                 problems.append((reservation, gettext_noop("Hesaplanan TL tutarı geçersiz.")))
             else:
@@ -92,7 +96,8 @@ def audit_signature_data(day, snapshot):
         "postings": [
             [
                 row["reservation"].pk,
-                row["reservation"].room.number,
+                row["reservation"].assigned_room_numbers,
+                row["reservation"].room_count,
                 row["reservation"].guest_name,
                 row["reservation"].currency,
                 str(row["amount"]),

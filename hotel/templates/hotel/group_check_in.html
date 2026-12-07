@@ -11,7 +11,7 @@
   {% for group in groups %}
     <section class="group-check-in-room">
       <input type="hidden" name="reservation" value="{{ group.reservation.pk }}">
-      <h2>{% translate "Oda" %} {{ group.reservation.room.number }} · {% translate "Rezervasyon" %} #{{ group.reservation.reservation_id }}</h2>
+      <h2>{% translate "Oda" %} {{ group.reservation.assigned_room_numbers }} · {% translate "Rezervasyon" %} #{{ group.reservation.reservation_id }}</h2>
       <p class="muted">{{ group.reservation.check_in|date:"d.m.Y" }} - {{ group.reservation.check_out|date:"d.m.Y" }} · {{ group.reservation.guest_count }} {% translate "kişi" %}</p>
       {% include "hotel/guest_formset.html" with formset=group.formset %}
     </section>

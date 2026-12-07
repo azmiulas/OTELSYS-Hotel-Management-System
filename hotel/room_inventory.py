@@ -1,9 +1,9 @@
 from collections import defaultdict
 from datetime import timedelta
 
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q
 
-from .models import Reservation, Room, RoomPayment, RoomTypeRate
+from .models import Reservation, ReservationAdditionalRoom, Room, RoomPayment, RoomTypeRate
 
 
 ROOM_TYPE_RANKS = {
@@ -36,11 +36,11 @@ def _overlapping_reservations(start, end):
 
 def _room_unavailable(room, service_date, *, ignore_reservation_id=None):
     reservations = Reservation.objects.filter(
-        room=room,
+        Q(room=room) | Q(additional_room_assignments__room=room),
         check_in__lte=service_date,
         check_out__gt=service_date,
         status__in=ACTIVE_STATUSES,
-    )
+    ).distinct()
     if ignore_reservation_id:
         reservations = reservations.exclude(pk=ignore_reservation_id)
     return reservations.exists()
@@ -52,7 +52,9 @@ def _guaranteed_roomless_reservations(service_date, *, ignore_reservation_id=Non
             Reservation.BookingStatus.GUARANTEED, Reservation.BookingStatus.OPTIONAL,
             Reservation.BookingStatus.TEMP, Reservation.BookingStatus.WAITLIST,
         ]) | Q(booking_status="", payments__total_try__gt=0),
-        room__isnull=True,
+        room__isnull=True, additional_room_assignments__isnull=True,
+    ).annotate(
+        additional_room_count=Count("additional_room_assignments", distinct=True),
     ).select_related().distinct()
     if ignore_reservation_id:
         reservations = reservations.exclude(pk=ignore_reservation_id)
@@ -74,7 +76,8 @@ def _allocate_guaranteed_reservations(
     for reservation in reservations:
         requested_type = reservation.room_type.upper()
         rank = ROOM_TYPE_RANKS.get(requested_type, 0)
-        for _ in range(max(1, reservation.room_count)):
+        assigned_count = int(reservation.room_id is not None) + reservation.additional_room_count
+        for _ in range(max(0, reservation.room_count - assigned_count)):
             demands.append((rank, requested_type, reservation.pk))
 
     assigned = set()
@@ -151,6 +154,7 @@ def availability_options(
     if ignore_reservation_id:
         overlapping_reservations = overlapping_reservations.exclude(pk=ignore_reservation_id)
     reservations = list(overlapping_reservations.annotate(
+        additional_room_count=Count("additional_room_assignments", distinct=True),
         has_payment=Exists(
             RoomPayment.objects.filter(reservation_id=OuterRef("pk"))
         ),
@@ -161,6 +165,12 @@ def availability_options(
         "pk", "reservation_id", "guest_first_name", "guest_last_name", "room_id",
         "room_type", "room_count", "booking_status", "status", "check_in", "check_out",
     ))
+    additional_room_ids = defaultdict(set)
+    if reservations:
+        for reservation_id, room_id in ReservationAdditionalRoom.objects.filter(
+            reservation_id__in=[reservation.pk for reservation in reservations],
+        ).values_list("reservation_id", "room_id"):
+            additional_room_ids[reservation_id].add(room_id)
     occupied_by_day = defaultdict(set)
     guaranteed_by_day = defaultdict(list)
     tentative_bookings = []
@@ -174,6 +184,7 @@ def availability_options(
     for reservation in reservations:
         if (
             reservation.room_id is None
+            and not additional_room_ids[reservation.pk]
             and reservation.booking_status == ""
             and not reservation.has_payment
         ):
@@ -189,13 +200,16 @@ def availability_options(
             continue
         start = max(check_in, reservation.check_in)
         end = min(check_out, reservation.check_out)
+        assigned_room_ids = set(additional_room_ids[reservation.pk])
         if reservation.room_id is not None:
+            assigned_room_ids.add(reservation.room_id)
+        if assigned_room_ids:
             for service_date in _nights(start, end):
-                occupied_by_day[service_date].add(reservation.room_id)
-        elif (
+                occupied_by_day[service_date].update(assigned_room_ids)
+        if (
             reservation.booking_status in guaranteed_statuses
             or (reservation.booking_status == "" and reservation.has_paid_payment)
-        ):
+        ) and len(assigned_room_ids) < reservation.room_count:
             for service_date in _nights(start, end):
                 guaranteed_by_day[service_date].append(reservation)
 

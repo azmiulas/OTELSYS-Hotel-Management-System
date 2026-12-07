@@ -11,7 +11,7 @@
   </div>
 </div>
 {% if stage == "review" %}
-  <div class="cash-notice">{% translate "Bu ekrandaki fiyatlar ve sabit rezervasyon kurları gün sonu kaydına alınır. Günlük ücret her odada bir kez işlenir." %}</div>
+  <div class="cash-notice">{% translate "Bu ekrandaki fiyatlar oda başına gecelik fiyatlardır; toplam tutar rezervasyondaki tüm odalar için hesaplanır." %}</div>
   <form method="post" class="night-audit-panel">
     {% csrf_token %}
     <input type="hidden" name="action" value="complete">
@@ -22,16 +22,16 @@
         <tbody>
           {% for row in review_rows %}
           <tr>
-            <td>AUD-{{ day.date|date:"Ymd" }}-{{ row.reservation.room.number }}</td>
+            <td>AUD-{{ day.date|date:"Ymd" }}-{{ row.reservation.assigned_room_numbers }}</td>
             <td>{{ row.reservation.reservation_id }}</td>
-            <td>{{ row.reservation.room.number }}</td>
+            <td>{{ row.reservation.assigned_room_numbers }}</td>
             <td>{{ row.reservation.guest_name }}{% if row.reservation.no_show %} · No-show{% endif %}</td>
             <td>{{ row.reservation.get_currency_display }}</td>
             <td><input type="number" data-audit-price data-rate="{{ row.rate|unlocalize }}" name="price_{{ row.reservation.pk }}" min="0.01" step="0.01" required value="{{ row.amount|unlocalize }}"></td>
             <td>{{ row.rate }}{% if row.rate_date %}<small>{{ row.rate_date|date:"d.m.Y" }}</small>{% endif %}</td>
             <td data-audit-total>{{ row.total|floatformat:2 }} TL</td>
             <td>{% translate "Konaklama Bedeli / Accommodation" %}</td>
-            <td>{{ row.reservation.room.number }} · {{ row.reservation.guest_name }} · {{ day.date|date:"d.m.Y" }}</td>
+            <td>{{ row.reservation.assigned_room_numbers }} · {{ row.reservation.guest_name }} · {{ day.date|date:"d.m.Y" }}</td>
             <td>{{ row.balance|floatformat:2 }} TL</td>
             <td data-audit-balance data-balance="{{ row.balance|unlocalize }}">{{ row.balance_after|floatformat:2 }} TL</td>
           </tr>
@@ -60,11 +60,11 @@
       <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Rezervasyon" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Durum" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
       <tbody>{% for row in missing_rows %}{% with reservation=row.reservation %}
       <tr>
-        <td>{% if reservation.room %}{{ reservation.room.number }}{% else %}{% translate "Atanmamış" %}{% endif %}</td><td>{{ reservation.reservation_id }}</td>
+        <td>{% if reservation.assigned_room_numbers %}{{ reservation.assigned_room_numbers }}{% else %}{% translate "Atanmamış" %}{% endif %}</td><td>{{ reservation.reservation_id }}</td>
         <td>{{ reservation.guest_name }}</td><td>{{ row.reason }}</td>
         <td class="audit-actions">
           {% if reservation.status == "Rezervasyon" %}
-            <a class="button secondary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">Check-in</a>
+            {% if reservation.has_all_rooms_assigned %}<a class="button secondary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">Check-in</a>{% else %}<a class="button secondary" target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}">{% translate "Odaları ata" %}</a>{% endif %}
             {% if reservation.payments.exists %}
               <form method="post">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}"><button class="button secondary" name="action" value="mark_no_show">{% translate "Ödemeli no-show yap" %}</button></form>
             {% else %}
@@ -83,7 +83,7 @@
     <div class="table-wrap"><table class="audit-table">
       <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Rezervasyon" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Çıkış" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
       <tbody>{% for row in departure_rows %}{% with reservation=row.reservation %}
-      <tr><td>{{ reservation.room.number }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
+      <tr><td>{{ reservation.assigned_room_numbers }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
       <td><form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">
         {{ row.form.check_out }}<button class="button secondary" name="action" value="extend_stay">{% translate "Çıkışı uzat" %}</button>
         <a class="button primary" target="_blank" rel="noopener" href="{% url 'reservation_detail' reservation.pk %}">Check-out</a>
@@ -99,7 +99,7 @@
     <div class="table-wrap"><table class="audit-table">
       <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Rezervasyon" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Eksik bilgi" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
       <tbody>{% for row in problem_rows %}{% with reservation=row.reservation %}
-      <tr><td>{% if reservation.room %}{{ reservation.room.number }}{% else %}{% translate "Atanmamış" %}{% endif %}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ row.problem_label }}</td><td>
+      <tr><td>{% if reservation.assigned_room_numbers %}{{ reservation.assigned_room_numbers }}{% else %}{% translate "Atanmamış" %}{% endif %}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ row.problem_label }}</td><td>
         {% if row.problem == "Gecelik oda fiyatı girilmemiş." %}
         <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.form.price }}<button class="button secondary" name="action" value="set_audit_price">{% translate "Fiyatı kaydet" %}</button></form>
         {% elif row.problem == "Başlangıç bakiyesi girilmemiş." %}

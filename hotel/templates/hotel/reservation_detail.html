@@ -3,7 +3,7 @@
 {% block title %}{% translate "Rezervasyon #" %}{{ reservation.reservation_id }} · OTELSYS{% endblock %}
 {% block content %}
 <div class="page-heading">
-  <div><p class="eyebrow">{% translate "REZERVASYON" %} #{{ reservation.reservation_id }}</p><h1>{{ reservation.guest_name }}</h1><p class="muted">{% if reservation.room %}{{ reservation.room.number }}{% else %}{% translate "Oda atanmamış · ön rezervasyon" %}{% endif %} · {{ reservation.room_type }}</p></div>
+  <div><p class="eyebrow">{% translate "REZERVASYON" %} #{{ reservation.reservation_id }}</p><h1>{{ reservation.guest_name }}</h1><p class="muted">{% if reservation.assigned_room_numbers %}{{ reservation.assigned_room_numbers }}{% else %}{% translate "Oda atanmamış · ön rezervasyon" %}{% endif %} · {{ reservation.room_type }}</p></div>
   <span class="status large {{ reservation.status|slugify }}">{{ reservation.get_status_display }}</span>
 </div>
 <section class="detail-grid">
@@ -11,7 +11,7 @@
     <dt>{% translate "Giriş" %}</dt><dd>{{ reservation.check_in|date:"d.m.Y" }}</dd>
     <dt>{% translate "Çıkış" %}</dt><dd>{{ reservation.check_out|date:"d.m.Y" }}</dd>
     <dt>{% translate "Rezervasyon zamanı" %}</dt><dd>{{ reservation.created_at|date:"d.m.Y H:i" }}</dd>
-    <dt>{% translate "Oda" %}</dt><dd>{% if reservation.room %}{{ reservation.room.number }}{% else %}{% translate "Atanmamış" %}{% endif %} · {{ reservation.room_type }} ({{ reservation.room_count }})</dd>
+    <dt>{% translate "Oda" %}</dt><dd>{% if reservation.assigned_room_numbers %}{{ reservation.assigned_room_numbers }}{% else %}{% translate "Atanmamış" %}{% endif %} · {{ reservation.room_type }} ({{ reservation.assigned_room_count }}/{{ reservation.room_count }})</dd>
     <dt>{% translate "Ön ödeme / garanti" %}</dt><dd>{% if reservation.booking_status %}{{ reservation.get_booking_status_display }} · {% if has_prepayment %}{% translate "Ön ödeme alındı" %}{% else %}{% translate "Ön ödeme yok" %}{% endif %}{% elif has_prepayment %}{% translate "Ön ödeme alındı · Garantili" %}{% else %}{% translate "Ön ödeme yok · Garanti değil; gelmeme riski var" %}{% endif %}</dd>
     <dt>{% translate "Kişi / çocuk" %}</dt><dd>{{ reservation.guest_count }} / {{ reservation.children_count }}</dd>
     {% if reservation.no_show %}<dt>{% translate "Konaklama" %}</dt><dd>{% translate "No-show · oda ücreti işlenecek" %}</dd>{% endif %}
@@ -58,7 +58,7 @@
   <a class="button secondary" target="_blank" rel="noopener" href="{% url 'reservation_list' %}">{% translate "Rezervasyon listesi" %}</a>
   {% if reservation.status != "Iptal" %}<a class="button secondary" data-payment-modal href="{% url 'room_payment' reservation.pk %}">{% translate "Ödeme al" %}</a>{% endif %}
   {% if reservation.status == "Rezervasyon" %}
-    {% if reservation.room %}<a class="button primary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">{% translate "Check-in yap" %}</a>{% else %}<a class="button primary" target="_blank" rel="noopener" href="{% url 'help_assistant' %}">{% translate "Yardım’dan müsait oda bulup ata" %}</a>{% endif %}
+    {% if reservation.has_all_rooms_assigned %}<a class="button primary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">{% translate "Check-in yap" %}</a>{% else %}<a class="button primary" target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}">{% translate "Odaları Blokaj ekranında ata" %}</a>{% endif %}
   {% elif reservation.status == "Check-in" %}
     <a class="button secondary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">{% translate "Misafir ekle" %}</a>
     <form method="post" action="{% url 'check_out' reservation.pk %}">{% csrf_token %}<button class="button danger" type="submit">{% translate "Check-out yap" %}</button></form>

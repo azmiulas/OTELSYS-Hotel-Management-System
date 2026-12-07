@@ -11,7 +11,7 @@
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}">
 </head>
-<body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" %} class="folio-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% endif %}>
+<body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" %} class="folio-view"{% elif request.resolver_match.url_name == "room_block" %} class="room-block-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% endif %}>
   {% if not modal %}
   <header class="topbar">
     <button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>
@@ -44,7 +44,7 @@
         <summary>{% translate "Ön Büro" %}</summary>
         <ul class="workspace-submenu-options" aria-label="{% translate 'Ön Büro' %}">
           <li aria-disabled="true">{% translate "Oda Planı" %} <span>(CTRL+O)</span></li>
-          <li class="menu-separator" aria-disabled="true">{% translate "Blokaj" %} <span>(CTRL+B)</span></li>
+          <li class="menu-separator submenu-link"><a href="{% url 'room_block' %}"{% if request.resolver_match.url_name == "room_block" %} aria-current="page"{% endif %}>{% translate "Blokaj" %} <span>(CTRL+B)</span></a></li>
           <li class="menu-separator" aria-disabled="true">{% translate "Mevcut Odalar" %}</li>
           <li aria-disabled="true">{% translate "Gelecek Odalar" %}</li>
           <li class="menu-separator" aria-disabled="true">{% translate "Checkoutlar" %}</li>
@@ -97,7 +97,7 @@
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}>{% translate "Oda Planı" %}</a>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Misafirler" %}</button>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Rezervasyon" %}</a>
-      <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Blokaj" %}</button>
+      <a class="workspace-tab" href="{% url 'room_block' %}"{% if request.resolver_match.url_name == "room_block" %} aria-current="page"{% endif %}>{% translate "Blokaj" %}</a>
       <span class="workspace-row-break" aria-hidden="true"></span>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Satışlar" %}</button>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Aktif Folyolar" %}</button>
@@ -134,7 +134,7 @@
     </div>
   </div>
   {% endif %}
-  <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' %} reservation-entry-page{% endif %}">
+  <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'room_block' %} room-block-page{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' %} reservation-entry-page{% endif %}">
     {% if messages %}
       <div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>
     {% endif %}

@@ -12,8 +12,8 @@
       <tbody>
       {% for reservation in reservations %}
         <tr>
-          <td><input type="checkbox" name="reservation" value="{{ reservation.pk }}" aria-label="{% blocktranslate with room=reservation.room.number number=reservation.reservation_id %}{{ room }} numaralı oda, rezervasyon {{ number }}{% endblocktranslate %}"></td>
-          <td>{{ reservation.room.number }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td>
+          <td><input type="checkbox" name="reservation" value="{{ reservation.pk }}" aria-label="{% blocktranslate with room=reservation.assigned_room_numbers number=reservation.reservation_id %}Odalar {{ room }}, rezervasyon {{ number }}{% endblocktranslate %}"></td>
+          <td>{{ reservation.assigned_room_numbers }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td>
           <td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>{{ reservation.guest_count }}</td>
         </tr>
       {% empty %}

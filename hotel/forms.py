@@ -5,6 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 import pycountry
 from django import forms
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import get_language, gettext_lazy as _
 
@@ -75,13 +76,14 @@ class AuditReservationForm(forms.Form):
             raise forms.ValidationError(_("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
         if check_out < self.reservation.check_out:
             raise forms.ValidationError(_("Bu ekranda çıkış tarihi yalnızca uzatılabilir."))
+        room_ids = [room.pk for room in self.reservation.assigned_rooms]
         if Reservation.objects.filter(
-            room_id=self.reservation.room_id,
+            Q(room_id__in=room_ids) | Q(additional_room_assignments__room_id__in=room_ids),
             check_in__lt=check_out,
             check_out__gte=self.reservation.check_in,
         ).exclude(pk=self.reservation.pk).exclude(
             status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED]
-        ).exists():
+        ).distinct().exists():
             raise forms.ValidationError(_("Bu tarihlerde oda için başka bir aktif rezervasyon var."))
         return check_out
 
@@ -205,20 +207,30 @@ class ReservationForm(forms.ModelForm):
         check_in = cleaned_data.get("check_in")
         check_out = cleaned_data.get("check_out")
         room = cleaned_data.get("room")
+        room_count = cleaned_data.get("room_count")
 
         if check_in and check_out and check_out <= check_in:
             self.add_error("check_out", _("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
 
         if check_in and check_out and room and check_out > check_in and cleaned_data.get("booking_status") != Reservation.BookingStatus.CANCELLED:
             overlaps = Reservation.objects.filter(
-                room=room,
+                Q(room=room) | Q(additional_room_assignments__room=room),
                 check_in__lt=check_out,
                 check_out__gte=check_in,
-            ).exclude(status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED])
+            ).exclude(status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED]).distinct()
             if self.instance.pk:
                 overlaps = overlaps.exclude(pk=self.instance.pk)
             if overlaps.exists():
                 self.add_error("room", _("Seçilen tarihlerde bu oda için aktif bir rezervasyon var."))
+
+        if self.instance.pk and room_count:
+            extra_room_count = self.instance.additional_room_assignments.count()
+            assigned_count = extra_room_count + int(room is not None)
+            if assigned_count > room_count:
+                self.add_error(
+                    "room_count",
+                    _("Atanmış oda sayısı rezervasyondaki oda adedinden fazla olamaz."),
+                )
 
         if check_in and check_in < self.business_date:
             self.add_error("check_in", _("Giriş tarihi geçmiş bir tarih olamaz."))
@@ -363,6 +375,12 @@ class ArrivalSearchForm(forms.Form):
 class DepartureSearchForm(forms.Form):
     date = forms.DateField(
         label=_("Çıkış tarihi"), widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+
+class RoomBlockDateForm(forms.Form):
+    date = forms.DateField(
+        label=_("Tarih"), widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
     )
 
 

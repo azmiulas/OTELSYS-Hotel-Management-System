@@ -154,6 +154,49 @@ class Reservation(models.Model):
     def guest_name(self):
         return f"{self.guest_first_name} {self.guest_last_name}".strip()
 
+    @property
+    def assigned_rooms(self):
+        rooms = [self.room] if self.room_id else []
+        rooms.extend(
+            assignment.room for assignment in self.additional_room_assignments.all()
+        )
+        return rooms
+
+    @property
+    def assigned_room_count(self):
+        return int(self.room_id is not None) + self.additional_room_assignments.count()
+
+    @property
+    def assigned_room_numbers(self):
+        return ", ".join(room.number for room in self.assigned_rooms)
+
+    @property
+    def assigned_room_types(self):
+        return ", ".join(room.room_type for room in self.assigned_rooms)
+
+    @property
+    def has_all_rooms_assigned(self):
+        return self.assigned_room_count >= max(1, self.room_count)
+
+
+class ReservationAdditionalRoom(models.Model):
+    reservation = models.ForeignKey(
+        Reservation, on_delete=models.CASCADE, related_name="additional_room_assignments",
+    )
+    room = models.ForeignKey(
+        Room, on_delete=models.PROTECT, related_name="additional_reservations",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reservation", "room"], name="one_additional_room_per_reservation",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.reservation.reservation_id} · {self.room.number}"
+
 
 class RoomTypeRate(models.Model):
     room_type = models.CharField(_("Oda tipi"), max_length=30)
