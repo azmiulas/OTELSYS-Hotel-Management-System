@@ -2222,6 +2222,12 @@ msgstr "Reservation detail tabs"
 msgid "Oda Tip"
 msgstr "Room type"
 
+msgid "O.Adet"
+msgstr "Rooms"
+
+msgid "K.Adet"
+msgstr "Guests"
+
 #: hotel/templates/hotel/reservation_form.html:61
 msgid "Müşteri"
 msgstr "Guest"

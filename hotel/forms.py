@@ -245,6 +245,18 @@ class ReservationEntryForm(ReservationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        room_types = list(
+            Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type")
+        )
+        if self.instance.pk and self.instance.room_type not in room_types:
+            room_types.append(self.instance.room_type)
+        self.fields["room_type"] = forms.ChoiceField(
+            label=_("Oda Tip"),
+            choices=[("", "—"), *((room_type, room_type) for room_type in room_types)],
+        )
+        self.fields["room_count"].label = _("O.Adet")
+        self.fields["guest_count"].label = _("K.Adet")
+        self.fields["currency"].label = _("Döviz")
         agency = self.instance.agency if self.instance.pk else ""
         self.fields["agency"] = forms.ChoiceField(
             label=_("Acente"), required=False,

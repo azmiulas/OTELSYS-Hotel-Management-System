@@ -1882,6 +1882,53 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn("credit_type", response.context["form"].errors)
         self.assertEqual(Reservation.objects.count(), 2)
 
+    def test_reservation_room_type_selector_uses_current_inventory(self):
+        Room.objects.create(number="701", room_type="DELUXE")
+        response = self.client.get(reverse("reservation_create"))
+        form = response.context["form"]
+        self.assertContains(response, '<select name="room_type" required id="id_room_type">')
+        self.assertEqual(
+            [value for value, _ in form.fields["room_type"].choices if value],
+            list(Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type")),
+        )
+        room_section = response.content.decode().split('class="reservation-room-fields"', 1)[1]
+        room_section = room_section.split('class="reservation-room-additional"', 1)[0]
+        names = ("room_type", "room_count", "guest_count", "price", "currency")
+        positions = [room_section.index(f'name="{name}"') for name in names]
+        self.assertEqual(positions, sorted(positions))
+        self.assertNotIn('name="room"', room_section)
+        self.assertNotIn('name="children_count"', room_section)
+
+    def test_reservation_room_type_selector_preserves_legacy_saved_type(self):
+        reservation = self.create_reservation(room_type="LEGACY")
+        response = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+        self.assertContains(response, '<option value="LEGACY" selected>LEGACY</option>')
+        self.assertTrue(response.context["form"].fields["room_type"].disabled)
+
+    def test_reservation_room_type_selector_rejects_unknown_type_and_retains_values(self):
+        payload = {
+            "guest_first_name": "Mina", "guest_last_name": "Kaya", "room_type": "UNKNOWN",
+            "room_count": "2", "guest_count": "4", "children_count": "1",
+            "price": "125.50", "currency": "TRY", "board": "RO",
+            "payment_type": "self_payment", "source": "individual", "credit_type": "standard",
+            "check_in_time": "12:00", "check_out_time": "12:00", "booking_status": "guaranteed",
+            "check_in": self.business_date.isoformat(),
+            "check_out": (self.business_date + timedelta(days=1)).isoformat(),
+        }
+        response = self.client.post(reverse("reservation_create"), payload)
+        self.assertIn("room_type", response.context["form"].errors)
+        self.assertEqual(response.context["form"]["price"].value(), "125.50")
+        self.assertFalse(Reservation.objects.exists())
+        payload["room_type"] = "QUAD"
+        response = self.client.post(reverse("reservation_create"), payload)
+        reservation = Reservation.objects.get()
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertEqual(
+            (reservation.room_type, reservation.room_count, reservation.guest_count,
+             reservation.children_count, reservation.price, reservation.currency),
+            ("QUAD", 2, 4, 1, Decimal("125.50"), "TRY"),
+        )
+
     def test_existing_reservation_shows_unknown_new_fields_without_inventing_defaults(self):
         reservation = self.create_reservation(board="Oda kahvaltı", agency="Atlas")
         form = self.client.get(reverse("reservation_screen", args=[reservation.pk])).context["form"]
