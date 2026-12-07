@@ -7,8 +7,8 @@
 {% endblock %}
 {% block content %}
 <section class="block-screen" aria-label="{% translate 'Blokaj ekranı' %}">
-  <div class="block-caption"><span>Aston Hotel ({{ selected_date|date:"d.m.Y" }}) - [{% translate "BLOKAJ EKRANI" %}]</span><span aria-hidden="true">—　□　×</span></div>
-  <nav class="block-menubar" aria-label="{% translate 'Ana menü' %}">
+  <div class="block-caption" hidden><span>Aston Hotel ({{ selected_date|date:"d.m.Y" }}) - [{% translate "BLOKAJ EKRANI" %}]</span><span aria-hidden="true">—　□　×</span></div>
+  <nav class="block-menubar" aria-label="{% translate 'Ana menü' %}" hidden>
     <span>{% translate "Satış" %}</span><span>{% translate "Kanal Yönetimi" %}</span><span>{% translate "Ön Büro" %}</span><span>{% translate "Oda Bakım" %}</span><span>{% translate "Kasa" %}</span><span>{% translate "Hareketler" %}</span><span>{% translate "Gün Sonu" %}</span><span>{% translate "Raporlar" %}</span><span>{% translate "Araçlar" %}</span><span>{% translate "Cari" %}</span><span>{% translate "Yardım" %}</span><span>{% translate "Menü" %}</span>
   </nav>
   <nav class="block-shortcuts" aria-label="{% translate 'Ön büro menüsü' %}">
@@ -22,16 +22,17 @@
     <button type="button" disabled><span>▱</span>{% translate "Raporlar" %}</button>
   </nav>
   <div class="block-toolbar">
-    <a class="toolbar-icon" href="?date={{ previous_date|date:'Y-m-d' }}{% if selected_reservation %}&amp;reservation={{ selected_reservation.pk }}{% endif %}" aria-label="{% translate 'Önceki gün' %}">◀</a>
-    <form method="get" class="block-date-form">
+    <a class="toolbar-icon" href="?date={{ previous_date|date:'Y-m-d' }}{% if selected_reservation %}&amp;reservation={{ selected_reservation.pk }}{% endif %}{% if monthly %}&amp;monthly=1{% endif %}" aria-label="{% translate 'Önceki gün' %}">◀</a>
+    <form method="get" class="block-date-form" id="block-date-form">
       <label class="visually-hidden" for="{{ date_form.date.id_for_label }}">{{ date_form.date.label }}</label>
       {{ date_form.date }}
+      <input type="hidden" name="reservation" value="{{ selected_reservation.pk|default:'' }}">
       <button type="submit">{% translate "Getir" %}</button>
     </form>
-    <a class="toolbar-icon" href="?date={{ next_date|date:'Y-m-d' }}{% if selected_reservation %}&amp;reservation={{ selected_reservation.pk }}{% endif %}" aria-label="{% translate 'Sonraki gün' %}">▶</a>
+    <a class="toolbar-icon" href="?date={{ next_date|date:'Y-m-d' }}{% if selected_reservation %}&amp;reservation={{ selected_reservation.pk }}{% endif %}{% if monthly %}&amp;monthly=1{% endif %}" aria-label="{% translate 'Sonraki gün' %}">▶</a>
     <button type="button" disabled>⊗ {% translate "Tümü İptal" %}</button>
     <button type="button" disabled>▥ {% translate "Otel Durum" %}</button>
-    {% if selected_reservation %}<a href="{% url 'reservation_screen' selected_reservation.pk %}">▤ {% translate "Rezervasyon Detay" %}</a>{% else %}<button type="button" disabled>▤ {% translate "Rezervasyon Detay" %}</button>{% endif %}
+    {% if selected_reservation %}<a data-reservation-details href="{% url 'reservation_screen' selected_reservation.pk %}">▤ {% translate "Rezervasyon Detay" %}</a>{% else %}<a data-reservation-details hidden></a><button type="button" disabled>▤ {% translate "Rezervasyon Detay" %}</button>{% endif %}
     <button type="button" disabled>▤ {% translate "Not" %}</button>
     <a href="{% url 'rooms' %}">× {% translate "Kapat" %}</a>
     {% if date_form.errors %}<span class="block-error" role="alert">{{ date_form.errors }}</span>{% endif %}
@@ -45,9 +46,9 @@
             <tr class="block-filter-row"><td colspan="7"><input type="search" data-reservation-filter aria-label="{% translate 'Rezervasyonlarda ara' %}"></td></tr>
           </thead>
           <tbody>
-          {% for reservation in arrivals %}
-            <tr class="block-arrival{% if selected_reservation.pk == reservation.pk %} is-selected{% endif %}" data-arrival-row data-url="?date={{ selected_date|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}" tabindex="0" data-search="{{ reservation.reservation_id }} {{ reservation.agency_reference }} {{ reservation.guest_name }} {{ reservation.agency }}">
-              <td><a href="?date={{ selected_date|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}">{{ reservation.reservation_id }}</a></td>
+          {% for item in arrivals_data %}{% with reservation=item.reservation %}
+            <tr class="block-arrival{% if selected_reservation.pk == reservation.pk %} is-selected{% endif %}" data-arrival-row data-selection-url="{% url 'room_block_selection' reservation.pk %}" data-detail-url="{% url 'reservation_screen' reservation.pk %}" data-id="{{ reservation.pk }}" data-number="{{ reservation.reservation_id }}" data-type="{{ reservation.room_type }}" data-check-in="{{ reservation.check_in|date:'Y-m-d' }}" data-check-in-display="{{ reservation.check_in|date:'d.m.Y' }}" data-check-out="{{ reservation.check_out|date:'Y-m-d' }}" data-check-out-display="{{ reservation.check_out|date:'d.m.Y' }}" data-guests="{{ reservation.guest_count }}" data-room-count="{{ reservation.room_count }}" data-rooms="{{ item.rooms_json }}" tabindex="0" data-search="{{ reservation.reservation_id }} {{ reservation.agency_reference }} {{ reservation.guest_name }} {{ reservation.agency }}">
+              <td><a href="?date={{ selected_date|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}" data-select-reservation>{{ reservation.reservation_id }}</a></td>
               <td>{{ reservation.agency_reference|truncatechars:12 }}</td>
               <td>{{ reservation.guest_name }}</td>
               <td>{{ reservation.agency }}</td>
@@ -55,7 +56,7 @@
               <td>{{ reservation.check_out|date:"d.m.Y" }}</td>
               <td class="payment-flag"><input type="checkbox" disabled{% if reservation.payments.all %} checked{% endif %} aria-label="{% translate 'Ödeme kaydı var' %}"></td>
             </tr>
-          {% empty %}
+          {% endwith %}{% empty %}
             <tr><td class="block-empty" colspan="7">{% translate "Seçilen gün için rezervasyon bulunamadı." %}</td></tr>
           {% endfor %}
           </tbody>
@@ -66,10 +67,10 @@
         <button type="button" data-block-refresh>⟳ {% translate "Yenile" %}</button>
         <label><input type="checkbox" checked disabled> {% translate "Tüm Odalar" %}</label>
         <label><input type="checkbox" disabled> {% translate "Sade" %}</label>
-        <label><input type="checkbox" disabled> {% translate "Aylık Göster" %}</label>
+        <label><input type="checkbox" data-monthly-toggle form="block-date-form" name="monthly" value="1"{% if monthly %} checked{% endif %}> {% translate "Aylık Göster" %}</label>
       </div>
     </section>
-    <section class="block-selected" aria-label="{% translate 'Seçili rezervasyonun odaları' %}">
+    <section class="block-selected" data-block-selected-panel data-selection-url="{% if selected_reservation %}{% url 'room_block_selection' selected_reservation.pk %}{% endif %}" aria-label="{% translate 'Seçili rezervasyonun odaları' %}">
       <div class="block-panel-scroll">
         <table class="block-selected-table">
           <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Tip" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "Kişi" %}</th></tr></thead>
@@ -102,22 +103,21 @@
     </section>
   </div>
   <div class="block-calendar-wrap">
-    <table class="block-calendar">
+    <table class="block-calendar{% if monthly %} is-monthly{% endif %}">
       <thead>
         <tr><th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th>
           {% for visible_date in visible_dates %}<th{% if visible_date.weekday >= 5 %} class="block-sunday"{% endif %}>{{ visible_date|date:"d.m.Y" }}</th>{% endfor %}
         </tr>
-        <tr class="block-calendar-filter"><td colspan="9"><input type="search" data-room-filter aria-label="{% translate 'Odalarda ara' %}"></td></tr>
+        <tr class="block-calendar-filter"><td colspan="{{ visible_dates|length|add:2 }}"><input type="search" data-room-filter aria-label="{% translate 'Odalarda ara' %}"></td></tr>
       </thead>
       <tbody>
       {% for row in room_rows %}
         <tr data-room-row data-search="{{ row.room.room_type }} {{ row.room.number }}">
           <td class="room-type" tabindex="0" data-grid-cell>{{ row.room.room_type }}</td><td class="room-number" tabindex="0" data-grid-cell>{{ row.room.number }}</td>
           {% for cell in row.cells %}
-            <td tabindex="0" data-grid-cell data-block-date-cell data-room="{{ row.room.pk }}" data-date="{{ cell.date|date:'Y-m-d' }}" data-locked="{% if cell.is_locked %}true{% else %}false{% endif %}" data-occupied="{% if cell.reservation %}true{% else %}false{% endif %}" class="block-cell{% if cell.is_locked %} is-locked{% elif cell.reservation %} {% if cell.reservation.status == 'Check-in' %}is-occupied{% else %}is-reserved{% endif %}{% if cell.date.weekday >= 5 %} is-weekend{% endif %}{% endif %}">
-              {% if cell.is_locked %}<span>{% translate "Kilitli" %}</span>
-              {% elif cell.reservation %}
-                <span title="{{ cell.reservation.guest_name }} · {{ cell.reservation.reservation_id }}">({{ cell.reservation.guest_count }}){{ cell.reservation.guest_name|truncatechars:16 }} |{{ cell.reservation.reservation_id }}</span>
+            <td tabindex="0" data-grid-cell data-block-date-cell data-room="{{ row.room.pk }}" data-room-number="{{ row.room.number }}" data-date="{{ cell.date|date:'Y-m-d' }}" data-locked="{% if cell.is_locked %}true{% else %}false{% endif %}" data-reservation="{% if cell.reservation %}{{ cell.reservation.pk }}{% endif %}" data-check-in="{% if cell.reservation %}{{ cell.reservation.check_in|date:'Y-m-d' }}{% endif %}" data-check-out="{% if cell.reservation %}{{ cell.reservation.check_out|date:'Y-m-d' }}{% endif %}" data-occupied="{% if cell.reservation %}true{% else %}false{% endif %}" draggable="{% if cell.reservation and not cell.is_locked %}true{% else %}false{% endif %}" class="block-cell{% if cell.is_locked %} is-locked{% elif cell.reservation %} {% if cell.reservation.status == 'Check-in' %}is-occupied{% else %}is-reserved{% endif %}{% if cell.date.weekday >= 5 %} is-weekend{% endif %}{% endif %}">
+              {% if cell.reservation %}
+                <span title="{{ cell.reservation.guest_name }} · {{ cell.reservation.reservation_id }}{% if cell.is_locked %} · {% translate 'Kilitli' %}{% endif %}"{% if cell.is_locked %} aria-disabled="true"{% endif %}>({{ cell.reservation.guest_count }}){{ cell.reservation.guest_name|truncatechars:16 }} |{{ cell.reservation.reservation_id }}{% if cell.is_locked %} 🔒{% endif %}</span>
               {% elif cell.can_assign %}
                 <form method="post">
                   {% csrf_token %}
@@ -132,7 +132,7 @@
           {% endfor %}
         </tr>
       {% empty %}
-        <tr><td colspan="9">{% translate "Oda kaydı bulunamadı." %}</td></tr>
+        <tr><td colspan="{{ visible_dates|length|add:2 }}">{% translate "Oda kaydı bulunamadı." %}</td></tr>
       {% endfor %}
       </tbody>
     </table>
@@ -142,6 +142,7 @@
   <a role="menuitem" data-reservation-modal data-block-new-reservation href="{% url 'reservation_create' %}">{% translate "Rezervasyon" %}</a>
   <form method="post" data-block-lock-form>{% csrf_token %}
     <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+    {% if monthly %}<input type="hidden" name="monthly" value="1">{% endif %}
     <input type="hidden" name="reservation" value="{{ selected_reservation.pk|default:'' }}">
     <input type="hidden" name="room">
     <input type="hidden" name="stay_date">
@@ -149,6 +150,16 @@
     <button role="menuitem" type="submit" name="action" value="unlock_room" data-block-unlock>{% translate "Kilit Aç" %}</button>
   </form>
 </div>
+<form method="post" class="block-move-form" data-block-move-form data-confirm="{% translate 'Rezervasyonun odasını değiştirmek istiyor musunuz?' %}">
+  {% csrf_token %}
+  <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+  {% if monthly %}<input type="hidden" name="monthly" value="1">{% endif %}
+  <input type="hidden" name="action" value="move_room">
+  <input type="hidden" name="reservation">
+  <input type="hidden" name="source_room">
+  <input type="hidden" name="target_room">
+  <input type="hidden" name="target_date">
+</form>
 {% if block_confirmation %}
 <dialog class="block-confirmation" data-block-confirmation aria-labelledby="block-confirm-title" aria-describedby="block-confirm-message" open>
   <div class="block-confirm-title" id="block-confirm-title" data-drag-handle>{% translate "Onay Ekranı" %}</div>

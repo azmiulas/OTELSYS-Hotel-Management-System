@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from .models import Reservation, ReservationNightlyRate, Room
+from .models import Reservation, ReservationNightlyRate, Room, RoomDateLock
 from .night_audit import lock_business_day
 from .room_inventory import (
     ACTIVE_STATUSES, ROOM_TYPE_RANKS, availability_options, room_available_for_stay, tariff_schedule,
@@ -441,6 +441,10 @@ def confirm_pending_action(pending, decision="confirm"):
                 return _("Rezervasyon bilgileri bu sırada değişmiş; oda ve fiyat teklifini yeniden kontrol edin.")
             if reservation.status not in ACTIVE_STATUSES:
                 return _("İptal edilmiş veya tamamlanmış rezervasyona oda atanamaz.")
+            if RoomDateLock.objects.filter(
+                reservation=reservation, room=reservation.room,
+            ).exists():
+                return _("Kilidi açılmadan bu rezervasyonun odası değiştirilemez.")
             if not room_available_for_stay(
                 target_room,
                 reservation.check_in,

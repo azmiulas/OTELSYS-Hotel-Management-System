@@ -79,10 +79,6 @@ class AuditReservationForm(forms.Form):
         if check_out < self.reservation.check_out:
             raise forms.ValidationError(_("Bu ekranda çıkış tarihi yalnızca uzatılabilir."))
         room_ids = [room.pk for room in self.reservation.assigned_rooms]
-        if RoomDateLock.objects.filter(
-            room_id__in=room_ids, date__gte=self.reservation.check_in, date__lt=check_out,
-        ).exists():
-            raise forms.ValidationError(_("Bu tarihlerde oda kilitli."))
         if Reservation.objects.filter(
             Q(room_id__in=room_ids) | Q(additional_room_assignments__room_id__in=room_ids),
             check_in__lt=check_out,
@@ -231,12 +227,16 @@ class ReservationForm(forms.ModelForm):
             if overlaps.exists():
                 self.add_error("room", _("Seçilen tarihlerde bu oda için aktif bir rezervasyon var."))
 
-        if self.instance.pk and check_in and check_out and check_out > check_in:
-            extra_room_ids = self.instance.additional_room_assignments.values_list("room_id", flat=True)
-            if RoomDateLock.objects.filter(
-                room_id__in=extra_room_ids, date__gte=check_in, date__lt=check_out,
-            ).exists():
-                self.add_error(None, _("Bu tarihlerde oda kilitli."))
+        if self.instance.pk:
+            locked_room_ids = RoomDateLock.objects.filter(
+                reservation=self.instance,
+            ).values_list("room_id", flat=True).distinct()
+            if locked_room_ids.exists() and (
+                room != self.instance.room
+                or check_in != self.instance.check_in
+                or check_out != self.instance.check_out
+            ):
+                self.add_error(None, _("Kilitli oda ataması veya tarihleri değiştirilemez."))
 
         if self.instance.pk and room_count:
             extra_room_count = self.instance.additional_room_assignments.count()

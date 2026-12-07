@@ -4042,3 +4042,42 @@ msgstr "The room was unlocked for the selected date."
 
 msgid "Bu tarih için oda kilidi bulunamadı."
 msgstr "The room is not locked for this date."
+
+msgid "Yalnızca seçili rezervasyonun dolu oda hücresi kilitlenebilir."
+msgstr "Only an occupied room cell for the selected reservation can be locked."
+
+msgid "Rezervasyon hücresi kilitlendi."
+msgstr "The reservation cell was locked."
+
+msgid "Rezervasyon hücresinin kilidi açıldı."
+msgstr "The reservation cell was unlocked."
+
+msgid "Rezervasyonun odasını değiştirmek istiyor musunuz?"
+msgstr "Do you want to change the reservation's room?"
+
+msgid "Geçerli bir oda değişikliği seçin."
+msgstr "Select a valid room change."
+
+msgid "Yalnızca aktif rezervasyonların odası değiştirilebilir."
+msgstr "Only active reservations can have their room changed."
+
+msgid "Rezervasyonun oda ataması değişmiş; sayfayı yenileyin."
+msgstr "The reservation's room assignment has changed; refresh the page."
+
+msgid "Kilidi açılmadan bu rezervasyonun odası değiştirilemez."
+msgstr "Unlock this reservation before changing its room."
+
+msgid "Hedef oda konaklamanın tamamında müsait değil."
+msgstr "The target room is not available for the full stay."
+
+msgid "Oda değişikliği tamamlandı."
+msgstr "The room was changed."
+
+msgid "Oda değişikliği için konaklama tarihleri içinde bir gün seçin."
+msgstr "Choose a stay date for the room change."
+
+msgid "Rezervasyon artık bu tarihte başlamıyor."
+msgstr "The reservation no longer starts on this date."
+
+msgid "Kilitli oda ataması veya tarihleri değiştirilemez."
+msgstr "A locked room assignment or its dates cannot be changed."

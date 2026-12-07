@@ -627,6 +627,25 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn("Rezervasyon bilgileri bu sırada değişmiş", result)
         self.assertEqual(reservation.room, self.room)
 
+    def test_locked_room_assignment_cannot_be_moved_by_help_agent(self):
+        check_in = self.today + timedelta(days=5)
+        reservation = self.create_reservation(
+            check_in=check_in, check_out=check_in + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN, room_type="STD",
+        )
+        session = {}
+        process_message(
+            f"Rezervasyon {reservation.reservation_id} oda 100D yap",
+            session,
+        )
+        RoomDateLock.objects.create(room=self.room, reservation=reservation, date=check_in)
+        result = confirm_pending_action(
+            session["help_agent_pending"], decision="confirm_free",
+        )
+        reservation.refresh_from_db()
+        self.assertIn("Kilidi açılmadan", result)
+        self.assertEqual(reservation.room, self.room)
+
     def test_workspace_navigation_links_and_inactive_draft(self):
         response = self.client.get(reverse("rooms"))
         self.assertContains(response, 'aria-controls="workspace-drawer" aria-expanded="false"')
@@ -1949,21 +1968,27 @@ class ReservationWorkflowTests(TestCase):
 
     def test_room_block_locks_single_day_and_unlocks(self):
         day = self.business_date
+        reservation = self.create_reservation(
+            reservation_id="block-lock-one-day", room=self.room,
+            check_in=day, check_out=day + timedelta(days=2),
+        )
         url = reverse("room_block")
-        data = {"date": day.isoformat(), "room": self.room.pk,
+        data = {"date": day.isoformat(), "reservation": reservation.pk, "room": self.room.pk,
                 "stay_date": (day + timedelta(days=1)).isoformat()}
         response = self.client.post(url, {**data, "action": "lock_room"})
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(RoomDateLock.objects.filter(room=self.room, date=day + timedelta(days=1)).exists())
+        self.assertTrue(RoomDateLock.objects.filter(
+            room=self.room, reservation=reservation, date=day + timedelta(days=1),
+        ).exists())
         response = self.client.get(url, {"date": day.isoformat()})
         row = next(row for row in response.context["room_rows"] if row["room"] == self.room)
         self.assertFalse(row["cells"][0]["is_locked"])
         self.assertTrue(row["cells"][1]["is_locked"])
         def available(start, end):
             return {number for option in availability_options(
-                "ECO", start, end, include_tariffs=False,
+                "ECO", start, end, ignore_reservation_id=reservation.pk,
+                include_tariffs=False,
             )["options"] for number in option["room_numbers"]}
-        self.assertIn(self.room.number, available(day, day + timedelta(days=1)))
         self.assertNotIn(self.room.number, available(day, day + timedelta(days=2)))
         form = ReservationForm(data={
             "guest_first_name": "Test", "guest_last_name": "Guest", "room": self.room.pk,
@@ -1976,36 +2001,81 @@ class ReservationWorkflowTests(TestCase):
         self.client.post(url, {**data, "action": "unlock_room"})
         self.assertFalse(RoomDateLock.objects.filter(room=self.room).exists())
         self.assertIn(self.room.number, available(day, day + timedelta(days=2)))
+        empty_room = Room.objects.get(number="100B")
+        response = self.client.post(url, {
+            "date": day.isoformat(), "reservation": reservation.pk,
+            "room": empty_room.pk, "stay_date": day.isoformat(), "action": "lock_room",
+        }, follow=True)
+        self.assertContains(response, "Yalnızca seçili rezervasyonun dolu oda hücresi kilitlenebilir.")
+        self.assertFalse(RoomDateLock.objects.filter(room=empty_room).exists())
 
-    def test_room_block_prevents_locking_an_occupied_day_and_extending_into_lock(self):
+    def test_room_block_locks_only_assigned_reservation_cells_and_blocks_room_changes(self):
         day = self.business_date
-        reservation = self.create_reservation(check_in=day, check_out=day + timedelta(days=1))
+        reservation = self.create_reservation(
+            check_in=day, check_out=day + timedelta(days=2), room_count=1,
+        )
         url = reverse("room_block")
         response = self.client.post(url, {
-            "date": day.isoformat(), "room": self.room.pk,
+            "date": day.isoformat(), "room": self.room.pk, "reservation": reservation.pk,
             "stay_date": day.isoformat(), "action": "lock_room",
-        }, follow=True)
-        self.assertContains(response, "Dolu oda bu tarih için kilitlenemez.")
-        self.assertFalse(RoomDateLock.objects.filter(room=self.room).exists())
-        RoomDateLock.objects.create(room=self.room, date=day + timedelta(days=1))
-        form = AuditReservationForm(
-            {"check_out": (day + timedelta(days=2)).isoformat()}, reservation=reservation,
-        )
-        self.assertFalse(form.is_valid())
-        self.assertIn("kilitli", str(form.errors["check_out"]))
+        })
+        self.assertEqual(response.status_code, 302)
+        lock = RoomDateLock.objects.get(room=self.room, reservation=reservation, date=day)
         other = Room.objects.get(number="100B")
-        RoomDateLock.objects.create(room=other, date=day + timedelta(days=1))
-        reservation.room_count = 2
-        reservation.save(update_fields=["room_count"])
-        ReservationAdditionalRoom.objects.create(reservation=reservation, room=other)
         edit_form = ReservationForm(data={
-            "guest_first_name": "Test", "guest_last_name": "Guest", "room": reservation.room_id,
-            "room_type": reservation.room_type, "room_count": 2, "guest_count": 1,
+            "guest_first_name": "Test", "guest_last_name": "Guest", "room": other.pk,
+            "room_type": reservation.room_type, "room_count": 1, "guest_count": 1,
             "children_count": 0, "board": "RO", "price": "100", "currency": "TRY",
             "check_in": day.isoformat(), "check_out": (day + timedelta(days=2)).isoformat(),
         }, instance=reservation, business_date=day)
         self.assertFalse(edit_form.is_valid())
-        self.assertIn("kilitli", str(edit_form.non_field_errors()))
+        self.assertIn("Kilitli oda ataması", str(edit_form.non_field_errors()))
+        self.assertEqual(lock.reservation, reservation)
+
+    def test_room_block_moves_reservation_after_confirmation_and_rejects_locked_source(self):
+        day = self.business_date
+        source = self.room
+        target = Room.objects.get(number="100B")
+        reservation = self.create_reservation(
+            reservation_id="block-move", room=source, room_type=source.room_type,
+            price=Decimal("137.00"), check_in=day, check_out=day + timedelta(days=2),
+        )
+        url = reverse("room_block")
+        data = {
+            "action": "move_room", "date": day.isoformat(),
+            "reservation": reservation.pk, "source_room": source.pk, "target_room": target.pk,
+            "target_date": day.isoformat(),
+        }
+        response = self.client.post(url, data, follow=True)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.room, target)
+        self.assertEqual(reservation.price, Decimal("137.00"))
+        self.assertContains(response, "Oda değişikliği tamamlandı.")
+        RoomDateLock.objects.create(room=target, reservation=reservation, date=day)
+        data.update(source_room=target.pk, target_room=source.pk)
+        response = self.client.post(url, data, follow=True)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.room, target)
+        self.assertContains(response, "Kilidi açılmadan")
+
+    def test_room_block_arrival_selection_and_monthly_view(self):
+        day = self.business_date
+        first = self.create_reservation(
+            reservation_id="block-select-1", room=None, check_in=day, check_out=day + timedelta(days=2),
+        )
+        second = self.create_reservation(
+            reservation_id="block-select-2", room=None, check_in=day,
+            check_out=day + timedelta(days=3), guest_count=2,
+        )
+        response = self.client.get(reverse("room_block_selection", args=[second.pk]), {"date": day})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["guest_count"], 2)
+        page = self.client.get(reverse("room_block"), {"date": day, "monthly": "1"})
+        self.assertEqual(len(page.context["visible_dates"]), 30)
+        self.assertContains(page, 'class="block-calendar is-monthly"')
+        self.assertContains(page, 'data-selection-url=')
+        self.assertContains(page, "data-monthly-toggle")
+        self.assertContains(page, 'class="block-caption" hidden')
 
     def test_room_block_reservation_prefills_room_and_clicked_date(self):
         day = self.business_date + timedelta(days=3)

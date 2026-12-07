@@ -1,4 +1,5 @@
 import calendar
+import json
 import secrets
 from collections import defaultdict
 from datetime import date, timedelta
@@ -392,6 +393,11 @@ def room_block(request):
     selected_date = business_date
     if date_form.is_valid():
         selected_date = date_form.cleaned_data["date"]
+    monthly = request.GET.get("monthly") == "1" or request.POST.get("monthly") == "1"
+    if monthly:
+        visible_dates = [selected_date + timedelta(days=offset) for offset in range(30)]
+    else:
+        visible_dates = [selected_date + timedelta(days=offset) for offset in range(7)]
 
     block_confirmation = None
     if request.method == "POST" and request.POST.get("action") in ("lock_room", "unlock_room"):
@@ -402,34 +408,95 @@ def room_block(request):
         except ValueError:
             lock_date = None
         room_id = int(room_value) if room_value.isascii() and room_value.isdecimal() and len(room_value) <= 18 else None
-        if not date_form.is_valid() or not lock_date or not selected_date <= lock_date < selected_date + timedelta(days=7):
+        reservation_value = request.POST.get("reservation", "")
+        reservation_id = int(reservation_value) if reservation_value.isascii() and reservation_value.isdecimal() and len(reservation_value) <= 18 else None
+        if not date_form.is_valid() or not lock_date or not visible_dates[0] <= lock_date <= visible_dates[-1]:
             messages.error(request, _("Geçerli bir oda tarihi seçin."))
         else:
             with transaction.atomic():
                 Room.objects.select_for_update().order_by("pk").first()
                 room = Room.objects.select_for_update().filter(pk=room_id).first()
-                if room is None:
+                reservation = Reservation.objects.select_for_update().filter(pk=reservation_id).first()
+                if room is None or reservation is None:
                     messages.error(request, _("Geçerli bir oda seçin."))
                 elif request.POST["action"] == "lock_room":
-                    occupied = Reservation.objects.filter(
-                        Q(room=room) | Q(additional_room_assignments__room=room),
-                        status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
-                        check_in__lte=lock_date, check_out__gt=lock_date,
-                    ).exists()
-                    if occupied:
-                        messages.error(request, _("Dolu oda bu tarih için kilitlenemez."))
+                    if (
+                        reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
+                        or not reservation.check_in <= lock_date < reservation.check_out
+                        or room not in reservation.assigned_rooms
+                    ):
+                        messages.error(request, _("Yalnızca seçili rezervasyonun dolu oda hücresi kilitlenebilir."))
                     else:
-                        RoomDateLock.objects.get_or_create(room=room, date=lock_date)
-                        messages.success(request, _("Oda seçilen tarihte kilitlendi."))
+                        RoomDateLock.objects.get_or_create(
+                            room=room, reservation=reservation, date=lock_date,
+                        )
+                        messages.success(request, _("Rezervasyon hücresi kilitlendi."))
                 else:
-                    deleted = RoomDateLock.objects.filter(room=room, date=lock_date).delete()[0]
+                    deleted = RoomDateLock.objects.filter(
+                        room=room, reservation=reservation, date=lock_date,
+                    ).delete()[0]
                     if deleted:
-                        messages.success(request, _("Odanın seçilen tarihteki kilidi açıldı."))
+                        messages.success(request, _("Rezervasyon hücresinin kilidi açıldı."))
                     else:
                         messages.error(request, _("Bu tarih için oda kilidi bulunamadı."))
-        selected_id = request.POST.get("reservation", "")
-        suffix = f"&reservation={selected_id}" if selected_id.isascii() and selected_id.isdecimal() else ""
-        return redirect(f'{reverse("room_block")}?date={selected_date.isoformat()}{suffix}')
+        suffix = f"&reservation={reservation_id}" if reservation_id else ""
+        monthly_query = "&monthly=1" if monthly else ""
+        return redirect(f'{reverse("room_block")}?date={selected_date.isoformat()}{suffix}{monthly_query}')
+    if request.method == "POST" and request.POST.get("action") == "move_room":
+        reservation_value = request.POST.get("reservation", "")
+        source_value = request.POST.get("source_room", "")
+        target_value = request.POST.get("target_room", "")
+        target_date_value = request.POST.get("target_date", "")
+        try:
+            target_date = date.fromisoformat(target_date_value)
+        except ValueError:
+            target_date = None
+        reservation_id = int(reservation_value) if reservation_value.isascii() and reservation_value.isdecimal() and len(reservation_value) <= 18 else None
+        source_id = int(source_value) if source_value.isascii() and source_value.isdecimal() and len(source_value) <= 18 else None
+        target_id = int(target_value) if target_value.isascii() and target_value.isdecimal() and len(target_value) <= 18 else None
+        error = None
+        with transaction.atomic():
+            Room.objects.select_for_update().order_by("pk").first()
+            reservation = Reservation.objects.select_for_update().filter(pk=reservation_id).first()
+            source = Room.objects.select_for_update().filter(pk=source_id).first()
+            target = Room.objects.select_for_update().filter(pk=target_id).first()
+            if not all((reservation, source, target)) or source == target:
+                error = _("Geçerli bir oda değişikliği seçin.")
+            elif target_date is None or not reservation.check_in <= target_date < reservation.check_out:
+                error = _("Oda değişikliği için konaklama tarihleri içinde bir gün seçin.")
+            elif reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
+                error = _("Yalnızca aktif rezervasyonların odası değiştirilebilir.")
+            elif source not in reservation.assigned_rooms:
+                error = _("Rezervasyonun oda ataması değişmiş; sayfayı yenileyin.")
+            elif RoomDateLock.objects.filter(
+                reservation=reservation, room=source,
+            ).exists():
+                error = _("Kilidi açılmadan bu rezervasyonun odası değiştirilemez.")
+            elif not room_available_for_stay(
+                target, reservation.check_in, reservation.check_out,
+                ignore_reservation_id=reservation.pk,
+            ):
+                error = _("Hedef oda konaklamanın tamamında müsait değil.")
+            else:
+                if reservation.room_id == source.pk:
+                    reservation.room = target
+                    reservation.save(update_fields=["room"])
+                else:
+                    assignment = reservation.additional_room_assignments.filter(room=source).first()
+                    if assignment is None:
+                        error = _("Rezervasyonun oda ataması değişmiş; sayfayı yenileyin.")
+                    else:
+                        assignment.room = target
+                        assignment.save(update_fields=["room"])
+                if error is None:
+                    messages.success(request, _("Oda değişikliği tamamlandı."))
+        if error:
+            messages.error(request, error)
+        monthly_query = "&monthly=1" if monthly else ""
+        return redirect(
+            f'{reverse("room_block")}?date={selected_date.isoformat()}'
+            f'&reservation={reservation_id or ""}{monthly_query}'
+        )
     if request.method == "POST":
         reservation_value = request.POST.get("reservation", "")
         room_value = request.POST.get("room", "")
@@ -572,7 +639,6 @@ def room_block(request):
             number for option in availability["options"] for number in option["room_numbers"]
         }
 
-    visible_dates = [selected_date + timedelta(days=offset) for offset in range(7)]
     reservations = Reservation.objects.filter(
         status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
         check_in__lt=visible_dates[-1] + timedelta(days=1),
@@ -589,6 +655,17 @@ def room_block(request):
     ).values_list("room_id", "date"))
 
     room_rows = []
+    arrivals_data = []
+    for arrival in arrivals:
+        assigned = arrival.assigned_rooms
+        arrivals_data.append({
+            "reservation": arrival,
+            "assigned_rooms": assigned,
+            "rooms_json": json.dumps([
+                {"id": room.pk, "number": room.number, "room_type": room.room_type}
+                for room in assigned
+            ]),
+        })
     for room in Room.objects.order_by("room_type", "number"):
         cells = []
         for visible_date in visible_dates:
@@ -616,10 +693,55 @@ def room_block(request):
         "previous_date": selected_date - timedelta(days=1),
         "next_date": selected_date + timedelta(days=1),
         "visible_dates": visible_dates, "arrivals": arrivals,
+        "arrivals_data": arrivals_data, "monthly": monthly,
         "selected_reservation": selected_reservation, "assigned_rooms": assigned_rooms,
         "assigned_count": assigned_count, "remaining_rooms": remaining_rooms,
         "assignable": assignable, "room_rows": room_rows,
         "block_confirmation": block_confirmation,
+    })
+
+
+@login_required
+@require_GET
+def room_block_selection(request, pk):
+    reservation = get_object_or_404(
+        Reservation.objects.prefetch_related("additional_room_assignments__room"),
+        pk=pk, status=Reservation.Status.RESERVED,
+    )
+    date_value = request.GET.get("date", "")
+    try:
+        selected_date = date.fromisoformat(date_value)
+    except ValueError:
+        return JsonResponse({"error": _("Geçerli bir tarih seçin.")}, status=400)
+    if reservation.check_in != selected_date:
+        return JsonResponse({"error": _("Rezervasyon artık bu tarihte başlamıyor.")}, status=409)
+    assigned = reservation.assigned_rooms
+    assignable = len(assigned) < max(1, reservation.room_count)
+    available_numbers = set()
+    if assignable:
+        availability = availability_options(
+            "ECO", reservation.check_in, reservation.check_out,
+            ignore_reservation_id=reservation.pk, include_tariffs=False,
+        )
+        available_numbers = {
+            number for option in availability["options"] for number in option["room_numbers"]
+        }
+    return JsonResponse({
+        "id": reservation.pk,
+        "room_type": reservation.room_type,
+        "check_in": reservation.check_in.isoformat(),
+        "check_in_display": reservation.check_in.strftime("%d.%m.%Y"),
+        "check_out": reservation.check_out.isoformat(),
+        "check_out_display": reservation.check_out.strftime("%d.%m.%Y"),
+        "guest_count": reservation.guest_count,
+        "room_count": reservation.room_count,
+        "assigned": [
+            {"id": room.pk, "number": room.number, "room_type": room.room_type}
+            for room in assigned
+        ],
+        "remaining": max(0, reservation.room_count - len(assigned)),
+        "assignable": assignable,
+        "available_numbers": sorted(available_numbers),
     })
 
 

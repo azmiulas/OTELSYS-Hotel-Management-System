@@ -43,6 +43,9 @@ class Room(models.Model):
 
 class RoomDateLock(models.Model):
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="date_locks")
+    reservation = models.ForeignKey(
+        "Reservation", on_delete=models.CASCADE, related_name="room_date_locks",
+    )
     date = models.DateField()
 
     class Meta:
