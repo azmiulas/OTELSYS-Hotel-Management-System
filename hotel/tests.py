@@ -2027,6 +2027,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, 'data-reservation-tab="rooms"')
         self.assertContains(response, 'data-room-total')
         self.assertContains(response, "hotel/reservation_total.js")
+        self.assertContains(response, 'type="number" min="1" step="1" value="1" data-stay-days')
+        self.assertContains(response, "hotel/stay_duration.js")
         self.assertContains(response, 'data-reservation-panel="room-type"')
         self.assertContains(response, 'data-reservation-panel="rooms" hidden')
         self.assertContains(response, 'data-room-picker-cell')
@@ -2176,6 +2178,8 @@ class ReservationWorkflowTests(TestCase):
     def test_room_walk_in_prefills_room_type_and_business_dates(self):
         response = self.client.get(reverse("reservation_create"), {"room": self.room.pk, "modal": "1"})
         self.assertContains(response, "WALK-IN EKRANI")
+        self.assertContains(response, 'type="number" min="1" step="1" value="1" data-stay-days')
+        self.assertContains(response, "hotel/stay_duration.js")
         self.assertContains(response, "Misafir kimlik bilgileri check-in sırasında girilir.")
         self.assertEqual(str(response.context["form"]["room"].value()), str(self.room.pk))
         self.assertEqual(response.context["form"]["room_type"].value(), self.room.room_type)

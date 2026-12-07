@@ -8,6 +8,7 @@
   <title>{% translate "Walk-in ekranı" %} · OTELSYS</title>
   <link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}">
   <link rel="stylesheet" href="{% static 'hotel/walk_in.css' %}">
+  <script src="{% static 'hotel/stay_duration.js' %}" defer></script>
   <script src="{% static 'hotel/walk_in.js' %}" defer></script>
 </head>
 <body>
@@ -29,7 +30,7 @@
       {% include "hotel/reservation_entry_field.html" with field=form.guest_first_name %}
       {% include "hotel/reservation_entry_field.html" with field=form.guest_last_name %}
       {% include "hotel/reservation_entry_field.html" with field=form.check_in %}
-      <div class="entry-row"><b>{% translate "Kaç Gün" %}</b><output class="entry-placeholder short" data-stay-days>—</output></div>
+      <div class="entry-row"><b>{% translate "Kaç Gün" %}</b><input class="short" type="number" min="1" step="1" value="1" data-stay-days aria-label="{% translate 'Kaç Gün' %}"></div>
       {% include "hotel/reservation_entry_field.html" with field=form.check_out %}
       {% include "hotel/reservation_entry_field.html" with field=form.board %}
       <div class="entry-row"><b>{% translate "Kaynak" %}</b><span class="entry-placeholder">WALK-IN</span></div>

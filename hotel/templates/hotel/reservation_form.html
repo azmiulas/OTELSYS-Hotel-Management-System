@@ -31,7 +31,7 @@
           <div>{{ form.check_in }}{% for error in form.check_in.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
           <div><label class="sr-only" for="{{ form.check_in_time.id_for_label }}">{{ form.check_in_time.label }}</label>{{ form.check_in_time }}{% for error in form.check_in_time.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
         </div></div>
-        <div class="entry-row"><b>{% translate "Kaç Gün" %}</b><output class="entry-placeholder short" data-stay-days>—</output></div>
+        <div class="entry-row"><b>{% translate "Kaç Gün" %}</b><input class="short" type="number" min="1" step="1" value="1" data-stay-days aria-label="{% translate 'Kaç Gün' %}"{% if reservation %} disabled{% endif %}></div>
         <div class="entry-row"><label for="{{ form.check_out.id_for_label }}">{{ form.check_out.label }} *</label><div class="entry-control entry-date-time">
           <div>{{ form.check_out }}{% for error in form.check_out.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
           <div><label class="sr-only" for="{{ form.check_out_time.id_for_label }}">{{ form.check_out_time.label }}</label>{{ form.check_out_time }}{% for error in form.check_out_time.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
@@ -152,5 +152,6 @@
 </dialog>
 <script src="{% static 'hotel/room_picker.js' %}" defer></script>
 <script src="{% static 'hotel/reservation_total.js' %}" defer></script>
+<script src="{% static 'hotel/stay_duration.js' %}" defer></script>
 {% if not modal %}<script src="{% static 'hotel/reservation_modal.js' %}" defer></script>{% endif %}
 {% endblock %}

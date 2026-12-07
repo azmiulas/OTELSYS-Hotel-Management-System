@@ -66,6 +66,12 @@
 .entry-control input[aria-invalid="true"], .entry-control select[aria-invalid="true"] { border-color: #b42332; }
 .entry-placeholder { overflow: hidden; background: #e8e9eb; color: #6b7280; text-overflow: ellipsis; white-space: nowrap; }
 .entry-placeholder.short { max-width: 96px; }
+.entry-row input[data-stay-days] {
+  width: 96px; height: 20px; padding: 1px 3px; border: 1px solid #849abe;
+  border-radius: 0; background: #fff; color: #0b0f16; font: 11px Arial, sans-serif;
+}
+.reservation-entry .entry-row input[data-stay-days]:not(:disabled):is(:hover, :focus) { background: #ffffc0; }
+.entry-row input[data-stay-days]:disabled { background: #e8e9eb; color: #6b7280; }
 .entry-error { display: block; margin: 1px 0 3px; font-size: 10px; line-height: 1.2; white-space: normal; }
 .entry-row input[type="checkbox"] { width: 13px; height: 13px; margin: 4px 0; }
 .reservation-options .entry-row { grid-template-columns: 128px minmax(0, 1fr); }
