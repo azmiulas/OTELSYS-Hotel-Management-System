@@ -23,7 +23,7 @@ body.room-block-view .drawer-backdrop { display: none !important; }
 .block-error { margin-left: 6px; padding: 4px 8px; border: 1px solid #9c2635; background: #fff0f0; color: #8b1422; }
 .block-screen .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .block-upper { display: grid; min-height: 0; grid-template-columns: 30.5% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.block-arrivals, .block-selected { display: flex; min-width: 0; min-height: 0; flex-direction: column; border-right: 1px solid #7086a3; }
+.block-arrivals, .block-selected { display: flex; min-width: 0; min-height: 0; flex-direction: column; border: 2px ridge #a2b1c6; }
 .block-panel-scroll { min-width: 0; flex: 1 1 auto; overflow: auto; }
 .block-arrivals-table, .block-selected-table, .block-calendar { width: 100%; border-collapse: collapse; table-layout: fixed; background: #b0c5de; font: 11px Tahoma, Arial, sans-serif; }
 .block-arrivals-table th, .block-arrivals-table td,
@@ -55,28 +55,45 @@ body.room-block-view .drawer-backdrop { display: none !important; }
 .block-selected-table th:nth-child(3), .block-selected-table th:nth-child(4) { width: 16%; }
 .block-selected-table th:nth-child(5) { width: 8%; }
 .block-selected-table tbody tr:nth-child(even) { background: #edf1f8; }
-.block-room-entry { background: #d3deec; }
+.block-room-entry { background: #fff; }
+.block-assigned-room td:not(:first-child), .block-room-entry td:not(:first-child) { background: #9ab4d1; }
+.block-assigned-room td:first-child { background: #fff; }
 .block-room-entry-form { display: flex; align-items: center; gap: 2px; }
-.block-room-entry-form input { width: min(130px, 85%); height: 18px; border: 1px solid #7d8ba0; background: #fff; font: inherit; }
-.block-room-entry-form button { width: 20px; height: 21px; border: 1px solid #7d8ba0; background: linear-gradient(#fff, #cbd2e0); cursor: pointer; }
+.block-room-entry-form input { width: 100%; height: 18px; padding: 0; border: 0; background: #fff; font: inherit; }
+.block-room-entry-form input:focus { background: #fff; outline: 1px dotted #111; outline-offset: -1px; }
 .block-calendar-wrap { min-height: 0; overflow: auto; border-top: 4px solid #cad4e3; }
 .block-calendar { min-width: 1420px; }
 .block-calendar thead th { position: sticky; z-index: 2; top: 0; }
 .block-calendar th:first-child, .block-calendar td.room-type { width: 11.5%; }
 .block-calendar th:nth-child(2), .block-calendar td.room-number { width: 11%; }
 .block-calendar th:nth-child(n+3), .block-calendar td:nth-child(n+3) { width: 11.07%; }
-.block-calendar tbody tr:nth-child(odd) { background: #d6deea; }
+.block-calendar tbody tr { background: #fff; }
+.block-calendar tbody td.room-type { background: #e2e2e2; }
 .block-calendar tbody td { height: 20px; }
-.block-calendar .room-number { color: #c00; }
+.block-calendar .room-number { color: #111; }
 .block-calendar .block-sunday { color: #d00; }
 .block-cell { padding: 0 !important; }
 .block-cell.is-occupied { background: #00c91b; color: #fff; }
-.block-cell.is-current { background: #f000f0; color: #fff; }
-.block-cell.is-departure { background: #f2dfb6; color: #c00; }
+.block-cell.is-reserved { background: #f5dfb3; color: #111; }
+.block-cell.is-weekend { color: #f00; }
+.block-cell.is-locked { background: #7a7a7a; color: #fff; }
 .block-cell span { display: block; overflow: hidden; padding: 2px 3px; text-overflow: ellipsis; }
 .block-cell form { width: 100%; height: 100%; }
 .block-cell button { width: 100%; height: 100%; min-height: 20px; padding: 0; border: 0; background: transparent; color: transparent; cursor: pointer; }
-.block-cell button:hover, .block-cell button:focus-visible { background: #74d986; color: #064514; outline: 1px solid #16852b; }
+.block-calendar [data-grid-cell]:focus, .block-calendar [data-grid-cell].is-selected { outline: 1px dotted #111; outline-offset: -1px; }
+.block-cell button:focus-visible { outline: 1px dotted #111; outline-offset: -1px; }
+.block-confirmation { width: min(354px, calc(100vw - 20px)); padding: 0; border: 1px solid #aaa; border-radius: 6px; background: #f4f3ef; color: #000; font: 11px Tahoma, Arial, sans-serif; }
+.block-confirmation::backdrop { background: transparent; }
+.block-confirm-title { padding: 8px; background: #f1f1f1; }
+.block-confirm-message { height: 125px; padding: 4px; background: #f5dfb3; font-weight: bold; }
+.block-confirm-buttons { display: flex; justify-content: center; gap: 26px; padding: 5px; }
+.block-confirm-buttons button, .block-confirm-buttons a { display: inline-block; padding: 4px 12px; border: 1px solid #aaa; border-radius: 4px; background: linear-gradient(#fff, #ddd); color: #111; font: 13px Tahoma, Arial, sans-serif; text-decoration: none; }
+.block-context-menu { position: fixed; z-index: 30; width: 140px; padding: 3px 0; border: 1px solid #888; background: #fafafa; box-shadow: 2px 2px 4px #0003; }
+.block-context-menu[hidden] { display: none; }
+.block-context-menu a, .block-context-menu button { display: block; width: 100%; padding: 5px 12px; border: 0; background: transparent; color: #111; text-align: left; text-decoration: none; font: 11px Tahoma, Arial, sans-serif; cursor: pointer; }
+.block-context-menu a:hover, .block-context-menu button:hover:not(:disabled) { background: #d3e2f5; }
+.block-context-menu button:disabled { color: #999; cursor: default; }
+.block-context-menu form { border-top: 1px solid #bbb; }
 @media (max-width: 800px) {
   .block-menubar { gap: 10px; overflow-x: auto; }
   .block-shortcuts { overflow-x: auto; }

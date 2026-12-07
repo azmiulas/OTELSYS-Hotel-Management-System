@@ -89,6 +89,15 @@ window.addEventListener("message", (event) => {
   }
   if (event.data === "reservation-maximize" && !reservationBusy) {
     reservationDialog.classList.toggle("is-maximized");
+    if (reservationDialog.classList.contains("is-maximized")) {
+      reservationDialog.style.left = "0px";
+      reservationDialog.style.top = "0px";
+      reservationDialog.style.margin = "0";
+      reservationDialog.style.inset = "0";
+    } else {
+      reservationDialog.style.removeProperty("inset");
+      reservationDialog.style.removeProperty("margin");
+    }
   }
   if (event.data === "walk-in-saved") window.location.reload();
 });

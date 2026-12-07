@@ -41,6 +41,16 @@ class Room(models.Model):
         return f"{self.number} · {self.room_type}"
 
 
+class RoomDateLock(models.Model):
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="date_locks")
+    date = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["room", "date"], name="unique_room_date_lock"),
+        ]
+
+
 class Reservation(models.Model):
     class Status(models.TextChoices):
         RESERVED = "Rezervasyon", _("Rezervasyon")

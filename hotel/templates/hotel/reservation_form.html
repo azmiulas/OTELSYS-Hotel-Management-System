@@ -92,8 +92,8 @@
         <table class="room-assignment-table">
           <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Tip" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "Pan" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Kredi" %}</th><th>F</th><th>{% translate "Ödeme" %}</th><th>{% translate "Günlük Fiyat" %}</th><th>{% translate "G.Fiyat" %}</th><th>{% translate "E.Y.VarMı" %}</th><th>{% translate "R.Kart" %}</th><th>{% translate "(+) M.Ekle" %}</th></tr></thead>
           <tbody><tr data-room-assignment-row>
-            <td class="room-assignment-picker-cell" data-room-picker-cell data-room-number="{{ form.instance.room.number|default:'' }}">
-              {{ form.room }}<span data-room-number-display>{{ form.instance.room.number|default:"" }}</span><button type="button" hidden aria-label="{% translate 'Oda ara' %}" data-room-picker-open{% if reservation and not edit_mode %} disabled{% endif %}>...</button>
+            <td class="room-assignment-picker-cell" data-room-picker-cell data-room-number="{% if block_room %}{{ block_room.number }}{% else %}{{ form.instance.room.number|default:'' }}{% endif %}">
+              {{ form.room }}<span data-room-number-display>{% if block_room %}{{ block_room.number }}{% else %}{{ form.instance.room.number|default:"" }}{% endif %}</span><button type="button" hidden aria-label="{% translate 'Oda ara' %}" data-room-picker-open{% if reservation and not edit_mode %} disabled{% endif %}>...</button>
               {% for error in form.room.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}
             </td>
             <td data-room-value="room-type">{{ form.room_type.value|default:"" }}</td>

@@ -24,7 +24,7 @@ from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
 from .models import (
     BusinessDay, Customer, Guest, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
-    ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
+    ReservationNightlyRate, Room, RoomDateLock, RoomPayment, RoomTypeRate,
 )
 from .night_audit import current_business_day, reservation_balance
 from .help_agent import confirm_pending_action, process_message
@@ -531,7 +531,7 @@ class ReservationWorkflowTests(TestCase):
     def test_room_search_availability_batches_database_reads_and_skips_tariffs(self):
         check_in = self.today + timedelta(days=5)
         check_out = check_in + timedelta(days=4)
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             result = availability_options(
                 "ECO", check_in, check_out, include_tariffs=False,
             )
@@ -1780,7 +1780,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, 'id="workspace-drawer"')
         self.assertContains(response, f'href="{reverse("room_block")}"')
 
-    def test_room_block_assigns_multiple_rooms_and_applies_upgrade_tariffs(self):
+    def test_room_block_confirms_multiple_rooms_and_preserves_prices(self):
         day = self.business_date
         reservation = self.create_reservation(
             reservation_id="block-upgrade", room=None, room_type="STD", room_count=2,
@@ -1788,6 +1788,10 @@ class ReservationWorkflowTests(TestCase):
         )
         first_room = Room.objects.get(number="100D")
         second_room = Room.objects.get(number="604D")
+        for offset, amount in enumerate(("120.00", "125.00")):
+            ReservationNightlyRate.objects.create(
+                reservation=reservation, service_date=day + timedelta(days=offset), amount=amount,
+            )
         for offset, amount in enumerate(("150.00", "200.00")):
             RoomTypeRate.objects.create(
                 room_type="SUIT", valid_from=day + timedelta(days=offset),
@@ -1798,24 +1802,45 @@ class ReservationWorkflowTests(TestCase):
             "date": day.isoformat(), "reservation": reservation.pk,
             "room_number": first_room.number,
         })
+        self.assertEqual(response.status_code, 200)
+        reservation.refresh_from_db()
+        self.assertIsNone(reservation.room)
+        token = response.context["block_confirmation"]["token"]
+        response = self.client.post(url, {
+            "date": day.isoformat(), "reservation": reservation.pk,
+            "room_number": first_room.number, "confirm_type_change": token,
+        })
         self.assertRedirects(
             response,
             f'{url}?date={day.isoformat()}&reservation={reservation.pk}',
         )
         reservation.refresh_from_db()
-        self.assertEqual((reservation.room, reservation.room_type), (first_room, "SUIT"))
-        self.assertEqual(reservation.price, Decimal("150.00"))
+        self.assertEqual((reservation.room, reservation.room_type), (first_room, "STD"))
+        self.assertEqual(reservation.price, Decimal("120.00"))
         self.assertEqual(
             list(reservation.nightly_rates.values_list("amount", flat=True)),
-            [Decimal("150.00"), Decimal("200.00")],
+            [Decimal("120.00"), Decimal("125.00")],
         )
         response = self.client.post(url, {
             "date": day.isoformat(), "reservation": reservation.pk,
             "room": second_room.pk, "stay_date": (day + timedelta(days=1)).isoformat(),
         })
+        self.assertEqual(response.status_code, 200)
+        token = response.context["block_confirmation"]["token"]
+        response = self.client.post(url, {
+            "date": day.isoformat(), "reservation": reservation.pk,
+            "room": second_room.pk, "stay_date": (day + timedelta(days=1)).isoformat(),
+            "confirm_type_change": token,
+        })
         self.assertEqual(response.status_code, 302)
         reservation.refresh_from_db()
         self.assertEqual(len(reservation.assigned_rooms), 2)
+        self.assertEqual((reservation.room_type, reservation.price), ("STD", Decimal("120.00")))
+        self.assertEqual(list(reservation.nightly_rates.values_list("amount", flat=True)),
+                         [Decimal("120.00"), Decimal("125.00")])
+        block = self.client.get(url, {"date": day.isoformat(), "reservation": reservation.pk})
+        self.assertEqual(list(block.context["assigned_rooms"]), [first_room, second_room])
+        self.assertContains(block, 'class="block-assigned-room"', count=2)
         available_numbers = {
             number for option in availability_options(
                 "ECO", day, day + timedelta(days=2), include_tariffs=False,
@@ -1862,11 +1887,138 @@ class ReservationWorkflowTests(TestCase):
             "date": day.isoformat(), "reservation": reservation.pk,
             "room_number": free_room.number,
         })
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post(url, {
+            "date": day.isoformat(), "reservation": reservation.pk,
+            "room_number": free_room.number,
+            "confirm_type_change": response.context["block_confirmation"]["token"],
+        })
         self.assertEqual(response.status_code, 302)
         reservation.refresh_from_db()
         self.assertEqual((reservation.room, reservation.room_type, reservation.price), (
-            free_room, "SUIT", Decimal("88.00"),
+            free_room, "STD", Decimal("88.00"),
         ))
+
+    def test_room_block_confirmation_is_bound_and_rechecks_availability(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            reservation_id="block-confirm", room=None, room_type="SUIT",
+            check_in=day, check_out=day + timedelta(days=2),
+        )
+        room = self.room
+        other = Room.objects.get(number="100B")
+        url = reverse("room_block")
+        data = {"date": day.isoformat(), "reservation": reservation.pk, "room": room.pk}
+        response = self.client.post(url, data)
+        self.assertIsNotNone(response.context["block_confirmation"])
+        token = response.context["block_confirmation"]["token"]
+        response = self.client.post(url, {**data, "room": other.pk, "confirm_type_change": token})
+        self.assertIsNotNone(response.context["block_confirmation"])
+        reservation.refresh_from_db()
+        self.assertIsNone(reservation.room)
+        room.room_type = "TWN"
+        room.save(update_fields=["room_type"])
+        response = self.client.post(url, {**data, "confirm_type_change": token})
+        self.assertIsNotNone(response.context["block_confirmation"])
+        token = response.context["block_confirmation"]["token"]
+        self.create_reservation(reservation_id="block-now-busy", room=room, check_in=day, check_out=day + timedelta(days=1))
+        response = self.client.post(url, {**data, "confirm_type_change": token})
+        self.assertContains(response, "müsait değil")
+        reservation.refresh_from_db()
+        self.assertIsNone(reservation.room)
+
+    def test_room_block_allows_confirmed_downgrade(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            reservation_id="block-downgrade", room=None, room_type="SUIT",
+            price=Decimal("190.00"), check_in=day, check_out=day + timedelta(days=1),
+        )
+        data = {"date": day.isoformat(), "reservation": reservation.pk, "room": self.room.pk}
+        url = reverse("room_block")
+        response = self.client.post(url, data)
+        token = response.context["block_confirmation"]["token"]
+        response = self.client.post(url, {**data, "confirm_type_change": token + "invalid"})
+        self.assertIsNotNone(response.context["block_confirmation"])
+        reservation.refresh_from_db()
+        self.assertIsNone(reservation.room)
+        response = self.client.post(url, {**data, "confirm_type_change": token})
+        self.assertEqual(response.status_code, 302)
+        reservation.refresh_from_db()
+        self.assertEqual((reservation.room, reservation.room_type, reservation.price),
+                         (self.room, "SUIT", Decimal("190.00")))
+
+    def test_room_block_locks_single_day_and_unlocks(self):
+        day = self.business_date
+        url = reverse("room_block")
+        data = {"date": day.isoformat(), "room": self.room.pk,
+                "stay_date": (day + timedelta(days=1)).isoformat()}
+        response = self.client.post(url, {**data, "action": "lock_room"})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(RoomDateLock.objects.filter(room=self.room, date=day + timedelta(days=1)).exists())
+        response = self.client.get(url, {"date": day.isoformat()})
+        row = next(row for row in response.context["room_rows"] if row["room"] == self.room)
+        self.assertFalse(row["cells"][0]["is_locked"])
+        self.assertTrue(row["cells"][1]["is_locked"])
+        def available(start, end):
+            return {number for option in availability_options(
+                "ECO", start, end, include_tariffs=False,
+            )["options"] for number in option["room_numbers"]}
+        self.assertIn(self.room.number, available(day, day + timedelta(days=1)))
+        self.assertNotIn(self.room.number, available(day, day + timedelta(days=2)))
+        form = ReservationForm(data={
+            "guest_first_name": "Test", "guest_last_name": "Guest", "room": self.room.pk,
+            "room_type": self.room.room_type, "room_count": 1, "guest_count": 1,
+            "children_count": 0, "board": "RO", "price": "100", "currency": "TRY",
+            "check_in": day.isoformat(), "check_out": (day + timedelta(days=2)).isoformat(),
+        }, business_date=day)
+        self.assertFalse(form.is_valid())
+        self.assertIn("kilitli", str(form.errors["room"]))
+        self.client.post(url, {**data, "action": "unlock_room"})
+        self.assertFalse(RoomDateLock.objects.filter(room=self.room).exists())
+        self.assertIn(self.room.number, available(day, day + timedelta(days=2)))
+
+    def test_room_block_prevents_locking_an_occupied_day_and_extending_into_lock(self):
+        day = self.business_date
+        reservation = self.create_reservation(check_in=day, check_out=day + timedelta(days=1))
+        url = reverse("room_block")
+        response = self.client.post(url, {
+            "date": day.isoformat(), "room": self.room.pk,
+            "stay_date": day.isoformat(), "action": "lock_room",
+        }, follow=True)
+        self.assertContains(response, "Dolu oda bu tarih için kilitlenemez.")
+        self.assertFalse(RoomDateLock.objects.filter(room=self.room).exists())
+        RoomDateLock.objects.create(room=self.room, date=day + timedelta(days=1))
+        form = AuditReservationForm(
+            {"check_out": (day + timedelta(days=2)).isoformat()}, reservation=reservation,
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("kilitli", str(form.errors["check_out"]))
+        other = Room.objects.get(number="100B")
+        RoomDateLock.objects.create(room=other, date=day + timedelta(days=1))
+        reservation.room_count = 2
+        reservation.save(update_fields=["room_count"])
+        ReservationAdditionalRoom.objects.create(reservation=reservation, room=other)
+        edit_form = ReservationForm(data={
+            "guest_first_name": "Test", "guest_last_name": "Guest", "room": reservation.room_id,
+            "room_type": reservation.room_type, "room_count": 2, "guest_count": 1,
+            "children_count": 0, "board": "RO", "price": "100", "currency": "TRY",
+            "check_in": day.isoformat(), "check_out": (day + timedelta(days=2)).isoformat(),
+        }, instance=reservation, business_date=day)
+        self.assertFalse(edit_form.is_valid())
+        self.assertIn("kilitli", str(edit_form.non_field_errors()))
+
+    def test_room_block_reservation_prefills_room_and_clicked_date(self):
+        day = self.business_date + timedelta(days=3)
+        response = self.client.get(reverse("reservation_create"), {
+            "block_room": self.room.pk, "block_date": day.isoformat(), "modal": "1",
+        })
+        self.assertTemplateUsed(response, "hotel/reservation_form.html")
+        form = response.context["form"]
+        self.assertEqual(form["room"].value(), self.room.pk)
+        self.assertEqual(form["room_type"].value(), self.room.room_type)
+        self.assertEqual(form["check_in"].value(), day)
+        self.assertEqual(form["check_out"].value(), day + timedelta(days=1))
+        self.assertContains(response, f'data-room-number="{self.room.number}"')
 
     def test_departure_search_uses_selected_date_for_checked_in_stays(self):
         day = self.business_date

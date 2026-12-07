@@ -3997,3 +3997,48 @@ msgstr "Guest's room"
 
 msgid "Müşteri bilgileri kaydedildi."
 msgstr "Customer details saved."
+
+msgid "Onay Ekranı"
+msgstr "Confirmation"
+
+msgid "Evet"
+msgstr "Yes"
+
+msgid "Hayır"
+msgstr "No"
+
+msgid "✔ Evet"
+msgstr "✔ Yes"
+
+msgid "✖ Hayır"
+msgstr "✖ No"
+
+msgid "Seçtiğiniz odanın tipi rezervasyonun oda tipinden farklıdır. Mevcut fiyat korunacaktır. İşleme devam etmek ister misiniz?"
+msgstr "The selected room has a different type from the reservation. The current price will be retained. Do you want to continue?"
+
+msgid "Rezervasyon tarihleri değişti. Lütfen yeniden deneyin."
+msgstr "The reservation dates have changed. Please try again."
+
+msgid "Kilitle"
+msgstr "Lock"
+
+msgid "Kilit Aç"
+msgstr "Unlock"
+
+msgid "Kilitli"
+msgstr "Locked"
+
+msgid "Bu tarihlerde oda kilitli."
+msgstr "The room is locked for these dates."
+
+msgid "Dolu oda bu tarih için kilitlenemez."
+msgstr "An occupied room cannot be locked for this date."
+
+msgid "Oda seçilen tarihte kilitlendi."
+msgstr "The room was locked for the selected date."
+
+msgid "Odanın seçilen tarihteki kilidi açıldı."
+msgstr "The room was unlocked for the selected date."
+
+msgid "Bu tarih için oda kilidi bulunamadı."
+msgstr "The room is not locked for this date."

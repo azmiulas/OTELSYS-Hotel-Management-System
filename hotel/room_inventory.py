@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.db.models import Count, Exists, OuterRef, Q
 
-from .models import Reservation, ReservationAdditionalRoom, Room, RoomPayment, RoomTypeRate
+from .models import Reservation, ReservationAdditionalRoom, Room, RoomDateLock, RoomPayment, RoomTypeRate
 
 
 ROOM_TYPE_RANKS = {
@@ -35,6 +35,8 @@ def _overlapping_reservations(start, end):
 
 
 def _room_unavailable(room, service_date, *, ignore_reservation_id=None):
+    if RoomDateLock.objects.filter(room=room, date=service_date).exists():
+        return True
     reservations = Reservation.objects.filter(
         Q(room=room) | Q(additional_room_assignments__room=room),
         check_in__lte=service_date,
@@ -213,10 +215,15 @@ def availability_options(
             for service_date in _nights(start, end):
                 guaranteed_by_day[service_date].append(reservation)
 
+    locked_by_day = defaultdict(set)
+    for service_date, room_id in RoomDateLock.objects.filter(
+        date__gte=check_in, date__lt=check_out,
+    ).values_list("date", "room_id"):
+        locked_by_day[service_date].add(room_id)
     shortages_by_day = []
 
     for service_date in _nights(check_in, check_out):
-        occupied_ids = occupied_by_day[service_date]
+        occupied_ids = occupied_by_day[service_date] | locked_by_day[service_date]
         free_rooms = [
             room for room in all_rooms
             if room.pk not in occupied_ids

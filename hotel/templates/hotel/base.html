@@ -8,6 +8,7 @@
   <title>{% block title %}OTELSYS{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'hotel/app.css' %}">
   <link rel="stylesheet" href="{% static 'hotel/payment_dialog.css' %}">
+  <script src="{% static 'hotel/draggable_dialog.js' %}" defer></script>
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}">
 </head>
@@ -140,6 +141,14 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  <dialog class="shared-confirmation" data-shared-confirmation aria-labelledby="shared-confirmation-title" aria-describedby="shared-confirmation-message">
+    <div class="shared-confirmation-title" id="shared-confirmation-title">{% translate "Onay Ekranı" %}</div>
+    <p id="shared-confirmation-message" data-confirm-message></p>
+    <div class="shared-confirmation-buttons">
+      <button type="button" data-confirm-yes>{% translate "Evet" %}</button>
+      <button type="button" data-confirm-no>{% translate "Hayır" %}</button>
+    </div>
+  </dialog>
   {% if not modal %}
   <script src="{% static 'hotel/navigation_drawer.js' %}" defer></script>
   <dialog class="reservation-dialog" aria-label="{% translate 'Rezervasyon oluştur' %}">
