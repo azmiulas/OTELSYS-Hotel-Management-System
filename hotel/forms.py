@@ -348,8 +348,8 @@ class ReservationStatusForm(forms.Form):
 
 
 class ArrivalSearchForm(forms.Form):
-    start = forms.DateField(label=_("Başlangıç Tarih"), widget=forms.DateInput(attrs={"type": "date"}))
-    end = forms.DateField(label=_("Bitiş Tarih"), widget=forms.DateInput(attrs={"type": "date"}))
+    start = forms.DateField(label=_("Başlangıç Tarih"), widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
+    end = forms.DateField(label=_("Bitiş Tarih"), widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
     show_guests = forms.BooleanField(label=_("Müşterileri Göster"), required=False)
     all_reservations = forms.BooleanField(label=_("Tüm Rezervasyonlar"), required=False)
 

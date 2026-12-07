@@ -1739,6 +1739,8 @@ class ReservationWorkflowTests(TestCase):
         url = reverse("reservation_search_popup")
         response = self.client.get(url, {"tab": "arrivals"})
         self.assertEqual([r.pk for r in response.context["reservations"]], [arrival.pk])
+        self.assertContains(response, f'name="start" value="{day.isoformat()}"')
+        self.assertContains(response, f'name="end" value="{day.isoformat()}"')
         params = {
             "tab": "arrivals", "start": day.isoformat(),
             "end": (day + timedelta(days=6)).isoformat(), "show_guests": "on",
