@@ -1886,9 +1886,10 @@ class ReservationWorkflowTests(TestCase):
         Room.objects.create(number="701", room_type="DELUXE")
         response = self.client.get(reverse("reservation_create"))
         form = response.context["form"]
-        self.assertContains(response, '<select name="room_type" required id="id_room_type">')
+        self.assertContains(response, '<select name="room_type" id="id_room_type">')
+        self.assertContains(response, '<option value="ECO" selected>ECO</option>')
         self.assertEqual(
-            [value for value, _ in form.fields["room_type"].choices if value],
+            [value for value, _ in form.fields["room_type"].choices],
             list(Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type")),
         )
         room_section = response.content.decode().split('class="reservation-room-fields"', 1)[1]

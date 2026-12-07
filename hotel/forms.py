@@ -253,8 +253,8 @@ class ReservationEntryForm(ReservationForm):
         if self.instance.pk and self.instance.room_type not in room_types:
             room_types.append(self.instance.room_type)
         self.fields["room_type"] = forms.ChoiceField(
-            label=_("Oda Tip"),
-            choices=[("", "—"), *((room_type, room_type) for room_type in room_types)],
+            label=_("Oda Tip"), initial="ECO",
+            choices=[(room_type, room_type) for room_type in room_types],
         )
         self.fields["room_count"].label = _("O.Adet")
         self.fields["guest_count"].label = _("K.Adet")
