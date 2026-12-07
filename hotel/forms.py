@@ -260,9 +260,13 @@ class ReservationEntryForm(ReservationForm):
         self.fields["guest_count"].label = _("K.Adet")
         self.fields["currency"].label = _("Döviz")
         agency = self.instance.agency if self.instance.pk else ""
+        agencies = ["Agoda", "Booking.com", "Expedia", "Hotelbeds", "Odamax (ETS)", "Trip.com", "Walkin"]
+        if agency and agency not in agencies:
+            agencies.append(agency)
+            agencies.sort(key=str.casefold)
         self.fields["agency"] = forms.ChoiceField(
             label=_("Acente"), required=False,
-            choices=[(agency, agency)] if agency else [("", _("Kayıtlı acente bulunamadı."))],
+            choices=[("", "—"), *((name, name) for name in agencies)],
         )
         self.fields["board"] = forms.ChoiceField(
             label=_("Pansiyon Tip"), choices=[("RO", "RO"), ("BB", "BB")], initial="RO",

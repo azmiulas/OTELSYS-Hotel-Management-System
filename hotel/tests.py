@@ -1850,7 +1850,6 @@ class ReservationWorkflowTests(TestCase):
             [value for value, _ in form.fields["credit_type"].choices],
             ["blacklist", "unlimited", "standard"],
         )
-        self.assertContains(response, "Kayıtlı acente bulunamadı.")
         self.assertContains(response, 'id="price-list" disabled')
         self.create_reservation(reservation_id="25")
         payload = {
@@ -1860,7 +1859,7 @@ class ReservationWorkflowTests(TestCase):
             "check_in": self.business_date.isoformat(),
             "check_out": (self.business_date + timedelta(days=1)).isoformat(),
             "check_in_time": "15:45", "check_out_time": "11:30",
-            "agency_reference": "OTA-12aB", "board": "BB",
+            "agency": "Booking.com", "agency_reference": "OTA-12aB", "board": "BB",
             "payment_type": "city_ledger", "source": "internet", "credit_type": "blacklist",
             "booking_status": "guaranteed",
         }
@@ -1868,6 +1867,7 @@ class ReservationWorkflowTests(TestCase):
         reservation = Reservation.objects.get(reservation_id="1000")
         self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
         self.assertEqual(reservation.agency_reference, "OTA-12aB")
+        self.assertEqual(reservation.agency, "Booking.com")
         self.assertEqual(reservation.check_in_time, time(15, 45))
         self.assertEqual(reservation.check_out_time, time(11, 30))
         self.assertEqual(
@@ -1881,6 +1881,16 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.post(url, payload)
         self.assertIn("credit_type", response.context["form"].errors)
         self.assertEqual(Reservation.objects.count(), 2)
+
+    def test_reservation_entry_agencies_are_alphabetical(self):
+        response = self.client.get(reverse("reservation_create"))
+        self.assertEqual(
+            list(response.context["form"].fields["agency"].choices),
+            [("", "—"), *[(name, name) for name in (
+                "Agoda", "Booking.com", "Expedia", "Hotelbeds",
+                "Odamax (ETS)", "Trip.com", "Walkin",
+            )]],
+        )
 
     def test_reservation_room_type_selector_uses_current_inventory(self):
         Room.objects.create(number="701", room_type="DELUXE")
