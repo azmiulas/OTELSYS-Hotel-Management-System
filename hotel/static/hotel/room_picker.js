@@ -2,9 +2,10 @@ const roomPicker = document.querySelector("[data-room-search-dialog]");
 const reservationForm = document.querySelector("[data-reservation-form]");
 
 if (roomPicker && reservationForm) {
-  const display = reservationForm.querySelector("[data-room-display]");
   const roomField = reservationForm.elements.room;
-  const openButton = reservationForm.querySelector("[data-room-picker-open]");
+  const roomCell = reservationForm.querySelector("[data-room-picker-cell]");
+  const roomNumberDisplay = roomCell.querySelector("[data-room-number-display]");
+  const openButton = roomCell.querySelector("[data-room-picker-open]");
   const checkIn = reservationForm.elements.check_in;
   const checkOut = reservationForm.elements.check_out;
   const roomType = reservationForm.elements.room_type;
@@ -22,8 +23,29 @@ if (roomPicker && reservationForm) {
 
   const selectRoom = (room) => {
     roomField.value = room.id;
-    display.value = room.number;
+    roomCell.dataset.roomNumber = room.number;
+    roomNumberDisplay.textContent = room.number;
     roomPicker.close();
+  };
+
+  const updateAssignmentValues = () => {
+    for (const [key, name] of [
+      ["room-type", "room_type"],
+      ["check-in", "check_in"],
+      ["check-out", "check_out"],
+      ["board", "board"],
+      ["guests", "guest_count"],
+      ["price", "price"],
+      ["currency", "currency"],
+      ["credit", "credit_type"],
+      ["payment", "payment_type"],
+    ]) {
+      const field = reservationForm.elements[name];
+      const value = reservationForm.querySelector(`[data-room-value="${key}"]`);
+      if (field && value) {
+        value.textContent = field.value;
+      }
+    }
   };
 
   const loadRooms = async () => {
@@ -82,14 +104,28 @@ if (roomPicker && reservationForm) {
     }
   };
 
-  display.addEventListener("click", () => {
-    openButton.hidden = false;
-  });
-  display.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
+  for (const tab of reservationForm.querySelectorAll("[data-reservation-tab]")) {
+    tab.addEventListener("click", () => {
+      for (const candidate of reservationForm.querySelectorAll("[data-reservation-tab]")) {
+        candidate.setAttribute("aria-selected", String(candidate === tab));
+      }
+      for (const panel of reservationForm.querySelectorAll("[data-reservation-panel]")) {
+        panel.hidden = panel.dataset.reservationPanel !== tab.dataset.reservationTab;
+      }
+      if (tab.dataset.reservationTab === "rooms") {
+        updateAssignmentValues();
+      }
+    });
+  }
+
+  roomCell.addEventListener("click", (event) => {
+    if (event.target !== openButton && openButton.hidden && !openButton.disabled) {
       openButton.hidden = false;
-      openButton.focus();
+    }
+  });
+  roomCell.addEventListener("dblclick", (event) => {
+    if (event.target !== openButton && openButton.hidden && !openButton.disabled) {
+      openButton.hidden = false;
     }
   });
   openButton.addEventListener("dblclick", openRoomSearch);
@@ -112,4 +148,9 @@ if (roomPicker && reservationForm) {
   roomPicker.querySelector("[data-room-search-close]").addEventListener("click", () => {
     roomPicker.close();
   });
+
+  for (const name of ["room_type", "check_in", "check_out", "board", "guest_count", "price", "currency", "credit_type", "payment_type"]) {
+    reservationForm.elements[name]?.addEventListener("change", updateAssignmentValues);
+  }
+  updateAssignmentValues();
 }

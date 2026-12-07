@@ -1992,9 +1992,15 @@ class ReservationWorkflowTests(TestCase):
 
     def test_reservation_screen_renders_room_picker_controls(self):
         response = self.client.get(reverse("reservation_create"))
-        self.assertContains(response, 'data-room-display')
+        self.assertContains(response, 'data-reservation-tab="rooms"')
+        self.assertContains(response, 'data-reservation-panel="room-type"')
+        self.assertContains(response, 'data-reservation-panel="rooms" hidden')
+        self.assertContains(response, 'data-room-picker-cell')
         self.assertContains(response, 'data-room-picker-open')
         self.assertContains(response, 'data-room-search-all')
+        room_type_panel = response.content.decode().split('data-reservation-panel="room-type"', 1)[1]
+        room_type_panel = room_type_panel.split('data-reservation-panel="rooms"', 1)[0]
+        self.assertNotIn("data-room-picker-cell", room_type_panel)
         self.assertContains(response, "Klimalı")
         self.assertContains(response, "Manzaralı")
         self.assertContains(response, "Sigara İçilir")

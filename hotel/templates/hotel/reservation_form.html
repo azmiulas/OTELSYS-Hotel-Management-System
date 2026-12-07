@@ -71,9 +71,9 @@
     </div>
     <div class="reservation-shortcuts"><button type="button" disabled>Max</button><button type="button" disabled>{% translate "▥ Doluluk" %}</button></div>
     <nav class="reservation-tabs" aria-label="{% translate 'Rezervasyon detay sekmeleri' %}">
-      <span aria-current="page">{% translate "Oda Tip" %}</span><button type="button" disabled>{% translate "Oda" %}</button><button type="button" disabled>{% translate "Müşteri" %}</button><button type="button" disabled>{% translate "Demirbaş" %}</button><button type="button" disabled>{% translate "Özel İstek" %}</button><button type="button" disabled>{% translate "Not" %}</button><button type="button" disabled>Transfer</button><button type="button" disabled>{% translate "Dosya" %}</button><button type="button" disabled>{% translate "Açıklamalar" %}</button><button type="button" disabled>{% translate "Günlük Fiyat" %}</button><button type="button" disabled>{% translate "Erken Ödeme" %}</button><button type="button" disabled>{% translate "Folyo" %}</button><button type="button" disabled>{% translate "Fatura" %}</button><button type="button" disabled>{% translate "Fiyat Kontrol" %}</button>
+      <button type="button" aria-selected="true" data-reservation-tab="room-type">{% translate "Oda Tip" %}</button><button type="button" aria-selected="false" data-reservation-tab="rooms">{% translate "Oda" %}</button><button type="button" disabled>{% translate "Müşteri" %}</button><button type="button" disabled>{% translate "Demirbaş" %}</button><button type="button" disabled>{% translate "Özel İstek" %}</button><button type="button" disabled>{% translate "Not" %}</button><button type="button" disabled>Transfer</button><button type="button" disabled>{% translate "Dosya" %}</button><button type="button" disabled>{% translate "Açıklamalar" %}</button><button type="button" disabled>{% translate "Günlük Fiyat" %}</button><button type="button" disabled>{% translate "Erken Ödeme" %}</button><button type="button" disabled>{% translate "Folyo" %}</button><button type="button" disabled>{% translate "Fatura" %}</button><button type="button" disabled>{% translate "Fiyat Kontrol" %}</button>
     </nav>
-    <section class="reservation-rooms" aria-label="{% translate 'Oda bilgileri' %}">
+    <section class="reservation-rooms" aria-label="{% translate 'Oda tipi bilgileri' %}" data-reservation-panel="room-type">
       <div class="reservation-room-entry">
         <div class="reservation-room-fields">
           {% include "hotel/reservation_entry_field.html" with field=form.room_type %}
@@ -84,15 +84,30 @@
         </div>
         <div class="reservation-room-actions"><button type="button" disabled>R</button><button type="button" disabled>+</button><button type="button" disabled>X</button><button type="button" disabled>{% translate "G.Fiyat" %}</button><button type="button" disabled>F</button></div>
       </div>
-      <div class="entry-row reservation-room-picker">
-        <label for="reservation-room-display">{% translate "Oda" %}</label>
-        <div class="entry-control room-picker-control">
-          {{ form.room }}
-          <input id="reservation-room-display" type="text" readonly value="{% if form.instance.room %}{{ form.instance.room.number }}{% endif %}" placeholder="" aria-label="{% translate 'Oda seçimi' %}" data-room-display>
-          <button type="button" hidden aria-label="{% translate 'Oda ara' %}" data-room-picker-open{% if reservation %} disabled{% endif %}>...</button>
-          {% for error in form.room.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}
-        </div>
+    </section>
+    <section class="reservation-rooms reservation-rooms-panel" aria-label="{% translate 'Oda bilgileri' %}" data-reservation-panel="rooms" hidden>
+      <div class="room-assignment-table-wrap">
+        <table class="room-assignment-table">
+          <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Tip" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "Pan" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Kredi" %}</th><th>F</th><th>{% translate "Ödeme" %}</th><th>{% translate "Günlük Fiyat" %}</th><th>{% translate "G.Fiyat" %}</th><th>{% translate "E.Y.VarMı" %}</th><th>{% translate "R.Kart" %}</th><th>{% translate "(+) M.Ekle" %}</th></tr></thead>
+          <tbody><tr data-room-assignment-row>
+            <td class="room-assignment-picker-cell" data-room-picker-cell data-room-number="{{ form.instance.room.number|default:'' }}">
+              {{ form.room }}<span data-room-number-display>{{ form.instance.room.number|default:"" }}</span><button type="button" hidden aria-label="{% translate 'Oda ara' %}" data-room-picker-open{% if reservation %} disabled{% endif %}>...</button>
+              {% for error in form.room.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}
+            </td>
+            <td data-room-value="room-type">{{ form.room_type.value|default:"" }}</td>
+            <td data-room-value="check-in">{{ form.check_in.value|date:"d.m.Y" }}</td>
+            <td data-room-value="check-out">{{ form.check_out.value|date:"d.m.Y" }}</td>
+            <td data-room-value="board">{{ form.board.value|default:"" }}</td>
+            <td data-room-value="guests">{{ form.guest_count.value|default:"" }}</td>
+            <td data-room-value="price">{{ form.price.value|default:"" }}</td>
+            <td data-room-value="currency">{{ form.currency.value|default:"" }}</td>
+            <td data-room-value="credit">{{ form.credit_type.value|default:"" }}</td>
+            <td></td><td data-room-value="payment">{{ form.payment_type.value|default:"" }}</td>
+            <td></td><td></td><td></td><td></td><td></td>
+          </tr></tbody>
+        </table>
       </div>
+      {% for error in form.room.errors %}<div class="entry-form-errors" role="alert">{{ error }}</div>{% endfor %}
     </section>
   </div>
   <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation %}{% translate "Yalnızca rezervasyon durumu değiştirilebilir." %} {% endif %}{% translate "Soluk alanlar ve işlemler henüz kullanılamıyor." %}</span></footer>
