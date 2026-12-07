@@ -58,8 +58,17 @@ reservationFrame.addEventListener("load", () => {
   reservationBusy = false;
   if (!reservationDialog.open || !reservationFrame.hasAttribute("src")) return;
   try {
-    if (reservationFrame.contentDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved]")) {
-      reservationFrame.contentDocument.querySelector("[autofocus]")?.focus();
+    const frameDocument = reservationFrame.contentDocument;
+    frameDocument?.addEventListener("click", (event) => {
+      const closeLink = event.target.closest("[data-reservation-close], [data-walk-in-close]");
+      if (!closeLink) return;
+      event.preventDefault();
+      event.stopPropagation();
+      reservationBusy = false;
+      reservationDialog.close();
+    }, true);
+    if (frameDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved]")) {
+      frameDocument.querySelector("[autofocus]")?.focus();
       return;
     }
   } catch (error) {
