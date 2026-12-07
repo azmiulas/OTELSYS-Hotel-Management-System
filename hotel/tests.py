@@ -527,6 +527,16 @@ class ReservationWorkflowTests(TestCase):
             booking["reservation_id"] for booking in result["tentative_bookings"]
         })
 
+    def test_room_search_availability_batches_database_reads_and_skips_tariffs(self):
+        check_in = self.today + timedelta(days=5)
+        check_out = check_in + timedelta(days=4)
+        with self.assertNumQueries(2):
+            result = availability_options(
+                "ECO", check_in, check_out, include_tariffs=False,
+            )
+        self.assertIsNone(result["source_rate_total"])
+        self.assertTrue(result["options"])
+
     def test_help_agent_creates_unassigned_pre_reservation_only_after_confirmation(self):
         check_in = self.today + timedelta(days=5)
         check_out = check_in + timedelta(days=2)
@@ -2020,6 +2030,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, 'data-room-picker-cell')
         self.assertContains(response, 'data-room-picker-open')
         self.assertContains(response, 'data-room-search-all')
+        self.assertContains(response, "Odalar yükleniyor…")
         room_type_panel = response.content.decode().split('data-reservation-panel="room-type"', 1)[1]
         room_type_panel = room_type_panel.split('data-reservation-panel="rooms"', 1)[0]
         self.assertNotIn("data-room-picker-cell", room_type_panel)

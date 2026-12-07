@@ -1,8 +1,9 @@
+from collections import defaultdict
 from datetime import timedelta
 
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 
-from .models import Reservation, Room, RoomTypeRate
+from .models import Reservation, Room, RoomPayment, RoomTypeRate
 
 
 ROOM_TYPE_RANKS = {
@@ -58,14 +59,17 @@ def _guaranteed_roomless_reservations(service_date, *, ignore_reservation_id=Non
     return list(reservations)
 
 
-def _allocate_guaranteed_reservations(service_date, free_rooms, *, ignore_reservation_id=None):
+def _allocate_guaranteed_reservations(
+    service_date, free_rooms, *, ignore_reservation_id=None, reservations=None,
+):
     room_ranks = {
         room.pk: ROOM_TYPE_RANKS.get(room.room_type.upper(), 0)
         for room in free_rooms
     }
-    reservations = _guaranteed_roomless_reservations(
-        service_date, ignore_reservation_id=ignore_reservation_id,
-    )
+    if reservations is None:
+        reservations = _guaranteed_roomless_reservations(
+            service_date, ignore_reservation_id=ignore_reservation_id,
+        )
     demands = []
     for reservation in reservations:
         requested_type = reservation.room_type.upper()
@@ -125,7 +129,9 @@ def tariff_schedule(room_type, check_in, check_out):
     return schedule
 
 
-def availability_options(room_type, check_in, check_out, *, ignore_reservation_id=None):
+def availability_options(
+    room_type, check_in, check_out, *, ignore_reservation_id=None, include_tariffs=True,
+):
     requested_type = room_type.upper()
     requested_rank = ROOM_TYPE_RANKS.get(requested_type, 0)
     all_rooms = list(Room.objects.all())
@@ -133,21 +139,70 @@ def availability_options(room_type, check_in, check_out, *, ignore_reservation_i
         room.room_type.upper() for room in all_rooms
         if ROOM_TYPE_RANKS.get(room.room_type.upper(), 0) >= requested_rank
     }, key=lambda value: (ROOM_TYPE_RANKS.get(value, 0), value))
-    available_by_type = {candidate_type: set(
-        Room.objects.filter(room_type__iexact=candidate_type).values_list("pk", flat=True)
-    ) for candidate_type in room_types}
+    room_ids_by_type = defaultdict(set)
+    for room in all_rooms:
+        room_ids_by_type[room.room_type.upper()].add(room.pk)
+    available_by_type = {
+        candidate_type: room_ids_by_type[candidate_type].copy()
+        for candidate_type in room_types
+    }
+
+    overlapping_reservations = _overlapping_reservations(check_in, check_out)
+    if ignore_reservation_id:
+        overlapping_reservations = overlapping_reservations.exclude(pk=ignore_reservation_id)
+    reservations = list(overlapping_reservations.annotate(
+        has_payment=Exists(
+            RoomPayment.objects.filter(reservation_id=OuterRef("pk"))
+        ),
+        has_paid_payment=Exists(
+            RoomPayment.objects.filter(reservation_id=OuterRef("pk"), total_try__gt=0)
+        ),
+    ).only(
+        "pk", "reservation_id", "guest_first_name", "guest_last_name", "room_id",
+        "room_type", "room_count", "booking_status", "status", "check_in", "check_out",
+    ))
+    occupied_by_day = defaultdict(set)
+    guaranteed_by_day = defaultdict(list)
+    tentative_bookings = []
+    guaranteed_statuses = {
+        Reservation.BookingStatus.GUARANTEED,
+        Reservation.BookingStatus.OPTIONAL,
+        Reservation.BookingStatus.TEMP,
+        Reservation.BookingStatus.WAITLIST,
+    }
+    active_statuses = set(ACTIVE_STATUSES)
+    for reservation in reservations:
+        if (
+            reservation.room_id is None
+            and reservation.booking_status == ""
+            and not reservation.has_payment
+        ):
+            tentative_bookings.append({
+                "reservation_id": reservation.reservation_id,
+                "guest_name": reservation.guest_name,
+                "room_type": reservation.room_type,
+                "check_in": reservation.check_in,
+                "check_out": reservation.check_out,
+            })
+
+        if reservation.status not in active_statuses:
+            continue
+        start = max(check_in, reservation.check_in)
+        end = min(check_out, reservation.check_out)
+        if reservation.room_id is not None:
+            for service_date in _nights(start, end):
+                occupied_by_day[service_date].add(reservation.room_id)
+        elif (
+            reservation.booking_status in guaranteed_statuses
+            or (reservation.booking_status == "" and reservation.has_paid_payment)
+        ):
+            for service_date in _nights(start, end):
+                guaranteed_by_day[service_date].append(reservation)
+
     shortages_by_day = []
 
     for service_date in _nights(check_in, check_out):
-        occupied = Reservation.objects.filter(
-            check_in__lte=service_date,
-            check_out__gt=service_date,
-            status__in=ACTIVE_STATUSES,
-            room__isnull=False,
-        )
-        if ignore_reservation_id:
-            occupied = occupied.exclude(pk=ignore_reservation_id)
-        occupied_ids = set(occupied.values_list("room_id", flat=True))
+        occupied_ids = occupied_by_day[service_date]
         free_rooms = [
             room for room in all_rooms
             if room.pk not in occupied_ids
@@ -155,16 +210,15 @@ def availability_options(room_type, check_in, check_out, *, ignore_reservation_i
         guaranteed_assigned, shortages = _allocate_guaranteed_reservations(
             service_date,
             free_rooms,
-            ignore_reservation_id=ignore_reservation_id,
+            reservations=guaranteed_by_day[service_date],
         )
         if shortages:
             shortages_by_day.append({"date": service_date, "shortages": shortages})
+        unavailable_ids = occupied_ids | guaranteed_assigned
         for room_type in room_types:
-            for room in all_rooms:
-                if room.room_type.upper() == room_type and (
-                    room not in free_rooms or room.pk in guaranteed_assigned
-                ):
-                    available_by_type[room_type].discard(room.pk)
+            available_by_type[room_type].difference_update(
+                unavailable_ids & room_ids_by_type[room_type]
+            )
 
     options = []
     seen_ranks = set()
@@ -181,14 +235,12 @@ def availability_options(room_type, check_in, check_out, *, ignore_reservation_i
         tariff_type = requested_type if candidate_rank == requested_rank else candidate_type
         if not room_ids:
             continue
-        source_total = tariff_total(requested_type, check_in, check_out)
-        candidate_total = tariff_total(tariff_type, check_in, check_out)
+        source_total = tariff_total(requested_type, check_in, check_out) if include_tariffs else None
+        candidate_total = tariff_total(tariff_type, check_in, check_out) if include_tariffs else None
         options.append({
             "room_type": tariff_type,
             "compatible_types": interchangeable_types,
-            "room_numbers": list(
-                Room.objects.filter(pk__in=room_ids).order_by("number").values_list("number", flat=True)
-            ),
+            "room_numbers": sorted(room.number for room in all_rooms if room.pk in room_ids),
             "available_count": len(room_ids),
             "upgrade_difference": (
                 candidate_total - source_total
@@ -198,28 +250,13 @@ def availability_options(room_type, check_in, check_out, *, ignore_reservation_i
             "is_same_rank": candidate_rank == requested_rank,
         })
 
-    tentative = _overlapping_reservations(check_in, check_out).filter(
-        room__isnull=True,
-        booking_status="",
-        payments__isnull=True,
-    ).distinct()
-    if ignore_reservation_id:
-        tentative = tentative.exclude(pk=ignore_reservation_id)
-    tentative_bookings = [
-        {
-            "reservation_id": reservation.reservation_id,
-            "guest_name": reservation.guest_name,
-            "room_type": reservation.room_type,
-            "check_in": reservation.check_in,
-            "check_out": reservation.check_out,
-        }
-        for reservation in tentative
-    ]
     return {
         "options": options,
         "shortages_by_day": shortages_by_day,
         "tentative_bookings": tentative_bookings,
-        "source_rate_total": tariff_total(requested_type, check_in, check_out),
+        "source_rate_total": (
+            tariff_total(requested_type, check_in, check_out) if include_tariffs else None
+        ),
     }
 
 

@@ -50,7 +50,7 @@ if (roomPicker && reservationForm) {
 
   const loadRooms = async () => {
     results.replaceChildren();
-    status.textContent = "";
+    status.textContent = roomPicker.dataset.loadingMessage;
     if (!checkIn.value || !checkOut.value) {
       status.textContent = roomPicker.dataset.errorMessage;
       return;

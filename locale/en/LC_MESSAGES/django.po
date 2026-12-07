@@ -1260,6 +1260,9 @@ msgstr "Check-in"
 msgid "Checkout"
 msgstr "Check-out"
 
+msgid "Odalar yükleniyor…"
+msgstr "Loading rooms…"
+
 #: hotel/templates/hotel/base.html:76 hotel/templates/hotel/rooms.html:56
 #: hotel/templates/hotel/rooms.html:60
 msgid "Hızlı Check-in"

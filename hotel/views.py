@@ -578,7 +578,9 @@ def reservation_room_search(request):
 
     available_numbers = {
         number
-        for option in availability_options("ECO", check_in, check_out)["options"]
+        for option in availability_options(
+            "ECO", check_in, check_out, include_tariffs=False,
+        )["options"]
         for number in option["room_numbers"]
     }
     rooms = Room.objects.filter(number__in=available_numbers)

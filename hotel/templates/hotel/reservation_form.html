@@ -113,7 +113,7 @@
   <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation %}{% translate "Yalnızca rezervasyon durumu değiştirilebilir." %} {% endif %}{% translate "Soluk alanlar ve işlemler henüz kullanılamıyor." %}</span></footer>
 </form>
 {% if not modal %}<button type="button" class="reservation-restore" data-window-restore hidden>{% translate "REZERVASYON EKRANI" %}</button>{% endif %}
-<dialog class="room-search-dialog" aria-labelledby="room-search-title" data-room-search-dialog data-search-url="{% url 'reservation_room_search' %}" data-empty-message="{% translate 'Seçilen tarihlerde müsait oda bulunamadı.' %}" data-error-message="{% translate 'Müsait odalar yüklenemedi.' %}">
+<dialog class="room-search-dialog" aria-labelledby="room-search-title" data-room-search-dialog data-search-url="{% url 'reservation_room_search' %}" data-loading-message="{% translate 'Odalar yükleniyor…' %}" data-empty-message="{% translate 'Seçilen tarihlerde müsait oda bulunamadı.' %}" data-error-message="{% translate 'Müsait odalar yüklenemedi.' %}">
   <div class="room-search-heading"><strong id="room-search-title">{% translate "REZERVASYON ODA ARAMA" %}</strong></div>
   <div class="room-search-toolbar">
     <button type="button" data-room-search-confirm>✓ {% translate "Tamam" %}</button>
