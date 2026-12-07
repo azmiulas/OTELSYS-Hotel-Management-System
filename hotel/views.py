@@ -558,6 +558,55 @@ def reservation_list(request):
 
 
 @login_required
+@require_GET
+def reservation_room_search(request):
+    check_in_value = request.GET.get("check_in", "")
+    check_out_value = request.GET.get("check_out", "")
+    try:
+        check_in = date.fromisoformat(check_in_value)
+        check_out = date.fromisoformat(check_out_value)
+    except ValueError:
+        return JsonResponse({"error": _("Geçerli giriş ve çıkış tarihleri seçin.")}, status=400)
+    if check_out <= check_in:
+        return JsonResponse({"error": _("Çıkış tarihi giriş tarihinden sonra olmalıdır.")}, status=400)
+
+    all_rooms = request.GET.get("all") == "1"
+    room_type = request.GET.get("room_type", "ECO")
+    known_types = set(Room.objects.values_list("room_type", flat=True).distinct())
+    if not all_rooms and room_type not in known_types:
+        return JsonResponse({"error": _("Geçerli bir oda tipi seçin.")}, status=400)
+
+    available_numbers = {
+        number
+        for option in availability_options("ECO", check_in, check_out)["options"]
+        for number in option["room_numbers"]
+    }
+    rooms = Room.objects.filter(number__in=available_numbers)
+    if not all_rooms:
+        rooms = rooms.filter(room_type=room_type)
+
+    results = []
+    for room in rooms.order_by("number"):
+        if room.number.startswith("100") and len(room.number) > 3 and room.number[3].isalpha():
+            floor = _("A Katı")
+        else:
+            floor = _("%(number)s. Kat") % {"number": room.number[0]}
+        status = {
+            Room.HousekeepingStatus.CLEAN: _("Temiz"),
+            Room.HousekeepingStatus.DIRTY: _("Kirli"),
+            Room.HousekeepingStatus.DND: "DND",
+        }[room.housekeeping_status]
+        results.append({
+            "id": room.pk,
+            "number": room.number,
+            "room_type": room.room_type,
+            "floor": floor,
+            "status": status,
+        })
+    return JsonResponse({"rooms": results})
+
+
+@login_required
 @xframe_options_sameorigin
 def reservation_create(request):
     business_day = current_business_day()

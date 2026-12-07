@@ -87,6 +87,29 @@
 .reservation-room-fields .entry-control { padding: 6px 0; }
 .reservation-room-actions { display: flex; gap: 5px; padding: 34px 0 6px; }
 .reservation-room-actions button { min-height: 20px; min-width: 28px; padding: 1px 4px; }
+.reservation-room-picker { width: min(390px, 100%); margin: 0 8px; }
+.room-picker-control { display: flex; gap: 4px; }
+.room-picker-control input[type="text"] { flex: 1; cursor: pointer; }
+.room-picker-control button, .room-search-toolbar button { min-width: 32px; border: 1px solid #879bb7; background: linear-gradient(#f6f7fa, #c2cadd); color: #111; font: bold 12px Arial, sans-serif; cursor: pointer; }
+.room-picker-control button[hidden] { display: none; }
+.room-search-dialog { width: min(720px, calc(100vw - 32px)); max-height: min(620px, calc(100dvh - 32px)); padding: 0; border: 1px solid #758ba9; background: #adbfda; color: #080f1c; font: 12px Arial, sans-serif; }
+.room-search-dialog::backdrop { background: #17203370; }
+.room-search-heading { padding: 10px 12px; border-bottom: 1px solid #758ba9; background: #e8ebf3; }
+.room-search-toolbar { display: flex; gap: 4px; padding: 5px; border-bottom: 1px solid #758ba9; background: #d7dbe7; }
+.room-search-toolbar button { min-height: 28px; padding: 2px 9px; }
+.room-feature-filters { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0; padding: 7px 10px; border: 0; border-bottom: 1px solid #758ba9; }
+.room-feature-filters legend { float: left; margin-right: 14px; font-weight: bold; }
+.room-feature-filters label { white-space: nowrap; }
+.room-feature-filters input { vertical-align: middle; }
+.room-search-status { min-height: 18px; margin: 0; padding: 4px 10px; }
+.room-search-table-wrap { max-height: 330px; overflow: auto; }
+.room-search-table { width: 100%; border-collapse: collapse; background: #fff; }
+.room-search-table th, .room-search-table td { padding: 4px 7px; border: 1px solid #a2b3cc; text-align: left; }
+.room-search-table th { position: sticky; top: 0; background: #e1e5ed; }
+.room-search-table tbody tr { cursor: pointer; }
+.room-search-table tbody tr:hover { background: #e8f0fc; }
+.room-search-table tbody tr.is-selected { background: #6b95d9; color: #fff; }
+.room-search-table tbody tr:focus-visible { outline: 2px solid #173b77; outline-offset: -2px; }
 .reservation-footer { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; border-top: 1px solid #7189a7; background: #d5d8e2; }
 .reservation-footer strong { display: inline-block; min-width: 90px; padding: 1px 5px; border: 1px solid #a3adbf; background: #f7f7f7; text-align: right; }
 @media (max-width: 1050px) {
@@ -101,5 +124,6 @@
   .reservation-room-fields { flex-basis: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reservation-room-fields label { justify-content: flex-start; }
   .reservation-room-actions { padding: 0 0 6px; }
+  .reservation-room-picker { width: 100%; margin: 0; }
   .reservation-footer { flex-wrap: wrap; }
 }

@@ -1932,6 +1932,76 @@ class ReservationWorkflowTests(TestCase):
         self.assertIsNone(reservation.room)
         self.assertEqual(reservation.children_count, 0)
 
+    def test_room_search_shows_only_available_rooms_of_selected_type(self):
+        eco_room = Room.objects.filter(room_type="ECO").first()
+        self.assertIsNotNone(eco_room)
+        eco_room.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        eco_room.save(update_fields=["housekeeping_status"])
+        Reservation.objects.create(
+            reservation_id="occupied-eco", guest_first_name="A", guest_last_name="B",
+            room=eco_room, room_type="ECO", check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+        )
+        response = self.client.get(reverse("reservation_room_search"), {
+            "check_in": self.business_date.isoformat(),
+            "check_out": (self.business_date + timedelta(days=1)).isoformat(),
+            "room_type": "ECO",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(eco_room.number, [room["number"] for room in response.json()["rooms"]])
+        available = response.json()["rooms"]
+        self.assertTrue(available)
+        self.assertTrue(all(room["room_type"] == "ECO" for room in available))
+
+    def test_room_search_all_rooms_includes_every_available_room_and_floor_status(self):
+        response = self.client.get(reverse("reservation_room_search"), {
+            "check_in": (self.business_date + timedelta(days=10)).isoformat(),
+            "check_out": (self.business_date + timedelta(days=11)).isoformat(),
+            "all": "1",
+        })
+        self.assertEqual(response.status_code, 200)
+        available = response.json()["rooms"]
+        self.assertGreater(len({room["room_type"] for room in available}), 1)
+        room_100a = next(room for room in available if room["number"] == "100A")
+        self.assertEqual((room_100a["floor"], room_100a["status"]), ("A Katı", "Kirli"))
+        room_601a = next(room for room in available if room["number"] == "601A")
+        self.assertEqual(room_601a["floor"], "6. Kat")
+
+    def test_room_search_validates_dates_and_requires_login(self):
+        url = reverse("reservation_room_search")
+        response = self.client.get(url, {"check_in": "bad", "check_out": "bad"})
+        self.assertEqual(response.status_code, 400)
+        self.client.logout()
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 302)
+
+    def test_selected_room_is_saved_with_reservation(self):
+        response = self.client.post(reverse("reservation_create"), {
+            "guest_first_name": "Mina", "guest_last_name": "Kaya",
+            "room": str(self.room.pk), "room_type": self.room.room_type,
+            "room_count": "1", "guest_count": "2", "children_count": "0",
+            "price": "100", "currency": "TRY", "board": "RO",
+            "payment_type": "self_payment", "source": "individual", "credit_type": "standard",
+            "check_in_time": "12:00", "check_out_time": "12:00", "booking_status": "guaranteed",
+            "check_in": (self.business_date + timedelta(days=1)).isoformat(),
+            "check_out": (self.business_date + timedelta(days=2)).isoformat(),
+        })
+        reservation = Reservation.objects.get()
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertEqual(reservation.room, self.room)
+
+    def test_reservation_screen_renders_room_picker_controls(self):
+        response = self.client.get(reverse("reservation_create"))
+        self.assertContains(response, 'data-room-display')
+        self.assertContains(response, 'data-room-picker-open')
+        self.assertContains(response, 'data-room-search-all')
+        self.assertContains(response, "Klimalı")
+        self.assertContains(response, "Manzaralı")
+        self.assertContains(response, "Sigara İçilir")
+        self.assertContains(response, "Sigara İçilemez")
+        self.assertNotContains(response, "Kirli Gün")
+        self.assertNotContains(response, "Kişi Alanı")
+
     def test_reservation_room_type_selector_preserves_legacy_saved_type(self):
         reservation = self.create_reservation(room_type="LEGACY")
         response = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
