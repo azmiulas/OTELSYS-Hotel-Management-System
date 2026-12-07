@@ -19,6 +19,9 @@
     {% if reservation %}<a href="{% url 'reservation_screen' reservation.pk %}">{% translate "⟳ Yenile" %}</a><a href="{% url 'reservation_detail' reservation.pk %}">{% translate "▤ Konaklama detayı" %}</a><a href="{% url 'room_folio' reservation.pk %}">{% translate "× Kapat" %}</a>{% else %}<a href="{% url 'reservation_create' %}{% if modal %}?modal=1{% endif %}">{% translate "⟳ Yenile" %}</a><a href="{% url 'reservation_list' %}"{% if modal %} data-reservation-close{% endif %}>{% translate "× Kapat" %}</a>{% endif %}
   </nav>
   {% if form.non_field_errors %}<div class="entry-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {{ form.room }}{{ form.children_count }}
+  {% for error in form.room.errors %}<div class="entry-form-errors" role="alert">{{ error }}</div>{% endfor %}
+  {% for error in form.children_count.errors %}<div class="entry-form-errors" role="alert">{{ error }}</div>{% endfor %}
   <div class="reservation-workspace">
     <div class="reservation-columns">
       <section class="reservation-column" aria-label="{% translate 'Rezervasyon ve misafir bilgileri' %}">
@@ -81,10 +84,6 @@
           {% include "hotel/reservation_entry_field.html" with field=form.currency %}
         </div>
         <div class="reservation-room-actions"><button type="button" disabled>R</button><button type="button" disabled>+</button><button type="button" disabled>X</button><button type="button" disabled>{% translate "G.Fiyat" %}</button><button type="button" disabled>F</button></div>
-      </div>
-      <div class="reservation-room-additional">
-        {% include "hotel/reservation_entry_field.html" with field=form.room %}
-        {% include "hotel/reservation_entry_field.html" with field=form.children_count %}
       </div>
     </section>
   </div>

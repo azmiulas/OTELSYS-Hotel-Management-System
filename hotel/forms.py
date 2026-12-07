@@ -245,6 +245,8 @@ class ReservationEntryForm(ReservationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["room"].widget = forms.HiddenInput()
+        self.fields["children_count"].widget = forms.HiddenInput()
         room_types = list(
             Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type")
         )

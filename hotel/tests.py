@@ -1892,12 +1892,34 @@ class ReservationWorkflowTests(TestCase):
             list(Room.objects.values_list("room_type", flat=True).distinct().order_by("room_type")),
         )
         room_section = response.content.decode().split('class="reservation-room-fields"', 1)[1]
-        room_section = room_section.split('class="reservation-room-additional"', 1)[0]
+        room_section = room_section.split('class="reservation-room-actions"', 1)[0]
         names = ("room_type", "room_count", "guest_count", "price", "currency")
         positions = [room_section.index(f'name="{name}"') for name in names]
         self.assertEqual(positions, sorted(positions))
         self.assertNotIn('name="room"', room_section)
         self.assertNotIn('name="children_count"', room_section)
+
+    def test_reservation_entry_hides_room_and_children_fields(self):
+        response = self.client.get(reverse("reservation_create"))
+        self.assertContains(response, 'type="hidden" name="room"')
+        self.assertContains(response, 'type="hidden" name="children_count" value="0"')
+        self.assertNotContains(response, 'class="reservation-room-additional"')
+        self.assertNotContains(response, 'for="id_room"')
+        self.assertNotContains(response, 'for="id_children_count"')
+        payload = {
+            "guest_first_name": "Mina", "guest_last_name": "Kaya", "room_type": "STD",
+            "room_count": "1", "guest_count": "2", "children_count": "0",
+            "price": "100", "currency": "TRY", "board": "RO",
+            "payment_type": "self_payment", "source": "individual", "credit_type": "standard",
+            "check_in_time": "12:00", "check_out_time": "12:00", "booking_status": "guaranteed",
+            "check_in": self.business_date.isoformat(),
+            "check_out": (self.business_date + timedelta(days=1)).isoformat(),
+        }
+        response = self.client.post(reverse("reservation_create"), payload)
+        reservation = Reservation.objects.get()
+        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertIsNone(reservation.room)
+        self.assertEqual(reservation.children_count, 0)
 
     def test_reservation_room_type_selector_preserves_legacy_saved_type(self):
         reservation = self.create_reservation(room_type="LEGACY")

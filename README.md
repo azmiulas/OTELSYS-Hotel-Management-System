@@ -34,7 +34,7 @@ For a checked-in stay due to depart on or before the active business day, the ch
 
 The reservation screen uses a compact desktop-style layout. New reservations retain their existing fields and save validation; the reservation button in Misafir Kartı opens the same layout with existing data read-only. Greyed-out options, tabs and reports are visual placeholders and do not save data; the existing accommodation detail remains accessible.
 
-The first “Oda Tip” section shows an inventory-based room-type selector, room count, guest count, price and currency in one compact row. Room assignment and child count remain available below it. Existing reservations retain their saved room type even if that type is no longer in the room inventory. The other tabs and row action buttons remain disabled.
+The first “Oda Tip” section shows an inventory-based room-type selector, room count, guest count, price and currency in one compact row. Room assignment and child count are not displayed on this screen; new reservations default to no assigned room and zero children. Existing reservations retain their saved room type even if that type is no longer in the room inventory. The other tabs and row action buttons remain disabled.
 
 On Oda Planı, right-click a room and open “Oda Durum Değiştir” to set Temiz, Kirli or DND. Both Oda Planı and Oda Bakım use the same stored status and refresh visible status indicators every 15 seconds, including changes made by another user; connectivity errors are shown on the page.
 
