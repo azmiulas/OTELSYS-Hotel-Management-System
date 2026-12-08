@@ -105,6 +105,7 @@ function positionMenu(menu) {
   if (menu.dataset.touchInfo === "true" && info && !info.hidden) {
     const panelBox = panel.getBoundingClientRect();
     const gap = 8;
+    const verticalGap = 4;
     const preferRight = room.left + room.width / 2 < window.innerWidth / 2;
     const rightPosition = room.right + gap;
     const leftPosition = room.left - panelBox.width - gap;
@@ -112,13 +113,19 @@ function positionMenu(menu) {
       ? rightPosition + panelBox.width <= window.innerWidth - gap ? rightPosition : leftPosition
       : leftPosition >= gap ? leftPosition : rightPosition;
     const panelLeft = Math.max(gap, Math.min(left, window.innerWidth - panelBox.width - gap));
-    const infoTop = Math.max(gap, Math.min(room.top, window.innerHeight - 80));
     info.style.width = `${panelBox.width}px`;
+    info.style.maxHeight = `${Math.max(80, window.innerHeight * 0.225)}px`;
+    const infoHeight = info.getBoundingClientRect().height;
+    const menuHeight = Math.min(240, window.innerHeight * 0.35, panelBox.height);
+    const stackHeight = infoHeight + verticalGap + menuHeight;
+    const fitsBelowRoom = room.top + stackHeight + gap <= window.innerHeight;
+    const infoTop = fitsBelowRoom
+      ? room.top
+      : Math.max(gap, room.top - stackHeight - gap);
     info.style.left = `${panelLeft}px`;
     info.style.top = `${infoTop}px`;
-    info.style.maxHeight = `${Math.max(80, window.innerHeight * 0.225)}px`;
     const infoBox = info.getBoundingClientRect();
-    const top = Math.min(infoBox.bottom + 4, window.innerHeight - 48);
+    const top = infoBox.bottom + verticalGap;
     const availableHeight = window.innerHeight - top - gap;
     panel.style.maxHeight = `${Math.max(48, Math.min(240, window.innerHeight * 0.35, availableHeight))}px`;
     panel.style.left = `${panelLeft}px`;
@@ -132,7 +139,11 @@ function positionMenu(menu) {
   panel.style.maxHeight = "";
   const box = panel.getBoundingClientRect();
   panel.style.left = `${Math.max(8, Math.min(room.right, window.innerWidth - box.width - 8))}px`;
-  panel.style.top = `${Math.max(8, Math.min(room.top, window.innerHeight - box.height - 8))}px`;
+  const belowTop = room.top;
+  const top = belowTop + box.height + 8 <= window.innerHeight
+    ? belowTop
+    : room.top - box.height - 8;
+  panel.style.top = `${Math.max(8, Math.min(top, window.innerHeight - box.height - 8))}px`;
 }
 
 function showRoomInfo(room, allowOpenMenu = false) {

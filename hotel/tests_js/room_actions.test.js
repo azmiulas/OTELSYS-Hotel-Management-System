@@ -24,7 +24,9 @@ function setup() {
     const panel = {style: {}, getBoundingClientRect: () => ({width: 130, height: 300})};
     const info = {
       hidden: true, style: {},
-      getBoundingClientRect: () => ({width: 130, height: 90, bottom: 190}),
+      getBoundingClientRect() {
+        return {width: 130, height: 90, bottom: (Number.parseFloat(this.style.top) || 0) + 90};
+      },
     };
     const menu = {
       open: false, dataset: {},
@@ -36,7 +38,7 @@ function setup() {
     room.contains = (target) => target === card;
     room.getBoundingClientRect = () => data.occupied
       ? {left: 20, right: 100, width: 80, top: 100}
-      : {left: 290, right: 370, width: 80, top: 100};
+      : {left: 290, right: 370, width: 80, top: 750};
     room.querySelector = (selector) => ({
       ".room-card": card,
       ".room-actions": menu,
@@ -115,6 +117,16 @@ test("one tap selects the room and opens its existing action menu", () => {
   assert.equal(rooms[1].menu.open, true);
   assert.equal(rooms[1].info.style.left, "152px");
   assert.equal(rooms[1].panel.style.left, "152px");
+  assert.equal(rooms[1].info.style.top, "408px");
+  assert.equal(rooms[1].panel.style.top, "502px");
+  assert.ok(Number.parseFloat(rooms[1].panel.style.top) + Number.parseFloat(rooms[1].panel.style.maxHeight) < 750);
+});
+
+test("right-click menu opens above a room near the bottom of the viewport", () => {
+  const {rooms} = setup();
+  rooms[1].room.handlers.contextmenu({preventDefault() {}});
+  assert.equal(rooms[1].menu.open, true);
+  assert.equal(rooms[1].panel.style.top, "442px");
 });
 
 test("two taps open the existing folio or reservation dialog", () => {
