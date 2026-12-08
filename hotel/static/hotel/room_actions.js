@@ -63,7 +63,14 @@ if (roomBlockDialog) {
 function selectRoom(card) {
   document.querySelector(".room-card.is-selected")?.classList.remove("is-selected");
   card.classList.add("is-selected");
-  document.querySelector("[data-posting-selection-error]").hidden = true;
+  const postingShortcut = document.querySelector("[data-posting-shortcut]");
+  if (postingShortcut) {
+    const postingLink = card.closest(".room-card-wrap").querySelector("[data-room-posting]");
+    postingShortcut.disabled = !postingLink;
+    postingShortcut.title = postingLink
+      ? ""
+      : postingShortcut.dataset.unavailableTitle;
+  }
   roomSelectionStatus.textContent = roomSelectionStatus.dataset.message.replace("{number}", card.querySelector(".room-card-top strong").textContent);
 }
 

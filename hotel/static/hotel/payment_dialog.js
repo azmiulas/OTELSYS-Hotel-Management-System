@@ -6,18 +6,16 @@ const defaultPaymentTitle = paymentFrame.title;
 let paymentBusy = false;
 
 document.addEventListener("click", (event) => {
-  const shortcut = event.target.closest("a[data-posting-shortcut]");
-  if (shortcut && !event.defaultPrevented && event.button === 0 &&
+  const shortcut = event.target.closest("[data-posting-shortcut]");
+  if (shortcut && !shortcut.disabled && !event.defaultPrevented && event.button === 0 &&
       !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
     const selected = document.querySelector(".room-card.is-selected");
     if (selected) {
       event.preventDefault();
       const link = selected.closest(".room-card-wrap").querySelector("[data-room-posting]");
-      const error = document.querySelector("[data-posting-selection-error]");
-      error.hidden = Boolean(link);
       if (link) link.click();
-      return;
     }
+    return;
   }
   const link = event.target.closest("a[data-payment-modal]");
   if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !paymentDialog.showModal) return;
