@@ -44,16 +44,16 @@
       <details class="workspace-submenu">
         <summary>{% translate "Ön Büro" %}</summary>
         <ul class="workspace-submenu-options" aria-label="{% translate 'Ön Büro' %}">
-          <li aria-disabled="true">{% translate "Oda Planı" %} <span>(CTRL+O)</span></li>
+          <li class="submenu-link"><a target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}>{% translate "Oda Planı" %} <span>(CTRL+O)</span></a></li>
           <li class="menu-separator submenu-link"><a href="{% url 'room_block' %}"{% if request.resolver_match.url_name == "room_block" %} aria-current="page"{% endif %}>{% translate "Blokaj" %} <span>(CTRL+B)</span></a></li>
-          <li class="menu-separator" aria-disabled="true">{% translate "Mevcut Odalar" %}</li>
-          <li aria-disabled="true">{% translate "Gelecek Odalar" %}</li>
-          <li class="menu-separator" aria-disabled="true">{% translate "Checkoutlar" %}</li>
-          <li aria-disabled="true">{% translate "Gidecek Odalar" %}</li>
+          <li class="menu-separator submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=staying">{% translate "Mevcut Odalar" %}</a></li>
+          <li class="submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=arrivals">{% translate "Gelecek Odalar" %}</a></li>
+          <li class="menu-separator submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=departed">{% translate "Checkoutlar" %}</a></li>
+          <li class="submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=departing">{% translate "Gidecek Odalar" %}</a></li>
           <li class="menu-separator" aria-disabled="true">{% translate "Otel Durum" %} <span>(CTRL+F7)</span></li>
           <li class="menu-separator" aria-disabled="true">{% translate "Emanetler" %}</li>
           <li aria-disabled="true">{% translate "Kayıp Bulundu" %}</li>
-          <li class="menu-separator" aria-disabled="true">{% translate "İçerdekiler Listesi" %}</li>
+          <li class="menu-separator submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=staying">{% translate "İçerdekiler Listesi" %}</a></li>
           <li><a data-customer-shortcut target="_blank" rel="noopener" href="{% url 'customer_search' %}">{% translate "Kayıtlı Müşteriler" %} <span>(CTRL+M)</span></a></li>
           <li class="menu-separator" aria-disabled="true">{% translate "Müşteri Görüşme" %}</li>
         </ul>
