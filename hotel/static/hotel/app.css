@@ -400,10 +400,17 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
   .room-actions[data-touch-info="true"] .room-status-submenu summary { min-height: 20px; padding: 5px 4px; }
   .room-plan { display: contents; }
   .room-filters-toggle { display: inline-flex; }
-  .room-filters { display: none; position: fixed; z-index: 90; top: 8px; right: 8px; bottom: 8px; width: min(290px, calc(100vw - 16px)); overflow-y: auto; box-shadow: 0 12px 40px #17203355; }
+  .room-filters { display: none; position: fixed; z-index: 90; top: 8px; right: 8px; bottom: 8px; width: min(240px, calc(100vw - 16px)); overflow-y: auto; overscroll-behavior: contain; padding: 5px; font-size: 10px; box-shadow: 0 12px 40px #17203355; }
   .room-filters.is-open { display: block; }
-  .room-filters-close { display: block; padding: 0 6px; border: 0; background: none; color: var(--ink); font-size: 24px; cursor: pointer; }
-  .room-filter-list button { min-height: 32px; }
+  .room-filters-heading { margin-bottom: 4px; }
+  .room-filters-close { display: block; padding: 0 4px; border: 0; background: none; color: var(--ink); font-size: 18px; cursor: pointer; }
+  .room-filters input { padding: 3px; }
+  .room-filter-list { gap: 1px; margin-top: 4px; }
+  .room-filter-list button { min-height: 22px; padding: 1px 4px; }
+  .room-filter-list button strong { padding-left: 3px; }
+  .room-filters-note { margin: 4px 0; line-height: 1.2; }
+  .room-filter-actions { gap: 3px; }
+  .room-filter-actions button, .room-filter-actions a { padding: 3px; }
   .rooms-page .legend { gap: 3px 8px; margin-bottom: 5px; font-size: 10px; }
   .rooms-page .legend span { gap: 3px; }
   .rooms-page .dot { width: 7px; height: 7px; }
