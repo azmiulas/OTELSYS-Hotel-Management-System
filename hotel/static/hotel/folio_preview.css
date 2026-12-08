@@ -1,0 +1,30 @@
+.page:has(.folio-preview) { max-width: none; width: 100%; padding: 0; }
+.folio-preview { min-height: calc(100vh - 120px); background: #aaa; color: #111; }
+.preview-toolbar { display: flex; flex-wrap: wrap; background: #b0c7e4; }
+.preview-toolbar button, .preview-toolbar a { min-height: 36px; padding: 7px 10px; border: 1px solid #8aa0bf; background: linear-gradient(#edf4fc, #b0c7e4); color: #111; font: bold 11px Arial, sans-serif; cursor: pointer; }
+.preview-toolbar button:disabled { opacity: .6; cursor: not-allowed; }
+.preview-modes { display: flex; flex-wrap: wrap; gap: 12px 30px; padding: 8px; background: #f5dfb3; font: bold 11px Arial, sans-serif; }
+.preview-modes label:has(input:disabled) { color: #777; }
+.preview-canvas { overflow: auto; padding: 16px; }
+.preview-paper { box-sizing: border-box; width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 24mm 10mm; background: #fff; box-shadow: 0 0 3px #555; font: 10px/1.45 "Times New Roman", serif; }
+.preview-header { display: flex; justify-content: space-around; align-items: baseline; margin-bottom: 12px; }
+.preview-header strong { font-size: 15px; }
+.preview-header h1 { margin: 0; font-size: 22px; }
+.preview-details { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; min-height: 130px; }
+.preview-details p { margin: 0 0 30px; }
+.preview-details dl { display: grid; grid-template-columns: max-content 1fr; gap: 1px 14px; align-content: start; margin: 0; }
+.preview-details dt { font-weight: bold; }.preview-details dd { margin: 0; }
+.preview-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+.preview-table th, .preview-table td { padding: 3px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.preview-table thead, .preview-table tfoot { border-block: 1px solid #000; }
+.preview-table .amount { text-align: right; white-space: nowrap; }
+.preview-balance { text-align: right; font-size: 12px; }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body > header, .workspace-navigation, .drawer-backdrop, .preview-toolbar, .preview-modes, .page:has(.folio-preview) .messages { display: none !important; }
+  .page:has(.folio-preview) { display: block; width: auto; max-width: none; margin: 0; padding: 0; }
+  .folio-preview, .preview-canvas { min-height: 0; margin: 0; padding: 0; overflow: visible; background: white; }
+  .preview-paper { width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  .preview-table tr { break-inside: avoid; }
+  .preview-table thead { display: table-header-group; }
+}

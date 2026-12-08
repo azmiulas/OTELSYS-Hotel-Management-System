@@ -1450,15 +1450,7 @@ def reservation_detail(request, pk):
     })
 
 
-@login_required
-@require_http_methods(["GET", "POST"])
-def room_folio(request, pk):
-    reservation = get_object_or_404(
-        Reservation.objects.select_related("room").prefetch_related(
-            "guests", "payments__created_by", "audit_postings__audit", "manual_postings",
-            "additional_room_assignments__room",
-        ), pk=pk,
-    )
+def folio_movements(reservation):
     payments = list(reservation.payments.all())
     postings = list(reservation.audit_postings.all())
     manual_postings = list(reservation.manual_postings.all())
@@ -1476,6 +1468,38 @@ def room_folio(request, pk):
         for posting in manual_postings
     ]
     movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
+    return payments, postings, manual_postings, movements
+
+
+@login_required
+@require_GET
+def folio_preview(request, pk):
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related(
+            "payments__created_by", "audit_postings__audit__completed_by",
+            "manual_postings__created_by", "additional_room_assignments__room",
+        ), pk=pk,
+    )
+    payments, postings, manual_postings, movements = folio_movements(reservation)
+    return render(request, "hotel/folio_preview.html", {
+        "reservation": reservation,
+        "movements": reversed(movements),
+        "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
+        "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
+        "balance": reservation_balance(reservation),
+    })
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def room_folio(request, pk):
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related(
+            "guests", "payments__created_by", "audit_postings__audit", "manual_postings",
+            "additional_room_assignments__room",
+        ), pk=pk,
+    )
+    payments, postings, manual_postings, movements = folio_movements(reservation)
     business_date = current_business_day().date
     price_form = FolioManualPriceForm(initial={
         "price": reservation.price if reservation.price > 0 else None,
@@ -1577,6 +1601,7 @@ def room_invoice(request, pk):
         pk=pk,
     )
     guests = list(reservation.guests.all())
+    invoice_payments, audit_postings, manual_postings, movements = folio_movements(reservation)
     guest_id = request.POST.get("bill_to_guest") if request.method == "POST" else request.GET.get("guest", "")
     selected_guest = next((guest for guest in guests if str(guest.pk) == str(guest_id)), None)
     if guest_id and selected_guest is None:
@@ -1639,39 +1664,40 @@ def room_invoice(request, pk):
                 messages.success(request, _("Fatura adresi misafir müşteri kartına kaydedildi."))
                 return redirect(f"{reverse('room_invoice', args=[pk])}?guest={guest.pk}")
 
-    invoice_items = [
-        {
-            "category": "accommodation",
-            "label": _("Konaklama Bedeli / Accommodation"),
-            "description": posting.guest_name,
-            "amount": str(posting.total_try),
-        }
-        for posting in reservation.audit_postings.all()
-    ] + [
-        {
-            "category": "extra",
-            "label": posting.get_account_display(),
-            "description": posting.description,
-            "amount": str(posting.total_try),
-        }
-        for posting in reservation.manual_postings.all()
-    ]
-    payments = [
+    invoice_items = []
+    for row in reversed(movements):
+        if row["kind"] == "posting":
+            posting = row["posting"]
+            invoice_items.append({
+                "category": "accommodation",
+                "label": _("Konaklama Bedeli / Accommodation"),
+                "description": posting.guest_name,
+                "amount": str(posting.total_try),
+            })
+        elif row["kind"] == "manual":
+            posting = row["posting"]
+            invoice_items.append({
+                "category": "extra",
+                "label": posting.get_account_display(),
+                "description": posting.description,
+                "amount": str(posting.total_try),
+            })
+    payment_rows = [
         {
             "label": payment.get_method_display(),
             "description": payment.description or payment.document_number,
             "amount": str(payment.total_try),
         }
-        for payment in reservation.payments.all()
+        for payment in invoice_payments
     ]
     return render(request, "hotel/room_invoice.html", {
         "reservation": reservation,
         "form": form,
         "selected_guest": selected_guest,
         "invoice_items": invoice_items,
-        "payments": payments,
+        "payments": payment_rows,
         "invoice_total": sum((Decimal(item["amount"]) for item in invoice_items), Decimal("0")),
-        "payment_total": sum((Decimal(payment["amount"]) for payment in payments), Decimal("0")),
+        "payment_total": sum((Decimal(payment["amount"]) for payment in payment_rows), Decimal("0")),
         "draft_number": f"TASLAK-{reservation.pk:06d}",
     })
 

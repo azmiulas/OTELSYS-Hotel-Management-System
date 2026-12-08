@@ -4127,6 +4127,36 @@ msgstr "Add guest"
 msgid "Henüz misafir kaydı yok"
 msgstr "No guests have been recorded yet"
 
+msgid "Folyo Görüntü"
+msgstr "Folio preview"
+
+msgid "Excel'e Aktar"
+msgstr "Export to Excel"
+
+msgid "Excel Ayarları"
+msgstr "Excel settings"
+
+msgid "E-posta Gönder"
+msgstr "Send email"
+
+msgid "Gruplu"
+msgstr "Grouped"
+
+msgid "Posting Gruplu"
+msgstr "Grouped by posting"
+
+msgid "Oda Gruplu"
+msgstr "Grouped by room"
+
+msgid "ODA FOLYO"
+msgstr "ROOM FOLIO"
+
+msgid "Oda fiyatı"
+msgstr "Room price"
+
+msgid "Hareket toplamları"
+msgstr "Movement totals"
+
 msgid "Kişi Transfer"
 msgstr "Guest transfer"
 
@@ -4393,6 +4423,3 @@ msgstr "Copy guest details to invoice recipient"
 
 msgid "Fatura adresini önizlemeye aktar"
 msgstr "Apply address to preview"
-
-msgid "Excel Ayarları"
-msgstr "Excel settings"

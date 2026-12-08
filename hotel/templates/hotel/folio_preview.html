@@ -1,0 +1,56 @@
+{% extends "hotel/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Folyo Görüntü" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/folio_preview.css' %}"><script src="{% static 'hotel/folio_preview.js' %}" defer></script>{% endblock %}
+{% block content %}
+<section class="folio-preview">
+  <nav class="preview-toolbar" aria-label="{% translate 'Folyo işlemleri' %}">
+    <button type="button" data-print-folio>🖨 {% translate "Yazdır" %}</button>
+    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Excel'e Aktar" %}</button>
+    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Excel Ayarları" %}</button>
+    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "E-posta Gönder" %}</button>
+    <a href="{% url 'room_folio' reservation.pk %}">× {% translate "Kapat" %}</a>
+  </nav>
+  <div class="preview-modes">
+    <label><input type="radio" name="folio-mode" checked> Posting</label>
+    <label><input type="radio" name="folio-mode" disabled> {% translate "Gruplu" %}</label>
+    <label><input type="radio" name="folio-mode" disabled> {% translate "Posting Gruplu" %}</label>
+    <label><input type="radio" name="folio-mode" disabled> {% translate "Oda Gruplu" %}</label>
+    <label><input type="radio" name="folio-mode" disabled> Breakdown</label>
+    <label><input type="radio" name="folio-mode" disabled> Proforma</label>
+    <label><input type="radio" name="folio-mode" disabled> {% translate "Acente" %}</label>
+  </div>
+  <div class="preview-canvas">
+    <article class="preview-paper">
+      <header class="preview-header"><strong>OTELSYS</strong><h1>{% translate "ODA FOLYO" %}</h1></header>
+      <div class="preview-details">
+        <div><p>{{ reservation.guest_name }}</p>
+          <dl><dt>{% translate "Oda No" %}</dt><dd>{{ reservation.assigned_room_numbers|default:"—" }}</dd>
+            <dt>Check-in</dt><dd>{{ reservation.check_in|date:"d.m.Y" }} {% if reservation.check_in_time %}{{ reservation.check_in_time|time:"H:i" }}{% endif %}</dd>
+            <dt>Checkout</dt><dd>{{ reservation.check_out|date:"d.m.Y" }} {% if reservation.check_out_time %}{{ reservation.check_out_time|time:"H:i" }}{% endif %}</dd></dl>
+        </div>
+        <dl><dt>{% translate "Rez NO" %}</dt><dd>{{ reservation.reservation_id }}</dd>
+          <dt>{% translate "Grup" %}</dt><dd>{{ reservation.guest_name }}</dd>
+          <dt>{% translate "Acente" %}</dt><dd>{{ reservation.agency|default:"—" }}</dd>
+          <dt>{% translate "Oda fiyatı" %}</dt><dd>{{ reservation.price|floatformat:2 }} {{ reservation.currency }}</dd>
+          <dt>{% translate "Kişi sayısı" %}</dt><dd>{{ reservation.guest_count }} · {% translate "Çocuk" %}: {{ reservation.children_count }}</dd>
+          <dt>{% translate "Pansiyon" %}</dt><dd>{{ reservation.board|default:"—" }}</dd></dl>
+      </div>
+      <table class="preview-table">
+        <thead><tr><th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Belge No" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Borç" %} (TL)</th><th>{% translate "Alacak" %} (TL)</th><th>{% translate "Kullanıcı" %}</th></tr></thead>
+        <tbody>
+        {% for row in movements %}
+          <tr><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.timestamp|date:"H:i" }}</td>
+          {% if row.kind == "payment" %}<td>{{ row.payment.get_method_display }}</td><td>{{ row.payment.document_number|default:"—" }}</td><td>{{ row.payment.description|default:row.payment.get_method_display }} · {{ row.payment.total_currency|floatformat:2 }} {{ row.payment.currency }}</td><td>—</td><td class="amount">{{ row.payment.total_try|floatformat:2 }}</td><td>{{ row.payment.created_by.get_username }}</td>
+          {% elif row.kind == "manual" %}<td>{{ row.posting.account }} {{ row.posting.get_account_display }}</td><td>{{ row.posting.document_number|default:"—" }}</td><td>{{ row.posting.description|default:row.posting.get_account_display }} · {{ row.posting.total_currency|floatformat:2 }} {{ row.posting.currency }}</td><td class="amount">{{ row.posting.total_try|floatformat:2 }}</td><td>—</td><td>{{ row.posting.created_by.get_username }}</td>
+          {% else %}<td>001 {% translate "Konaklama Bedeli" %}</td><td>—</td><td>{{ row.posting.amount|floatformat:2 }} {{ row.posting.currency }} · {{ row.posting.room_number }} · {{ row.posting.guest_name }}</td><td class="amount">{{ row.posting.total_try|floatformat:2 }}</td><td>—</td><td>{{ row.posting.audit.completed_by.get_username }}</td>{% endif %}</tr>
+        {% empty %}<tr><td colspan="8">{% translate "Henüz folyo hareketi yok." %}</td></tr>{% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="5">{% translate "Hareket toplamları" %}</th><th class="amount">{{ posting_total|floatformat:2 }}</th><th class="amount">{{ payment_total|floatformat:2 }}</th><th></th></tr></tfoot>
+      </table>
+      <p class="preview-balance"><strong>{% translate "Bakiye" %}:</strong> {% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</p>
+      {% if reservation.opening_balance is not None %}<p>{% translate "Başlangıç bakiyesi (TL)" %}: {{ reservation.opening_balance|floatformat:2 }}{% if reservation.opening_balance_at %} · {{ reservation.opening_balance_at|date:"d.m.Y H:i" }}{% endif %}</p>{% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}
