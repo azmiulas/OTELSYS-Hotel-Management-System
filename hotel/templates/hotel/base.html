@@ -135,7 +135,7 @@
     </div>
   </div>
   {% endif %}
-  <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'room_block' %} room-block-page{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' or request.resolver_match.url_name == 'reservation_edit' %} reservation-entry-page{% endif %}">
+  <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'room_invoice' %} invoice-page{% elif request.resolver_match.url_name == 'room_block' %} room-block-page{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' or request.resolver_match.url_name == 'reservation_edit' %} reservation-entry-page{% endif %}">
     {% if messages %}
       <div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>
     {% endif %}

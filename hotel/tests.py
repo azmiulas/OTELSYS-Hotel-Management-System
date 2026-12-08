@@ -965,6 +965,62 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, '<option value="arrival" selected>Giriş Tarihi Kuru</option>')
         self.assertNotContains(response, '>F</button>')
 
+    def test_folio_invoice_preview_shows_stay_charges_and_keeps_official_issuance_unavailable(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        guest = self.create_saved_guest(reservation)
+        payment = self.create_payment(reservation, "300.00")
+        audit = NightAudit.objects.create(date=self.today - timedelta(days=1), completed_by=self.user)
+        NightAuditPosting.objects.create(
+            audit=audit, reservation=reservation, room_number=self.room.number,
+            guest_name=reservation.guest_name, currency="TRY", amount="120.00",
+            exchange_rate="1", total_try="120.00",
+        )
+        response = self.client.get(reverse("room_invoice", args=[reservation.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["selected_guest"], guest)
+        self.assertContains(response, "FATURA ÖNİZLEMESİ")
+        self.assertContains(response, "TASLAK · RESMİ FATURA DEĞİLDİR")
+        self.assertContains(response, "GİB/e-Fatura numarası")
+        self.assertContains(response, "120,00")
+        self.assertContains(response, "300,00")
+        self.assertContains(response, "Ada Yilmaz")
+        self.assertContains(response, f'href="{reverse("room_invoice", args=[reservation.pk])}?guest={guest.pk}"')
+        self.assertContains(response, f'data-invoice-print')
+        self.assertContains(response, 'disabled title="E-posta gönderimi e-Fatura entegrasyonu tamamlandığında açılacak."')
+        self.assertEqual(response.context["invoice_total"], Decimal("120.00"))
+        self.assertEqual(response.context["payment_total"], Decimal(payment.total_try))
+        folio = self.client.get(reverse("room_folio", args=[reservation.pk]))
+        self.assertContains(folio, f'href="{reverse("room_invoice", args=[reservation.pk])}"')
+
+    def test_folio_invoice_saves_address_only_to_the_selected_guest_customer_profile(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN, guest_count=2)
+        guest = self.create_saved_guest(reservation)
+        other_guest = self.create_saved_guest(reservation, first_name="Mina", last_name="Kaya")
+        url = reverse("room_invoice", args=[reservation.pk])
+        response = self.client.post(url, {
+            "action": "save_address",
+            "bill_to_guest": str(guest.pk),
+            "invoice_date": self.business_date.isoformat(),
+            "agency": "",
+            "customer_name": "Ada Yilmaz",
+            "tax_office": "Kadikoy",
+            "tax_number": "1234567890",
+            "address": "Fatura Caddesi 1",
+            "postal_address": "",
+            "description": "",
+            "email": "ada@example.com",
+            "layout": "income_cumulative",
+        })
+        self.assertRedirects(response, f"{url}?guest={guest.pk}")
+        guest.refresh_from_db()
+        other_guest.refresh_from_db()
+        self.assertIsNotNone(guest.customer_id)
+        self.assertIsNone(other_guest.customer_id)
+        self.assertEqual(guest.customer.tax_office, "Kadikoy")
+        self.assertEqual(guest.customer.tax_number, "1234567890")
+        self.assertEqual(guest.customer.residence_address, "Fatura Caddesi 1")
+        self.assertEqual(guest.customer.email, "ada@example.com")
+
     def test_folio_guest_rows_open_the_corresponding_stay(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN, guest_count=2)
         first = self.create_saved_guest(reservation)

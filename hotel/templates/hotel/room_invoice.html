@@ -1,0 +1,107 @@
+{% extends "hotel/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Fatura ekranı" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_invoice.css' %}"><script src="{% static 'hotel/room_invoice.js' %}" defer></script>{% endblock %}
+{% block content %}
+<section class="invoice-app" aria-label="{% translate 'Fatura ekranı' %}" data-reservation="{{ reservation.pk }}"
+  data-empty-label="{% translate 'Faturalanabilir borç hareketi bulunmuyor.' %}"
+  data-cumulative-label="{% translate 'Kümülatif toplam' %}"
+  data-all-inclusive-label="{% translate 'Herşey dahil toplam' %}"
+  data-accommodation-label="{% translate 'Konaklama' %}"
+  data-other-label="{% translate 'Diğer hizmetler' %}"
+  data-charge-label="{% translate 'Borç' %}"
+  data-payment-label="{% translate 'Tahsilat' %}"
+  data-payments-label="{% translate 'Tahsilatlar' %}"
+  data-total-label="{% translate 'Fatura toplamı' %}"
+  data-type-label="{% translate 'Tür' %}"
+  data-description-label="{% translate 'Açıklama' %}"
+  data-amount-label="{% translate 'Tutar (TL)' %}">
+  <header class="invoice-toolbar" aria-label="{% translate 'Fatura işlemleri' %}">
+    <a href="{% url 'room_folio' reservation.pk %}">▣ {% translate "Kapat" %}</a>
+    <button type="button" data-invoice-print>▣ {% translate "Taslağı Yazdır" %}</button>
+    <button type="button" disabled title="{% translate 'E-posta gönderimi e-Fatura entegrasyonu tamamlandığında açılacak.' %}">✉ {% translate "Kaydet Email" %}</button>
+    <a href="{% url 'room_invoice' reservation.pk %}{% if selected_guest %}?guest={{ selected_guest.pk }}{% endif %}">↻ {% translate "Güncelle" %}</a>
+    {% if selected_guest %}<button type="submit" form="invoice-form" name="action" value="save_address">✓ {% translate "Adres Kaydet" %}</button>{% else %}<button type="button" disabled title="{% translate 'Adres kaydetmek için misafir kaydı seçin.' %}">✓ {% translate "Adres Kaydet" %}</button>{% endif %}
+    <button type="button" data-invoice-export>▦ {% translate "Excele At" %}</button>
+    <button type="button" disabled title="{% translate 'Excel ayarları henüz kullanılamıyor.' %}">▤ {% translate "Excel Ayarları" %}</button>
+    <a href="{% url 'room_folio' reservation.pk %}">× {% translate "Kapat" %}</a>
+  </header>
+  {% if messages %}<div class="invoice-messages">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+  <div class="invoice-workspace">
+    <aside class="invoice-editor" aria-label="{% translate 'Fatura bilgileri' %}">
+      <form method="post" id="invoice-form" action="{% url 'room_invoice' reservation.pk %}">
+        {% csrf_token %}
+        <div class="invoice-fields">
+          {% if form.errors %}<div class="invoice-errors" role="alert">{{ form.errors }}</div>{% endif %}
+          <label for="{{ form.invoice_date.id_for_label }}">{{ form.invoice_date.label }}</label>{{ form.invoice_date }}
+          <label>{% translate "Fatura No" %}</label><div class="invoice-number">{{ draft_number }} · {% translate "Taslak" %}</div>
+          <label>{% translate "Folyo No" %}</label><output>{{ reservation.reservation_id }}</output>
+          <label>{% translate "Oda No" %}</label><output>{{ reservation.assigned_room_numbers|default:"—" }}</output>
+          <label for="{{ form.agency.id_for_label }}">{{ form.agency.label }}</label><div class="invoice-input-with-action">{{ form.agency }}<button type="button" data-invoice-agency title="{% translate 'Acente bilgisini fatura alıcısına aktar' %}">{% translate "Acente" %}</button></div>
+          <label for="{{ form.customer_name.id_for_label }}">{{ form.customer_name.label }}</label><div class="invoice-input-with-action">{{ form.customer_name }}<button type="button" data-invoice-customer title="{% translate 'Misafir bilgisini fatura alıcısına aktar' %}">{% translate "Müşteri" %}</button></div>
+          <label for="{{ form.tax_office.id_for_label }}">{{ form.tax_office.label }}</label>{{ form.tax_office }}
+          <label for="{{ form.tax_number.id_for_label }}">{{ form.tax_number.label }}</label>{{ form.tax_number }}
+          <label for="{{ form.address.id_for_label }}">{{ form.address.label }}</label><div class="invoice-input-with-action invoice-textarea">{{ form.address }}<button type="button" data-invoice-address title="{% translate 'Fatura adresini önizlemeye aktar' %}">{% translate "Adres" %}</button></div>
+          <label for="{{ form.postal_address.id_for_label }}">{{ form.postal_address.label }}</label>{{ form.postal_address }}
+          <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>{{ form.description }}
+          <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>{{ form.email }}
+          <label for="{{ form.bill_to_guest.id_for_label }}">{{ form.bill_to_guest.label }}</label>{{ form.bill_to_guest }}
+        </div>
+        <fieldset class="invoice-layout-options">
+          <legend>{% translate "Fatura düzeni" %}</legend>
+          {% for radio in form.layout %}<label>{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+        </fieldset>
+        <p class="invoice-hint">{% translate "Yazdırma tarayıcı üzerinden taslak önizleme olarak yapılır. GİB/e-Fatura numarası, vergi hesabı ve resmi gönderim bu ekranda oluşturulmaz." %}</p>
+      </form>
+    </aside>
+    <div class="invoice-preview-area">
+      <article class="invoice-paper" data-invoice-paper>
+        <div class="invoice-draft-watermark" aria-hidden="true">{% translate "TASLAK" %}</div>
+        <header class="invoice-paper-header">
+          <div class="invoice-hotel-name">OTELSYS</div>
+          <div class="invoice-paper-title">{% translate "FATURA ÖNİZLEMESİ" %}</div>
+          <div class="invoice-draft-label">{% translate "TASLAK · RESMİ FATURA DEĞİLDİR" %}</div>
+          <div class="invoice-layout-label" data-preview-layout></div>
+        </header>
+        <div class="invoice-paper-meta">
+          <div><b>{% translate "Tarih" %}</b><span data-preview-date>{{ form.invoice_date.value|date:"d.m.Y" }}</span></div>
+          <div><b>{% translate "Saat" %}</b><span data-preview-time></span></div>
+          <div><b>{% translate "Taslak No" %}</b><span>{{ draft_number }}</span></div>
+          <div><b>{% translate "Folyo No" %}</b><span>{{ reservation.reservation_id }}</span></div>
+          <div><b>{% translate "Oda No" %}</b><span>{{ reservation.assigned_room_numbers|default:"—" }}</span></div>
+        </div>
+        <section class="invoice-recipient">
+          <h1 data-preview-customer>{{ form.customer_name.value }}</h1>
+          <p data-preview-address>{{ form.address.value|default:"—" }}</p>
+          <p>{% translate "Vergi Dairesi" %}: <span data-preview-tax-office>{{ form.tax_office.value|default:"—" }}</span></p>
+          <p>{% translate "Vergi No" %}: <span data-preview-tax-number>{{ form.tax_number.value|default:"—" }}</span></p>
+          <p data-preview-email>{{ form.email.value|default:"" }}</p>
+          <p data-preview-description>{{ form.description.value|default:"" }}</p>
+        </section>
+        <table class="invoice-lines">
+          <thead><tr><th>{% translate "Açıklama" %}</th><th>{% translate "Tutar (TL)" %}</th></tr></thead>
+          <tbody data-invoice-lines>
+            {% for item in invoice_items %}<tr data-category="{{ item.category }}" data-label="{{ item.label }}" data-description="{{ item.description }}"><td>{{ item.label }}{% if item.description %} · {{ item.description }}{% endif %}</td><td>{{ item.amount|floatformat:2 }}</td></tr>
+            {% empty %}<tr data-empty-line><td colspan="2">{% translate "Faturalanabilir borç hareketi bulunmuyor." %}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+        <section class="invoice-payments">
+          <h2>{% translate "Tahsilatlar" %}</h2>
+          <table class="invoice-lines">
+            <thead><tr><th>{% translate "Ödeme" %}</th><th>{% translate "Tutar (TL)" %}</th></tr></thead>
+            <tbody data-invoice-payments>{% for payment in payments %}<tr><td>{{ payment.label }}{% if payment.description %} · {{ payment.description }}{% endif %}</td><td>{{ payment.amount|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="2">—</td></tr>{% endfor %}</tbody>
+          </table>
+        </section>
+        <footer class="invoice-totals">
+          <div><span>{% translate "Fatura toplamı" %}</span><strong data-invoice-total>{{ invoice_total|floatformat:2 }} TL</strong></div>
+          <div><span>{% translate "Tahsil edilen" %}</span><strong>{{ payment_total|floatformat:2 }} TL</strong></div>
+          <div class="invoice-disclaimer">{% translate "Vergi/KDV hesaplaması yapılmamıştır. Resmi belge değildir." %}</div>
+        </footer>
+        <p class="invoice-amount-words" data-preview-amount-words></p>
+      </article>
+    </div>
+  </div>
+  {{ invoice_items|json_script:"invoice-items-data" }}
+  <script type="application/json" id="invoice-total-data">{{ invoice_total }}</script>
+</section>
+{% endblock %}

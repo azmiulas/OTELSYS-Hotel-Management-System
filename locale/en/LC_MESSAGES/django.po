@@ -4282,3 +4282,117 @@ msgstr "Select a checked-in stay."
 
 msgid "Check-in yapılmış konaklama bulunamadı."
 msgstr "No checked-in stays found."
+
+msgid "Kümülatif"
+msgstr "Cumulative"
+
+msgid "Gelir Kümülatif"
+msgstr "Income cumulative"
+
+msgid "KDV Hariç"
+msgstr "VAT excluded"
+
+msgid "Konaklama Ayrı"
+msgstr "Accommodation separate"
+
+msgid "Herşey Dahil"
+msgstr "All inclusive"
+
+msgid "Fatura düzeni"
+msgstr "Invoice layout"
+
+msgid "FATURA ÖNİZLEMESİ"
+msgstr "INVOICE PREVIEW"
+
+msgid "TASLAK · RESMİ FATURA DEĞİLDİR"
+msgstr "DRAFT · NOT AN OFFICIAL INVOICE"
+
+msgid "Taslak"
+msgstr "Draft"
+
+msgid "Taslak No"
+msgstr "Draft No."
+
+msgid "Fatura toplamı"
+msgstr "Invoice total"
+
+msgid "Tahsil edilen"
+msgstr "Paid"
+
+msgid "Tahsilatlar"
+msgstr "Payments received"
+
+msgid "Faturalanabilir borç hareketi bulunmuyor."
+msgstr "No chargeable folio movements."
+
+msgid "Tutar (TL)"
+msgstr "Amount (TRY)"
+
+msgid "Taslağı Yazdır"
+msgstr "Print draft"
+
+msgid "E-posta gönderimi e-Fatura entegrasyonu tamamlandığında açılacak."
+msgstr "Email delivery will be available after e-invoice integration."
+
+msgid "Adres kaydetmek için misafir kaydı seçin."
+msgstr "Select a guest record to save the address."
+
+msgid "Fatura adresi misafir müşteri kartına kaydedildi."
+msgstr "Invoice address saved to the guest's customer profile."
+
+msgid "Vergi/KDV hesaplaması yapılmamıştır. Resmi belge değildir."
+msgstr "Tax/VAT has not been calculated. This is not an official document."
+
+msgid "Yazdırma tarayıcı üzerinden taslak önizleme olarak yapılır. GİB/e-Fatura numarası, vergi hesabı ve resmi gönderim bu ekranda oluşturulmaz."
+msgstr "Printing produces a draft preview through the browser. GIB/e-invoice numbers, tax calculations, and official submissions are not generated here."
+
+msgid "Kümülatif toplam"
+msgstr "Cumulative total"
+
+msgid "Herşey dahil toplam"
+msgstr "All-inclusive total"
+
+msgid "Diğer hizmetler"
+msgstr "Other services"
+
+msgid "Tahsilat"
+msgstr "Payment"
+
+msgid "Tür"
+msgstr "Type"
+
+msgid "Fatura ekranı"
+msgstr "Invoice screen"
+
+msgid "Fatura işlemleri"
+msgstr "Invoice actions"
+
+msgid "Fatura bilgileri"
+msgstr "Invoice details"
+
+msgid "Fatura Posta Adresi"
+msgstr "Invoice mailing address"
+
+msgid "TASLAK"
+msgstr "DRAFT"
+
+msgid "Adres Kaydet"
+msgstr "Save address"
+
+msgid "Kaydet Email"
+msgstr "Save and email"
+
+msgid "Güncelle"
+msgstr "Refresh"
+
+msgid "Acente bilgisini fatura alıcısına aktar"
+msgstr "Copy agency to invoice recipient"
+
+msgid "Misafir bilgisini fatura alıcısına aktar"
+msgstr "Copy guest details to invoice recipient"
+
+msgid "Fatura adresini önizlemeye aktar"
+msgstr "Apply address to preview"
+
+msgid "Excel Ayarları"
+msgstr "Excel settings"

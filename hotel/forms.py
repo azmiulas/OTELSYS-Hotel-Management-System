@@ -7,6 +7,7 @@ from pathlib import Path
 import pycountry
 from django import forms
 from django.contrib.auth import get_user_model
+from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.text import format_lazy
@@ -147,6 +148,53 @@ class FolioManualPriceForm(forms.Form):
         ):
             self.add_error("fixed_rate", _("Sabit kur için kur değeri girin."))
         return cleaned_data
+
+
+class FolioInvoiceForm(forms.Form):
+    class Layout(models.TextChoices):
+        CUMULATIVE = "cumulative", _("Kümülatif")
+        INCOME_CUMULATIVE = "income_cumulative", _("Gelir Kümülatif")
+        VAT_EXEMPT = "vat_exempt", _("KDV Hariç")
+        ACCOMMODATION_SEPARATE = "accommodation_separate", _("Konaklama Ayrı")
+        AGENCY = "agency", _("Acente")
+        BREAKDOWN = "breakdown", _("Breakdown")
+        ALL_INCLUSIVE = "all_inclusive", _("Herşey Dahil")
+
+    bill_to_guest = forms.ChoiceField(label=_("Misafir"), required=False)
+    invoice_date = forms.DateField(
+        label=_("Tarih"),
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+    agency = forms.CharField(label=_("Acente"), required=False, max_length=100)
+    customer_name = forms.CharField(label=_("Müşteri"), max_length=201)
+    tax_office = forms.CharField(label=_("Vergi Dairesi"), required=False, max_length=100)
+    tax_number = forms.CharField(label=_("Vergi No"), required=False, max_length=50)
+    address = forms.CharField(
+        label=_("Adres"), required=False, max_length=255,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    postal_address = forms.CharField(
+        label=_("Fatura Posta Adresi"), required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    description = forms.CharField(
+        label=_("Açıklama"), required=False, max_length=500,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    email = forms.EmailField(label=_("Email"), required=False)
+    layout = forms.ChoiceField(
+        label=_("Fatura düzeni"), choices=Layout.choices,
+        initial=Layout.INCOME_CUMULATIVE,
+        widget=forms.RadioSelect,
+    )
+
+    def __init__(self, *args, guests=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.guests = {str(guest.pk): guest for guest in guests}
+        self.fields["bill_to_guest"].choices = [("", _("Rezervasyon sahibi"))] + [
+            (str(guest.pk), f"{guest.first_name} {guest.last_name}".strip())
+            for guest in guests
+        ]
 
 
 class RoomPaymentForm(forms.Form):

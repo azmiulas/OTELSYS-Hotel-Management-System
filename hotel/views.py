@@ -12,7 +12,7 @@ from django.core import signing
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, Q, Sum
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.clickjacking import xframe_options_sameorigin
@@ -23,7 +23,7 @@ from django.utils.translation import gettext as _
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CustomerForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, NightAuditPriceForm,
-    FolioManualPriceForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
+    FolioInvoiceForm, FolioManualPriceForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rate_for_date, get_tcmb_rates
@@ -1563,6 +1563,116 @@ def room_folio(request, pk):
         "movement_page": Paginator(movements, 13).get_page(request.GET.get("movements")),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
         "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
+    })
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def room_invoice(request, pk):
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related(
+            "guests__customer", "audit_postings__audit", "manual_postings", "payments",
+            "additional_room_assignments__room",
+        ),
+        pk=pk,
+    )
+    guests = list(reservation.guests.all())
+    guest_id = request.POST.get("bill_to_guest") if request.method == "POST" else request.GET.get("guest", "")
+    selected_guest = next((guest for guest in guests if str(guest.pk) == str(guest_id)), None)
+    if guest_id and selected_guest is None:
+        raise Http404
+    if not guest_id and guests:
+        selected_guest = guests[0]
+    customer = selected_guest.customer if selected_guest else None
+    address = customer.residence_address if customer else (
+        selected_guest.residence_address if selected_guest else ""
+    )
+    if customer:
+        address = ", ".join(filter(None, (
+            address, customer.district, customer.city, customer.residence_country,
+        )))
+    initial = {
+        "bill_to_guest": str(selected_guest.pk) if selected_guest else "",
+        "invoice_date": current_business_day().date,
+        "agency": reservation.agency,
+        "customer_name": (
+            str(customer) if customer
+            else f"{selected_guest.first_name} {selected_guest.last_name}".strip()
+            if selected_guest
+            else reservation.guest_name
+        ),
+        "tax_office": customer.tax_office if customer else "",
+        "tax_number": customer.tax_number if customer else "",
+        "address": address,
+        "email": customer.email if customer else reservation.email,
+        "layout": FolioInvoiceForm.Layout.INCOME_CUMULATIVE,
+    }
+    form = FolioInvoiceForm(
+        request.POST if request.method == "POST" else None,
+        initial=initial,
+        guests=guests,
+    )
+    if request.method == "POST":
+        if request.POST.get("action") != "save_address":
+            return HttpResponseNotAllowed(["GET", "POST"])
+        if form.is_valid():
+            guest = form.guests.get(form.cleaned_data["bill_to_guest"])
+            if not guest:
+                form.add_error("bill_to_guest", _("Adres kaydetmek için bir misafir seçin."))
+            else:
+                with transaction.atomic():
+                    customer = guest.customer
+                    if customer is None:
+                        name = form.cleaned_data["customer_name"].strip().split(maxsplit=1)
+                        customer = Customer(
+                            first_name=name[0],
+                            last_name=name[1] if len(name) > 1 else "",
+                        )
+                    customer.tax_office = form.cleaned_data["tax_office"]
+                    customer.tax_number = form.cleaned_data["tax_number"]
+                    customer.residence_address = form.cleaned_data["address"]
+                    customer.email = form.cleaned_data["email"]
+                    customer.save()
+                    if guest.customer_id != customer.pk:
+                        guest.customer = customer
+                        guest.save(update_fields=["customer"])
+                messages.success(request, _("Fatura adresi misafir müşteri kartına kaydedildi."))
+                return redirect(f"{reverse('room_invoice', args=[pk])}?guest={guest.pk}")
+
+    invoice_items = [
+        {
+            "category": "accommodation",
+            "label": _("Konaklama Bedeli / Accommodation"),
+            "description": posting.guest_name,
+            "amount": str(posting.total_try),
+        }
+        for posting in reservation.audit_postings.all()
+    ] + [
+        {
+            "category": "extra",
+            "label": posting.get_account_display(),
+            "description": posting.description,
+            "amount": str(posting.total_try),
+        }
+        for posting in reservation.manual_postings.all()
+    ]
+    payments = [
+        {
+            "label": payment.get_method_display(),
+            "description": payment.description or payment.document_number,
+            "amount": str(payment.total_try),
+        }
+        for payment in reservation.payments.all()
+    ]
+    return render(request, "hotel/room_invoice.html", {
+        "reservation": reservation,
+        "form": form,
+        "selected_guest": selected_guest,
+        "invoice_items": invoice_items,
+        "payments": payments,
+        "invoice_total": sum((Decimal(item["amount"]) for item in invoice_items), Decimal("0")),
+        "payment_total": sum((Decimal(payment["amount"]) for payment in payments), Decimal("0")),
+        "draft_number": f"TASLAK-{reservation.pk:06d}",
     })
 
 

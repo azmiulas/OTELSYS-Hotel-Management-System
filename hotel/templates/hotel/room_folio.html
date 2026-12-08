@@ -33,7 +33,7 @@
       </div>
     </details>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> {% translate "Folyo" %}</button>
-    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> {% translate "Fatura" %}</button>
+    <a href="{% url 'room_invoice' reservation.pk %}"><span>▤</span> {% translate "Fatura" %}</a>
     <details class="folio-menu">
       <summary><span>■</span> {% translate "İptal" %}</summary>
       <div class="folio-menu-options">
