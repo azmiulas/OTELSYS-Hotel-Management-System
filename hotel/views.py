@@ -21,6 +21,7 @@ from django.urls import reverse
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.utils import timezone
+from django.utils.cache import patch_cache_control
 from django.utils.translation import gettext as _
 
 from .forms import (
@@ -35,7 +36,7 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    CURRENCY_CHOICES, Customer, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
+    CURRENCY_CHOICES, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
     ReservationAdditionalRoom, ReservationNightlyRate, Room, RoomDateLock, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
@@ -2297,6 +2298,16 @@ def customer_from_guest(guest):
 
 
 @login_required
+@require_GET
+def customer_photo(request, pk):
+    photo = get_object_or_404(CustomerPhoto, customer_id=pk)
+    response = HttpResponse(bytes(photo.image), content_type=photo.content_type)
+    response["X-Content-Type-Options"] = "nosniff"
+    patch_cache_control(response, private=True, no_store=True)
+    return response
+
+
+@login_required
 @require_http_methods(["GET", "POST"])
 def customer_entry(request, pk=None, guest_pk=None):
     reservation = get_object_or_404(Reservation, pk=pk) if pk is not None else None
@@ -2317,12 +2328,24 @@ def customer_entry(request, pk=None, guest_pk=None):
     initial_room_ids = [room.pk for room in reservation.assigned_rooms] if reservation else []
     form = CustomerForm(
         request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
         instance=customer, initial=initial, reservation=reservation,
     )
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
+            def save_customer():
+                saved_customer = form.save()
+                photo = form.cleaned_data["photo_upload"]
+                if photo:
+                    image, content_type = photo
+                    CustomerPhoto.objects.update_or_create(
+                        customer=saved_customer,
+                        defaults={"image": image, "content_type": content_type},
+                    )
+                return saved_customer
+
             if not reservation:
-                form.save()
+                save_customer()
                 messages.success(request, _("Müşteri bilgileri kaydedildi."))
                 return redirect("customer_search")
             reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
@@ -2337,7 +2360,7 @@ def customer_entry(request, pk=None, guest_pk=None):
                 if locked_guest.customer_id != guest.customer_id:
                     messages.error(request, _("Misafir kaydı değişti; lütfen yeniden deneyin."))
                     return redirect("folio_guest", pk=pk, guest_pk=guest_pk)
-                customer = form.save()
+                customer = save_customer()
                 for field in CUSTOMER_GUEST_FIELDS:
                     setattr(locked_guest, field, getattr(customer, field))
                 locked_guest.customer = customer
@@ -2350,7 +2373,7 @@ def customer_entry(request, pk=None, guest_pk=None):
             if customer and Guest.objects.filter(reservation=reservation, customer=customer).exists():
                 form.add_error(None, _("Bu misafir bu konaklamaya zaten eklenmiş."))
             else:
-                customer = form.save()
+                customer = save_customer()
                 guest = Guest(
                     reservation=reservation, customer=customer,
                     room=form.cleaned_data.get("stay_room") or reservation.room,
@@ -2376,6 +2399,7 @@ def customer_entry(request, pk=None, guest_pk=None):
     )
     return render(request, "hotel/customer_entry.html", {
         "reservation": reservation, "customer": customer, "guest": guest, "form": form,
+        "has_photo": bool(customer and CustomerPhoto.objects.filter(customer=customer).exists()),
         "left_fields": [form[name] for name in left],
         "right_fields": [form[name] for name in right],
         "flags": [form[name] for name in ("is_member", "kvkk", "is_regular", "accepts_phone", "accepts_promotions")],

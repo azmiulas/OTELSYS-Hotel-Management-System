@@ -27,7 +27,7 @@
     <span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Görüşme Kayıtları" %}</span><span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Özel İstekler" %}</span>
     <span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Notlar" %}</span><span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Paket İstekleri" %}</span><span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Tarihçe" %}</span>
   </div>
-  <form method="post" id="customer-form" class="customer-form" data-clear-date="{% translate 'Temizle' %}" data-date-picker="{% translate 'Takvimi aç' %}">
+  <form method="post" enctype="multipart/form-data" id="customer-form" class="customer-form" data-clear-date="{% translate 'Temizle' %}" data-date-picker="{% translate 'Takvimi aç' %}">
     {% csrf_token %}
     {% if customer %}<input type="hidden" name="customer" value="{{ customer.pk }}">{% endif %}
     {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
@@ -38,7 +38,15 @@
         {% for field in left_fields %}<div class="customer-field{% if field.name in highlighted %} required{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label><div>{{ field }}{{ field.errors }}</div></div>{% endfor %}
       </fieldset>
       <fieldset class="identity-fields"><legend>{% translate "Kimlik Detayları" %}</legend>
-        <div class="photo-placeholder"><div>No image data</div><button type="button" disabled>{% translate "Fotoğraf - Belge" %}</button><button type="button" disabled>{% translate "Müşteri Birleştir" %}</button></div>
+        <div class="photo-placeholder">
+          <div class="photo-frame"><img data-photo-preview alt="{% translate 'Misafir fotoğrafı' %}" {% if has_photo %}src="{% url 'customer_photo' customer.pk %}"{% else %}hidden{% endif %}><span data-photo-empty {% if has_photo %}hidden{% endif %}>{% translate "Fotoğraf yok" %}</span></div>
+          {{ form.photo_upload }}
+          <label class="photo-button" for="{{ form.photo_upload.id_for_label }}">{% translate "Fotoğraf çek / seç" %}</label>
+          {{ form.photo_upload.errors }}
+          <p>{% translate "Fotoğrafı saklamak için Kaydet'e basın. JPEG veya PNG, en fazla 10 MB." %}</p>
+          {% if form.is_bound and form.errors %}<p>{% translate "Yeni fotoğraf seçtiyseniz kaydetmeden önce tekrar seçin." %}</p>{% endif %}
+          <button type="button" disabled>{% translate "Müşteri Birleştir" %}</button>
+        </div>
         {% for field in right_fields %}<div class="customer-field{% if field.name in highlighted %} required{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label><div>{{ field }}{{ field.errors }}</div></div>{% endfor %}
         <div class="customer-flags">{% for field in flags %}<label>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}</div>
       </fieldset>

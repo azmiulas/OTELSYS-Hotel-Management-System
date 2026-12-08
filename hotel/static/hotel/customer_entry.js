@@ -11,6 +11,18 @@
   });
 
   const form = document.querySelector("#customer-form");
+  const photoInput = form.querySelector("[data-photo-input]");
+  const photoPreview = form.querySelector("[data-photo-preview]");
+  const photoEmpty = form.querySelector("[data-photo-empty]");
+  let photoUrl = null;
+  photoInput.addEventListener("change", () => {
+    if (!photoInput.files.length) return;
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = URL.createObjectURL(photoInput.files[0]);
+    photoPreview.src = photoUrl;
+    photoPreview.hidden = false;
+    photoEmpty.hidden = true;
+  });
   const locale = document.documentElement.lang === "tr" ? "tr-TR" : document.documentElement.lang;
   const dateText = date => `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}.${date.getFullYear()}`;
   let openCalendar = null;

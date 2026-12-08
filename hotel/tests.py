@@ -7,8 +7,10 @@ from io import BytesIO, StringIO
 from unittest.mock import patch
 from urllib.error import HTTPError
 
+from PIL import Image
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
@@ -23,7 +25,7 @@ from .forms import (
 from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate_for_date, get_tcmb_rates
 from .models import (
-    BusinessDay, Customer, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
+    BusinessDay, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
     ReservationNightlyRate, Room, RoomDateLock, RoomPayment, RoomTypeRate,
 )
 from .night_audit import audit_snapshot, current_business_day, reservation_balance
@@ -3600,6 +3602,56 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(guest.customer.wedding_date, date(2020, 5, 12))
         self.assertEqual(guest.residence_address, "")
         self.assertEqual(guest.birthplace, "")
+
+    def test_customer_photo_is_saved_replaced_and_requires_login(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        url = reverse("customer_entry", args=[reservation.pk])
+        page = self.client.get(url)
+        self.assertContains(page, 'enctype="multipart/form-data"')
+        self.assertContains(page, 'capture="user"')
+        data = {**self.guest_data(), "credit_type": "standard", "discount_percent": "0"}
+        image_bytes = BytesIO()
+        Image.new("RGB", (4, 4), "red").save(image_bytes, format="JPEG")
+        original = image_bytes.getvalue()
+        response = self.client.post(url, {
+            **data, "photo_upload": SimpleUploadedFile("guest.jpg", original, content_type="image/jpeg"),
+        })
+        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
+        guest = reservation.guests.get()
+        photo_url = reverse("customer_photo", args=[guest.customer_id])
+        image_response = self.client.get(photo_url)
+        self.assertEqual(image_response.content, original)
+        self.assertEqual(image_response["Content-Type"], "image/jpeg")
+        self.assertIn("no-store", image_response["Cache-Control"])
+        self.assertContains(self.client.get(reverse("folio_guest", args=[reservation.pk, guest.pk])), photo_url)
+
+        edit_url = reverse("folio_guest", args=[reservation.pk, guest.pk])
+        bad_photo = SimpleUploadedFile("fake.jpg", b"not an image", content_type="image/jpeg")
+        self.assertContains(self.client.post(edit_url, {**data, "photo_upload": bad_photo}), "Geçerli bir fotoğraf seçin.")
+        self.assertEqual(self.client.get(photo_url).content, original)
+
+        replacement_bytes = BytesIO()
+        Image.new("RGB", (4, 4), "blue").save(replacement_bytes, format="PNG")
+        self.assertRedirects(self.client.post(edit_url, {
+            **data, "photo_upload": SimpleUploadedFile("new.png", replacement_bytes.getvalue()),
+        }), reverse("room_folio", args=[reservation.pk]))
+        self.assertEqual(CustomerPhoto.objects.filter(customer=guest.customer).count(), 1)
+        self.assertEqual(self.client.get(photo_url).content, replacement_bytes.getvalue())
+        self.assertRedirects(self.client.post(edit_url, data), reverse("room_folio", args=[reservation.pk]))
+        self.assertEqual(self.client.get(photo_url).content, replacement_bytes.getvalue())
+        self.client.logout()
+        self.assertRedirects(self.client.get(photo_url), f"{reverse('login')}?next={photo_url}")
+
+    def test_customer_photo_rejects_oversized_upload(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        url = reverse("customer_entry", args=[reservation.pk])
+        response = self.client.post(url, {
+            **self.guest_data(), "credit_type": "standard", "discount_percent": "0",
+            "photo_upload": SimpleUploadedFile("large.jpg", b"x" * (10 * 1024 * 1024 + 1)),
+        })
+        self.assertContains(response, "Fotoğraf en fazla 10 MB olabilir.")
+        self.assertFalse(reservation.guests.exists())
+        self.assertFalse(CustomerPhoto.objects.exists())
 
     def test_existing_customer_keeps_old_stay_and_cannot_be_added_twice(self):
         old_reservation = self.create_reservation(reservation_id="old", status=Reservation.Status.CHECKED_OUT)

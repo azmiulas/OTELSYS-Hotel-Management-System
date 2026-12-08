@@ -326,6 +326,12 @@ class Customer(models.Model):
         return f"{self.first_name} {self.last_name}"
 
 
+class CustomerPhoto(models.Model):
+    customer = models.OneToOneField(Customer, on_delete=models.CASCADE, related_name="photo")
+    image = models.BinaryField()
+    content_type = models.CharField(max_length=20)
+
+
 class Guest(models.Model):
     class Citizenship(models.TextChoices):
         TURKISH = "TR", _("T.C. vatandaşı")

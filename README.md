@@ -81,6 +81,8 @@ The `render.yaml` Blueprint deploys the current Django branch as a web service u
 
 The first service start applies database migrations and creates the initial administrator. After the first successful deploy, remove the three `DJANGO_BOOTSTRAP_ADMIN_*` values from the service environment; the administrator account remains in the database. Render's free web service may spin down after inactivity, so the first visit can take longer. The deployed operations pages still require login.
 
+Guest photos are stored in the database with the customer profile, not in Render's ephemeral filesystem. The customer screen accepts JPEG or PNG photos up to 10 MB and 25 megapixels; photo access requires login. Mobile browsers may offer the camera for capture.
+
 ### Tests
 
 ```powershell

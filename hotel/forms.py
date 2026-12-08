@@ -5,6 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 import pycountry
+from PIL import Image, UnidentifiedImageError
 from django import forms
 from django.contrib.auth import get_user_model
 from django.db import models
@@ -707,6 +708,11 @@ def country_choices():
 
 
 class CustomerForm(forms.ModelForm):
+    photo_upload = forms.FileField(
+        label=_("Misafir fotoğrafı"), required=False,
+        widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png", "capture": "user", "data-photo-input": ""}),
+    )
+
     class Meta:
         model = Customer
         fields = "__all__"
@@ -777,6 +783,25 @@ class CustomerForm(forms.ModelForm):
         if not Decimal("0") <= discount <= Decimal("100"):
             raise forms.ValidationError(_("İndirim yüzdesi 0 ile 100 arasında olmalıdır."))
         return discount
+
+    def clean_photo_upload(self):
+        uploaded = self.cleaned_data.get("photo_upload")
+        if not uploaded:
+            return None
+        if uploaded.size > 10 * 1024 * 1024:
+            raise forms.ValidationError(_("Fotoğraf en fazla 10 MB olabilir."))
+        try:
+            with Image.open(uploaded) as image:
+                if image.format not in ("JPEG", "PNG"):
+                    raise forms.ValidationError(_("JPEG veya PNG fotoğraf seçin."))
+                if image.width * image.height > 25_000_000:
+                    raise forms.ValidationError(_("Fotoğrafın çözünürlüğü çok yüksek."))
+                content_type = "image/png" if image.format == "PNG" else "image/jpeg"
+                image.verify()
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+            raise forms.ValidationError(_("Geçerli bir fotoğraf seçin."))
+        uploaded.seek(0)
+        return uploaded.read(), content_type
 
     def clean_birth_date(self):
         birth_date = self.cleaned_data["birth_date"]
