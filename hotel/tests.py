@@ -2237,6 +2237,27 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, 'id="workspace-drawer"')
         self.assertContains(response, f'href="{reverse("room_block")}"')
 
+    def test_room_block_marks_reservations_with_recorded_payment_for_filter(self):
+        day = self.business_date
+        paid = self.create_reservation(
+            reservation_id="paid-arrival", check_in=day, check_out=day + timedelta(days=1),
+        )
+        unpaid = self.create_reservation(
+            reservation_id="unpaid-arrival", check_in=day, check_out=day + timedelta(days=1),
+        )
+        self.create_payment(paid, "50.00")
+
+        response = self.client.get(reverse("room_block"))
+
+        self.assertContains(response, 'data-early-payment-filter')
+        self.assertContains(response, 'data-early-payment-indicator hidden')
+        self.assertContains(response, "[E.Ödeme] = 'Checked'")
+        self.assertContains(response, f'data-has-payment="true" data-selection-url=')
+        self.assertContains(response, f'data-has-payment="false" data-selection-url=')
+        self.assertContains(response, f'data-id="{paid.pk}"')
+        self.assertContains(response, f'data-id="{unpaid.pk}"')
+        self.assertContains(response, 'data-payment-filter-empty hidden')
+
     def test_room_block_confirms_multiple_rooms_and_preserves_prices(self):
         day = self.business_date
         reservation = self.create_reservation(

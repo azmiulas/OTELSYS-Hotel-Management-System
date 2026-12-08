@@ -15,8 +15,57 @@ const filterRows = (input, selector) => {
   });
 };
 
-filterRows(document.querySelector("[data-reservation-filter]"), "[data-arrival-row]");
 filterRows(document.querySelector("[data-room-filter]"), "[data-room-row]");
+
+const arrivalRows = [...document.querySelectorAll("[data-arrival-row]")];
+const arrivalSearch = document.querySelector("[data-reservation-filter]");
+const earlyPaymentFilter = document.querySelector("[data-early-payment-filter]");
+const earlyPaymentIndicator = document.querySelector("[data-early-payment-indicator]");
+const clearEarlyPaymentFilter = document.querySelector("[data-clear-early-payment]");
+const paymentFilterEmpty = document.querySelector("[data-payment-filter-empty]");
+let arrivalQuery = "";
+const applyArrivalFilters = () => {
+  const selected = document.querySelector(".block-arrival.is-selected");
+  let visibleRows = 0;
+  for (const row of arrivalRows) {
+    const matchesSearch = normalize(row.dataset.search || "").includes(arrivalQuery);
+    const matchesPayment = !earlyPaymentFilter.checked || row.dataset.hasPayment === "true";
+    row.hidden = !matchesSearch || !matchesPayment;
+    if (!row.hidden) visibleRows++;
+  }
+  earlyPaymentIndicator.hidden = !earlyPaymentFilter.checked;
+  paymentFilterEmpty.hidden = visibleRows > 0 || arrivalRows.length === 0;
+  const firstVisible = arrivalRows.find((row) => !row.hidden);
+  if (selected?.hidden && firstVisible) {
+    selectArrival(firstVisible);
+  } else if (selected?.hidden) {
+    selectionSequence++;
+    selected.classList.remove("is-selected");
+    detailLink.hidden = true;
+    selectedPanel.dataset.selectionUrl = "";
+    selectedBody.replaceChildren();
+    const emptyRow = document.createElement("tr");
+    const emptyCell = document.createElement("td");
+    emptyCell.className = "block-empty";
+    emptyCell.colSpan = 5;
+    emptyCell.textContent = paymentFilterEmpty.textContent;
+    emptyRow.append(emptyCell);
+    selectedBody.append(emptyRow);
+    document.querySelectorAll(".block-calendar-assign-form").forEach((form) => form.remove());
+  } else if (!selected && firstVisible) {
+    selectArrival(firstVisible);
+  }
+};
+arrivalSearch?.addEventListener("input", () => {
+  arrivalQuery = normalize(arrivalSearch.value);
+  applyArrivalFilters();
+});
+earlyPaymentFilter?.addEventListener("change", applyArrivalFilters);
+clearEarlyPaymentFilter?.addEventListener("click", () => {
+  earlyPaymentFilter.checked = false;
+  applyArrivalFilters();
+  earlyPaymentFilter.focus();
+});
 
 const selectedPanel = document.querySelector("[data-block-selected-panel]");
 const selectedBody = selectedPanel?.querySelector(".block-selected-table tbody");

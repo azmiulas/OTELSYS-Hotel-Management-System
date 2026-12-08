@@ -4429,3 +4429,31 @@ msgstr "Dark mode"
 
 msgid "Tema tercihi kaydedilemedi; sayfa yenilendiğinde tercih korunmayabilir."
 msgstr "The theme preference could not be saved and may not persist after reloading."
+
+#: hotel/templates/hotel/room_block.html
+msgid "E.Ödeme"
+msgstr "Early payment"
+
+#: hotel/templates/hotel/room_block.html
+msgid "Yalnızca ödemesi girilmiş rezervasyonları göster"
+msgstr "Show only reservations with a recorded payment"
+
+#: hotel/templates/hotel/room_block.html
+msgid "Rezervasyonlarda ara"
+msgstr "Search reservations"
+
+#: hotel/templates/hotel/room_block.html
+msgid "Ödeme kaydı var"
+msgstr "Payment recorded"
+
+#: hotel/templates/hotel/room_block.html
+msgid "Filtreye uygun rezervasyon bulunamadı."
+msgstr "No reservations match this filter."
+
+#: hotel/templates/hotel/room_block.html
+msgid "Filtreyi temizle"
+msgstr "Clear filter"
+
+#: hotel/templates/hotel/room_block.html
+msgid "[E.Ödeme] = 'Checked'"
+msgstr "[Early payment] = 'Checked'"

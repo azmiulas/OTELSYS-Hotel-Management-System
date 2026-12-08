@@ -42,12 +42,12 @@
       <div class="block-panel-scroll">
         <table class="block-arrivals-table">
           <thead>
-            <tr><th>{% translate "Rez. No" %}</th><th>{% translate "Acente Ref." %}</th><th>{% translate "Grup" %}</th><th>{% translate "Acente" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "E.Ödeme" %}</th></tr>
+            <tr><th>{% translate "Rez. No" %}</th><th>{% translate "Acente Ref." %}</th><th>{% translate "Grup" %}</th><th>{% translate "Acente" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "E.Ödeme" %}<input type="checkbox" data-early-payment-filter aria-label="{% translate 'Yalnızca ödemesi girilmiş rezervasyonları göster' %}"></th></tr>
             <tr class="block-filter-row"><td colspan="7"><input type="search" data-reservation-filter aria-label="{% translate 'Rezervasyonlarda ara' %}"></td></tr>
           </thead>
           <tbody>
           {% for item in arrivals_data %}{% with reservation=item.reservation %}
-            <tr class="block-arrival{% if selected_reservation.pk == reservation.pk %} is-selected{% endif %}" data-arrival-row data-selection-url="{% url 'room_block_selection' reservation.pk %}" data-detail-url="{% url 'reservation_screen' reservation.pk %}" data-id="{{ reservation.pk }}" data-number="{{ reservation.reservation_id }}" data-type="{{ reservation.room_type }}" data-check-in="{{ reservation.check_in|date:'Y-m-d' }}" data-check-in-display="{{ reservation.check_in|date:'d.m.Y' }}" data-check-out="{{ reservation.check_out|date:'Y-m-d' }}" data-check-out-display="{{ reservation.check_out|date:'d.m.Y' }}" data-guests="{{ reservation.guest_count }}" data-room-count="{{ reservation.room_count }}" data-rooms="{{ item.rooms_json }}" tabindex="0" data-search="{{ reservation.reservation_id }} {{ reservation.agency_reference }} {{ reservation.guest_name }} {{ reservation.agency }}">
+            <tr class="block-arrival{% if selected_reservation.pk == reservation.pk %} is-selected{% endif %}" data-arrival-row data-has-payment="{% if reservation.payments.all %}true{% else %}false{% endif %}" data-selection-url="{% url 'room_block_selection' reservation.pk %}" data-detail-url="{% url 'reservation_screen' reservation.pk %}" data-id="{{ reservation.pk }}" data-number="{{ reservation.reservation_id }}" data-type="{{ reservation.room_type }}" data-check-in="{{ reservation.check_in|date:'Y-m-d' }}" data-check-in-display="{{ reservation.check_in|date:'d.m.Y' }}" data-check-out="{{ reservation.check_out|date:'Y-m-d' }}" data-check-out-display="{{ reservation.check_out|date:'d.m.Y' }}" data-guests="{{ reservation.guest_count }}" data-room-count="{{ reservation.room_count }}" data-rooms="{{ item.rooms_json }}" tabindex="0" data-search="{{ reservation.reservation_id }} {{ reservation.agency_reference }} {{ reservation.guest_name }} {{ reservation.agency }}">
               <td><a href="?date={{ selected_date|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}" data-select-reservation>{{ reservation.reservation_id }}</a></td>
               <td>{{ reservation.agency_reference|truncatechars:12 }}</td>
               <td>{{ reservation.guest_name }}</td>
@@ -59,8 +59,15 @@
           {% endwith %}{% empty %}
             <tr><td class="block-empty" colspan="7">{% translate "Seçilen gün için rezervasyon bulunamadı." %}</td></tr>
           {% endfor %}
+            <tr data-payment-filter-empty hidden><td class="block-empty" colspan="7">{% translate "Filtreye uygun rezervasyon bulunamadı." %}</td></tr>
           </tbody>
         </table>
+      </div>
+      <div class="block-active-filter" data-early-payment-indicator hidden role="status">
+        <button type="button" data-clear-early-payment aria-label="{% translate 'Filtreyi temizle' %}">×</button>
+        <span class="block-filter-check" aria-hidden="true">✓</span>
+        <span>{% translate "[E.Ödeme] = 'Checked'" %}</span>
+        <span class="block-filter-arrow" aria-hidden="true">▼</span>
       </div>
       <div class="block-list-controls">
         <label>{% translate "Oda Özellik" %} <select disabled><option></option></select></label>
