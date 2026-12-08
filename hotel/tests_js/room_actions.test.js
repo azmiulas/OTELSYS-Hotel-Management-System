@@ -22,17 +22,23 @@ function setup() {
   ].map((data) => {
     const card = element();
     const panel = {style: {}, getBoundingClientRect: () => ({width: 200, height: 300})};
+    const info = {
+      hidden: true, style: {},
+      getBoundingClientRect: () => ({width: 280, height: 180, bottom: 188}),
+    };
     const menu = {
-      open: false,
+      open: false, dataset: {},
       querySelector: (selector) => selector === ".room-actions-menu" ? panel : null,
       contains: () => false,
     };
     const room = element();
     room.hidden = false;
+    room.contains = (target) => target === card;
     room.getBoundingClientRect = () => ({right: 100, top: 100});
     room.querySelector = (selector) => ({
       ".room-card": card,
       ".room-actions": menu,
+      ".room-info": info,
       "[data-room-posting]": data.occupied ? {} : null,
     }[selector] || null);
     menu.closest = () => room;
@@ -42,10 +48,11 @@ function setup() {
       remove() { if (selected === card) selected = null; },
     };
     card.closest = () => room;
+    card.getBoundingClientRect = () => ({right: 100, top: 100});
     card.contains = (target) => target === card;
     card.querySelector = () => ({textContent: data.number});
     card.hasAttribute = () => !data.occupied;
-    return {room, card, menu};
+    return {room, card, menu, info, panel};
   });
   const document = {
     querySelector(selector) {
@@ -88,10 +95,14 @@ test("one tap selects the room and opens its existing action menu", () => {
   tap(rooms[0]);
   assert.equal(shortcut.disabled, false);
   assert.equal(rooms[0].menu.open, false);
+  assert.equal(rooms[0].info.hidden, false);
   runTimer();
   assert.equal(rooms[0].menu.open, true);
+  assert.equal(rooms[0].info.hidden, false);
+  assert.equal(rooms[0].panel.style.top, "196px");
   tap(rooms[1]);
   assert.equal(shortcut.disabled, true);
+  assert.equal(rooms[0].info.hidden, true);
   runTimer();
   assert.equal(rooms[0].menu.open, false);
   assert.equal(rooms[1].menu.open, true);

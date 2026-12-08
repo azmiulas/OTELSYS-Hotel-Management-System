@@ -98,16 +98,29 @@ function positionStatusSubmenu(submenu) {
 
 function positionMenu(menu) {
   const panel = menu.querySelector(".room-actions-menu");
-  const room = menu.closest(".room-card-wrap").getBoundingClientRect();
+  const wrap = menu.closest(".room-card-wrap");
+  const room = wrap.getBoundingClientRect();
   panel.style.position = "fixed";
+  const info = wrap.querySelector(".room-info");
+  if (menu.dataset.touchInfo === "true" && info && !info.hidden) {
+    info.style.left = "8px";
+    info.style.top = "8px";
+    const infoBox = info.getBoundingClientRect();
+    const top = Math.min(infoBox.bottom + 8, window.innerHeight - 80);
+    panel.style.maxHeight = `${Math.max(64, window.innerHeight - top - 8)}px`;
+    panel.style.left = "8px";
+    panel.style.top = `${top}px`;
+    return;
+  }
+  panel.style.maxHeight = "";
   const box = panel.getBoundingClientRect();
   panel.style.left = `${Math.max(8, Math.min(room.right, window.innerWidth - box.width - 8))}px`;
   panel.style.top = `${Math.max(8, Math.min(room.top, window.innerHeight - box.height - 8))}px`;
 }
 
-function showRoomInfo(room) {
+function showRoomInfo(room, allowOpenMenu = false) {
   const menu = room.querySelector(".room-actions");
-  if (menu.open) return;
+  if (menu.open && !allowOpenMenu) return;
   const info = room.querySelector(".room-info");
   if (!info) return;
   const card = room.querySelector(".room-card").getBoundingClientRect();
@@ -141,11 +154,19 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
   const statusSubmenu = room.querySelector("[data-room-status-submenu]");
   let touchClick = false;
 
-  function openMenu() {
-    roomMenus.forEach((other) => { if (other !== menu) other.open = false; });
+  function openMenu(showTouchInfo = false) {
+    roomMenus.forEach((other) => {
+      if (other !== menu) {
+        other.open = false;
+        const otherInfo = other.closest(".room-card-wrap").querySelector(".room-info");
+        if (otherInfo) otherInfo.hidden = true;
+      }
+    });
     document.querySelectorAll("[data-room-status-submenu]").forEach((submenu) => { submenu.open = false; });
-    if (info) info.hidden = true;
+    menu.dataset.touchInfo = String(showTouchInfo);
+    if (info && !showTouchInfo) info.hidden = true;
     menu.open = true;
+    if (showTouchInfo) showRoomInfo(room, true);
     positionMenu(menu);
   }
 
@@ -182,11 +203,11 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
       } else {
         lastTouchCard = card;
         lastTouchTime = now;
+        showRoomInfo(room);
         touchMenuTimer = setTimeout(() => {
-          if (!room.hidden && document.querySelector(".room-card.is-selected") === card) openMenu();
+          if (!room.hidden && document.querySelector(".room-card.is-selected") === card) openMenu(true);
         }, 700);
       }
-      if (info) info.hidden = true;
       return;
     }
     showRoomInfo(room);
@@ -219,6 +240,10 @@ document.addEventListener("click", (event) => {
   roomMenus.forEach((menu) => {
     if (!menu.contains(event.target)) {
       menu.open = false;
+      if (!menu.closest(".room-card-wrap").contains(event.target)) {
+        const info = menu.closest(".room-card-wrap").querySelector(".room-info");
+        if (info) info.hidden = true;
+      }
       const submenu = menu.querySelector("[data-room-status-submenu]");
       if (submenu) submenu.open = false;
     }
