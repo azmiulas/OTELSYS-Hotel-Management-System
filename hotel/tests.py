@@ -4133,7 +4133,7 @@ class ReservationWorkflowTests(TestCase):
             "Walk-in", "Check-in", "Hızlı Check-in", "Grup Check-in", "Oda Blokaj",
             "Check-in İptal", "Checkout", "Grup Checkout", "Rezervasyondaki Diğer Odaları Seç",
             "Mesaj Ekle", "İstek Ekle", "İş Emri Ekle", "Emanet Kasa", "Oda Durum Değiştir",
-            "Posting", "Ödeme", "Oda Detay", "Rezervasyonu Aç", "Reg.Kart",
+            "Posting", "Ödeme", "Oda Detay", "Folyo Görüntüle", "Fatura", "Rezervasyonu Aç", "Reg.Kart",
             "Müşteri Fotoğrafları", "Oda Fotoğrafları",
         ]
         for menu in (free_menu, reserved_menu, occupied_menu):
@@ -4150,6 +4150,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn(f'href="{reverse("check_in", args=[reserved.pk])}">Check-in', reserved_menu)
         self.assertIn(f'href="{reverse("group_check_in")}">Grup Check-in', reserved_menu)
         self.assertIn(f'href="{reverse("room_payment", args=[reserved.pk])}">Ödeme', reserved_menu)
+        self.assertIn(f'href="{reverse("folio_preview", args=[reserved.pk])}">Folyo Görüntüle', reserved_menu)
+        self.assertIn(f'href="{reverse("room_invoice", args=[reserved.pk])}">Fatura', reserved_menu)
         self.assertIn(f'href="{reverse("room_folio", args=[reserved.pk])}">Rezervasyonu Aç', reserved_menu)
         self.assertIn(
             f'action="{reverse("cancel_room_check_in", args=[occupied.pk])}"',
@@ -4163,11 +4165,15 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn(f'href="{reverse("reservation_detail", args=[occupied.pk])}">Checkout', occupied_menu)
         self.assertIn(f'href="{reverse("customer_entry", args=[occupied.pk])}">Misafir ekle', occupied_menu)
         self.assertIn(f'href="{reverse("room_payment", args=[occupied.pk])}">Ödeme', occupied_menu)
+        self.assertIn(f'href="{reverse("folio_preview", args=[occupied.pk])}">Folyo Görüntüle', occupied_menu)
+        self.assertIn(f'href="{reverse("room_invoice", args=[occupied.pk])}">Fatura', occupied_menu)
         self.assertIn(f'data-room-posting data-payment-modal data-modal-title="Posting penceresi" href="{reverse("room_posting", args=[occupied.pk])}">Posting', occupied_menu)
         for menu in (free_menu, reserved_menu):
             self.assertIn('disabled title="Yalnızca check-in yapılmış konaklamalarda kullanılabilir">Posting', menu)
         self.assertIn(f'href="{reverse("room_folio", args=[occupied.pk])}">Rezervasyonu Aç', occupied_menu)
         self.assertIn('disabled title="Bu oda için kullanılamıyor">Rezervasyonu Aç', free_menu)
+        self.assertIn('disabled title="Fatura için önce rezervasyon oluşturun">Fatura', free_menu)
+        self.assertIn('disabled title="Folyo için önce rezervasyon oluşturun">Folyo Görüntüle', free_menu)
 
     def test_room_status_submenu_is_conditional_and_only_shows_valid_transitions(self):
         clean_reserved_room = Room.objects.get(number="100A")
