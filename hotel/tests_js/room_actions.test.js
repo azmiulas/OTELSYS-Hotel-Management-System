@@ -1,0 +1,111 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+function setup() {
+  const handlers = {};
+  const element = () => ({
+    handlers: {},
+    addEventListener(name, callback) { this.handlers[name] = callback; },
+  });
+  const status = {dataset: {message: "Room {number} selected"}};
+  const shortcut = {dataset: {unavailableTitle: "Unavailable"}};
+  const navigations = [];
+  const dialogOpens = [];
+  let selected = null;
+  let timer = null;
+  const rooms = [
+    {number: "100A", occupied: true},
+    {number: "100B", occupied: false},
+  ].map((data) => {
+    const card = element();
+    const panel = {style: {}, getBoundingClientRect: () => ({width: 200, height: 300})};
+    const menu = {
+      open: false,
+      querySelector: (selector) => selector === ".room-actions-menu" ? panel : null,
+      contains: () => false,
+    };
+    const room = element();
+    room.hidden = false;
+    room.getBoundingClientRect = () => ({right: 100, top: 100});
+    room.querySelector = (selector) => ({
+      ".room-card": card,
+      ".room-actions": menu,
+      "[data-room-posting]": data.occupied ? {} : null,
+    }[selector] || null);
+    menu.closest = () => room;
+    card.href = `/room/${data.number}`;
+    card.classList = {
+      add() { selected = card; },
+      remove() { if (selected === card) selected = null; },
+    };
+    card.closest = () => room;
+    card.contains = (target) => target === card;
+    card.querySelector = () => ({textContent: data.number});
+    card.hasAttribute = () => !data.occupied;
+    return {room, card, menu};
+  });
+  const document = {
+    querySelector(selector) {
+      return {
+        "[data-room-selection-status]": status,
+        "[data-posting-shortcut]": shortcut,
+        ".room-card.is-selected": selected,
+      }[selector] || null;
+    },
+    querySelectorAll(selector) {
+      if (selector === ".room-card-wrap") return rooms.map(({room}) => room);
+      if (selector === ".room-actions") return rooms.map(({menu}) => menu);
+      return [];
+    },
+    addEventListener(name, callback) { handlers[name] = callback; },
+  };
+  const window = {
+    innerWidth: 390, innerHeight: 844,
+    addEventListener() {},
+    location: {assign(url) { navigations.push(url); }},
+    openReservationDialog(card) { dialogOpens.push(card.href); },
+    open(url) { navigations.push(url); },
+  };
+  const script = fs.readFileSync(path.join(__dirname, "../static/hotel/room_actions.js"), "utf8");
+  vm.runInNewContext(script, {
+    document, window, Date,
+    setTimeout(callback) { timer = callback; return 1; },
+    clearTimeout() { timer = null; },
+  });
+  const tap = ({card}) => {
+    card.handlers.pointerdown({pointerType: "touch"});
+    card.handlers.click({detail: 1, button: 0, preventDefault() {}});
+    handlers.click({target: card});
+  };
+  return {rooms, shortcut, navigations, dialogOpens, tap, runTimer: () => timer?.()};
+}
+
+test("one tap selects the room and opens its existing action menu", () => {
+  const {rooms, shortcut, tap, runTimer} = setup();
+  tap(rooms[0]);
+  assert.equal(shortcut.disabled, false);
+  assert.equal(rooms[0].menu.open, false);
+  runTimer();
+  assert.equal(rooms[0].menu.open, true);
+  tap(rooms[1]);
+  assert.equal(shortcut.disabled, true);
+  runTimer();
+  assert.equal(rooms[0].menu.open, false);
+  assert.equal(rooms[1].menu.open, true);
+});
+
+test("two taps open the existing folio or reservation dialog", () => {
+  const {rooms, tap, navigations, dialogOpens, runTimer} = setup();
+  tap(rooms[0]);
+  assert.deepEqual(navigations, []);
+  tap(rooms[0]);
+  assert.deepEqual(navigations, ["/room/100A"]);
+  runTimer();
+  assert.equal(rooms[0].menu.open, false);
+  tap(rooms[1]);
+  tap(rooms[1]);
+  assert.deepEqual(dialogOpens, ["/room/100B"]);
+});

@@ -3,6 +3,9 @@ const roomSelectionStatus = document.querySelector("[data-room-selection-status]
 const roomBlockDialog = document.querySelector("[data-room-block-dialog]");
 const roomBlockForm = roomBlockDialog?.querySelector("[data-room-block-form]");
 const roomBlockError = roomBlockDialog?.querySelector("[data-room-block-error]");
+let lastTouchCard = null;
+let lastTouchTime = 0;
+let touchMenuTimer = null;
 
 if (roomBlockDialog) {
   let roomBlockSubmitting = false;
@@ -136,6 +139,7 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
   const info = room.querySelector(".room-info");
   const menu = room.querySelector(".room-actions");
   const statusSubmenu = room.querySelector("[data-room-status-submenu]");
+  let touchClick = false;
 
   function openMenu() {
     roomMenus.forEach((other) => { if (other !== menu) other.open = false; });
@@ -160,16 +164,37 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
   card.addEventListener("mouseleave", () => { if (info) info.hidden = true; });
   card.addEventListener("focus", () => showRoomInfo(room));
   card.addEventListener("blur", () => { if (info) info.hidden = true; });
+  card.addEventListener("pointerdown", (event) => {
+    touchClick = event.pointerType === "touch";
+  });
   card.addEventListener("click", (event) => {
     if (event.detail === 0 || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     selectRoom(card);
     menu.open = false;
+    if (touchClick) {
+      const now = Date.now();
+      clearTimeout(touchMenuTimer);
+      if (lastTouchCard === card && now - lastTouchTime <= 700) {
+        lastTouchCard = null;
+        if (card.hasAttribute("data-reservation-modal")) window.openReservationDialog(card);
+        else window.location.assign(card.href);
+      } else {
+        lastTouchCard = card;
+        lastTouchTime = now;
+        touchMenuTimer = setTimeout(() => {
+          if (!room.hidden && document.querySelector(".room-card.is-selected") === card) openMenu();
+        }, 700);
+      }
+      if (info) info.hidden = true;
+      return;
+    }
     showRoomInfo(room);
   });
   card.addEventListener("dblclick", (event) => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    if (touchClick) return;
     if (card.hasAttribute("data-reservation-modal")) window.openReservationDialog(card);
     else window.open(card.href, "_blank", "noopener");
   });
@@ -187,6 +212,10 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
 });
 
 document.addEventListener("click", (event) => {
+  if (lastTouchCard && !lastTouchCard.contains(event.target)) {
+    clearTimeout(touchMenuTimer);
+    lastTouchCard = null;
+  }
   roomMenus.forEach((menu) => {
     if (!menu.contains(event.target)) {
       menu.open = false;
@@ -198,6 +227,8 @@ document.addEventListener("click", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
+    clearTimeout(touchMenuTimer);
+    lastTouchCard = null;
     roomMenus.forEach((menu) => {
       if (menu.open) {
         menu.open = false;

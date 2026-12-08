@@ -89,8 +89,10 @@
           </form>
         </details>
         <div class="room-actions-divider"></div>
-        {% if item.reservation.status == "Check-in" %}<a data-room-posting data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' item.reservation.pk %}">Posting</a>{% else %}<button type="button" disabled title="{% translate 'Yalnızca check-in yapılmış konaklamalarda kullanılabilir' %}">Posting</button>{% endif %}
-        {% if item.reservation %}<a data-payment-modal href="{% url 'room_payment' item.reservation.pk %}">{% translate "Ödeme" %}</a>{% else %}<button type="button" disabled title="{% translate 'Ödeme için önce rezervasyon oluşturun' %}">{% translate "Ödeme" %}</button>{% endif %}
+        <div class="room-financial-actions">
+          {% if item.reservation.status == "Check-in" %}<a data-room-posting data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' item.reservation.pk %}">Posting</a>{% else %}<button type="button" disabled title="{% translate 'Yalnızca check-in yapılmış konaklamalarda kullanılabilir' %}">Posting</button>{% endif %}
+          {% if item.reservation %}<a data-payment-modal href="{% url 'room_payment' item.reservation.pk %}">{% translate "Ödeme" %}</a>{% else %}<button type="button" disabled title="{% translate 'Ödeme için önce rezervasyon oluşturun' %}">{% translate "Ödeme" %}</button>{% endif %}
+        </div>
         <div class="room-actions-divider"></div>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Detay" %}</button>
         <div class="room-actions-divider"></div>
