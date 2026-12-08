@@ -1,0 +1,115 @@
+.checkout-window {
+  width: min(100%, 720px);
+  margin: 2rem auto;
+  border: 1px solid #8799ad;
+  border-radius: 0.4rem;
+  background: #dce8f4;
+  box-shadow: 0 1rem 2.5rem #182b4030;
+  color: #1d2b3a;
+}
+
+.checkout-window-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1rem;
+  background: #f3f6f9;
+  border-bottom: 1px solid #aebdcb;
+}
+
+.checkout-window-header h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.checkout-window-header a {
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.checkout-window form {
+  padding: 1rem;
+}
+
+.checkout-print-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #9aacc0;
+  background: #c9d9e9;
+}
+
+.checkout-print-options legend {
+  padding: 0 0.3rem;
+  font-size: 0.82rem;
+}
+
+.checkout-print-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.checkout-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem 1.4rem;
+}
+
+.checkout-details dl {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 0.8fr) minmax(0, 1.2fr);
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.checkout-details dt {
+  font-weight: 600;
+}
+
+.checkout-details dd {
+  min-width: 0;
+  margin: 0;
+  padding: 0.15rem 0.35rem;
+  overflow-wrap: anywhere;
+  background: #f4f7fb;
+  border: 1px solid #b1bed0;
+}
+
+.checkout-disclaimer {
+  margin: 1rem 0;
+  color: #4b5c6e;
+  font-size: 0.82rem;
+}
+
+.checkout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #aebdcb;
+}
+
+.checkout-result {
+  max-width: 720px;
+}
+
+.checkout-messages {
+  padding: 0 1rem;
+}
+
+@media (max-width: 600px) {
+  .checkout-window {
+    margin: 1rem auto;
+  }
+
+  .checkout-details {
+    grid-template-columns: 1fr;
+  }
+}

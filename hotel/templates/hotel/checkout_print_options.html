@@ -1,0 +1,14 @@
+{% extends "hotel/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Checkout tamamlandı" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
+{% block content %}
+<main class="page-shell checkout-result">
+  <h1>{% translate "Checkout tamamlandı" %}</h1>
+  <p>{% translate "Seçtiğiniz belgeleri görüntüleyip yazdırabilirsiniz." %}</p>
+  <div class="form-actions">
+    <a class="button primary" href="{% url 'folio_preview' reservation.pk %}">{% translate "Folyo yazdır" %}</a>
+    <a class="button secondary" href="{% url 'room_invoice' reservation.pk %}">{% translate "Fatura taslağını yazdır" %}</a>
+    <a class="button secondary" href="{% url 'rooms' %}">{% translate "Oda planına dön" %}</a>
+  </div>
+</main>
+{% endblock %}

@@ -2642,9 +2642,23 @@ def cancel_guest_check_in(request, pk):
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
 def check_out(request, pk):
-    if request.method != "POST":
-        return redirect("reservation_detail", pk=pk)
+    if request.method == "GET":
+        reservation = get_object_or_404(
+            Reservation.objects.select_related("room").prefetch_related(
+                "guests", "additional_room_assignments__room",
+            ),
+            pk=pk,
+        )
+        if reservation.status != Reservation.Status.CHECKED_IN or not reservation.has_all_rooms_assigned:
+            messages.error(request, _("Yalnızca oda atanmış, check-in yapılmış konaklamalar check-out edilebilir."))
+            return redirect("room_folio", pk=pk)
+        return render(request, "hotel/checkout.html", {
+            "reservation": reservation,
+            "balance": reservation_balance(reservation),
+        })
+
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
@@ -2667,4 +2681,14 @@ def check_out(request, pk):
                 room.housekeeping_updated_at = timezone.now()
                 room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
             messages.success(request, _("Check-out tamamlandı."))
-    return redirect("reservation_detail", pk=pk)
+            print_folio = request.POST.get("print_folio") == "1"
+            print_invoice = request.POST.get("print_invoice") == "1"
+            if print_folio and print_invoice:
+                return render(request, "hotel/checkout_print_options.html", {
+                    "reservation": reservation,
+                })
+            if print_folio:
+                return redirect(f"{reverse('folio_preview', args=[pk])}?print=1")
+            if print_invoice:
+                return redirect(f"{reverse('room_invoice', args=[pk])}?print=1")
+    return redirect("rooms")

@@ -13,7 +13,7 @@
     <details class="folio-menu">
       <summary><span>▣</span> Checkout</summary>
       <div class="folio-menu-options">
-        <form method="post" action="{% url 'check_out' reservation.pk %}">{% csrf_token %}<button type="submit">{% translate "Oda Checkout" %}</button></form>
+        <a href="{% url 'check_out' reservation.pk %}">{% translate "Oda Checkout" %}</a>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Müşteri Checkout" %}</button>
       </div>
     </details>

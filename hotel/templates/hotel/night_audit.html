@@ -86,7 +86,7 @@
       <tr><td>{{ reservation.assigned_room_numbers }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
       <td><form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">
         {{ row.form.check_out }}<button class="button secondary" name="action" value="extend_stay">{% translate "Çıkışı uzat" %}</button>
-        <a class="button primary" target="_blank" rel="noopener" href="{% url 'reservation_detail' reservation.pk %}">Check-out</a>
+        <a class="button primary" target="_blank" rel="noopener" href="{% url 'check_out' reservation.pk %}">Check-out</a>
       </form></td></tr>
       {% endwith %}{% endfor %}</tbody>
     </table></div>

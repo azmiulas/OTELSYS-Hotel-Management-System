@@ -1013,8 +1013,7 @@ class ReservationWorkflowTests(TestCase):
         for value in ("Misafir Kartı", "Ada", "Yilmaz", "300,00", "120,00", "100A", "-180,00 TL"):
             self.assertContains(response, value)
         self.assertContains(response, f'href="{reverse("room_payment", args=[reservation.pk])}"')
-        self.assertContains(response, f'action="{reverse("check_out", args=[reservation.pk])}"')
-        self.assertContains(response, '<button type="submit">Oda Checkout</button>')
+        self.assertContains(response, f'href="{reverse("check_out", args=[reservation.pk])}">Oda Checkout</a>')
         self.assertContains(response, 'disabled title="Henüz kullanılamıyor">Müşteri Checkout</button>')
         for label in ("Oda Transfer", "Kişi Transfer", "Otomatik Posting", "Provizyon"):
             self.assertContains(response, f'disabled title="Henüz kullanılamıyor">{label}</button>')
@@ -3400,7 +3399,7 @@ class ReservationWorkflowTests(TestCase):
         )
 
     def test_check_in_and_check_out_follow_legacy_status_rules(self):
-        reservation = self.create_reservation()
+        reservation = self.create_reservation(check_in=self.today)
         response = self.client.post(
             reverse("check_in", args=[reservation.pk]),
             self.guest_formset(self.guest_data()),
@@ -3411,7 +3410,20 @@ class ReservationWorkflowTests(TestCase):
 
         self.room.housekeeping_status = Room.HousekeepingStatus.CLEAN
         self.room.save(update_fields=["housekeeping_status"])
-        self.client.post(reverse("check_out", args=[reservation.pk]))
+        checkout_url = reverse("check_out", args=[reservation.pk])
+        checkout_screen = self.client.get(checkout_url)
+        self.assertEqual(checkout_screen.status_code, 200)
+        self.assertTemplateUsed(checkout_screen, "hotel/checkout.html")
+        self.assertContains(checkout_screen, "Folyo yazdır")
+        self.assertContains(checkout_screen, "Fatura yazdır")
+        self.assertContains(checkout_screen, "Müşteri")
+        self.assertContains(
+            self.client.get(reverse("rooms")),
+            f'href="{checkout_url}"',
+        )
+
+        response = self.client.post(checkout_url)
+        self.assertRedirects(response, reverse("rooms"))
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
         self.assertIsNotNone(reservation.checked_out_at)
@@ -3432,7 +3444,6 @@ class ReservationWorkflowTests(TestCase):
             self.client.get(reverse("rooms")),
             f'class="room-card free dirty"\n       href="{reverse("reservation_create")}?room={self.room.pk}"',
         )
-
         self.client.post(
             reverse("check_in", args=[reservation.pk]),
             self.guest_formset(self.guest_data()),
@@ -3440,6 +3451,43 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
         self.assertEqual(reservation.guests.count(), 1)
+
+    def test_checkout_print_choices_route_to_selected_preview(self):
+        folio_reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        folio_response = self.client.post(
+            reverse("check_out", args=[folio_reservation.pk]),
+            {"print_folio": "1"},
+        )
+        self.assertRedirects(
+            folio_response,
+            f'{reverse("folio_preview", args=[folio_reservation.pk])}?print=1',
+        )
+
+        invoice_reservation = self.create_reservation(
+            reservation_id="1001",
+            status=Reservation.Status.CHECKED_IN,
+        )
+        invoice_response = self.client.post(
+            reverse("check_out", args=[invoice_reservation.pk]),
+            {"print_invoice": "1"},
+        )
+        self.assertRedirects(
+            invoice_response,
+            f'{reverse("room_invoice", args=[invoice_reservation.pk])}?print=1',
+        )
+
+        both_reservation = self.create_reservation(
+            reservation_id="1002",
+            status=Reservation.Status.CHECKED_IN,
+        )
+        both_response = self.client.post(
+            reverse("check_out", args=[both_reservation.pk]),
+            {"print_folio": "1", "print_invoice": "1"},
+        )
+        self.assertEqual(both_response.status_code, 200)
+        self.assertTemplateUsed(both_response, "hotel/checkout_print_options.html")
+        self.assertContains(both_response, reverse("folio_preview", args=[both_reservation.pk]))
+        self.assertContains(both_response, reverse("room_invoice", args=[both_reservation.pk]))
 
     def test_room_check_in_cancel_returns_room_to_reservation(self):
         reservation = self.create_reservation(
@@ -4234,7 +4282,7 @@ class ReservationWorkflowTests(TestCase):
             'disabled title="Check-in iptali yalnızca check-in yapılmış rezervasyonlarda kullanılabilir.">Check-in İptal',
             reserved_menu,
         )
-        self.assertIn(f'href="{reverse("reservation_detail", args=[occupied.pk])}">Checkout', occupied_menu)
+        self.assertIn(f'href="{reverse("check_out", args=[occupied.pk])}">Checkout', occupied_menu)
         self.assertIn(f'href="{reverse("customer_entry", args=[occupied.pk])}">Misafir ekle', occupied_menu)
         self.assertIn(f'href="{reverse("room_payment", args=[occupied.pk])}">Ödeme', occupied_menu)
         self.assertIn(f'href="{reverse("folio_preview", args=[occupied.pk])}">Folyo Görüntüle', occupied_menu)

@@ -65,7 +65,7 @@
         <div class="room-actions-divider"></div>
         {% if item.reservation.status == "Check-in" and not item.check_in_cancel_error %}<form method="post" action="{% url 'cancel_room_check_in' item.reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<input type="hidden" name="return_to" value="rooms"><button type="submit">{% translate "Check-in İptal" %}</button></form>{% else %}<button type="button" disabled title="{{ item.check_in_cancel_error|default:'Bu oda için kullanılamıyor' }}">{% translate "Check-in İptal" %}</button>{% endif %}
         <div class="room-actions-divider"></div>
-        {% if item.reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'reservation_detail' item.reservation.pk %}">Checkout</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Checkout</button>{% endif %}
+        {% if item.reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'check_out' item.reservation.pk %}">Checkout</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Checkout</button>{% endif %}
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Grup Checkout" %}</button>
         <div class="room-actions-divider"></div>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Rezervasyondaki Diğer Odaları Seç" %}</button>

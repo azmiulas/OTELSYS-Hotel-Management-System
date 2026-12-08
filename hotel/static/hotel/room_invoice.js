@@ -79,6 +79,9 @@ invoiceForm.elements.namedItem("bill_to_guest")?.addEventListener("change", even
 });
 
 document.querySelector("[data-invoice-print]").addEventListener("click", () => window.print());
+if (new URLSearchParams(window.location.search).get("print") === "1") {
+  window.addEventListener("load", () => window.print(), { once: true });
+}
 document.querySelector("[data-invoice-agency]").addEventListener("click", () => {
   invoiceForm.elements.namedItem("customer_name").value = invoiceForm.elements.namedItem("agency").value;
   updatePreview();
