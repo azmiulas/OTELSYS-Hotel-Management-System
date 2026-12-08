@@ -665,6 +665,9 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, 'id="workspace-drawer" aria-label="Ana menü"')
         self.assertContains(response, 'aria-label="Menüyü kapat"')
         self.assertContains(response, 'class="drawer-shortcuts"')
+        drawer_shortcuts = response.content.decode().split('class="drawer-shortcuts"', 1)[1].split("</nav>", 1)[0]
+        self.assertIn(f'href="{reverse("reservation_plan")}"', drawer_shortcuts)
+        self.assertNotIn(f'href="{reverse("reservation_list")}"', drawer_shortcuts)
         self.assertContains(response, "navigation_drawer.js")
         self.assertContains(response, '<summary>Ön Büro</summary>', html=True)
         self.assertContains(response, '<li class="menu-separator" aria-disabled="true">Emanetler</li>', html=True)
@@ -691,6 +694,9 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, f'href="{reverse("reports")}"')
         response = self.client.get(reverse("reservation_list"))
         self.assertContains(response, f'href="{reverse("reservation_list")}" aria-current="page"')
+        response = self.client.get(reverse("reservation_plan"))
+        drawer_shortcuts = response.content.decode().split('class="drawer-shortcuts"', 1)[1].split("</nav>", 1)[0]
+        self.assertIn(f'href="{reverse("reservation_plan")}" aria-current="page"', drawer_shortcuts)
         modal = self.client.get(reverse("reservation_create"), {"modal": "1"})
         self.assertNotContains(modal, 'id="workspace-drawer"')
 

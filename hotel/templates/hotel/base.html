@@ -35,7 +35,7 @@
     <div class="drawer-heading"><strong>OTELSYS</strong><button type="button" aria-label="{% translate 'Menüyü kapat' %}" data-drawer-close>×</button></div>
     <nav class="drawer-shortcuts" aria-label="{% translate 'Hızlı erişim' %}">
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">{% translate "Odalar" %}</a>
-      <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}">{% translate "Rezervasyonlar" %}</a>
+      <a href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %}</a>
       <a data-reservation-modal href="{% url 'reservation_create' %}">{% translate "Yeni rezervasyon" %}</a>
     </nav>
     <nav class="workspace-flow" aria-label="{% translate 'Çalışma alanı menüsü' %}">
