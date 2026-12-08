@@ -1039,7 +1039,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(details.context["form"]["last_name"].value(), "Kaya")
 
     def test_folio_preview_includes_all_movements_and_authoritative_balance(self):
-        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN, reservation_group=Reservation.ReservationGroup.INTERNET)
+        self.create_saved_guest(reservation, first_name="Mina", last_name="Kaya")
         for _ in range(14):
             self.create_payment(reservation, "10.00")
         audit = NightAudit.objects.create(date=self.business_date, completed_by=self.user)
@@ -1056,6 +1057,9 @@ class ReservationWorkflowTests(TestCase):
         url = reverse("folio_preview", args=[reservation.pk])
         self.assertContains(self.client.get(reverse("room_folio", args=[reservation.pk])), f'href="{url}"')
         response = self.client.get(url)
+        self.assertContains(response, "Mina Kaya")
+        self.assertContains(response, "INTERNET")
+        self.assertContains(response, "Kur: 1,000000")
         self.assertContains(response, "Test minibar")
         self.assertContains(response, "Konaklama Bedeli")
         self.assertContains(response, "140,00")

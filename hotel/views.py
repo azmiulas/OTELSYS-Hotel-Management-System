@@ -1476,7 +1476,7 @@ def folio_movements(reservation):
 def folio_preview(request, pk):
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
-            "payments__created_by", "audit_postings__audit__completed_by",
+            "guests", "payments__created_by", "audit_postings__audit__completed_by",
             "manual_postings__created_by", "additional_room_assignments__room",
         ), pk=pk,
     )
