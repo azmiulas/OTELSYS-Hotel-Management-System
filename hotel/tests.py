@@ -2187,9 +2187,10 @@ class ReservationWorkflowTests(TestCase):
         reservation.status = Reservation.Status.CHECKED_IN
         reservation.save(update_fields=["status"])
         data["price"] = "200.00"
-        self.client.post(reverse("reservation_edit", args=[reservation.pk]), data)
+        response = self.client.post(reverse("reservation_edit", args=[reservation.pk]), data)
+        self.assertRedirects(response, reverse("reservation_screen", args=[reservation.pk]))
         reservation.refresh_from_db()
-        self.assertEqual(reservation.price, Decimal("150.00"))
+        self.assertEqual(reservation.price, Decimal("200.00"))
 
     def test_edit_preserves_nightly_rates_until_currency_changes(self):
         day = self.business_date
@@ -2783,6 +2784,73 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(response.headers["X-Frame-Options"], "SAMEORIGIN")
         for field in response.context["form"]:
             self.assertContains(response, f'name="{field.html_name}"', count=1)
+
+    def test_room_block_quick_check_in_creates_stay_and_opens_editable_reservation(self):
+        day = current_business_day().date
+        response = self.client.post(
+            reverse("room_block_quick_check_in", args=[self.room.pk]), {"nights": "3"},
+        )
+        self.assertEqual(response.status_code, 200)
+        reservation = Reservation.objects.get()
+        self.assertEqual(response.json()["edit_url"], f'{reverse("reservation_edit", args=[reservation.pk])}?modal=1')
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(reservation.checked_in_on, day)
+        self.assertEqual((reservation.check_in, reservation.check_out), (day, day + timedelta(days=3)))
+        self.assertEqual(reservation.room, self.room)
+        self.assertEqual(reservation.guest_name, "ODA BLOKAJ")
+        self.assertEqual(reservation.price, Decimal("0"))
+        self.assertFalse(reservation.guests.exists())
+
+        edit_page = self.client.get(reverse("reservation_edit", args=[reservation.pk]))
+        self.assertContains(edit_page, "REZERVASYON EKRANI")
+        self.assertContains(edit_page, "Misafir ekle")
+        self.assertFalse(edit_page.context["form"].fields["guest_first_name"].disabled)
+        self.assertFalse(edit_page.context["form"].fields["price"].disabled)
+
+        update = {
+            "guest_first_name": "Mina", "guest_last_name": "Kaya", "room": self.room.pk,
+            "room_type": self.room.room_type, "room_count": "1", "guest_count": "2",
+            "children_count": "0", "price": "250.00", "currency": "TRY",
+            "check_in": day.isoformat(), "check_out": (day + timedelta(days=4)).isoformat(),
+            "check_in_time": "12:00", "check_out_time": "12:00", "board": "RO",
+            "payment_type": "self_payment", "source": "walk_in", "credit_type": "standard",
+            "booking_status": "guaranteed",
+        }
+        saved = self.client.post(reverse("reservation_edit", args=[reservation.pk]), update)
+        self.assertRedirects(saved, reverse("reservation_screen", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual((reservation.guest_name, reservation.guest_count), ("Mina Kaya", 2))
+        self.assertEqual(reservation.price, Decimal("250.00"))
+        self.assertEqual(reservation.check_out, day + timedelta(days=4))
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        details = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+        self.assertContains(details, f'href="{reverse("reservation_edit", args=[reservation.pk])}">Düzenle</a>')
+
+        guest_response = self.client.post(
+            reverse("check_in", args=[reservation.pk]),
+            self.guest_formset(self.guest_data(), initial_forms=1),
+        )
+        self.assertRedirects(guest_response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertEqual(reservation.guests.count(), 1)
+
+    def test_room_block_quick_check_in_rejects_occupied_room_and_invalid_duration(self):
+        day = current_business_day().date
+        occupied = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=day, check_out=day + timedelta(days=2),
+        )
+        response = self.client.post(
+            reverse("room_block_quick_check_in", args=[occupied.room_id]), {"nights": "1"},
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertFalse(Reservation.objects.filter(guest_first_name="ODA").exists())
+
+        response = self.client.post(
+            reverse("room_block_quick_check_in", args=[Room.objects.get(number="100B").pk]),
+            {"nights": "0"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Reservation.objects.count(), 1)
 
     def test_walk_in_modal_validates_and_saves_reservation(self):
         url = f'{reverse("reservation_create")}?room={self.room.pk}&modal=1'
@@ -3652,7 +3720,8 @@ class ReservationWorkflowTests(TestCase):
             self.assertEqual(positions, sorted(positions))
             for label in ("Posting", "Oda Detay", "Müşteri Fotoğrafları"):
                 self.assertIn(f'disabled title="Henüz kullanılamıyor">{label}', menu)
-            self.assertIn(f'href="{reverse("room_block")}">Oda Blokaj</a>', menu)
+            self.assertIn('data-room-block-launch', menu)
+            self.assertIn(">Oda Blokaj</button>", menu)
 
         self.assertIn(f'href="{reverse("reservation_create")}?room=', free_menu)
         self.assertIn('disabled title="Ödeme için önce rezervasyon oluşturun">Ödeme', free_menu)

@@ -4081,3 +4081,24 @@ msgstr "The reservation no longer starts on this date."
 
 msgid "Kilitli oda ataması veya tarihleri değiştirilemez."
 msgstr "A locked room assignment or its dates cannot be changed."
+
+msgid "Gün Sayısı"
+msgstr "Number of nights"
+
+msgid "Geçerli bir gün sayısı girin."
+msgstr "Enter a valid number of nights."
+
+msgid "Gün sayısı en az 1 olmalıdır."
+msgstr "The number of nights must be at least 1."
+
+msgid "Seçilen oda bu tarihlerde müsait değil."
+msgstr "The selected room is not available for these dates."
+
+msgid "Bu durumdaki rezervasyon düzenlenemez."
+msgstr "A reservation in this status cannot be edited."
+
+msgid "Check-in yapılmış konaklamada oda sayısı atanmış oda sayısıyla aynı olmalıdır."
+msgstr "A checked-in stay must have one assigned room for every reserved room."
+
+msgid "Check-in yapılmış konaklamanın giriş tarihi ileri bir tarih olamaz."
+msgstr "A checked-in stay cannot have an arrival date in the future."

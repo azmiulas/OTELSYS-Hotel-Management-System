@@ -190,6 +190,14 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .shared-confirmation-title { padding: 8px; background: #f1f1f1; }
 .shared-confirmation p { min-height: 100px; margin: 0; padding: 8px; background: #f5dfb3; font-weight: bold; }
 .shared-confirmation-buttons { display: flex; justify-content: center; gap: 26px; padding: 5px; }
+.room-block-duration-dialog { width: min(300px, calc(100vw - 20px)); padding: 0; border: 1px solid #8797aa; border-radius: 6px; background: #adbfda; color: #111; box-shadow: 0 8px 24px #11182755; font: 12px Tahoma, Arial, sans-serif; }
+.room-block-duration-dialog::backdrop { background: #14213b33; }
+.room-block-duration-dialog form { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; padding: 0 14px 12px; }
+.room-block-duration-dialog .shared-confirmation-title, .room-block-duration-dialog [data-room-block-error], .room-block-duration-dialog .shared-confirmation-buttons { grid-column: 1 / -1; }
+.room-block-duration-dialog input { width: 72px; }
+.room-block-duration-dialog [data-room-block-error] { margin: 0; color: #9b1c1c; }
+.room-block-duration-dialog .shared-confirmation-buttons { justify-content: flex-end; gap: 8px; }
+.room-block-duration-dialog button { padding: 5px 12px; }
 .room-selection-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .room-card-wrap { position: relative; }
 .room-info { position: fixed; z-index: 10; width: min(280px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: 10px 12px; border: 1px solid #8489c4; border-radius: 6px; background: #d6d8ff; color: #172033; box-shadow: 0 4px 12px #17203330; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; pointer-events: none; }

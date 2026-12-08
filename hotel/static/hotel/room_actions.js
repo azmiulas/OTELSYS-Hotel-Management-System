@@ -1,5 +1,65 @@
 const roomMenus = document.querySelectorAll(".room-actions");
 const roomSelectionStatus = document.querySelector("[data-room-selection-status]");
+const roomBlockDialog = document.querySelector("[data-room-block-dialog]");
+const roomBlockForm = roomBlockDialog?.querySelector("[data-room-block-form]");
+const roomBlockError = roomBlockDialog?.querySelector("[data-room-block-error]");
+
+if (roomBlockDialog) {
+  let roomBlockSubmitting = false;
+  window.makeDialogDraggable?.(
+    roomBlockDialog, roomBlockDialog.querySelector("[data-room-block-drag-handle]"),
+  );
+  roomBlockDialog.addEventListener("cancel", event => {
+    if (roomBlockSubmitting) event.preventDefault();
+  });
+  roomBlockDialog.querySelector("[data-room-block-cancel]").addEventListener("click", () => {
+    roomBlockDialog.close();
+  });
+  document.querySelectorAll("[data-room-block-launch]").forEach(button => {
+    button.addEventListener("click", () => {
+      button.closest(".room-actions").open = false;
+      roomBlockForm.dataset.blockUrl = button.dataset.blockUrl;
+      roomBlockError.hidden = true;
+      roomBlockDialog.showModal();
+      const nights = roomBlockForm.querySelector("[data-room-block-nights]");
+      nights.focus();
+      nights.select();
+    });
+  });
+  roomBlockForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const nights = roomBlockForm.querySelector("[data-room-block-nights]");
+    if (!nights.reportValidity()) return;
+    roomBlockError.hidden = true;
+    const submit = roomBlockForm.querySelector('[type="submit"]');
+    const cancel = roomBlockForm.querySelector("[data-room-block-cancel]");
+    roomBlockSubmitting = true;
+    submit.disabled = true;
+    cancel.disabled = true;
+    try {
+      const response = await fetch(roomBlockForm.dataset.blockUrl, {
+        method: "POST",
+        body: new FormData(roomBlockForm),
+        headers: {Accept: "application/json"},
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || `Check-in failed: ${response.status}`);
+      roomBlockSubmitting = false;
+      roomBlockDialog.close();
+      const editLink = document.createElement("a");
+      editLink.href = payload.edit_url;
+      window.openReservationDialog(editLink);
+    } catch (error) {
+      roomBlockError.textContent = error.message;
+      roomBlockError.hidden = false;
+    } finally {
+      roomBlockSubmitting = false;
+      submit.disabled = false;
+      cancel.disabled = false;
+    }
+  });
+}
+
 function selectRoom(card) {
   document.querySelector(".room-card.is-selected")?.classList.remove("is-selected");
   card.classList.add("is-selected");

@@ -1200,12 +1200,69 @@ def reservation_create(request):
 
 
 @login_required
+@require_POST
+def room_block_quick_check_in(request, room_id):
+    raw_nights = request.POST.get("nights", "")
+    if not raw_nights.isascii() or not raw_nights.isdecimal() or len(raw_nights) > 6:
+        return JsonResponse({"error": _("Geçerli bir gün sayısı girin.")}, status=400)
+    nights = int(raw_nights)
+    if nights < 1:
+        return JsonResponse({"error": _("Gün sayısı en az 1 olmalıdır.")}, status=400)
+
+    with transaction.atomic():
+        day = lock_business_day()
+        Room.objects.select_for_update().order_by("pk").first()
+        room = Room.objects.select_for_update().filter(pk=room_id).first()
+        if room is None:
+            return JsonResponse({"error": _("Seçilen oda bulunamadı.")}, status=404)
+        try:
+            check_out = day.date + timedelta(days=nights)
+        except OverflowError:
+            return JsonResponse({"error": _("Geçerli bir gün sayısı girin.")}, status=400)
+        if not room_available_for_stay(room, day.date, check_out):
+            return JsonResponse(
+                {"error": _("Seçilen oda bu tarihlerde müsait değil.")},
+                status=409,
+            )
+
+        numeric_ids = [
+            int(value) for value in Reservation.objects.values_list("reservation_id", flat=True)
+            if value.isascii() and value.isdigit()
+        ]
+        reservation = Reservation.objects.create(
+            reservation_id=str(max([999, *numeric_ids]) + 1),
+            guest_first_name="ODA",
+            guest_last_name="BLOKAJ",
+            room=room,
+            room_type=room.room_type,
+            room_count=1,
+            guest_count=1,
+            source=Reservation.Source.WALK_IN,
+            payment_type=Reservation.PaymentType.SELF_PAYMENT,
+            credit_type=Reservation.CreditType.STANDARD,
+            booking_status=Reservation.BookingStatus.GUARANTEED,
+            price=Decimal("0"),
+            currency="TRY",
+            exchange_rate=Decimal("1"),
+            exchange_rate_date=day.date,
+            check_in=day.date,
+            check_out=check_out,
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=day.date,
+        )
+    return JsonResponse({
+        "edit_url": f'{reverse("reservation_edit", args=[reservation.pk])}?modal=1',
+    })
+
+
+@login_required
 @xframe_options_sameorigin
 @require_http_methods(["GET", "POST"])
 def reservation_edit(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
-    if reservation.status != Reservation.Status.RESERVED:
-        messages.error(request, _("Yalnızca bekleyen rezervasyonlar düzenlenebilir."))
+    editable_statuses = (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
+    if reservation.status not in editable_statuses:
+        messages.error(request, _("Bu durumdaki rezervasyon düzenlenemez."))
         return redirect("reservation_screen", pk=pk)
     modal = request.GET.get("modal") == "1"
     old_currency = reservation.currency
@@ -1213,6 +1270,8 @@ def reservation_edit(request, pk):
         request.POST if request.method == "POST" else None,
         instance=reservation, business_date=current_business_day().date,
     )
+    if reservation.status == Reservation.Status.CHECKED_IN:
+        form.fields["booking_status"].disabled = True
     if request.method == "POST" and form.is_valid():
         requested_currency = form.cleaned_data["currency"]
         rate = rate_date = rate_error = None
@@ -1225,17 +1284,20 @@ def reservation_edit(request, pk):
             day = lock_business_day()
             Room.objects.select_for_update().order_by("pk").first()
             locked = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-            old_price, locked_currency = locked.price, locked.currency
-            if locked.status != Reservation.Status.RESERVED:
+            old_price, locked_currency, locked_status = locked.price, locked.currency, locked.status
+            if locked.status not in editable_statuses or locked.status != reservation.status:
                 form.add_error(None, _("Rezervasyon durumu değişti; düzenleme kaydedilmedi."))
             elif locked_currency != old_currency:
                 form.add_error(None, _("Rezervasyon değişti; sayfayı yenileyip tekrar deneyin."))
             else:
                 form = ReservationEntryForm(request.POST, instance=locked, business_date=day.date)
+                if locked.status == Reservation.Status.CHECKED_IN:
+                    form.fields["booking_status"].disabled = True
                 if form.is_valid():
                     if requested_currency != locked_currency and rate is None:
                         form.add_error("currency", rate_error or _("Döviz kuru alınamadı."))
-                    if (form.cleaned_data["booking_status"] == Reservation.BookingStatus.CANCELLED
+                    if (locked_status == Reservation.Status.RESERVED
+                            and form.cleaned_data["booking_status"] == Reservation.BookingStatus.CANCELLED
                             and locked.payments.exists()):
                         form.add_error("booking_status", _("Ödemesi bulunan rezervasyon iptal edilemez."))
                 if form.is_valid():

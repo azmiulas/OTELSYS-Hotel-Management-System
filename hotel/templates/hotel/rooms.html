@@ -60,7 +60,7 @@
         <button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">{% translate "Hızlı Check-in" %}</button>
         <button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">{% translate "Grup Check-in" %}</button>
         {% endif %}
-        <a href="{% url 'room_block' %}">{% translate "Oda Blokaj" %}</a>
+        <button type="button" data-room-block-launch data-room-id="{{ item.room.pk }}" data-block-url="{% url 'room_block_quick_check_in' item.room.pk %}">{% translate "Oda Blokaj" %}</button>
         <div class="room-actions-divider"></div>
         {% if item.reservation.status == "Check-in" and not item.check_in_cancel_error %}<form method="post" action="{% url 'cancel_room_check_in' item.reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<input type="hidden" name="return_to" value="rooms"><button type="submit">{% translate "Check-in İptal" %}</button></form>{% else %}<button type="button" disabled title="{{ item.check_in_cancel_error|default:'Bu oda için kullanılamıyor' }}">{% translate "Check-in İptal" %}</button>{% endif %}
         <div class="room-actions-divider"></div>
@@ -148,6 +148,19 @@
 <script src="{% static 'hotel/reservation_search_dialog.js' %}" defer></script>
 <script src="{% static 'hotel/room_actions.js' %}" defer></script>
 <script src="{% static 'hotel/housekeeping_sync.js' %}" defer></script>
+<dialog class="room-block-duration-dialog" data-room-block-dialog aria-labelledby="room-block-duration-title">
+  <form data-room-block-form>
+    {% csrf_token %}
+    <div class="shared-confirmation-title" id="room-block-duration-title" data-room-block-drag-handle>{% translate "Gün Sayısı" %}</div>
+    <label for="room-block-nights">{% translate "Kaç Gün" %}</label>
+    <input id="room-block-nights" name="nights" type="number" min="1" step="1" value="1" required data-room-block-nights>
+    <p data-room-block-error role="alert" hidden></p>
+    <div class="shared-confirmation-buttons">
+      <button type="submit">{% translate "Tamam" %}</button>
+      <button type="button" data-room-block-cancel>{% translate "Formu Kapat" %}</button>
+    </div>
+  </form>
+</dialog>
 <script src="{% static 'hotel/room_filters.js' %}" defer></script>
 <section class="room-exchange-rates" data-room-rates data-rates-url="{% url 'tcmb_rates' %}" data-error="{% translate 'TCMB kurları alınamadı.' %}" data-currency-error="{% translate '{currency} kuru alınamadı.' %}" data-latest="{% translate 'Son yayımlanan kur' %}" data-source="{% translate 'TCMB döviz alış' %}" data-date-label="{% translate 'Bülten tarihi' %}" aria-label="{% translate 'TCMB döviz alış kurları' %}">
   <p data-rate-status role="status">{% translate "TCMB döviz alış kurları yükleniyor..." %}</p>

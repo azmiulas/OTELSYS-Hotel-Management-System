@@ -246,9 +246,25 @@ class ReservationForm(forms.ModelForm):
                     "room_count",
                     _("Atanmış oda sayısı rezervasyondaki oda adedinden fazla olamaz."),
                 )
+            elif (
+                self.instance.status == Reservation.Status.CHECKED_IN
+                and assigned_count != room_count
+            ):
+                self.add_error(
+                    "room_count",
+                    _("Check-in yapılmış konaklamada oda sayısı atanmış oda sayısıyla aynı olmalıdır."),
+                )
 
-        if check_in and check_in < self.business_date:
+        if (
+            check_in and check_in < self.business_date
+            and not (self.instance.pk and self.instance.status == Reservation.Status.CHECKED_IN)
+        ):
             self.add_error("check_in", _("Giriş tarihi geçmiş bir tarih olamaz."))
+        if (
+            check_in and check_in > self.business_date
+            and self.instance.pk and self.instance.status == Reservation.Status.CHECKED_IN
+        ):
+            self.add_error("check_in", _("Check-in yapılmış konaklamanın giriş tarihi ileri bir tarih olamaz."))
         return cleaned_data
 
 
