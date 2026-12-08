@@ -4118,6 +4118,15 @@ msgstr "Guest checkout"
 msgid "Oda Transfer"
 msgstr "Room transfer"
 
+msgid "Kişi Detay"
+msgstr "Guest details"
+
+msgid "Kişi Ekle"
+msgstr "Add guest"
+
+msgid "Henüz misafir kaydı yok"
+msgstr "No guests have been recorded yet"
+
 msgid "Kişi Transfer"
 msgstr "Guest transfer"
 

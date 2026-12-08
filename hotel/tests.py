@@ -975,9 +975,18 @@ class ReservationWorkflowTests(TestCase):
             self.assertContains(page, guest.first_name)
         self.assertContains(page, 'data-guest-row', count=2)
         self.assertContains(page, 'class="guest-cancel-select"', count=2)
+        self.assertContains(page, f'data-guest-detail href="{reverse("folio_guest", args=[reservation.pk, first.pk])}"')
+        self.assertContains(page, f'href="{reverse("customer_entry", args=[reservation.pk])}">Kişi Ekle</a>')
+        self.assertContains(page, f'href="{reverse("reservation_screen", args=[reservation.pk])}"', count=1)
         details = self.client.get(reverse("folio_guest", args=[reservation.pk, second.pk]))
         self.assertEqual(details.context["form"]["first_name"].value(), "Mina")
         self.assertEqual(details.context["form"]["last_name"].value(), "Kaya")
+
+    def test_folio_guest_menu_handles_empty_guest_list(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        page = self.client.get(reverse("room_folio", args=[reservation.pk]))
+        self.assertContains(page, 'disabled title="Henüz misafir kaydı yok">Kişi Detay</button>')
+        self.assertContains(page, f'href="{reverse("customer_entry", args=[reservation.pk])}">Kişi Ekle</a>')
 
     def test_folio_guest_edit_updates_only_selected_stay_and_profile(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)

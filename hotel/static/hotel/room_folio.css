@@ -41,8 +41,8 @@
 .folio-menu > summary::-webkit-details-marker { display: none; }
 .folio-menu[open] .folio-menu-options { position: absolute; z-index: 20; top: 100%; left: 0; min-width: 190px; padding: 4px; border: 1px solid #8195b4; background: #fff; box-shadow: 0 8px 20px #18274430; }
 .folio-menu-options form { margin: 0; }
-.folio-toolbar .folio-menu-options button { display: block; width: 100%; min-height: 27px; padding: 4px 8px; border: 0; background: transparent; text-align: left; }
-.folio-toolbar .folio-menu-options button:not(:disabled):hover { background: #eef1f7; }
+.folio-toolbar .folio-menu-options button, .folio-toolbar .folio-menu-options a { display: block; width: 100%; min-height: 27px; padding: 4px 8px; border: 0; background: transparent; text-align: left; }
+.folio-toolbar .folio-menu-options button:not(:disabled):hover, .folio-toolbar .folio-menu-options a:hover { background: #eef1f7; }
 .folio-toolbar .folio-menu-options button:disabled { color: #8992a2; cursor: not-allowed; }
 .guest-cancel-select { width: 13px; height: 13px; margin: 0 3px 0 0; vertical-align: middle; cursor: pointer; }
 .folio-top { display: grid; grid-template-columns: minmax(0, 2.85fr) minmax(360px, 1fr); height: clamp(220px, 23.2vh, 240px); flex-shrink: 0; }
