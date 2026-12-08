@@ -3419,6 +3419,15 @@ class ReservationWorkflowTests(TestCase):
         self.room.refresh_from_db()
         self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
         self.assertIsNotNone(self.room.housekeeping_updated_at)
+        detail = self.client.get(reverse("reservation_detail", args=[reservation.pk]))
+        self.assertContains(
+            detail,
+            f'href="{reverse("folio_preview", args=[reservation.pk])}">Folyo Yazdır</a>',
+        )
+        self.assertNotContains(detail, f'href="{reverse("room_invoice", args=[reservation.pk])}"')
+        folio_preview = self.client.get(reverse("folio_preview", args=[reservation.pk]))
+        self.assertEqual(folio_preview.status_code, 200)
+        self.assertContains(folio_preview, "data-print-folio")
         self.assertContains(
             self.client.get(reverse("rooms")),
             f'class="room-card free dirty"\n       href="{reverse("reservation_create")}?room={self.room.pk}"',

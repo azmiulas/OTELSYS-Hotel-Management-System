@@ -62,6 +62,8 @@
   {% elif reservation.status == "Check-in" %}
     <a class="button secondary" target="_blank" rel="noopener" href="{% url 'customer_entry' reservation.pk %}">{% translate "Misafir ekle" %}</a>
     <form method="post" action="{% url 'check_out' reservation.pk %}">{% csrf_token %}<button class="button danger" type="submit">{% translate "Check-out yap" %}</button></form>
+  {% elif reservation.status == "Check-out" %}
+    <a class="button secondary" target="_blank" rel="noopener" href="{% url 'folio_preview' reservation.pk %}">{% translate "Folyo Yazdır" %}</a>
   {% endif %}
 </div>
 {% endblock %}
