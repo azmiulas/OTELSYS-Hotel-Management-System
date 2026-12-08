@@ -207,9 +207,9 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .room-info-guest-list-label { font-weight: 700; }
 .room-info-empty { width: max-content; max-width: calc(100vw - 16px); padding: 2px; border-radius: 0; background: #bdbbff; color: #000; box-shadow: none; font: bold 12px/16px Arial, sans-serif; }
 .room-info-empty strong { margin-bottom: 0; }
-.room-actions > summary { position: absolute; z-index: 4; top: 10px; right: 2px; display: grid; width: 28px; height: 32px; place-items: center; border-radius: 4px; color: #fff; text-shadow: 0 1px 2px #172033; cursor: pointer; list-style: none; font: bold 22px/1 Arial, sans-serif; touch-action: manipulation; }
+.room-actions > summary { position: absolute; z-index: 4; top: 10px; right: 2px; display: grid; width: 28px; height: 32px; place-items: center; border-radius: 4px; color: #000; cursor: pointer; list-style: none; font: bold 22px/1 Arial, sans-serif; touch-action: manipulation; }
 .room-actions > summary::-webkit-details-marker { display: none; }
-.room-actions > summary:hover, .room-actions > summary:focus-visible { background: #17203380; }
+.room-actions > summary:hover, .room-actions > summary:focus-visible { background: #ffffffa6; }
 .room-actions > summary:focus-visible { outline: 2px solid #172033; }
 .room-actions-menu { position: absolute; right: 0; top: 100%; width: min(260px, calc(100vw - 16px)); max-height: min(240px, 35vh); max-height: min(240px, 35dvh); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: white; border: 1px solid #70829b; border-radius: 0; box-shadow: 0 8px 20px #18274430; padding: 4px; font-size: clamp(8px, 1.5vh, 11px); line-height: 1.15; }
 .room-actions[open] .room-actions-menu { z-index: 20; }
