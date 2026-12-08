@@ -40,6 +40,52 @@ class CashDateForm(forms.Form):
         ).distinct().order_by("username")
 
 
+class HousekeepingReportForm(forms.Form):
+    date = forms.DateField(
+        label=_("Tarih"),
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+        error_messages={"required": _("Tarih seçin."), "invalid": _("Geçerli bir tarih seçin.")},
+    )
+    room_type = forms.ChoiceField(label=_("Oda Tipi"), required=False)
+    block = forms.ChoiceField(label=_("Oda Blok"), required=False)
+    floor = forms.ChoiceField(label=_("Oda Kat"), required=False)
+    room_status = forms.ChoiceField(
+        label=_("Oda Durum"),
+        required=False,
+        choices=[("", _("Tümü")), *Room.HousekeepingStatus.choices],
+    )
+    occupancy = forms.ChoiceField(
+        label=_("Dolu/Boş"),
+        required=False,
+        choices=[
+            ("", _("Tümü")),
+            ("occupied", _("Dolu")),
+            ("vacant", _("Boş")),
+        ],
+    )
+    checkout_status = forms.ChoiceField(
+        label=_("Çıkış Durum"),
+        required=False,
+        choices=[
+            ("", _("Tümü")),
+            ("arrivals", _("Giriş yapacaklar")),
+            ("departures", _("Çıkış yapacaklar")),
+            ("in_house", _("Konaklayanlar")),
+        ],
+    )
+    reservation_status = forms.ChoiceField(
+        label=_("Durum"),
+        required=False,
+        choices=[("", _("Tümü")), *Reservation.Status.choices],
+    )
+
+    def __init__(self, *args, room_types=(), blocks=(), floors=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["room_type"].choices = [("", _("Tümü")), *((value, value) for value in room_types)]
+        self.fields["block"].choices = [("", _("Tümü")), *((value, value) for value in blocks)]
+        self.fields["floor"].choices = [("", _("Tümü")), *((value, value) for value in floors)]
+
+
 class ReservationPlanDateForm(forms.Form):
     start = forms.DateField(
         label=_("Başlama Tarihi"),

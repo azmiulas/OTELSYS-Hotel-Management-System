@@ -1,9 +1,12 @@
 import calendar
+import csv
 import json
+import re
 import secrets
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from io import StringIO
 
 from django.contrib import messages
 from django.conf import settings
@@ -12,7 +15,7 @@ from django.core import signing
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, Q, Sum
-from django.http import Http404, HttpResponseNotAllowed, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.clickjacking import xframe_options_sameorigin
@@ -23,7 +26,7 @@ from django.utils.translation import gettext as _
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CustomerForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, NightAuditPriceForm,
-    FolioInvoiceForm, FolioManualPriceForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
+    FolioInvoiceForm, FolioManualPriceForm, HousekeepingReportForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rate_for_date, get_tcmb_rates
@@ -1084,6 +1087,163 @@ def housekeeping(request):
         "hotel/housekeeping.html",
         {"room_rows": room_rows, "status_counts": status_counts},
     )
+
+
+def _room_report_location(room):
+    match = re.fullmatch(r"(\d+)([A-Za-z]?)", room.number.strip())
+    if not match:
+        return "", ""
+    digits, block = match.groups()
+    floor = digits[0] if len(digits) >= 2 else ""
+    return block.upper(), floor
+
+
+@login_required
+@require_GET
+def reports(request):
+    business_date = current_business_day().date
+    rooms = list(
+        Room.objects.prefetch_related(
+            "reservations__guests",
+            "additional_reservations__reservation__guests",
+        )
+    )
+    room_types = sorted({room.room_type for room in rooms})
+    locations = {room.pk: _room_report_location(room) for room in rooms}
+    blocks = sorted({block for block, _floor in locations.values() if block})
+    floors = sorted(
+        {floor for _block, floor in locations.values() if floor},
+        key=lambda value: int(value),
+    )
+    report_name = request.GET.get("report", "")
+    ran_report = request.GET.get("run") == "1"
+    form = HousekeepingReportForm(
+        request.GET if report_name == "housekeeping" and ran_report else None,
+        initial={"date": business_date},
+        room_types=room_types,
+        blocks=blocks,
+        floors=floors,
+    )
+    report_rows = []
+    report_date = business_date
+    if report_name == "housekeeping" and ran_report:
+        if form.is_valid():
+            report_date = form.cleaned_data["date"]
+            filters = form.cleaned_data
+            filtered_rows = []
+            for room in rooms:
+                block, floor = locations[room.pk]
+                if filters["room_type"] and room.room_type != filters["room_type"]:
+                    continue
+                if filters["block"] and block != filters["block"]:
+                    continue
+                if filters["floor"] and floor != filters["floor"]:
+                    continue
+                if filters["room_status"] and room.housekeeping_status != filters["room_status"]:
+                    continue
+
+                reservations = {
+                    reservation.pk: reservation
+                    for reservation in (
+                        *room.reservations.all(),
+                        *(assignment.reservation for assignment in room.additional_reservations.all()),
+                    )
+                }.values()
+                reservations = list(reservations)
+                in_house = [
+                    reservation for reservation in reservations
+                    if reservation.status == Reservation.Status.CHECKED_IN
+                    and reservation.check_in <= report_date <= reservation.check_out
+                ]
+                arrivals = [
+                    reservation for reservation in reservations
+                    if reservation.status == Reservation.Status.RESERVED
+                    and reservation.check_in == report_date
+                ]
+                departures = [
+                    reservation for reservation in reservations
+                    if reservation.check_out == report_date
+                    and reservation.status in (
+                        Reservation.Status.CHECKED_IN,
+                        Reservation.Status.CHECKED_OUT,
+                    )
+                ]
+                reservation = next(iter(in_house or arrivals or departures), None)
+                occupied = bool(in_house)
+                if filters["occupancy"] == "occupied" and not occupied:
+                    continue
+                if filters["occupancy"] == "vacant" and occupied:
+                    continue
+                if filters["checkout_status"] == "arrivals" and not arrivals:
+                    continue
+                if filters["checkout_status"] == "departures" and not departures:
+                    continue
+                if filters["checkout_status"] == "in_house" and not in_house:
+                    continue
+                if filters["reservation_status"] and (
+                    reservation is None or reservation.status != filters["reservation_status"]
+                ):
+                    continue
+                guests = list(reservation.guests.all()) if reservation else []
+                filtered_rows.append({
+                    "room": room,
+                    "block": block or "—",
+                    "floor": floor or "—",
+                    "reservation": reservation,
+                    "occupied": occupied,
+                    "guest_names": ", ".join(
+                        f"{guest.first_name} {guest.last_name}".strip() for guest in guests
+                    ) or (reservation.guest_name if reservation else "—"),
+                    "nationality": guests[0].nationality if guests else "—",
+                })
+            report_rows = filtered_rows
+            if request.GET.get("export") == "csv":
+                output = StringIO()
+                writer = csv.writer(output)
+                writer.writerow([
+                    _("Oda"), _("Oda Tipi"), _("Blok"), _("Kat"), _("Oda Durum"),
+                    _("Dolu/Boş"), _("Rezervasyon No"), _("Misafir"), _("Kişi"),
+                    _("Uyruk"), _("Check-in"), _("Checkout"), _("Acente"),
+                ])
+                for row in report_rows:
+                    reservation = row["reservation"]
+                    values = [
+                        row["room"].number,
+                        row["room"].room_type,
+                        row["block"],
+                        row["floor"],
+                        row["room"].get_housekeeping_status_display(),
+                        _("Dolu") if row["occupied"] else _("Boş"),
+                        reservation.reservation_id if reservation else "—",
+                        row["guest_names"],
+                        reservation.guest_count if reservation else 0,
+                        row["nationality"],
+                        reservation.check_in.isoformat() if reservation else "—",
+                        reservation.check_out.isoformat() if reservation else "—",
+                        reservation.agency if reservation else "—",
+                    ]
+                    writer.writerow([
+                        f"'{value}" if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r"))
+                        else value
+                        for value in values
+                    ])
+                response = HttpResponse(
+                    "\ufeff" + output.getvalue(),
+                    content_type="text/csv; charset=utf-8",
+                )
+                response["Content-Disposition"] = 'attachment; filename="housekeeping-report.csv"'
+                return response
+
+    return render(request, "hotel/reports.html", {
+        "report_name": report_name,
+        "report_form": form,
+        "report_rows": report_rows,
+        "report_date": report_date,
+        "ran_report": ran_report and form.is_valid(),
+        "room_count": len(report_rows),
+        "occupied_count": sum(row["occupied"] for row in report_rows),
+        "vacant_count": sum(not row["occupied"] for row in report_rows),
+    })
 
 
 @login_required

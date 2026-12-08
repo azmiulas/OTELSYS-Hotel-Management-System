@@ -688,10 +688,65 @@ class ReservationWorkflowTests(TestCase):
         self.assertNotContains(response, "class=\"room-business-day")
         self.assertContains(response, 'data-posting-shortcut data-unavailable-title="Seçilen odada check-in yapılmış konaklama yok" disabled')
         self.assertContains(response, "Soluk görünen menüler henüz kullanıma açık değil.")
+        self.assertContains(response, f'href="{reverse("reports")}"')
         response = self.client.get(reverse("reservation_list"))
         self.assertContains(response, f'href="{reverse("reservation_list")}" aria-current="page"')
         modal = self.client.get(reverse("reservation_create"), {"modal": "1"})
         self.assertNotContains(modal, 'id="workspace-drawer"')
+
+    def test_housekeeping_report_catalog_filters_and_export(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=day,
+            check_out=day + timedelta(days=1),
+            guest_count=2,
+        )
+        response = self.client.get(reverse("reports"))
+        self.assertContains(response, "GRUP: FRONTDESK")
+        self.assertContains(response, "Housekeeping Raporu")
+        self.assertContains(response, f'href="{reverse("reports")}?report=housekeeping')
+
+        response = self.client.get(reverse("reports"), {
+            "report": "housekeeping",
+            "run": "1",
+            "date": day.isoformat(),
+            "room_type": self.room.room_type,
+            "block": "A",
+            "floor": "1",
+            "occupancy": "occupied",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["ran_report"])
+        self.assertEqual(response.context["room_count"], 1)
+        self.assertEqual(response.context["occupied_count"], 1)
+        self.assertContains(response, reservation.reservation_id)
+        self.assertContains(response, "Dolu")
+
+        response = self.client.get(reverse("reports"), {
+            "report": "housekeeping",
+            "run": "1",
+            "date": day.isoformat(),
+            "room_type": self.room.room_type,
+            "block": "A",
+            "floor": "1",
+            "occupancy": "occupied",
+            "export": "csv",
+        })
+        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn(reservation.reservation_id, response.content.decode("utf-8-sig"))
+
+    def test_housekeeping_report_requires_valid_filters(self):
+        response = self.client.get(reverse("reports"), {
+            "report": "housekeeping",
+            "run": "1",
+            "date": "invalid",
+            "occupancy": "unexpected",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["ran_report"])
+        self.assertContains(response, "Geçerli bir tarih seçin.")
+        self.assertContains(response, "Geçerli bir seçenek seçin")
 
     def test_reservation_plan_uses_business_date_and_preserves_existing_actions(self):
         business_date = self.today - timedelta(days=7)

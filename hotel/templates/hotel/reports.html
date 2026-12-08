@@ -1,0 +1,81 @@
+{% extends "hotel/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Raporlar" %} · OTELSYS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reports.css' %}">{% endblock %}
+{% block content %}
+<div class="reports-page">
+  <header class="reports-heading">
+    <div><p class="eyebrow">{% translate "ÖN BÜRO" %} / {% translate "RAPORLAR" %}</p><h1>{% translate "Rapor Klasörü" %}</h1></div>
+    <a class="button secondary" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
+  </header>
+  <div class="reports-workspace">
+    <aside class="report-catalog" aria-label="{% translate 'Rapor kataloğu' %}">
+      <h2>{% translate "Rapor Klasörü" %}</h2>
+      <details open>
+        <summary>{% translate "GRUP: FRONTDESK" %}</summary>
+        <a class="report-catalog-link{% if report_name == 'housekeeping' %} selected{% endif %}" href="{% url 'reports' %}?report=housekeeping">{% translate "Housekeeping Raporu" %}</a>
+      </details>
+    </aside>
+    <section class="report-content" aria-label="{% translate 'Rapor görünümü' %}">
+      {% if ran_report %}
+        <nav class="report-toolbar" aria-label="{% translate 'Rapor işlemleri' %}">
+          <a href="{% url 'reports' %}?report=housekeeping">{% translate "Parametreler" %}</a>
+          <a href="?{{ request.GET.urlencode }}&amp;export=csv">{% translate "Excel'e Aktar" %}</a>
+          <button type="button" onclick="window.print()">{% translate "Yazdır" %}</button>
+          <a href="{% url 'reports' %}">{% translate "Kapat" %}</a>
+        </nav>
+        <article class="report-paper">
+          <header class="report-paper-heading"><div><strong>OTELSYS</strong><h2>{% translate "Housekeeping Raporu" %}</h2></div><p>{% translate "Tarih" %}: {{ report_date|date:"d.m.Y" }}</p></header>
+          <div class="report-summary">
+            <span>{% translate "Toplam Oda" %} <strong>{{ room_count }}</strong></span>
+            <span>{% translate "Dolu" %} <strong>{{ occupied_count }}</strong></span>
+            <span>{% translate "Boş" %} <strong>{{ vacant_count }}</strong></span>
+          </div>
+          <div class="report-table-wrap">
+            <table class="report-table">
+              <thead><tr>
+                <th>{% translate "Oda" %}</th><th>{% translate "Oda Tipi" %}</th><th>{% translate "Blok" %}</th><th>{% translate "Kat" %}</th>
+                <th>{% translate "Oda Durum" %}</th><th>{% translate "Dolu/Boş" %}</th><th>{% translate "Rezervasyon No" %}</th>
+                <th>{% translate "Misafir" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Uyruk" %}</th>
+                <th>Check-in</th><th>Checkout</th><th>{% translate "Acente" %}</th>
+              </tr></thead>
+              <tbody>
+              {% for row in report_rows %}
+                <tr>
+                  <td><strong>{{ row.room.number }}</strong></td><td>{{ row.room.room_type }}</td><td>{{ row.block }}</td><td>{{ row.floor }}</td>
+                  <td><span class="report-status {{ row.room.housekeeping_status }}">{{ row.room.get_housekeeping_status_display }}</span></td>
+                  <td>{% if row.occupied %}{% translate "Dolu" %}{% else %}{% translate "Boş" %}{% endif %}</td>
+                  <td>{{ row.reservation.reservation_id|default:"—" }}</td><td>{{ row.guest_names }}</td>
+                  <td>{{ row.reservation.guest_count|default:"0" }}</td><td>{{ row.nationality }}</td>
+                  <td>{{ row.reservation.check_in|date:"d.m.Y"|default:"—" }}</td><td>{{ row.reservation.check_out|date:"d.m.Y"|default:"—" }}</td>
+                  <td>{{ row.reservation.agency|default:"—" }}</td>
+                </tr>
+              {% empty %}<tr><td class="empty-state" colspan="13">{% translate "Seçilen filtrelerle eşleşen oda bulunamadı." %}</td></tr>{% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </article>
+      {% else %}
+        <div class="report-empty-state"><span aria-hidden="true">▤</span><h2>{% translate "Bir rapor seçin" %}</h2><p>{% translate "Raporu açmak ve filtrelerini belirlemek için soldaki katalogdan Housekeeping Raporu'nu seçin." %}</p></div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% if report_name == "housekeeping" and not ran_report %}
+  <div class="report-dialog-backdrop">
+    <section class="report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title">
+      <header><div><p class="eyebrow">{% translate "GRUP: FRONTDESK" %}</p><h2 id="report-dialog-title">{% translate "Housekeeping Raporu" %}</h2></div><a href="{% url 'reports' %}" aria-label="{% translate 'Kapat' %}">×</a></header>
+      <form method="get" action="{% url 'reports' %}">
+        <input type="hidden" name="report" value="housekeeping"><input type="hidden" name="run" value="1">
+        {% for field in report_form %}
+          <label class="report-filter{% if field.errors %} has-error{% endif %}" for="{{ field.id_for_label }}">
+            <span>{{ field.label }}</span>{{ field }}
+            {% for error in field.errors %}<small>{{ error }}</small>{% endfor %}
+          </label>
+        {% endfor %}
+        <div class="report-dialog-actions"><a class="button secondary" href="{% url 'reports' %}">{% translate "Kapat" %}</a><button class="button primary" type="submit">{% translate "Görüntüle" %}</button></div>
+      </form>
+    </section>
+  </div>
+{% endif %}
+{% endblock %}

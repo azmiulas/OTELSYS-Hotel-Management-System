@@ -85,9 +85,10 @@
       </details>
       <a target="_blank" rel="noopener" href="{% url 'night_audit' %}"{% if request.resolver_match.url_name == "night_audit" %} aria-current="page"{% endif %}>{% translate "Gün Sonu" %}</a>
       <details class="workspace-submenu reports-menu">
-        <summary>{% translate "Raporlar" %}</summary>
+        <summary{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}>{% translate "Raporlar" %}</summary>
         <ul class="workspace-submenu-options" aria-label="{% translate 'Raporlar' %}">
-          <li aria-disabled="true">{% translate "Raporlar" %} <span>(CTRL+R)</span></li>
+          <li class="submenu-link"><a href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}>{% translate "Raporlar" %} <span>(CTRL+R)</span></a></li>
+          <li class="submenu-link"><a href="{% url 'reports' %}?report=housekeeping">{% translate "Housekeeping Raporu" %}</a></li>
           <li aria-disabled="true">{% translate "Cost & Pos Raporları" %}</li>
         </ul>
       </details>
@@ -103,7 +104,7 @@
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Satışlar" %}</button>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Aktif Folyolar" %}</button>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>{% translate "Kasa" %}</a>
-      <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Raporlar" %}</button>
+      <a class="workspace-tab" href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}>{% translate "Raporlar" %}</a>
     {% if request.resolver_match.url_name == "cash_dashboard" %}
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Yeni Fiş" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Düzenle" %}</button>

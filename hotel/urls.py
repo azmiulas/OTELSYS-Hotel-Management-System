@@ -6,6 +6,7 @@ from . import views
 urlpatterns = [
     path("", views.rooms_dashboard, name="rooms"),
     path("help/", views.help_assistant, name="help_assistant"),
+    path("reports/", views.reports, name="reports"),
     path("housekeeping/", views.housekeeping, name="housekeeping"),
     path("housekeeping/statuses/", views.housekeeping_statuses, name="housekeeping_statuses"),
     path("rooms/<int:room_id>/housekeeping/", views.room_housekeeping_status, name="room_housekeeping_status"),
