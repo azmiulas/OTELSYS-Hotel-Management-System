@@ -9,10 +9,11 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.text import format_lazy
 from django.utils.translation import get_language, gettext_lazy as _
 
 from .models import (
-    CURRENCY_CHOICES, Customer, Guest, Reservation, Room, RoomDateLock, RoomPayment, RoomTypeRate,
+    CURRENCY_CHOICES, Customer, Guest, ManualPosting, Reservation, Room, RoomDateLock, RoomPayment, RoomTypeRate,
 )
 from .night_audit import current_business_day
 from .room_inventory import tariff_total
@@ -149,6 +150,9 @@ class FolioManualPriceForm(forms.Form):
 
 
 class RoomPaymentForm(forms.Form):
+    zero_total_message = _("İskonto sonrası tahsilat tutarı sıfır olamaz.")
+    missing_rate_message = _("Güncel TCMB döviz alış kuru alınamadı; ödeme kaydedilmedi.")
+    allow_zero_total = False
     document_number = forms.CharField(label=_("Belge No"), max_length=50, required=False)
     method = forms.ChoiceField(label=_("Hesap Adı"), choices=RoomPayment.Method.choices)
     amount = forms.DecimalField(
@@ -182,16 +186,32 @@ class RoomPaymentForm(forms.Form):
         if currency == "TRY" and exchange_rate not in (None, 1):
             self.add_error("exchange_rate", _("TL işlemlerinde kur 1 olmalıdır."))
         elif currency and currency != "TRY" and not exchange_rate:
-            self.add_error("exchange_rate", _("Güncel TCMB döviz alış kuru alınamadı; ödeme kaydedilmedi."))
-        if amount and discount_percent is not None and discount_percent == 100:
-            self.add_error("discount_percent", _("İskonto sonrası tahsilat tutarı sıfır olamaz."))
-        if amount and discount_percent is not None and exchange_rate:
-            total_try = amount * (100 - discount_percent) / 100 * exchange_rate
+            self.add_error("exchange_rate", self.missing_rate_message)
+        if amount and discount_percent is not None:
+            net = (amount * (100 - discount_percent) / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if net == 0 and not self.allow_zero_total:
+                self.add_error("discount_percent", self.zero_total_message)
+        else:
+            net = None
+        if net is not None and exchange_rate:
+            total_try = (net * exchange_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             if total_try >= 1_000_000_000_000:
                 self.add_error("exchange_rate", _("Hesaplanan TL tutarı izin verilen üst sınırı aşıyor."))
-            elif total_try.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == 0:
+            elif net and total_try == 0:
                 self.add_error("exchange_rate", _("Hesaplanan TL tutarı 0,01 TL'den az olamaz."))
         return cleaned_data
+
+
+class ManualPostingForm(RoomPaymentForm):
+    missing_rate_message = _("Güncel TCMB döviz alış kuru alınamadı; posting kaydedilmedi.")
+    allow_zero_total = True
+    account = forms.ChoiceField(
+        label=_("Hesap Ad"),
+        choices=[("", "---------")] + [
+            (code, format_lazy("{} · {}", code, label)) for code, label in ManualPosting.Account.choices
+        ],
+    )
+    method = None
 
 
 class ReservationForm(forms.ModelForm):
@@ -632,8 +652,8 @@ class CustomerForm(forms.ModelForm):
             )],
             "registry_province": [("", "")] + [(name, name) for name in TURKEY_DISTRICTS],
         }
-        old_province = self.instance.registry_province
-        old_district = self.instance.registry_district
+        old_province = self.initial.get("registry_province", self.instance.registry_province)
+        old_district = self.initial.get("registry_district", self.instance.registry_district)
         if old_province and old_province not in TURKEY_DISTRICTS:
             selections["registry_province"].append((old_province, old_province))
         province = self.data.get("registry_province", "") if self.is_bound else old_province

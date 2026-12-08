@@ -23,7 +23,7 @@ from django.utils.translation import gettext as _
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CustomerForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, NightAuditPriceForm,
-    FolioManualPriceForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
+    FolioManualPriceForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rate_for_date, get_tcmb_rates
@@ -32,7 +32,7 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    CURRENCY_CHOICES, Customer, Guest, NightAudit, NightAuditPosting, Reservation,
+    CURRENCY_CHOICES, Customer, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
     ReservationAdditionalRoom, ReservationNightlyRate, Room, RoomDateLock, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
@@ -359,12 +359,16 @@ def reservation_search_popup(request):
         Q(reservation__opening_balance_at__isnull=True) |
         Q(audit__completed_at__gt=F("reservation__opening_balance_at"))
     ).values("reservation_id").annotate(total=Sum("total_try")).values_list("reservation_id", "total"))
+    manual_postings = dict(ManualPosting.objects.filter(reservation_id__in=ids).filter(
+        Q(reservation__opening_balance_at__isnull=True) |
+        Q(created_at__gt=F("reservation__opening_balance_at"))
+    ).values("reservation_id").annotate(total=Sum("total_try")).values_list("reservation_id", "total"))
     for reservation in reservations:
         reservation.search_balance = None if (
             reservation.needs_opening_balance and reservation.opening_balance is None
         ) else (reservation.opening_balance or Decimal("0")) + postings.get(
             reservation.pk, Decimal("0")
-        ) - payments.get(reservation.pk, Decimal("0"))
+        ) + manual_postings.get(reservation.pk, Decimal("0")) - payments.get(reservation.pk, Decimal("0"))
         reservation.search_nights = (reservation.check_out - reservation.check_in).days
         if tab == "arrivals":
             reservation.search_stay_total = (
@@ -896,6 +900,70 @@ def room_payment(request, pk):
 
 
 @login_required
+@xframe_options_sameorigin
+@require_http_methods(["GET", "POST"])
+def room_posting(request, pk):
+    modal = request.GET.get("modal") == "1"
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related("additional_room_assignments__room"), pk=pk,
+    )
+    if request.method == "GET" and modal and request.GET.get("saved") == "1":
+        return render(request, "hotel/payment_result.html", {
+            "reservation": reservation, "saved": True, "posting_mode": True,
+        })
+    if reservation.status != Reservation.Status.CHECKED_IN:
+        if modal:
+            return render(request, "hotel/payment_result.html", {
+                "reservation": reservation, "posting_mode": True,
+                "error": _("Posting yalnızca check-in yapılmış konaklamaya eklenebilir."),
+            }, status=400)
+        messages.error(request, _("Posting yalnızca check-in yapılmış konaklamaya eklenebilir."))
+        return redirect("room_folio", pk=pk)
+    rate_error = None
+    exchange_rate = Decimal("1") if reservation.currency == "TRY" else None
+    exchange_rate_date = None
+    if request.method == "POST":
+        try:
+            exchange_rate, exchange_rate_date = get_tcmb_rate(request.POST.get("currency", ""))
+        except TCMBRateUnavailable as error:
+            rate_error = str(error)
+    form = ManualPostingForm(
+        request.POST if request.method == "POST" else None,
+        initial={"currency": reservation.currency, "exchange_rate": exchange_rate},
+    )
+    if rate_error:
+        form.add_error("currency", rate_error)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        total_currency = (data["amount"] * (Decimal("100") - data["discount_percent"]) / 100).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP,
+        )
+        total_try = (total_currency * data["exchange_rate"]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        with transaction.atomic():
+            day = lock_business_day()
+            locked = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+            if locked.status != Reservation.Status.CHECKED_IN:
+                form.add_error(None, _("Konaklama artık check-in durumunda değil; posting kaydedilmedi."))
+            else:
+                ManualPosting.objects.create(
+                    reservation=locked, business_date=day.date, created_by=request.user,
+                    document_number=data["document_number"], account=data["account"],
+                    amount=data["amount"], currency=data["currency"],
+                    exchange_rate=data["exchange_rate"], exchange_rate_date=exchange_rate_date,
+                    discount_percent=data["discount_percent"], total_currency=total_currency,
+                    total_try=total_try, description=data["description"],
+                )
+                messages.success(request, _("Posting kaydedildi."))
+                if modal:
+                    return redirect(f"{reverse('room_posting', args=[pk])}?modal=1&saved=1")
+                return redirect("room_folio", pk=pk)
+    return render(request, "hotel/room_payment.html", {
+        "reservation": reservation, "form": form, "modal": modal, "posting_mode": True,
+        "balance": reservation_balance(reservation), "postings": reservation.manual_postings.all()[:12],
+    })
+
+
+@login_required
 @require_GET
 def tcmb_rates(request):
     try:
@@ -1378,12 +1446,13 @@ def reservation_detail(request, pk):
 def room_folio(request, pk):
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
-            "guests", "payments__created_by", "audit_postings__audit",
+            "guests", "payments__created_by", "audit_postings__audit", "manual_postings",
             "additional_room_assignments__room",
         ), pk=pk,
     )
     payments = list(reservation.payments.all())
     postings = list(reservation.audit_postings.all())
+    manual_postings = list(reservation.manual_postings.all())
     movements = [
         {"kind": "payment", "date": payment.business_date, "timestamp": payment.created_at,
          "payment": payment}
@@ -1392,6 +1461,10 @@ def room_folio(request, pk):
         {"kind": "posting", "date": posting.audit.date, "timestamp": posting.audit.completed_at,
          "posting": posting}
         for posting in postings
+    ] + [
+        {"kind": "manual", "date": posting.business_date, "timestamp": posting.created_at,
+         "posting": posting}
+        for posting in manual_postings
     ]
     movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
     business_date = current_business_day().date
@@ -1480,7 +1553,7 @@ def room_folio(request, pk):
         "guest_page": Paginator(reservation.guests.all(), 3).get_page(request.GET.get("guests")),
         "movement_page": Paginator(movements, 13).get_page(request.GET.get("movements")),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
-        "posting_total": sum((posting.total_try for posting in postings), Decimal("0")),
+        "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
     })
 
 
@@ -1920,17 +1993,27 @@ def customer_from_guest(guest):
 
 @login_required
 @require_http_methods(["GET", "POST"])
-def customer_entry(request, pk=None):
+def customer_entry(request, pk=None, guest_pk=None):
     reservation = get_object_or_404(Reservation, pk=pk) if pk is not None else None
-    if reservation and reservation.status != Reservation.Status.CHECKED_IN:
+    guest = get_object_or_404(Guest.objects.select_related("customer"), pk=guest_pk, reservation=reservation) if guest_pk is not None else None
+    if reservation and not guest and reservation.status != Reservation.Status.CHECKED_IN:
         messages.error(request, _("Misafir bilgileri yalnızca check-in yapılmış konaklamaya eklenebilir."))
         return redirect("reservation_detail", pk=pk)
-    customer_id = request.POST.get("customer") if request.method == "POST" else request.GET.get("customer")
-    if customer_id and (not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18):
-        raise Http404
-    customer = get_object_or_404(Customer, pk=customer_id) if customer_id else None
+    if guest:
+        customer = guest.customer
+        initial = {field: getattr(guest, field) for field in CUSTOMER_GUEST_FIELDS}
+        initial["stay_room"] = guest.room_id or reservation.room_id
+    else:
+        customer_id = request.POST.get("customer") if request.method == "POST" else request.GET.get("customer")
+        if customer_id and (not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18):
+            raise Http404
+        customer = get_object_or_404(Customer, pk=customer_id) if customer_id else None
+        initial = None
     initial_room_ids = [room.pk for room in reservation.assigned_rooms] if reservation else []
-    form = CustomerForm(request.POST if request.method == "POST" else None, instance=customer, reservation=reservation)
+    form = CustomerForm(
+        request.POST if request.method == "POST" else None,
+        instance=customer, initial=initial, reservation=reservation,
+    )
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             if not reservation:
@@ -1938,12 +2021,27 @@ def customer_entry(request, pk=None):
                 messages.success(request, _("Müşteri bilgileri kaydedildi."))
                 return redirect("customer_search")
             reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-            if reservation.status != Reservation.Status.CHECKED_IN:
+            if not guest and reservation.status != Reservation.Status.CHECKED_IN:
                 messages.error(request, _("Konaklama artık check-in durumunda değil."))
                 return redirect("reservation_detail", pk=pk)
             if [room.pk for room in reservation.assigned_rooms] != initial_room_ids:
                 messages.error(request, _("Rezervasyonun oda atamaları değişti; lütfen yeniden deneyin."))
-                return redirect("customer_entry", pk=pk)
+                return redirect("folio_guest", pk=pk, guest_pk=guest_pk) if guest else redirect("customer_entry", pk=pk)
+            if guest:
+                locked_guest = get_object_or_404(Guest.objects.select_for_update(), pk=guest.pk, reservation=reservation)
+                if locked_guest.customer_id != guest.customer_id:
+                    messages.error(request, _("Misafir kaydı değişti; lütfen yeniden deneyin."))
+                    return redirect("folio_guest", pk=pk, guest_pk=guest_pk)
+                customer = form.save()
+                for field in CUSTOMER_GUEST_FIELDS:
+                    setattr(locked_guest, field, getattr(customer, field))
+                locked_guest.customer = customer
+                locked_guest.room = form.cleaned_data.get("stay_room") or locked_guest.room or reservation.room
+                locked_guest.citizenship = Guest.Citizenship.TURKISH if customer.nationality == "TC" else Guest.Citizenship.FOREIGN
+                locked_guest.full_clean()
+                locked_guest.save()
+                messages.success(request, _("Misafir bilgileri kaydedildi."))
+                return redirect("room_folio", pk=pk)
             if customer and Guest.objects.filter(reservation=reservation, customer=customer).exists():
                 form.add_error(None, _("Bu misafir bu konaklamaya zaten eklenmiş."))
             else:
@@ -1972,7 +2070,7 @@ def customer_entry(request, pk=None):
         "source", "description", "discount_percent",
     )
     return render(request, "hotel/customer_entry.html", {
-        "reservation": reservation, "customer": customer, "form": form,
+        "reservation": reservation, "customer": customer, "guest": guest, "form": form,
         "left_fields": [form[name] for name in left],
         "right_fields": [form[name] for name in right],
         "flags": [form[name] for name in ("is_member", "kvkk", "is_regular", "accepts_phone", "accepts_promotions")],

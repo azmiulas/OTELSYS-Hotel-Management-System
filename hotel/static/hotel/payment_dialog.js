@@ -2,6 +2,7 @@ const paymentDialog = document.querySelector(".payment-dialog");
 const paymentFrame = paymentDialog.querySelector("[data-payment-frame]");
 const paymentError = paymentDialog.querySelector("[data-payment-frame-error]");
 const paymentFallback = paymentDialog.querySelector("[data-payment-fallback]");
+const defaultPaymentTitle = paymentFrame.title;
 let paymentBusy = false;
 
 document.addEventListener("click", (event) => {
@@ -9,6 +10,13 @@ document.addEventListener("click", (event) => {
   if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !paymentDialog.showModal) return;
   event.preventDefault();
   const url = new URL(link.href, window.location.href);
+  const title = link.dataset.modalTitle || defaultPaymentTitle;
+  paymentFrame.title = title;
+  paymentDialog.setAttribute("aria-label", title);
+  const isPosting = Boolean(link.dataset.modalTitle);
+  paymentError.querySelector("[data-payment-error-text]").hidden = isPosting;
+  paymentError.querySelector("[data-posting-error-text]").hidden = !isPosting;
+  paymentFallback.textContent = isPosting ? paymentFallback.dataset.postingLabel : paymentFallback.dataset.paymentLabel;
   paymentFallback.href = url.href;
   url.searchParams.set("modal", "1");
   paymentError.hidden = true;

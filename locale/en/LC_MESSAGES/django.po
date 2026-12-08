@@ -4150,3 +4150,102 @@ msgstr "The nightly price and exchange-rate details were saved."
 
 msgid "%(currency)s için %(date)s tarihli TCMB kuru bulunamadı."
 msgstr "The TCMB rate for %(currency)s on %(date)s could not be found."
+
+msgid "Posting hareketi bulunan rezervasyonun check-in işlemi iptal edilemez."
+msgstr "A check-in with posting charges cannot be cancelled."
+
+msgid "Posting yalnızca check-in yapılmış konaklamaya eklenebilir."
+msgstr "Posting charges can only be added to checked-in stays."
+
+msgid "Konaklama artık check-in durumunda değil; posting kaydedilmedi."
+msgstr "The stay is no longer checked in; the posting was not saved."
+
+msgid "Posting kaydedildi."
+msgstr "Posting saved."
+
+msgid "Güncel TCMB döviz alış kuru alınamadı; posting kaydedilmedi."
+msgstr "The current TCMB buying rate could not be retrieved; the posting was not saved."
+
+msgid "Hesap Ad"
+msgstr "Account"
+
+msgid "Posting tutarı"
+msgstr "Posting amount"
+
+msgid "Extra Room / Ekstra Oda"
+msgstr "Extra Room"
+
+msgid "Day Use / Günlük Kullanım"
+msgstr "Day Use"
+
+msgid "Room Free / Ücretsiz Oda"
+msgstr "Room Free"
+
+msgid "Room Discount / Oda İskonto"
+msgstr "Room Discount"
+
+msgid "Currency Differences / Kur Farkı"
+msgstr "Currency Differences"
+
+msgid "Telephone / Telefon"
+msgstr "Telephone"
+
+msgid "Miscellaneous / Muhtelif"
+msgstr "Miscellaneous"
+
+msgid "Breakfast / Kahvaltı"
+msgstr "Breakfast"
+
+msgid "Lunch / Öğle Yemeği"
+msgstr "Lunch"
+
+msgid "Dinner / Akşam Yemeği"
+msgstr "Dinner"
+
+msgid "Restaurant / Restorant"
+msgstr "Restaurant"
+
+msgid "Restaurant Alk. İçecek"
+msgstr "Restaurant alcoholic drinks"
+
+msgid "Restaurant İçecek"
+msgstr "Restaurant drinks"
+
+msgid "Minibar Alk. İçecek"
+msgstr "Minibar alcoholic drinks"
+
+msgid "Minibar Yiyecek"
+msgstr "Minibar food"
+
+msgid "Pencereyi kapat"
+msgstr "Close window"
+
+msgid "Posting penceresi"
+msgstr "Posting window"
+
+msgid "Posting bilgileri"
+msgstr "Posting details"
+
+msgid "Kayıtlı postingler"
+msgstr "Saved postings"
+
+msgid "Henüz posting kaydı yok."
+msgstr "No postings yet."
+
+msgid "Son 12 posting"
+msgstr "Last 12 postings"
+
+msgid "TL postinglerinde kur 1 olarak uygulanır."
+msgstr "The exchange rate for TRY postings is 1."
+
+msgid "Yalnızca check-in yapılmış konaklamalarda kullanılabilir"
+msgstr "Available only for checked-in stays"
+
+msgid "Posting seç: %(id)s"
+msgstr "Select posting: %(id)s"
+
+msgid "İşlem tamamlanamadı veya sonucu doğrulanamadı. Tekrar denemeden önce kaydedilip kaydedilmediğini kontrol edin."
+msgstr "The transaction could not be completed or verified. Check whether it was saved before trying again."
+
+msgid "İşlem sayfasını aç"
+msgstr "Open transaction page"

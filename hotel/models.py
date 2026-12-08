@@ -404,6 +404,59 @@ class RoomPayment(models.Model):
         return f"{room} · {self.total_currency} {self.currency}"
 
 
+class ManualPosting(models.Model):
+    class Account(models.TextChoices):
+        ACCOMMODATION = "001", _("Konaklama Bedeli / Accommodation")
+        EXTRA_ROOM = "002", _("Extra Room / Ekstra Oda")
+        NO_SHOW = "003", "No Show"
+        DAY_USE = "005", _("Day Use / Günlük Kullanım")
+        ROOM_FREE = "008", _("Room Free / Ücretsiz Oda")
+        ROOM_DISCOUNT = "009", _("Room Discount / Oda İskonto")
+        CURRENCY_DIFFERENCE = "010", _("Currency Differences / Kur Farkı")
+        TELEPHONE = "011", _("Telephone / Telefon")
+        MISCELLANEOUS = "035", _("Miscellaneous / Muhtelif")
+        BREAKFAST = "040", _("Breakfast / Kahvaltı")
+        LUNCH = "041", _("Lunch / Öğle Yemeği")
+        DINNER = "042", _("Dinner / Akşam Yemeği")
+        RESTAURANT = "051", _("Restaurant / Restorant")
+        RESTAURANT_ALCOHOL = "052", _("Restaurant Alk. İçecek")
+        RESTAURANT_DRINK = "053", _("Restaurant İçecek")
+        LAMP = "055", "OSRAM 5W GU 10 LED SPOT"
+        TRANSFER = "079", "Transfer"
+        MINIBAR = "081", "Minibar"
+        MINIBAR_ALCOHOL = "082", _("Minibar Alk. İçecek")
+        MINIBAR_FOOD = "083", _("Minibar Yiyecek")
+        PAID_OUT = "099", "Paid Out"
+
+    reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="manual_postings")
+    business_date = models.DateField(_("İş günü"))
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="manual_postings")
+    document_number = models.CharField(_("Belge numarası"), max_length=50, blank=True)
+    account = models.CharField(_("Hesap Ad"), max_length=3, choices=Account.choices)
+    currency = models.CharField(_("Döviz"), max_length=3, choices=CURRENCY_CHOICES)
+    amount = models.DecimalField(_("Birim fiyat"), max_digits=12, decimal_places=2)
+    exchange_rate = models.DecimalField(_("Kur"), max_digits=12, decimal_places=6)
+    exchange_rate_date = models.DateField(_("Kur tarihi"), null=True, blank=True)
+    discount_percent = models.DecimalField(_("İskonto oranı"), max_digits=5, decimal_places=2, default=0)
+    total_currency = models.DecimalField(_("Toplam döviz"), max_digits=14, decimal_places=2)
+    total_try = models.DecimalField(_("Posting tutarı"), max_digits=14, decimal_places=2)
+    description = models.CharField(_("Açıklama"), max_length=500, blank=True)
+    created_at = models.DateTimeField(_("İşlem zamanı"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(amount__gt=0) & models.Q(exchange_rate__gt=0)
+                    & models.Q(discount_percent__gte=0) & models.Q(discount_percent__lte=100)
+                    & models.Q(total_currency__gte=0) & models.Q(total_try__gte=0)
+                ),
+                name="manual_posting_valid_amount_rate",
+            ),
+        ]
+
+
 class BusinessDay(models.Model):
     date = models.DateField(_("Açık gün sonu tarihi"))
 

@@ -34,7 +34,7 @@
     {% if form.stay_room %}<div class="stay-room"><label for="{{ form.stay_room.id_for_label }}">{{ form.stay_room.label }}</label> {{ form.stay_room }}{{ form.stay_room.errors }}</div>{% endif %}
     <div class="customer-columns">
       <fieldset><legend>{% translate "Müşteri Bilgileri" %}</legend>
-        <div class="customer-field"><label>ID</label><div><input value="{{ customer.pk|default:'0' }}" readonly class="customer-id"> <a class="old-button" href="{% url 'customer_search' %}{% if reservation %}?reservation={{ reservation.pk }}{% endif %}">{% translate "Eski" %}</a></div></div>
+        <div class="customer-field"><label>ID</label><div><input value="{{ customer.pk|default:'0' }}" readonly class="customer-id"> {% if not guest %}<a class="old-button" href="{% url 'customer_search' %}{% if reservation %}?reservation={{ reservation.pk }}{% endif %}">{% translate "Eski" %}</a>{% endif %}</div></div>
         {% for field in left_fields %}<div class="customer-field{% if field.name in highlighted %} required{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label><div>{{ field }}{{ field.errors }}</div></div>{% endfor %}
       </fieldset>
       <fieldset class="identity-fields"><legend>{% translate "Kimlik Detayları" %}</legend>
