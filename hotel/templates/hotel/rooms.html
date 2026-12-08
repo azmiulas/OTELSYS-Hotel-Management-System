@@ -36,9 +36,10 @@
       <div>{% translate "Kişi Adet" %}: {{ item.reservation.guest_count }}{% if item.reservation.children_count %} · {% translate "Çocuk" %}: {{ item.reservation.children_count }}{% endif %}</div>
       <div>{% translate "Giriş Tarihi" %}: {{ item.reservation.check_in|date:"d.m.Y" }}</div>
       <div>{% translate "Çıkış Tarihi" %}: {{ item.reservation.check_out|date:"d.m.Y" }}</div>
-      {% with guests=item.reservation.guests.all %}
-      <div>{% translate "Misafir Listesi" %}: {% for guest in guests %}{{ guest.first_name }} {{ guest.last_name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</div>
-      {% endwith %}
+      <div class="room-info-guest-list">
+        <span class="room-info-guest-list-label">{% translate "Misafir Listesi" %}</span>
+        {% for guest in item.reservation.guests.all %}<span>{{ guest.first_name }} {{ guest.last_name }}</span>{% empty %}<span>—</span>{% endfor %}
+      </div>
       <div>{% translate "Pansiyon Tip" %}: {{ item.reservation.board|default:"—" }}</div>
     </div>
     {% else %}

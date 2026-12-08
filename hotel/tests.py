@@ -4077,7 +4077,11 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn("Kişi Adet: 2 · Çocuk: 1", occupied)
         self.assertIn(f"Giriş Tarihi: {reservation.check_in:%d.%m.%Y}", occupied)
         self.assertIn(f"Çıkış Tarihi: {reservation.check_out:%d.%m.%Y}", occupied)
-        self.assertIn("Misafir Listesi: Deniz Test, Mina Kaya", occupied)
+        self.assertIn('<div class="room-info-guest-list">', occupied)
+        self.assertIn('<span class="room-info-guest-list-label">Misafir Listesi</span>', occupied)
+        self.assertIn("<span>Deniz Test</span>", occupied)
+        self.assertIn("<span>Mina Kaya</span>", occupied)
+        self.assertNotIn("Deniz Test, Mina Kaya", occupied)
         self.assertIn("Pansiyon Tip: Oda Kahvaltı", occupied)
         tooltip = occupied.split(f'id="room-info-{self.room.pk}"', 1)[1].split("</div>\n    </div>", 1)[0]
         self.assertNotIn("Temizlik:", tooltip)
@@ -4109,7 +4113,8 @@ class ReservationWorkflowTests(TestCase):
         card = next(card for card in cards if f'data-room-id="{self.room.pk}"' in card)
         self.assertIn('<span class="room-document-name">Ada Yilmaz</span>', card.split("</a>", 1)[0])
         self.assertIn("Acente/Firma: —", card)
-        self.assertIn("Misafir Listesi: —", card)
+        self.assertIn('<span class="room-info-guest-list-label">Misafir Listesi</span>', card)
+        self.assertIn('<span>—</span>', card)
         self.assertIn("Pansiyon Tip: —", card)
 
     def test_room_actions_show_all_options_and_enable_only_available_actions(self):

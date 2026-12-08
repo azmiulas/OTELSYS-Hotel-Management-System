@@ -21,7 +21,7 @@ function setup() {
     {number: "100B", occupied: false},
   ].map((data) => {
     const card = element();
-    const panel = {style: {}, getBoundingClientRect: () => ({width: 200, height: 300})};
+    const panel = {style: {}, getBoundingClientRect: () => ({width: 260, height: 300})};
     const info = {
       hidden: true, style: {},
       getBoundingClientRect: () => ({width: 280, height: 180, bottom: 188}),
@@ -83,28 +83,27 @@ function setup() {
     clearTimeout() { timer = null; },
   });
   const tap = ({card}) => {
+    card.handlers.pointerenter({pointerType: "touch"});
     card.handlers.pointerdown({pointerType: "touch"});
-    card.handlers.click({detail: 1, button: 0, preventDefault() {}});
-    handlers.click({target: card});
+    let stopped = false;
+    card.handlers.click({detail: 1, button: 0, preventDefault() {}, stopPropagation() {stopped = true;}});
+    if (!stopped) handlers.click({target: card});
   };
   return {rooms, shortcut, navigations, dialogOpens, tap, runTimer: () => timer?.()};
 }
 
 test("one tap selects the room and opens its existing action menu", () => {
   const {rooms, shortcut, tap, runTimer} = setup();
+  assert.equal(rooms[0].info.hidden, true);
   tap(rooms[0]);
   assert.equal(shortcut.disabled, false);
-  assert.equal(rooms[0].menu.open, false);
-  assert.equal(rooms[0].info.hidden, false);
-  runTimer();
   assert.equal(rooms[0].menu.open, true);
   assert.equal(rooms[0].info.hidden, false);
+  assert.equal(rooms[0].info.style.width, "260px");
   assert.equal(rooms[0].panel.style.top, "196px");
   tap(rooms[1]);
   assert.equal(shortcut.disabled, true);
   assert.equal(rooms[0].info.hidden, true);
-  runTimer();
-  assert.equal(rooms[0].menu.open, false);
   assert.equal(rooms[1].menu.open, true);
 });
 
@@ -114,7 +113,6 @@ test("two taps open the existing folio or reservation dialog", () => {
   assert.deepEqual(navigations, []);
   tap(rooms[0]);
   assert.deepEqual(navigations, ["/room/100A"]);
-  runTimer();
   assert.equal(rooms[0].menu.open, false);
   tap(rooms[1]);
   tap(rooms[1]);
