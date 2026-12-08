@@ -18,8 +18,20 @@
       </div>
     </details>
     {% elif reservation.status == "Rezervasyon" and reservation.has_all_rooms_assigned %}<a target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}"><span>▣</span> {% translate "Check-in yap" %}</a>{% elif reservation.status == "Rezervasyon" %}<a target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}"><span>▣</span> {% translate "Odaları ata" %}</a>{% else %}<button type="button" disabled>{% translate "▣ Checkout" %}</button>{% endif %}
-    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>⇄</span> Transfer</button>
-    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▣</span> {% translate "Folyo İşlem" %}</button>
+    <details class="folio-menu">
+      <summary><span>⇄</span> Transfer</summary>
+      <div class="folio-menu-options">
+        <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Transfer" %}</button>
+        <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kişi Transfer" %}</button>
+      </div>
+    </details>
+    <details class="folio-menu">
+      <summary><span>▣</span> {% translate "Folyo İşlem" %}</summary>
+      <div class="folio-menu-options">
+        <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Otomatik Posting" %}</button>
+        <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Provizyon" %}</button>
+      </div>
+    </details>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> {% translate "Folyo" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> {% translate "Fatura" %}</button>
     <details class="folio-menu">

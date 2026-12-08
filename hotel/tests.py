@@ -946,6 +946,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, f'action="{reverse("check_out", args=[reservation.pk])}"')
         self.assertContains(response, '<button type="submit">Oda Checkout</button>')
         self.assertContains(response, 'disabled title="Henüz kullanılamıyor">Müşteri Checkout</button>')
+        for label in ("Oda Transfer", "Kişi Transfer", "Otomatik Posting", "Provizyon"):
+            self.assertContains(response, f'disabled title="Henüz kullanılamıyor">{label}</button>')
         self.assertContains(response, f'href="{reverse("reservation_screen", args=[reservation.pk])}"')
         self.assertContains(response, 'disabled title="Henüz kullanılamıyor"')
         self.assertContains(response, 'name="selected-movement"', count=2)
