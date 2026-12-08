@@ -4,8 +4,35 @@ const selectionError = document.querySelector("[data-selection-error]");
 const movementMenu = document.querySelector("[data-movement-menu]");
 const ledgerBody = document.querySelector(".folio-ledger-body");
 const storageKey = movementTable.dataset.selectionKey;
+const priceDialog = document.querySelector("[data-folio-price-dialog]");
+const priceForm = priceDialog?.querySelector("[data-folio-price-form]");
+const rateTypeSelect = priceForm?.querySelector('[name="exchange_rate_type"]');
+const fixedRateField = priceForm?.querySelector(".folio-fixed-rate-field");
 let selectedMovements = new Set();
 let storageAvailable = true;
+
+if (priceDialog && priceForm && rateTypeSelect && fixedRateField) {
+  if (priceDialog.open) {
+    priceDialog.close();
+    priceDialog.showModal();
+  }
+  window.makeDialogDraggable?.(
+    priceDialog, priceDialog.querySelector("[data-folio-price-drag-handle]"),
+  );
+  const updateFixedRateVisibility = () => {
+    fixedRateField.hidden = rateTypeSelect.value !== "fixed";
+  };
+  document.querySelector("[data-folio-price-open]")?.addEventListener("click", () => {
+    priceDialog.showModal();
+    priceForm.querySelector('[name="price"]').focus();
+    priceForm.querySelector('[name="price"]').select();
+  });
+  priceDialog.querySelector("[data-folio-price-close]").addEventListener("click", () => {
+    priceDialog.close();
+  });
+  rateTypeSelect.addEventListener("change", updateFixedRateVisibility);
+  updateFixedRateVisibility();
+}
 
 try {
   const saved = JSON.parse(sessionStorage.getItem(storageKey) || "[]");

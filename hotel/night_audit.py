@@ -5,6 +5,7 @@ from django.db.models import Sum
 from django.utils import timezone
 from django.utils.translation import gettext_noop
 
+from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate_for_date
 from .models import BusinessDay, Reservation
 
 
@@ -67,12 +68,25 @@ def audit_snapshot(day):
         charge_amount = nightly_rates.get(day.date, reservation.price)
         if charge_amount <= 0:
             problems.append((reservation, gettext_noop("Gecelik oda fiyatı girilmemiş.")))
-        if reservation.currency != "TRY" and not reservation.exchange_rate:
+        rate = Decimal("1") if reservation.currency == "TRY" else reservation.exchange_rate
+        rate_date = reservation.exchange_rate_date
+        if (
+            reservation.currency != "TRY"
+            and reservation.exchange_rate_type == Reservation.ExchangeRateType.DAILY
+        ):
+            try:
+                rate, rate_date = get_tcmb_rate_for_date(reservation.currency, day.date)
+            except TCMBRateUnavailable:
+                rate = None
+                problems.append((reservation, gettext_noop("Günlük TCMB kuru alınamadı.")))
+        if (
+            reservation.currency != "TRY" and not rate
+            and reservation.exchange_rate_type != Reservation.ExchangeRateType.DAILY
+        ):
             problems.append((reservation, gettext_noop("Rezervasyon kuru sabitlenmemiş.")))
         balance = reservation_balance(reservation)
         if balance is None:
             problems.append((reservation, gettext_noop("Başlangıç bakiyesi girilmemiş.")))
-        rate = Decimal("1") if reservation.currency == "TRY" else reservation.exchange_rate
         if charge_amount > 0 and rate:
             total = (
                 charge_amount * rate * max(1, reservation.room_count)
@@ -83,6 +97,7 @@ def audit_snapshot(day):
                 postings.append({
                     "reservation": reservation,
                     "rate": rate,
+                    "rate_date": rate_date,
                     "amount": charge_amount,
                     "total": total,
                     "balance": balance,
@@ -106,7 +121,7 @@ def audit_signature_data(day, snapshot):
                 row["reservation"].status,
                 str(row["reservation"].no_show),
                 str(row["rate"]),
-                str(row["reservation"].exchange_rate_date or ""),
+                str(row["rate_date"] or ""),
                 str(row["total"]),
                 str(row["balance"]),
             ]

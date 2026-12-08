@@ -23,10 +23,10 @@ from django.utils.translation import gettext as _
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CustomerForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, NightAuditPriceForm,
-    OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
+    FolioManualPriceForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
 )
-from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rates
+from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rate_for_date, get_tcmb_rates
 from .ai_assistant import AssistantAIUnavailable, process_ai_message
 from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
@@ -1374,6 +1374,7 @@ def reservation_detail(request, pk):
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
 def room_folio(request, pk):
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
@@ -1394,6 +1395,70 @@ def room_folio(request, pk):
     ]
     movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
     business_date = current_business_day().date
+    price_form = FolioManualPriceForm(initial={
+        "price": reservation.price if reservation.price > 0 else None,
+        "currency": reservation.currency,
+        "exchange_rate_type": reservation.exchange_rate_type,
+        "fixed_rate": (
+            reservation.exchange_rate
+            if reservation.exchange_rate_type == Reservation.ExchangeRateType.FIXED
+            else None
+        ),
+    })
+    if request.method == "POST" and request.POST.get("action") == "set_manual_price":
+        price_form = FolioManualPriceForm(request.POST)
+        if price_form.is_valid():
+            rate_type = price_form.cleaned_data["exchange_rate_type"]
+            currency = price_form.cleaned_data["currency"]
+            with transaction.atomic():
+                day = lock_business_day()
+                locked = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+                if locked.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
+                    messages.error(request, _("Yalnızca aktif konaklamalara fiyat girilebilir."))
+                    return redirect("room_folio", pk=pk)
+                if currency != locked.currency and (
+                    locked.nightly_rates.exists() or locked.audit_postings.exists()
+                ):
+                    messages.error(request, _("Hareketi veya gecelik fiyatı bulunan konaklamanın dövizi değiştirilemez."))
+                    return redirect("room_folio", pk=pk)
+                rate = rate_date = None
+                try:
+                    if currency == "TRY":
+                        rate = Decimal("1")
+                    elif rate_type == Reservation.ExchangeRateType.ARRIVAL:
+                        rate, rate_date = get_tcmb_rate_for_date(currency, locked.check_in)
+                    elif rate_type == Reservation.ExchangeRateType.DAILY:
+                        rate, rate_date = get_tcmb_rate_for_date(currency, day.date)
+                    elif rate_type == Reservation.ExchangeRateType.FIXED:
+                        rate = price_form.cleaned_data["fixed_rate"]
+                        rate_date = day.date
+                except TCMBRateUnavailable as error:
+                    messages.error(request, str(error))
+                    return redirect("room_folio", pk=pk)
+                locked.price = price_form.cleaned_data["price"]
+                locked.currency = currency
+                locked.exchange_rate_type = rate_type
+                locked.exchange_rate = rate
+                locked.exchange_rate_date = rate_date
+                locked.save(update_fields=[
+                    "price", "currency", "exchange_rate_type",
+                    "exchange_rate", "exchange_rate_date",
+                ])
+                existing_dates = set(locked.nightly_rates.values_list("service_date", flat=True))
+                posted_dates = set(locked.audit_postings.values_list("audit__date", flat=True))
+                missing_rates = [
+                    ReservationNightlyRate(
+                        reservation=locked, service_date=service_date,
+                        amount=locked.price,
+                    )
+                    for offset in range((locked.check_out - locked.check_in).days)
+                    if (service_date := locked.check_in + timedelta(days=offset))
+                    not in existing_dates | posted_dates
+                ]
+                ReservationNightlyRate.objects.bulk_create(missing_rates)
+                messages.success(request, _("Gecelik fiyat ve kur bilgileri kaydedildi."))
+            return redirect("room_folio", pk=pk)
+
     extend_form = None
     if (
         reservation.status == Reservation.Status.CHECKED_IN
@@ -1406,6 +1471,8 @@ def room_folio(request, pk):
         )
     return render(request, "hotel/room_folio.html", {
         "reservation": reservation,
+        "price_form": price_form,
+        "price_dialog_open": request.method == "POST" and request.POST.get("action") == "set_manual_price",
         "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
         "extend_form": extend_form,
         "balance": reservation_balance(reservation),
@@ -1742,7 +1809,7 @@ def night_audit(request):
                             currency=reservation.currency,
                             amount=price,
                             exchange_rate=row["rate"],
-                            exchange_rate_date=reservation.exchange_rate_date,
+                            exchange_rate_date=row["rate_date"],
                             total_try=total,
                         )
                     Room.objects.filter(

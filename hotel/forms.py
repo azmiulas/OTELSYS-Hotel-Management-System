@@ -121,6 +121,33 @@ class NightAuditPriceForm(forms.Form):
     )
 
 
+class FolioManualPriceForm(forms.Form):
+    price = forms.DecimalField(
+        label=_("Geçerli Fiyat"), max_digits=10, decimal_places=2,
+        min_value=Decimal("0.01"),
+        widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
+    )
+    currency = forms.ChoiceField(label=_("Döviz"), choices=CURRENCY_CHOICES)
+    exchange_rate_type = forms.ChoiceField(
+        label=_("Kur Tipi"), choices=Reservation.ExchangeRateType.choices,
+        initial=Reservation.ExchangeRateType.ARRIVAL,
+    )
+    fixed_rate = forms.DecimalField(
+        label=_("Sabit Kur Değer"), max_digits=12, decimal_places=6,
+        min_value=Decimal("0.000001"), required=False,
+        widget=forms.NumberInput(attrs={"min": "0.000001", "step": "0.000001"}),
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if (
+            cleaned_data.get("exchange_rate_type") == Reservation.ExchangeRateType.FIXED
+            and not cleaned_data.get("fixed_rate")
+        ):
+            self.add_error("fixed_rate", _("Sabit kur için kur değeri girin."))
+        return cleaned_data
+
+
 class RoomPaymentForm(forms.Form):
     document_number = forms.CharField(label=_("Belge No"), max_length=50, required=False)
     method = forms.ChoiceField(label=_("Hesap Adı"), choices=RoomPayment.Method.choices)

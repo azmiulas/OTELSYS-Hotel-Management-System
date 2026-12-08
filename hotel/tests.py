@@ -21,12 +21,12 @@ from .forms import (
     GuestForm, ReservationForm, RoomTypeRateForm,
 )
 from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
-from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
+from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate_for_date, get_tcmb_rates
 from .models import (
     BusinessDay, Customer, Guest, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
     ReservationNightlyRate, Room, RoomDateLock, RoomPayment, RoomTypeRate,
 )
-from .night_audit import current_business_day, reservation_balance
+from .night_audit import audit_snapshot, current_business_day, reservation_balance
 from .help_agent import confirm_pending_action, process_message
 from .online_rates import OnlineRateUnavailable, search_online_hotel_rates
 from .room_inventory import availability_options
@@ -84,6 +84,19 @@ class TCMBRateServiceTests(TestCase):
         self.assertEqual(result["rates"]["USD"], Decimal("35.1234"))
         self.assertEqual(result["published_date"], published_date)
         self.assertTrue(result["is_fallback"])
+
+    def test_historical_rate_uses_the_most_recent_available_archive_date(self):
+        xml_data = (
+            b'<Tarih_Date Tarih="03.01.2025">'
+            b'<Currency CurrencyCode="USD"><ForexBuying>35.1234</ForexBuying></Currency>'
+            b'</Tarih_Date>'
+        )
+        with patch("hotel.exchange_rates.urlopen", return_value=BytesIO(xml_data)) as fetch:
+            rate, published_date = get_tcmb_rate_for_date("USD", date(2025, 1, 4))
+
+        self.assertEqual(rate, Decimal("35.1234"))
+        self.assertEqual(published_date, date(2025, 1, 3))
+        self.assertIn("/202501/04012025.xml", fetch.call_args.args[0].full_url)
 
 
 class OnlineHotelRateTests(TestCase):
@@ -945,6 +958,73 @@ class ReservationWorkflowTests(TestCase):
                       "Fatura Kes", "Adisyon Görüntüle", "Adisyon Ödeme Görüntüle",
                       "Posting Görüntüle", "Tümünü Seç", "Folyo Yazdır", "Diğer"):
             self.assertContains(response, f'disabled title="Henüz kullanılamıyor">{label}</button>')
+        self.assertContains(response, '<option value="arrival" selected>Giriş Tarihi Kuru</option>')
+        self.assertNotContains(response, '>F</button>')
+
+    def test_manual_folio_price_fills_only_missing_unposted_nights(self):
+        check_in = self.business_date - timedelta(days=2)
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=check_in,
+            check_out=self.business_date + timedelta(days=2),
+            price=Decimal("120.00"),
+            currency="USD",
+        )
+        existing_rate = ReservationNightlyRate.objects.create(
+            reservation=reservation, service_date=check_in, amount=Decimal("90.00"),
+        )
+        posted_date = check_in + timedelta(days=1)
+        audit = NightAudit.objects.create(date=posted_date, completed_by=self.user)
+        posting = NightAuditPosting.objects.create(
+            audit=audit, reservation=reservation, room_number=self.room.number,
+            guest_name=reservation.guest_name, currency="USD", amount="100.00",
+            exchange_rate="35", total_try="3500.00",
+        )
+
+        response = self.client.post(reverse("room_folio", args=[reservation.pk]), {
+            "action": "set_manual_price",
+            "price": "200.00",
+            "currency": "USD",
+            "exchange_rate_type": Reservation.ExchangeRateType.MONTH_START,
+            "fixed_rate": "",
+        })
+
+        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        posting.refresh_from_db()
+        self.assertEqual(reservation.price, Decimal("200.00"))
+        self.assertEqual(reservation.exchange_rate_type, Reservation.ExchangeRateType.MONTH_START)
+        self.assertIsNone(reservation.exchange_rate)
+        self.assertEqual(existing_rate.amount, Decimal("90.00"))
+        self.assertEqual(posting.amount, Decimal("100.00"))
+        self.assertFalse(ReservationNightlyRate.objects.filter(
+            reservation=reservation, service_date=posted_date,
+        ).exists())
+        self.assertEqual(
+            list(reservation.nightly_rates.order_by("service_date").values_list("amount", flat=True)),
+            [Decimal("90.00"), Decimal("200.00"), Decimal("200.00")],
+        )
+
+    def test_daily_rate_is_used_for_audit_date_and_records_bulletin_date(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+            currency="USD",
+            exchange_rate_type=Reservation.ExchangeRateType.DAILY,
+            exchange_rate=None,
+        )
+        bulletin_date = self.business_date - timedelta(days=1)
+        with patch(
+            "hotel.night_audit.get_tcmb_rate_for_date",
+            return_value=(Decimal("35.1234"), bulletin_date),
+        ) as get_rate:
+            snapshot = audit_snapshot(current_business_day())
+
+        row = next(item for item in snapshot["postings"] if item["reservation"].pk == reservation.pk)
+        get_rate.assert_called_once_with("USD", self.business_date)
+        self.assertEqual(row["rate"], Decimal("35.1234"))
+        self.assertEqual(row["rate_date"], bulletin_date)
 
     def test_room_folio_paginates_without_losing_other_page_or_totals(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)

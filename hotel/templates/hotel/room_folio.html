@@ -69,7 +69,7 @@
         <div class="folio-field"><b>{% translate "Döviz Bakiye" %}</b><span>—</span></div>
         <div class="folio-field"><b>{% translate "Rezervasyon Grup" %}</b><span>—</span></div>
       </div>
-      <div class="folio-detail-actions">{% if extend_form %}<button type="submit" form="extend-stay-form" title="{% translate 'Yeni gecelerde günlük fiyat yoksa kayıtlı gecelik fiyat kullanılır.' %}">{% translate "Çıkışı uzat" %}</button>{% else %}<button type="button" disabled>{% translate "Kaydet" %}</button>{% endif %}<button type="button" disabled>Log</button><button type="button" disabled>{% translate "Fiyat" %}</button><a target="_blank" rel="noopener" href="{% url 'reservation_screen' reservation.pk %}">{% translate "Rezervasyon" %}</a></div>
+      <div class="folio-detail-actions">{% if extend_form %}<button type="submit" form="extend-stay-form" title="{% translate 'Yeni gecelerde günlük fiyat yoksa kayıtlı gecelik fiyat kullanılır.' %}">{% translate "Çıkışı uzat" %}</button>{% else %}<button type="button" disabled>{% translate "Kaydet" %}</button>{% endif %}<button type="button" disabled>Log</button>{% if reservation.status == "Rezervasyon" or reservation.status == "Check-in" %}<button type="button" data-folio-price-open>{% translate "Fiyat" %}</button>{% else %}<button type="button" disabled>{% translate "Fiyat" %}</button>{% endif %}<a target="_blank" rel="noopener" href="{% url 'reservation_screen' reservation.pk %}">{% translate "Rezervasyon" %}</a></div>
     </aside>
   </div>
   <div class="folio-bottom">
@@ -124,4 +124,23 @@
   </div>
   <footer class="folio-statusbar"><span>{% translate "Kullanıcı:" %} {{ request.user.get_username }}</span><span>{% translate "İş Günü:" %} {{ business_day.date|date:"d.m.Y" }}</span><span>{% translate "OTELSYS · Misafir Kartı" %}</span><span>{% translate "Görsel taslak · Soluk işlemler henüz kullanılamıyor" %}</span></footer>
 </section>
+<dialog class="folio-price-dialog" data-folio-price-dialog aria-labelledby="folio-price-title"{% if price_dialog_open %} open{% endif %}>
+  <form method="post" action="{% url 'room_folio' reservation.pk %}" data-folio-price-form>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="set_manual_price">
+    <div class="folio-price-title" id="folio-price-title" data-folio-price-drag-handle>{% translate "MANUEL FİYAT" %}</div>
+    {% if price_form.errors %}<div class="folio-price-errors" role="alert">{{ price_form.errors }}</div>{% endif %}
+    <div class="folio-price-fields">
+      <label for="{{ price_form.price.id_for_label }}">{{ price_form.price.label }}</label>{{ price_form.price }}
+      <label for="{{ price_form.currency.id_for_label }}">{{ price_form.currency.label }}</label>{{ price_form.currency }}
+      <label for="{{ price_form.exchange_rate_type.id_for_label }}">{{ price_form.exchange_rate_type.label }}</label>{{ price_form.exchange_rate_type }}
+      <label for="{{ price_form.fixed_rate.id_for_label }}">{{ price_form.fixed_rate.label }}</label>
+      <span class="folio-fixed-rate-field">{{ price_form.fixed_rate }}</span>
+    </div>
+    <div class="folio-price-actions">
+      <button type="submit">{% translate "Kaydet" %}</button>
+      <button type="button" data-folio-price-close>{% translate "Kapat" %}</button>
+    </div>
+  </form>
+</dialog>
 {% endblock %}

@@ -55,6 +55,12 @@ class RoomDateLock(models.Model):
 
 
 class Reservation(models.Model):
+    class ExchangeRateType(models.TextChoices):
+        MONTH_START = "month_start", _("Ay Başı Kuru")
+        ARRIVAL = "arrival", _("Giriş Tarihi Kuru")
+        DAILY = "daily", _("Günlük Kur")
+        FIXED = "fixed", _("Sabit Kur")
+
     class Status(models.TextChoices):
         RESERVED = "Rezervasyon", _("Rezervasyon")
         CHECKED_IN = "Check-in", "Check-in"
@@ -130,6 +136,10 @@ class Reservation(models.Model):
     reservation_description = models.TextField(_("Rezervasyon Açıklama"), blank=True)
     price = models.DecimalField(_("Fiyat"), max_digits=10, decimal_places=2, default=0)
     currency = models.CharField(_("Para birimi"), max_length=3, choices=CURRENCY_CHOICES, default="TRY")
+    exchange_rate_type = models.CharField(
+        _("Kur tipi"), max_length=20, choices=ExchangeRateType.choices,
+        default=ExchangeRateType.ARRIVAL,
+    )
     exchange_rate = models.DecimalField(_("Rezervasyon kuru"), max_digits=12, decimal_places=6, null=True, blank=True)
     exchange_rate_date = models.DateField(_("Rezervasyon kur tarihi"), null=True, blank=True)
     needs_opening_balance = models.BooleanField(default=False)

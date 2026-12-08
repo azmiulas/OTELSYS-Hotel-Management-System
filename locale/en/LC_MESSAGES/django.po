@@ -4102,3 +4102,45 @@ msgstr "A checked-in stay must have one assigned room for every reserved room."
 
 msgid "Check-in yapılmış konaklamanın giriş tarihi ileri bir tarih olamaz."
 msgstr "A checked-in stay cannot have an arrival date in the future."
+
+msgid "Geçerli Fiyat"
+msgstr "Current price"
+
+msgid "MANUEL FİYAT"
+msgstr "MANUAL PRICE"
+
+msgid "Kur Tipi"
+msgstr "Rate type"
+
+msgid "Sabit Kur Değer"
+msgstr "Fixed rate value"
+
+msgid "Ay Başı Kuru"
+msgstr "Month-start rate"
+
+msgid "Giriş Tarihi Kuru"
+msgstr "Arrival-date rate"
+
+msgid "Günlük Kur"
+msgstr "Daily rate"
+
+msgid "Sabit Kur"
+msgstr "Fixed rate"
+
+msgid "Sabit kur için kur değeri girin."
+msgstr "Enter a rate value for fixed-rate mode."
+
+msgid "Günlük TCMB kuru alınamadı."
+msgstr "The daily TCMB rate could not be retrieved."
+
+msgid "Yalnızca aktif konaklamalara fiyat girilebilir."
+msgstr "Prices can only be set for active stays."
+
+msgid "Hareketi veya gecelik fiyatı bulunan konaklamanın dövizi değiştirilemez."
+msgstr "The currency cannot be changed for a stay with posted activity or nightly rates."
+
+msgid "Gecelik fiyat ve kur bilgileri kaydedildi."
+msgstr "The nightly price and exchange-rate details were saved."
+
+msgid "%(currency)s için %(date)s tarihli TCMB kuru bulunamadı."
+msgstr "The TCMB rate for %(currency)s on %(date)s could not be found."
