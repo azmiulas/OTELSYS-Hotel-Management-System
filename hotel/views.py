@@ -900,6 +900,15 @@ def room_payment(request, pk):
 
 
 @login_required
+@require_GET
+def room_posting_select(request):
+    reservations = Reservation.objects.filter(status=Reservation.Status.CHECKED_IN).select_related(
+        "room",
+    ).prefetch_related("additional_room_assignments__room").order_by("room__number", "pk")
+    return render(request, "hotel/room_posting_select.html", {"reservations": reservations})
+
+
+@login_required
 @xframe_options_sameorigin
 @require_http_methods(["GET", "POST"])
 def room_posting(request, pk):

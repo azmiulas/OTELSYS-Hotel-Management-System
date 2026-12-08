@@ -686,7 +686,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, f'href="{reverse("reservation_list")}"')
         self.assertContains(response, f'target="_blank" rel="noopener" href="{reverse("night_audit")}"')
         self.assertNotContains(response, "class=\"room-business-day")
-        self.assertContains(response, '<button type="button" disabled title="Henüz kullanılamıyor">Posting</button>', html=True)
+        self.assertContains(response, f'data-posting-shortcut href="{reverse("room_posting_select")}"')
         self.assertContains(response, "Soluk görünen menüler henüz kullanıma açık değil.")
         response = self.client.get(reverse("reservation_list"))
         self.assertContains(response, f'href="{reverse("reservation_list")}" aria-current="page"')
@@ -1678,6 +1678,18 @@ class ReservationWorkflowTests(TestCase):
         historical = self.client.get(reverse("cash_dashboard"), {"date": "2025-01-02"})
         self.assertContains(historical, "Seçilen tarihte kayıtlı oda ödemesi yok.")
         self.assertEqual(historical.context["total_try"], Decimal("0"))
+
+    def test_posting_shortcuts_choose_only_checked_in_stays(self):
+        occupied = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        reserved = self.create_reservation(reservation_id="1001", room=Room.objects.get(number="100B"))
+        detail = self.client.get(reverse("reservation_detail", args=[occupied.pk]))
+        self.assertContains(detail, f'data-modal-title="Posting penceresi" href="{reverse("room_posting", args=[occupied.pk])}"')
+        selector = self.client.get(reverse("room_posting_select"))
+        self.assertContains(selector, reverse("room_posting", args=[occupied.pk]))
+        self.assertNotContains(selector, reverse("room_posting", args=[reserved.pk]))
+        self.client.logout()
+        url = reverse("room_posting_select")
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
 
     def test_manual_posting_saves_discounted_charge_and_updates_folio_and_search(self):
         reservation = self.create_reservation(
@@ -3954,7 +3966,7 @@ class ReservationWorkflowTests(TestCase):
         for menu in (free_menu, reserved_menu, occupied_menu):
             positions = [menu.index(f">{label}") for label in labels]
             self.assertEqual(positions, sorted(positions))
-            for label in ("Posting", "Oda Detay", "Müşteri Fotoğrafları"):
+            for label in ("Oda Detay", "Müşteri Fotoğrafları"):
                 self.assertIn(f'disabled title="Henüz kullanılamıyor">{label}', menu)
             self.assertIn('data-room-block-launch', menu)
             self.assertIn(">Oda Blokaj</button>", menu)
@@ -3978,6 +3990,9 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn(f'href="{reverse("reservation_detail", args=[occupied.pk])}">Checkout', occupied_menu)
         self.assertIn(f'href="{reverse("customer_entry", args=[occupied.pk])}">Misafir ekle', occupied_menu)
         self.assertIn(f'href="{reverse("room_payment", args=[occupied.pk])}">Ödeme', occupied_menu)
+        self.assertIn(f'data-room-posting data-payment-modal data-modal-title="Posting penceresi" href="{reverse("room_posting", args=[occupied.pk])}">Posting', occupied_menu)
+        for menu in (free_menu, reserved_menu):
+            self.assertIn('disabled title="Yalnızca check-in yapılmış konaklamalarda kullanılabilir">Posting', menu)
         self.assertIn(f'href="{reverse("room_folio", args=[occupied.pk])}">Rezervasyonu Aç', occupied_menu)
         self.assertIn('disabled title="Bu oda için kullanılamıyor">Rezervasyonu Aç', free_menu)
 

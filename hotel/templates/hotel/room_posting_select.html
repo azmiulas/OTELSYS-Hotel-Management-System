@@ -1,0 +1,16 @@
+{% extends "hotel/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Posting için konaklama seç" %} · OTELSYS{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>{% translate "Posting için konaklama seç" %}</h1><p class="muted">{% translate "Check-in yapılmış bir konaklama seçin." %}</p></div></div>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Rez. No" %}</th><th>{% translate "Misafir" %}</th><th>Check-in</th><th>Checkout</th><th>Posting</th></tr></thead>
+    <tbody>
+      {% for reservation in reservations %}
+      <tr><td>{{ reservation.assigned_room_numbers|default:"—" }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td><a class="table-link" data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' reservation.pk %}">Posting</a></td></tr>
+      {% empty %}<tr><td colspan="6" class="empty-state">{% translate "Check-in yapılmış konaklama bulunamadı." %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -63,6 +63,7 @@ if (roomBlockDialog) {
 function selectRoom(card) {
   document.querySelector(".room-card.is-selected")?.classList.remove("is-selected");
   card.classList.add("is-selected");
+  document.querySelector("[data-posting-selection-error]").hidden = true;
   roomSelectionStatus.textContent = roomSelectionStatus.dataset.message.replace("{number}", card.querySelector(".room-card-top strong").textContent);
 }
 

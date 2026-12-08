@@ -4243,3 +4243,15 @@ msgstr "The transaction could not be completed or verified. Check whether it was
 
 msgid "İşlem sayfasını aç"
 msgstr "Open transaction page"
+
+msgid "Seçilen odada check-in yapılmış konaklama bulunmuyor."
+msgstr "The selected room has no checked-in stay."
+
+msgid "Posting için konaklama seç"
+msgstr "Select a stay for posting"
+
+msgid "Check-in yapılmış bir konaklama seçin."
+msgstr "Select a checked-in stay."
+
+msgid "Check-in yapılmış konaklama bulunamadı."
+msgstr "No checked-in stays found."
