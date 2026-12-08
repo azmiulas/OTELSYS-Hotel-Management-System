@@ -54,6 +54,9 @@
 .folio-table td { background: #f0f3f9; }
 .folio-table tbody tr:nth-child(even) td { background: #e4effb; }
 .guest-table tbody tr:first-child td:not(.empty-row) { background: #729cdb; color: #fff; }
+.guest-table tbody tr[data-guest-row] { cursor: pointer; }
+.guest-table tbody tr[data-guest-row]:hover td { background: #d4e8fb; color: #080f1c; }
+.guest-table tbody tr[data-guest-row] a { color: inherit; text-decoration: underline; }
 .guest-table tbody tr:has(.guest-cancel-select:checked) td { background: #d4e8fb; color: #080f1c; }
 .movement-table tbody tr:has(.movement-select) { cursor: pointer; }
 .movement-table tbody tr:focus-visible td, .movement-table tbody tr:has(.movement-select:focus-visible) td { outline: 1px dotted #111; outline-offset: -2px; }

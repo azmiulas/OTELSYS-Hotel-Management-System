@@ -1920,17 +1920,27 @@ def customer_from_guest(guest):
 
 @login_required
 @require_http_methods(["GET", "POST"])
-def customer_entry(request, pk=None):
+def customer_entry(request, pk=None, guest_pk=None):
     reservation = get_object_or_404(Reservation, pk=pk) if pk is not None else None
-    if reservation and reservation.status != Reservation.Status.CHECKED_IN:
+    guest = get_object_or_404(Guest.objects.select_related("customer"), pk=guest_pk, reservation=reservation) if guest_pk is not None else None
+    if reservation and not guest and reservation.status != Reservation.Status.CHECKED_IN:
         messages.error(request, _("Misafir bilgileri yalnızca check-in yapılmış konaklamaya eklenebilir."))
         return redirect("reservation_detail", pk=pk)
-    customer_id = request.POST.get("customer") if request.method == "POST" else request.GET.get("customer")
-    if customer_id and (not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18):
-        raise Http404
-    customer = get_object_or_404(Customer, pk=customer_id) if customer_id else None
+    if guest:
+        customer = guest.customer
+        initial = {field: getattr(guest, field) for field in CUSTOMER_GUEST_FIELDS}
+        initial["stay_room"] = guest.room_id or reservation.room_id
+    else:
+        customer_id = request.POST.get("customer") if request.method == "POST" else request.GET.get("customer")
+        if customer_id and (not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18):
+            raise Http404
+        customer = get_object_or_404(Customer, pk=customer_id) if customer_id else None
+        initial = None
     initial_room_ids = [room.pk for room in reservation.assigned_rooms] if reservation else []
-    form = CustomerForm(request.POST if request.method == "POST" else None, instance=customer, reservation=reservation)
+    form = CustomerForm(
+        request.POST if request.method == "POST" else None,
+        instance=customer, initial=initial, reservation=reservation,
+    )
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             if not reservation:
@@ -1938,12 +1948,27 @@ def customer_entry(request, pk=None):
                 messages.success(request, _("Müşteri bilgileri kaydedildi."))
                 return redirect("customer_search")
             reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-            if reservation.status != Reservation.Status.CHECKED_IN:
+            if not guest and reservation.status != Reservation.Status.CHECKED_IN:
                 messages.error(request, _("Konaklama artık check-in durumunda değil."))
                 return redirect("reservation_detail", pk=pk)
             if [room.pk for room in reservation.assigned_rooms] != initial_room_ids:
                 messages.error(request, _("Rezervasyonun oda atamaları değişti; lütfen yeniden deneyin."))
-                return redirect("customer_entry", pk=pk)
+                return redirect("folio_guest", pk=pk, guest_pk=guest_pk) if guest else redirect("customer_entry", pk=pk)
+            if guest:
+                locked_guest = get_object_or_404(Guest.objects.select_for_update(), pk=guest.pk, reservation=reservation)
+                if locked_guest.customer_id != guest.customer_id:
+                    messages.error(request, _("Misafir kaydı değişti; lütfen yeniden deneyin."))
+                    return redirect("folio_guest", pk=pk, guest_pk=guest_pk)
+                customer = form.save()
+                for field in CUSTOMER_GUEST_FIELDS:
+                    setattr(locked_guest, field, getattr(customer, field))
+                locked_guest.customer = customer
+                locked_guest.room = form.cleaned_data.get("stay_room") or locked_guest.room or reservation.room
+                locked_guest.citizenship = Guest.Citizenship.TURKISH if customer.nationality == "TC" else Guest.Citizenship.FOREIGN
+                locked_guest.full_clean()
+                locked_guest.save()
+                messages.success(request, _("Misafir bilgileri kaydedildi."))
+                return redirect("room_folio", pk=pk)
             if customer and Guest.objects.filter(reservation=reservation, customer=customer).exists():
                 form.add_error(None, _("Bu misafir bu konaklamaya zaten eklenmiş."))
             else:
@@ -1972,7 +1997,7 @@ def customer_entry(request, pk=None):
         "source", "description", "discount_percent",
     )
     return render(request, "hotel/customer_entry.html", {
-        "reservation": reservation, "customer": customer, "form": form,
+        "reservation": reservation, "customer": customer, "guest": guest, "form": form,
         "left_fields": [form[name] for name in left],
         "right_fields": [form[name] for name in right],
         "flags": [form[name] for name in ("is_member", "kvkk", "is_regular", "accepts_phone", "accepts_promotions")],

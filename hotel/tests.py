@@ -961,6 +961,73 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, '<option value="arrival" selected>Giriş Tarihi Kuru</option>')
         self.assertNotContains(response, '>F</button>')
 
+    def test_folio_guest_rows_open_the_corresponding_stay(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN, guest_count=2)
+        first = self.create_saved_guest(reservation)
+        second = self.create_saved_guest(reservation, first_name="Mina", last_name="Kaya")
+        page = self.client.get(reverse("room_folio", args=[reservation.pk]))
+        for guest in (first, second):
+            self.assertContains(page, f'href="{reverse("folio_guest", args=[reservation.pk, guest.pk])}"')
+            self.assertContains(page, guest.first_name)
+        self.assertContains(page, 'data-guest-row', count=2)
+        self.assertContains(page, 'class="guest-cancel-select"', count=2)
+        details = self.client.get(reverse("folio_guest", args=[reservation.pk, second.pk]))
+        self.assertEqual(details.context["form"]["first_name"].value(), "Mina")
+        self.assertEqual(details.context["form"]["last_name"].value(), "Kaya")
+
+    def test_folio_guest_edit_updates_only_selected_stay_and_profile(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        customer = Customer.objects.create(**{
+            **self.guest_data(first_name="Profil"), "birth_date": date(1990, 1, 1),
+        })
+        guest = self.create_saved_guest(reservation, customer=customer, first_name="Konaklama")
+        other = self.create_saved_guest(reservation, first_name="Mina")
+        old_reservation = self.create_reservation(reservation_id="old", status=Reservation.Status.CHECKED_OUT)
+        old_guest = self.create_saved_guest(old_reservation, customer=customer, first_name="Eski")
+        url = reverse("folio_guest", args=[reservation.pk, guest.pk])
+        self.assertEqual(self.client.get(url).context["form"]["first_name"].value(), "Konaklama")
+        data = {**self.guest_data(first_name="Yeni"), "credit_type": "standard", "discount_percent": "0"}
+        self.assertRedirects(self.client.post(url, data), reverse("room_folio", args=[reservation.pk]))
+        for obj in (guest, customer, other, old_guest):
+            obj.refresh_from_db()
+        self.assertEqual(guest.first_name, "Yeni")
+        self.assertEqual(customer.first_name, "Yeni")
+        self.assertEqual(other.first_name, "Mina")
+        self.assertEqual(old_guest.first_name, "Eski")
+        self.assertEqual(reservation.guests.count(), 2)
+        self.assertEqual(self.client.get(reverse("folio_guest", args=[old_reservation.pk, guest.pk])).status_code, 404)
+
+    def test_folio_guest_without_profile_gets_one_on_valid_save(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        guest = self.create_saved_guest(reservation)
+        url = reverse("folio_guest", args=[reservation.pk, guest.pk])
+        data = {**self.guest_data(), "credit_type": "standard", "discount_percent": "0"}
+        response = self.client.post(url, {**data, "first_name": ""})
+        self.assertTrue(response.context["form"].has_error("first_name"))
+        guest.refresh_from_db()
+        self.assertIsNone(guest.customer_id)
+        self.assertRedirects(self.client.post(url, data), reverse("room_folio", args=[reservation.pk]))
+        guest.refresh_from_db()
+        self.assertEqual(guest.customer.first_name, "Ada")
+        self.assertEqual(reservation.guests.count(), 1)
+
+    def test_folio_guest_edit_preserves_room_and_requires_login(self):
+        second_room = Room.objects.exclude(pk=self.room.pk).first()
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN, room_count=2)
+        ReservationAdditionalRoom.objects.create(reservation=reservation, room=second_room)
+        guest = self.create_saved_guest(reservation, room=second_room)
+        url = reverse("folio_guest", args=[reservation.pk, guest.pk])
+        self.assertEqual(self.client.get(url).context["form"]["stay_room"].value(), second_room.pk)
+        data = {
+            **self.guest_data(first_name="Yeni"), "credit_type": "standard",
+            "discount_percent": "0", "stay_room": second_room.pk,
+        }
+        self.assertRedirects(self.client.post(url, data), reverse("room_folio", args=[reservation.pk]))
+        guest.refresh_from_db()
+        self.assertEqual(guest.room, second_room)
+        self.client.logout()
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+
     def test_manual_folio_price_fills_only_missing_unposted_nights(self):
         check_in = self.business_date - timedelta(days=2)
         reservation = self.create_reservation(

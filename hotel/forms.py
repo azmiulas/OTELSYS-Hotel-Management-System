@@ -632,8 +632,8 @@ class CustomerForm(forms.ModelForm):
             )],
             "registry_province": [("", "")] + [(name, name) for name in TURKEY_DISTRICTS],
         }
-        old_province = self.instance.registry_province
-        old_district = self.instance.registry_district
+        old_province = self.initial.get("registry_province", self.instance.registry_province)
+        old_district = self.initial.get("registry_district", self.instance.registry_district)
         if old_province and old_province not in TURKEY_DISTRICTS:
             selections["registry_province"].append((old_province, old_province))
         province = self.data.get("registry_province", "") if self.is_bound else old_province

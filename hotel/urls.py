@@ -29,6 +29,7 @@ urlpatterns = [
     path("reservations/<int:pk>/folio/extend/", views.extend_folio_stay, name="extend_folio_stay"),
     path("reservations/<int:pk>/check-in/", views.check_in, name="check_in"),
     path("reservations/<int:pk>/customer/", views.customer_entry, name="customer_entry"),
+    path("reservations/<int:pk>/guests/<int:guest_pk>/", views.customer_entry, name="folio_guest"),
     path("customers/new/", views.customer_entry, name="customer_create"),
     path("customers/", views.customer_search, name="customer_search"),
     path("reservations/<int:pk>/cancel-check-in/", views.cancel_room_check_in, name="cancel_room_check_in"),
