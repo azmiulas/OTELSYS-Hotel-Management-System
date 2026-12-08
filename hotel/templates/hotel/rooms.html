@@ -97,7 +97,6 @@
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Detay" %}</button>
         <div class="room-actions-divider"></div>
         {% if item.reservation %}<a target="_blank" rel="noopener" href="{% url 'folio_preview' item.reservation.pk %}">{% translate "Folyo Görüntüle" %}</a>{% else %}<button type="button" disabled title="{% translate 'Folyo için önce rezervasyon oluşturun' %}">{% translate "Folyo Görüntüle" %}</button>{% endif %}
-        {% if item.reservation %}<a target="_blank" rel="noopener" href="{% url 'room_invoice' item.reservation.pk %}">{% translate "Fatura" %}</a>{% else %}<button type="button" disabled title="{% translate 'Fatura için önce rezervasyon oluşturun' %}">{% translate "Fatura" %}</button>{% endif %}
         {% if item.reservation %}<a target="_blank" rel="noopener" href="{% url 'room_folio' item.reservation.pk %}">{% translate "Rezervasyonu Aç" %}</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">{% translate "Rezervasyonu Aç" %}</button>{% endif %}
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">Reg.Kart</button>
         <div class="room-actions-divider"></div>
