@@ -420,6 +420,10 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
   .rooms-page .room-card:hover .room-folder-face { transform: none; outline: none; }
   .rooms-page .room-card:hover .room-folder-back::after,
   .rooms-page .room-card:hover .room-folder-document { opacity: 0; }
+  .rooms-page .room-card-wrap:has(> .room-actions[open][data-touch-info="true"]) > .room-card .room-folder-back::after,
+  .rooms-page .room-card-wrap:has(> .room-actions[open][data-touch-info="true"]) > .room-card .room-folder-document { opacity: 1; }
+  .rooms-page .room-card-wrap:has(> .room-actions[open][data-touch-info="true"]) > .room-card .room-folder-face { transform: rotateX(-45deg); outline: 1px solid #70829b; }
+  .rooms-page .room-card-wrap:has(> .room-actions[open][data-touch-info="true"]) > .room-card.free .room-folder-face { transform: rotateX(-12deg); }
 }
 @media (min-width: 375px) and (max-width: 760px) and (min-height: 800px) {
   .rooms-page .room-grid { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
