@@ -42,6 +42,8 @@ Clicking a room selects it; double-clicking opens the compact Misafir Kartı for
 
 Posting is also available from a checked-in room's action menu and the workspace toolbar. On the room plan, the toolbar uses the selected room; without a selection it opens a list of checked-in stays. On a stay's detail page it opens that stay directly.
 
+The Folyo button opens a printable preview of all saved payment, night-audit and manual posting movements. Totals show all listed movements, while the balance uses the same opening-balance rules as Misafir Kartı. Print opens the browser print dialog; grouping, Excel and email are not implemented.
+
 For a checked-in stay due to depart on or before the active business day, the checkout date can be extended in Misafir Kartı. The new date must be after both the previous checkout date and the business day, and the room must not conflict with another active reservation. New nights use existing nightly rates where present and otherwise the reservation's saved nightly price; charges are posted during night audit.
 
 The reservation screen uses a compact desktop-style layout. New reservations retain their existing fields and save validation; the reservation button in Misafir Kartı opens the same layout with existing data read-only. Greyed-out options, tabs and reports are visual placeholders and do not save data; the existing accommodation detail remains accessible.

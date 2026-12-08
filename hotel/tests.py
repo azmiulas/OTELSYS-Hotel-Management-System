@@ -982,6 +982,41 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(details.context["form"]["first_name"].value(), "Mina")
         self.assertEqual(details.context["form"]["last_name"].value(), "Kaya")
 
+    def test_folio_preview_includes_all_movements_and_authoritative_balance(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        for _ in range(14):
+            self.create_payment(reservation, "10.00")
+        audit = NightAudit.objects.create(date=self.business_date, completed_by=self.user)
+        NightAuditPosting.objects.create(
+            audit=audit, reservation=reservation, room_number=self.room.number,
+            guest_name=reservation.guest_name, currency="TRY", amount="120.00",
+            exchange_rate="1", total_try="120.00",
+        )
+        ManualPosting.objects.create(
+            reservation=reservation, business_date=self.business_date, created_by=self.user,
+            account=ManualPosting.Account.MINIBAR, currency="TRY", amount="50",
+            exchange_rate="1", total_currency="50", total_try="50", description="Test minibar",
+        )
+        url = reverse("folio_preview", args=[reservation.pk])
+        self.assertContains(self.client.get(reverse("room_folio", args=[reservation.pk])), f'href="{url}"')
+        response = self.client.get(url)
+        self.assertContains(response, "Test minibar")
+        self.assertContains(response, "Konaklama Bedeli")
+        self.assertContains(response, "140,00")
+        self.assertContains(response, "170,00")
+        self.assertContains(response, "30,00 TL")
+        self.assertContains(response, 'data-print-folio')
+        self.assertContains(response, 'name="folio-mode" disabled', count=6)
+        self.assertEqual(response.content.count(b"10,00 TRY"), 14)
+        self.client.logout()
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+
+    def test_folio_preview_does_not_invent_missing_opening_balance(self):
+        reservation = self.create_reservation(needs_opening_balance=True, opening_balance=None)
+        response = self.client.get(reverse("folio_preview", args=[reservation.pk]))
+        self.assertIsNone(response.context["balance"])
+        self.assertContains(response, "<strong>Bakiye:</strong> Eksik")
+
     def test_folio_guest_menu_handles_empty_guest_list(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
         page = self.client.get(reverse("room_folio", args=[reservation.pk]))
