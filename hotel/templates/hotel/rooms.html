@@ -49,7 +49,7 @@
     </div>
     {% endif %}
     <details class="room-actions">
-      <summary aria-label="{% blocktranslate with number=item.room.number %}{{ number }} numaralı oda işlemleri{% endblocktranslate %}"></summary>
+      <summary aria-label="{% blocktranslate with number=item.room.number %}{{ number }} numaralı oda işlemleri{% endblocktranslate %}"><span aria-hidden="true">⋮</span></summary>
       <div class="room-actions-menu">
         {% if not item.reservation %}<a data-reservation-modal href="{% url 'reservation_create' %}?room={{ item.room.pk }}">{% translate "Walk-in (rezervasyon oluştur)" %}</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Walk-in</button>{% endif %}
         {% if item.reservation.status == "Rezervasyon" %}

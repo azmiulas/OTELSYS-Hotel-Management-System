@@ -10,7 +10,9 @@ An occupied or reserved room's folder contains a white ruled document showing th
 
 On mobile, the room dashboard uses compact square cards so the current room catalogue fits on screen; exceptionally small screens, additional rooms or messages can still make the page scroll rather than hide content.
 
-The room dashboard's right-click Oda Blokaj action asks for the number of nights, immediately checks the selected room in with a temporary zero-price ODA BLOKAJ record, then opens the reservation editor. Checked-in reservation details (including name, dates and price) can be edited; guest records can be added later from the stay details.
+Each room card has a three-dot button for its action menu. On touchscreens, one tap selects the room and shows its information, while two taps open its folio or reservation form; touching the card does not open the menu. Desktop right-click and keyboard shortcuts remain available.
+
+The room dashboard's Oda Blokaj action asks for the number of nights, immediately checks the selected room in with a temporary zero-price ODA BLOKAJ record, then opens the reservation editor. Checked-in reservation details (including name, dates and price) can be edited; guest records can be added later from the stay details.
 
 The dashboard's Gelecekler, Gelenler, Gidecekler, Gidenler and Kalanlar counters open a reservation-search dialog with five corresponding lists and a link to the selected room's folio. Lists use the active business day; Kalanlar includes checked-in stays, including those due to leave. Check-out now records its business day for Gidenler; older check-outs without a recorded business day are not included.
 
@@ -52,7 +54,7 @@ The first “Oda Tip” section shows an inventory-based room-type selector, roo
 
 The separate “Oda” tab contains the room assignment table and picker. It lists available rooms for the selected room type and stay dates, or all available rooms on request. Selecting a room by double-click or by choosing it and pressing “Tamam” returns it to the table. The search shows floor, dirty-day count (blank when its history is unknown), available-room person count, and housekeeping status; its toolbar and room-feature picker follow the desktop layout. Availability and reservation allocations are fetched together instead of querying once per night, tariffs are skipped for room search, and a loading message is shown while rooms are retrieved. Room-feature filters remain disabled until room features are assigned.
 
-On Oda Planı, right-click a room and open “Oda Durum Değiştir” to set Temiz, Kirli or DND. Both Oda Planı and Oda Bakım use the same stored status and refresh visible status indicators every 15 seconds, including changes made by another user; connectivity errors are shown on the page.
+On Oda Planı, open a room's action menu and choose “Oda Durum Değiştir” to set Temiz, Kirli or DND. Both Oda Planı and Oda Bakım use the same stored status and refresh visible status indicators every 15 seconds, including changes made by another user; connectivity errors are shown on the page.
 
 Yardım ekranındaki çevrimiçi fiyat aracı, Cheya Hotel & Suites Beşiktaş için Google Hotels üzerinden bulunan tekliflerin gecelik TL ortalamasını seçilen tarihler ve yetişkin sayısına göre gösterir. Genel otel fiyat ortalaması oda tiplerinin her birinde referans olarak listelenir; bu değer gerçekleşmiş ADR değildir ve Google Hotels'in kapsadığı kaynaklarla sınırlıdır. SerpApi hesabı/API anahtarı gerekir: sunucu ortamında `SERPAPI_API_KEY` tanımlayın. API anahtarı kaynak koduna veya kullanıcı arayüzüne eklenmemelidir. Sorgu sonuçları 15 dakika önbellekte tutulur.
 

@@ -21,6 +21,7 @@ function setup() {
     {number: "100B", occupied: false},
   ].map((data) => {
     const card = element();
+    const trigger = element();
     const panel = {style: {}, getBoundingClientRect: () => ({width: 130, height: 300})};
     const info = {
       hidden: true, style: {},
@@ -30,12 +31,12 @@ function setup() {
     };
     const menu = {
       open: false, dataset: {},
-      querySelector: (selector) => selector === ".room-actions-menu" ? panel : null,
-      contains: () => false,
+      querySelector: (selector) => ({".room-actions-menu": panel, "summary": trigger}[selector] || null),
+      contains: (target) => target === trigger,
     };
     const room = element();
     room.hidden = false;
-    room.contains = (target) => target === card;
+    room.contains = (target) => target === card || target === trigger;
     room.getBoundingClientRect = () => data.occupied
       ? {left: 20, right: 100, width: 80, top: 100}
       : {left: 290, right: 370, width: 80, top: 750};
@@ -56,7 +57,7 @@ function setup() {
     card.contains = (target) => target === card;
     card.querySelector = () => ({textContent: data.number});
     card.hasAttribute = () => !data.occupied;
-    return {room, card, menu, info, panel};
+    return {room, card, menu, info, panel, trigger};
   });
   const document = {
     querySelector(selector) {
@@ -89,37 +90,48 @@ function setup() {
   const tap = ({card}) => {
     card.handlers.pointerenter({pointerType: "touch"});
     card.handlers.pointerdown({pointerType: "touch"});
-    let stopped = false;
-    card.handlers.click({detail: 1, button: 0, preventDefault() {}, stopPropagation() {stopped = true;}});
-    if (!stopped) handlers.click({target: card});
+    card.handlers.click({detail: 1, button: 0, preventDefault() {}});
+    handlers.click({target: card});
   };
-  return {rooms, shortcut, navigations, dialogOpens, tap, runTimer: () => timer?.()};
+  const tapMenu = ({trigger}) => {
+    trigger.handlers.click({preventDefault() {}});
+    handlers.click({target: trigger});
+  };
+  return {rooms, shortcut, navigations, dialogOpens, tap, tapMenu, handlers, runTimer: () => timer?.()};
 }
 
-test("one tap selects the room and opens its existing action menu", () => {
-  const {rooms, shortcut, tap, runTimer} = setup();
+test("one tap selects the room and shows its information without opening the menu", () => {
+  const {rooms, shortcut, tap} = setup();
   assert.equal(rooms[0].info.hidden, true);
   tap(rooms[0]);
   assert.equal(shortcut.disabled, false);
-  assert.equal(rooms[0].menu.open, true);
+  assert.equal(rooms[0].menu.open, false);
   assert.equal(rooms[0].info.hidden, false);
-  assert.equal(rooms[0].info.style.width, "130px");
-  assert.equal(rooms[0].info.style.left, "108px");
-  assert.equal(rooms[0].panel.style.left, "108px");
-  assert.equal(rooms[0].info.style.top, "100px");
-  assert.equal(rooms[0].info.style.maxHeight, "189.9px");
-  assert.equal(rooms[0].panel.style.top, "194px");
-  assert.equal(rooms[0].panel.style.maxHeight, "240px");
-  assert.ok(Number.parseFloat(rooms[0].panel.style.top) > rooms[0].info.getBoundingClientRect().bottom);
   tap(rooms[1]);
   assert.equal(shortcut.disabled, true);
   assert.equal(rooms[0].info.hidden, true);
+  assert.equal(rooms[1].info.hidden, false);
+  assert.equal(rooms[1].menu.open, false);
+});
+
+test("the three-dot control toggles the menu and switches rooms independently of taps", () => {
+  const {rooms, shortcut, tap, tapMenu, navigations, handlers} = setup();
+  tap(rooms[0]);
+  tapMenu(rooms[0]);
+  assert.equal(rooms[0].menu.open, true);
+  assert.equal(rooms[0].info.hidden, true);
+  tapMenu(rooms[1]);
+  assert.equal(rooms[0].menu.open, false);
   assert.equal(rooms[1].menu.open, true);
-  assert.equal(rooms[1].info.style.left, "152px");
-  assert.equal(rooms[1].panel.style.left, "152px");
-  assert.equal(rooms[1].info.style.top, "408px");
-  assert.equal(rooms[1].panel.style.top, "502px");
-  assert.ok(Number.parseFloat(rooms[1].panel.style.top) + Number.parseFloat(rooms[1].panel.style.maxHeight) < 750);
+  assert.equal(shortcut.disabled, true);
+  assert.equal(rooms[1].panel.style.top, "442px");
+  tapMenu(rooms[1]);
+  assert.equal(rooms[1].menu.open, false);
+  tap(rooms[0]);
+  assert.deepEqual(navigations, []);
+  tapMenu(rooms[0]);
+  handlers.click({target: {}});
+  assert.equal(rooms[0].menu.open, false);
 });
 
 test("right-click menu opens above a room near the bottom of the viewport", () => {
@@ -127,6 +139,20 @@ test("right-click menu opens above a room near the bottom of the viewport", () =
   rooms[1].room.handlers.contextmenu({preventDefault() {}});
   assert.equal(rooms[1].menu.open, true);
   assert.equal(rooms[1].panel.style.top, "442px");
+});
+
+test("the menu avoids covering its control when it cannot fit beside the room", () => {
+  const {rooms, tapMenu} = setup();
+  rooms[0].room.getBoundingClientRect = () => ({left: 110, right: 260, top: 100, bottom: 200});
+  tapMenu(rooms[0]);
+  assert.equal(rooms[0].panel.style.top, "208px");
+});
+
+test("a touch-generated context menu does not open the actions menu", () => {
+  const {rooms} = setup();
+  rooms[0].card.handlers.pointerdown({pointerType: "touch"});
+  rooms[0].room.handlers.contextmenu({preventDefault() {}});
+  assert.equal(rooms[0].menu.open, false);
 });
 
 test("two taps open the existing folio or reservation dialog", () => {
@@ -138,5 +164,15 @@ test("two taps open the existing folio or reservation dialog", () => {
   assert.equal(rooms[0].menu.open, false);
   tap(rooms[1]);
   tap(rooms[1]);
+  assert.deepEqual(dialogOpens, ["/room/100B"]);
+});
+
+test("double-click still opens the room or reservation", () => {
+  const {rooms, navigations, dialogOpens} = setup();
+  for (const {card} of rooms) {
+    card.handlers.pointerdown({pointerType: "mouse"});
+    card.handlers.dblclick({button: 0, preventDefault() {}});
+  }
+  assert.deepEqual(navigations, ["/room/100A"]);
   assert.deepEqual(dialogOpens, ["/room/100B"]);
 });
