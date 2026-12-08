@@ -11,6 +11,35 @@ const fixedRateField = priceForm?.querySelector(".folio-fixed-rate-field");
 let selectedMovements = new Set();
 let storageAvailable = true;
 
+const folioMenus = document.querySelectorAll(".folio-toolbar .folio-menu");
+function closeOtherFolioMenus(activeMenu) {
+  folioMenus.forEach((menu) => {
+    if (menu !== activeMenu) menu.open = false;
+  });
+}
+folioMenus.forEach((menu) => {
+  let mouseInside = false;
+  menu.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "mouse") return;
+    mouseInside = true;
+    closeOtherFolioMenus(menu);
+    menu.open = true;
+  });
+  menu.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "mouse") return;
+    mouseInside = false;
+    menu.open = false;
+  });
+  menu.querySelector("summary").addEventListener("click", (event) => {
+    if (mouseInside && event.detail > 0 && (!event.pointerType || event.pointerType === "mouse")) {
+      event.preventDefault();
+    }
+  });
+  menu.addEventListener("toggle", () => {
+    if (menu.open) closeOtherFolioMenus(menu);
+  });
+});
+
 const guestRows = document.querySelector(".guest-table tbody");
 guestRows.addEventListener("change", (event) => {
   if (!event.target.matches(".guest-cancel-select")) return;
@@ -114,6 +143,7 @@ ledgerBody.addEventListener("contextmenu", (event) => {
 
 document.addEventListener("pointerdown", (event) => {
   if (!movementMenu.contains(event.target)) movementMenu.hidden = true;
+  if (!event.target.closest(".folio-toolbar .folio-menu")) closeOtherFolioMenus(null);
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !movementMenu.hidden) {
