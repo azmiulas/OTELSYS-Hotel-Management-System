@@ -21,10 +21,10 @@ function setup() {
     {number: "100B", occupied: false},
   ].map((data) => {
     const card = element();
-    const panel = {style: {}, getBoundingClientRect: () => ({width: 260, height: 300})};
+    const panel = {style: {}, getBoundingClientRect: () => ({width: 130, height: 300})};
     const info = {
       hidden: true, style: {},
-      getBoundingClientRect: () => ({width: 280, height: 180, bottom: 188}),
+      getBoundingClientRect: () => ({width: 130, height: 90, bottom: 190}),
     };
     const menu = {
       open: false, dataset: {},
@@ -34,7 +34,9 @@ function setup() {
     const room = element();
     room.hidden = false;
     room.contains = (target) => target === card;
-    room.getBoundingClientRect = () => ({right: 100, top: 100});
+    room.getBoundingClientRect = () => data.occupied
+      ? {left: 20, right: 100, width: 80, top: 100}
+      : {left: 290, right: 370, width: 80, top: 100};
     room.querySelector = (selector) => ({
       ".room-card": card,
       ".room-actions": menu,
@@ -48,7 +50,7 @@ function setup() {
       remove() { if (selected === card) selected = null; },
     };
     card.closest = () => room;
-    card.getBoundingClientRect = () => ({right: 100, top: 100});
+    card.getBoundingClientRect = room.getBoundingClientRect;
     card.contains = (target) => target === card;
     card.querySelector = () => ({textContent: data.number});
     card.hasAttribute = () => !data.occupied;
@@ -99,12 +101,19 @@ test("one tap selects the room and opens its existing action menu", () => {
   assert.equal(shortcut.disabled, false);
   assert.equal(rooms[0].menu.open, true);
   assert.equal(rooms[0].info.hidden, false);
-  assert.equal(rooms[0].info.style.width, "260px");
-  assert.equal(rooms[0].panel.style.top, "196px");
+  assert.equal(rooms[0].info.style.width, "130px");
+  assert.equal(rooms[0].info.style.left, "108px");
+  assert.equal(rooms[0].panel.style.left, "108px");
+  assert.equal(rooms[0].info.style.top, "100px");
+  assert.equal(rooms[0].info.style.maxHeight, "189.9px");
+  assert.equal(rooms[0].panel.style.top, "194px");
+  assert.ok(Number.parseFloat(rooms[0].panel.style.top) > rooms[0].info.getBoundingClientRect().bottom);
   tap(rooms[1]);
   assert.equal(shortcut.disabled, true);
   assert.equal(rooms[0].info.hidden, true);
   assert.equal(rooms[1].menu.open, true);
+  assert.equal(rooms[1].info.style.left, "152px");
+  assert.equal(rooms[1].panel.style.left, "152px");
 });
 
 test("two taps open the existing folio or reservation dialog", () => {

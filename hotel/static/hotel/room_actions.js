@@ -103,14 +103,24 @@ function positionMenu(menu) {
   panel.style.position = "fixed";
   const info = wrap.querySelector(".room-info");
   if (menu.dataset.touchInfo === "true" && info && !info.hidden) {
-    info.style.width = `${panel.getBoundingClientRect().width}px`;
-    info.style.left = "8px";
-    info.style.top = "8px";
-    info.style.maxHeight = `${Math.max(120, window.innerHeight * 0.45)}px`;
+    const panelBox = panel.getBoundingClientRect();
+    const gap = 8;
+    const preferRight = room.left + room.width / 2 < window.innerWidth / 2;
+    const rightPosition = room.right + gap;
+    const leftPosition = room.left - panelBox.width - gap;
+    const left = preferRight
+      ? rightPosition + panelBox.width <= window.innerWidth - gap ? rightPosition : leftPosition
+      : leftPosition >= gap ? leftPosition : rightPosition;
+    const panelLeft = Math.max(gap, Math.min(left, window.innerWidth - panelBox.width - gap));
+    const infoTop = Math.max(gap, Math.min(room.top, window.innerHeight - 80));
+    info.style.width = `${panelBox.width}px`;
+    info.style.left = `${panelLeft}px`;
+    info.style.top = `${infoTop}px`;
+    info.style.maxHeight = `${Math.max(80, window.innerHeight * 0.225)}px`;
     const infoBox = info.getBoundingClientRect();
-    const top = Math.min(infoBox.bottom + 8, window.innerHeight - 80);
-    panel.style.maxHeight = `${Math.max(64, window.innerHeight - top - 8)}px`;
-    panel.style.left = "8px";
+    const top = Math.min(infoBox.bottom + 4, window.innerHeight - 48);
+    panel.style.maxHeight = `${Math.max(48, window.innerHeight - top - gap)}px`;
+    panel.style.left = `${panelLeft}px`;
     panel.style.top = `${top}px`;
     return;
   }
