@@ -160,8 +160,9 @@
   <dialog class="payment-dialog" aria-label="{% translate 'Ödeme penceresi' %}">
     <iframe title="{% translate 'Ödeme penceresi' %}" data-payment-frame></iframe>
     <div class="payment-dialog-error" data-payment-frame-error role="alert" hidden>
-      {% translate "Ödeme işlemi tamamlanamadı veya sonucu doğrulanamadı. Tekrar denemeden önce ödemenin kaydedilip kaydedilmediğini kontrol edin." %}
-      <a data-payment-fallback>{% translate "Ödeme sayfasını aç" %}</a>
+      <span data-payment-error-text>{% translate "Ödeme işlemi tamamlanamadı veya sonucu doğrulanamadı. Tekrar denemeden önce ödemenin kaydedilip kaydedilmediğini kontrol edin." %}</span>
+      <span data-posting-error-text hidden>{% translate "İşlem tamamlanamadı veya sonucu doğrulanamadı. Tekrar denemeden önce kaydedilip kaydedilmediğini kontrol edin." %}</span>
+      <a data-payment-fallback data-payment-label="{% translate 'Ödeme sayfasını aç' %}" data-posting-label="{% translate 'İşlem sayfasını aç' %}">{% translate "Ödeme sayfasını aç" %}</a>
       <button type="button" data-payment-dismiss>{% translate "Kapat" %}</button>
     </div>
   </dialog>

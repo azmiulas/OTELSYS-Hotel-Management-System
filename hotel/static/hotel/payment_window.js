@@ -29,12 +29,29 @@ if (paymentForm) {
   let rateReady = currency.value === "TRY";
   let submitting = false;
 
+  const scaled = (value, places) => {
+    if (!value) return 0n;
+    if (!/^\d{1,20}(\.\d*)?$/.test(value)) return null;
+    const [whole, fraction = ""] = value.split(".");
+    if (fraction.length > places) return null;
+    return BigInt(whole) * 10n ** BigInt(places) + BigInt((fraction + "0".repeat(places)).slice(0, places));
+  };
+  const roundDivide = (value, divisor) => (value + divisor / 2n) / divisor;
+  const formatCents = (value) => `${value / 100n}.${String(value % 100n).padStart(2, "0")}`;
   const calculate = () => {
-    const net = Math.round((Number(amount.value) || 0) * (1 - (Number(discount.value) || 0) / 100) * 100) / 100;
-    const inTry = Math.round(net * (Number(rate.value) || 0) * 100) / 100;
-    totalCurrency.value = `${net.toFixed(2)} ${currency.value}`;
-    totalTry.value = `${inTry.toFixed(2)} TL`;
-    postingAmount.value = `${inTry.toFixed(2)} TL`;
+    const amountCents = scaled(amount.value, 2);
+    const discountBps = scaled(discount.value, 2);
+    const rateMicros = scaled(rate.value, 6);
+    if (amountCents === null || discountBps === null || discountBps > 10000n || rateMicros === null) {
+      totalCurrency.value = totalTry.value = postingAmount.value = "—";
+    } else {
+      const net = roundDivide(amountCents * (10000n - discountBps), 10000n);
+      const inTry = roundDivide(net * rateMicros, 1000000n);
+      const grossTry = roundDivide(amountCents * rateMicros, 1000000n);
+      totalCurrency.value = `${formatCents(net)} ${currency.value}`;
+      totalTry.value = `${formatCents(paymentForm.hasAttribute("data-gross-total") ? grossTry : inTry)} TL`;
+      postingAmount.value = `${formatCents(inTry)} TL`;
+    }
     saveButtons.forEach((button) => { button.disabled = submitting || (currency.value !== "TRY" && !rateReady); });
   };
   const updateRate = async () => {

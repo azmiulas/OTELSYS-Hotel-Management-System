@@ -26,11 +26,15 @@ def reservation_balance(reservation):
         return None
     payments = reservation.payments.all()
     postings = reservation.audit_postings.all()
+    manual_postings = reservation.manual_postings.all()
     balance = reservation.opening_balance or Decimal("0")
     if reservation.opening_balance_at:
         payments = payments.filter(created_at__gt=reservation.opening_balance_at)
         postings = postings.filter(audit__completed_at__gt=reservation.opening_balance_at)
-    return balance + (postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0")) - (
+        manual_postings = manual_postings.filter(created_at__gt=reservation.opening_balance_at)
+    return balance + (postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0")) + (
+        manual_postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0")
+    ) - (
         payments.aggregate(total=Sum("total_try"))["total"] or Decimal("0")
     )
 

@@ -23,7 +23,7 @@ from .forms import (
 from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate_for_date, get_tcmb_rates
 from .models import (
-    BusinessDay, Customer, Guest, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
+    BusinessDay, Customer, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
     ReservationNightlyRate, Room, RoomDateLock, RoomPayment, RoomTypeRate,
 )
 from .night_audit import audit_snapshot, current_business_day, reservation_balance
@@ -1678,6 +1678,93 @@ class ReservationWorkflowTests(TestCase):
         historical = self.client.get(reverse("cash_dashboard"), {"date": "2025-01-02"})
         self.assertContains(historical, "Seçilen tarihte kayıtlı oda ödemesi yok.")
         self.assertEqual(historical.context["total_try"], Decimal("0"))
+
+    def test_manual_posting_saves_discounted_charge_and_updates_folio_and_search(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN, checked_in_on=self.business_date,
+            check_in=self.business_date, check_out=self.business_date + timedelta(days=2),
+        )
+        url = reverse("room_posting", args=[reservation.pk]) + "?modal=1"
+        page = self.client.get(url)
+        self.assertEqual(page.headers["X-Frame-Options"], "SAMEORIGIN")
+        self.assertContains(page, 'data-gross-total')
+        self.assertContains(page, "040 · Breakfast / Kahvaltı")
+        self.assertContains(page, 'id="id_discount_percent"')
+        response = self.client.post(url, {
+            "account": "040", "document_number": "DOC-1", "amount": "5000",
+            "currency": "TRY", "exchange_rate": "999", "discount_percent": "1",
+            "description": "Kahvaltı",
+        })
+        self.assertRedirects(response, url + "&saved=1")
+        posting = ManualPosting.objects.get()
+        self.assertEqual(posting.business_date, self.business_date)
+        self.assertEqual(posting.created_by, self.user)
+        self.assertEqual(posting.exchange_rate, Decimal("1"))
+        self.assertEqual(posting.total_currency, Decimal("4950.00"))
+        self.assertEqual(posting.total_try, Decimal("4950.00"))
+        cancel = self.client.post(reverse("cancel_room_check_in", args=[reservation.pk]), follow=True)
+        self.assertContains(cancel, "Posting hareketi bulunan rezervasyonun check-in işlemi iptal edilemez.")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.create_payment(reservation, "300.00")
+        self.assertEqual(reservation_balance(reservation), Decimal("4650.00"))
+        folio = self.client.get(reverse("room_folio", args=[reservation.pk]))
+        for value in ("DOC-1", "Kahvaltı", "4950,00", f'manual-{posting.pk}'):
+            self.assertContains(folio, value)
+        search = self.client.get(reverse("reservation_search_popup"), {"tab": "staying"})
+        self.assertEqual(search.context["reservations"][0].search_balance, Decimal("4650.00"))
+
+    def test_manual_posting_foreign_exchange_rounding_and_opening_balance(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        url = reverse("room_posting", args=[reservation.pk])
+        with patch("hotel.views.get_tcmb_rate", return_value=(Decimal("50.7677"), self.today)):
+            response = self.client.post(url, {
+                "account": "081", "amount": "100", "currency": "USD",
+                "exchange_rate": "1", "discount_percent": "10",
+            })
+        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
+        posting = reservation.manual_postings.get()
+        self.assertEqual(posting.total_currency, Decimal("90.00"))
+        self.assertEqual(posting.total_try, Decimal("4569.09"))
+        self.assertEqual(posting.exchange_rate_date, self.today)
+        reservation.opening_balance = Decimal("25.00")
+        reservation.opening_balance_at = timezone.now()
+        reservation.save(update_fields=["opening_balance", "opening_balance_at"])
+        self.assertEqual(reservation_balance(reservation), Decimal("25.00"))
+        search = self.client.get(reverse("reservation_search_popup"), {"tab": "staying"})
+        self.assertEqual(search.context["reservations"][0].search_balance, Decimal("25.00"))
+
+    def test_manual_posting_rejects_invalid_values_and_non_checked_in_stays(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        url = reverse("room_posting", args=[reservation.pk])
+        data = {"account": "001", "amount": "10", "currency": "TRY", "discount_percent": "0"}
+        for invalid in (
+            {"account": "invalid"}, {"amount": "0"}, {"discount_percent": "101"},
+            {"currency": "invalid"},
+        ):
+            response = self.client.post(url, {**data, **invalid})
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.context["form"].errors)
+        with patch("hotel.views.get_tcmb_rate", side_effect=TCMBRateUnavailable("Kur yok")):
+            response = self.client.post(url, {**data, "currency": "USD"})
+        self.assertContains(response, "Kur yok")
+        reservation.status = Reservation.Status.CHECKED_OUT
+        reservation.save(update_fields=["status"])
+        self.assertEqual(self.client.post(url + "?modal=1", data).status_code, 400)
+        self.assertFalse(ManualPosting.objects.exists())
+        self.client.logout()
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+
+    def test_manual_posting_allows_full_discount_without_changing_balance(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        url = reverse("room_posting", args=[reservation.pk])
+        self.assertRedirects(self.client.post(url, {
+            "account": "008", "amount": "100", "currency": "TRY", "discount_percent": "100",
+        }), reverse("room_folio", args=[reservation.pk]))
+        posting = reservation.manual_postings.get()
+        self.assertEqual(posting.total_currency, Decimal("0.00"))
+        self.assertEqual(posting.total_try, Decimal("0.00"))
+        self.assertEqual(reservation_balance(reservation), Decimal("0"))
 
     def test_modal_payment_saves_once_and_shows_server_validation(self):
         reservation = self.create_reservation()
