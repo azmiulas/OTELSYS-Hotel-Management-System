@@ -2801,8 +2801,10 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.price, Decimal("0"))
         self.assertFalse(reservation.guests.exists())
 
-        edit_page = self.client.get(reverse("reservation_edit", args=[reservation.pk]))
+        edit_page = self.client.get(f'{reverse("reservation_edit", args=[reservation.pk])}?modal=1')
         self.assertContains(edit_page, "REZERVASYON EKRANI")
+        self.assertContains(edit_page, '<body class="reservation-entry-view reservation-modal-view">')
+        self.assertContains(edit_page, '<main class="page reservation-entry-page">')
         self.assertContains(edit_page, "Misafir ekle")
         self.assertFalse(edit_page.context["form"].fields["guest_first_name"].disabled)
         self.assertFalse(edit_page.context["form"].fields["price"].disabled)
