@@ -11,7 +11,14 @@ const fixedRateField = priceForm?.querySelector(".folio-fixed-rate-field");
 let selectedMovements = new Set();
 let storageAvailable = true;
 
-document.querySelector(".guest-table tbody").addEventListener("click", (event) => {
+const guestRows = document.querySelector(".guest-table tbody");
+guestRows.addEventListener("change", (event) => {
+  if (!event.target.matches(".guest-cancel-select")) return;
+  const detailLink = document.querySelector("[data-guest-detail]");
+  const guestLink = event.target.closest("[data-guest-row]")?.querySelector("a");
+  if (detailLink && guestLink) detailLink.href = guestLink.href;
+});
+guestRows.addEventListener("click", (event) => {
   const row = event.target.closest("[data-guest-row]");
   if (!row || event.target.closest("a, input") || event.button !== 0 ||
       event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
