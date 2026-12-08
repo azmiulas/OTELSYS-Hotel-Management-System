@@ -24,7 +24,7 @@
   {% if active_tab == "arrivals" %}
   <div class="search-actions arrivals-actions">
     <a data-search-checkin aria-disabled="true" target="_blank" rel="noopener">{% translate "Check-In" %}</a>
-    <button type="button" disabled>{% translate "Blokaj" %}</button>
+    <a href="{% url 'room_block' %}" target="_blank" rel="noopener">{% translate "Blokaj" %}</a>
     <a data-search-edit aria-disabled="true">{% translate "Düzenle" %}</a>
     <form method="get" class="arrival-filters">
       <input type="hidden" name="tab" value="arrivals">

@@ -679,6 +679,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, f'href="{reverse("reservation_search_popup")}?tab=departed">Checkoutlar</a>')
         self.assertContains(response, f'href="{reverse("reservation_search_popup")}?tab=departing">Gidecek Odalar</a>')
         self.assertContains(response, f'href="{reverse("reservation_search_popup")}?tab=staying">İçerdekiler Listesi</a>')
+        self.assertContains(response, f'<a href="{reverse("room_block")}">Otel Durum</a>', html=True)
+        self.assertNotContains(response, 'aria-disabled="true">Otel Durum')
         self.assertContains(response, '<li class="menu-separator" aria-disabled="true">Emanetler</li>', html=True)
         self.assertContains(response, '<li class="menu-separator" aria-disabled="true">Müşteri Görüşme</li>', html=True)
         self.assertContains(response, '<summary>Oda Bakım</summary>', html=True)
@@ -2186,6 +2188,10 @@ class ReservationWorkflowTests(TestCase):
                 response = self.client.get(reverse("reservation_search_popup"), {"tab": tab})
                 self.assertEqual({reservation.pk for reservation in response.context["reservations"]}, ids)
                 self.assertContains(response, f'href="?tab={tab}" aria-current="page"')
+                if tab == "arrivals":
+                    self.assertContains(response, f'<a href="{reverse("room_block")}" target="_blank" rel="noopener">Blokaj</a>', html=True)
+                else:
+                    self.assertNotContains(response, reverse("room_block"))
         response = self.client.get(reverse("reservation_search_popup"), {"tab": "departed"})
         self.assertNotContains(response, reverse("room_folio", args=[old.pk]))
         self.assertContains(response, reverse("room_folio", args=[departed.pk]))
@@ -2683,6 +2689,48 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(counts["clean_vacant"], 0)
         self.assertEqual(counts["dirty_vacant"], Room.objects.count() - 3)
         self.assertContains(response, 'data-filter="blocked"')
+
+    def test_reserved_cards_are_excluded_from_vacant_counts_outside_arrival_day(self):
+        day = self.business_date
+        clean_future = Room.objects.get(number="100A")
+        clean_overdue = Room.objects.get(number="100B")
+        clean_empty = Room.objects.get(number="100C")
+        dirty_future = Room.objects.get(number="100D")
+        clean_departed = Room.objects.get(number="101")
+        Room.objects.filter(pk__in=[
+            clean_future.pk, clean_overdue.pk, clean_empty.pk, clean_departed.pk,
+        ]).update(housekeeping_status=Room.HousekeepingStatus.CLEAN)
+        self.create_reservation(
+            reservation_id="future-clean", room=clean_future,
+            check_in=day + timedelta(days=1), check_out=day + timedelta(days=2),
+        )
+        self.create_reservation(
+            reservation_id="overdue-clean", room=clean_overdue,
+            check_in=day - timedelta(days=1), check_out=day + timedelta(days=1),
+        )
+        self.create_reservation(
+            reservation_id="future-dirty", room=dirty_future,
+            check_in=day + timedelta(days=1), check_out=day + timedelta(days=2),
+        )
+        self.create_reservation(
+            reservation_id="departed", room=clean_departed,
+            status=Reservation.Status.CHECKED_OUT, checked_out_on=day,
+            check_in=day - timedelta(days=1), check_out=day,
+        )
+
+        response = self.client.get(reverse("rooms"))
+        counts = response.context["room_counts"]
+        self.assertEqual(counts["vacant"], Room.objects.count() - 3)
+        self.assertEqual(counts["clean_vacant"], 2)
+        self.assertEqual(counts["dirty_vacant"], Room.objects.count() - 5)
+        self.assertEqual(counts["blocked"], 0)
+        cards = response.content.decode().split('<div class="room-card-wrap"')
+        for room in (clean_future, clean_overdue, dirty_future):
+            card = next(card for card in cards if f'data-room-id="{room.pk}"' in card)
+            self.assertIn('data-reserved="1" data-arrival="0"', card)
+        for room in (clean_empty, clean_departed):
+            card = next(card for card in cards if f'data-room-id="{room.pk}"' in card)
+            self.assertIn('data-reserved="0" data-arrival="0"', card)
 
     def test_room_filters_use_recorded_check_in_business_day(self):
         self.create_reservation(

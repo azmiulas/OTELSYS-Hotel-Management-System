@@ -258,8 +258,10 @@ def rooms_dashboard(request):
     for item in room_cards:
         reservation = item["reservation"]
         occupied = reservation is not None and reservation.status == Reservation.Status.CHECKED_IN
-        vacant = not occupied and not item["has_arrival"]
+        reserved = reservation is not None and reservation.status == Reservation.Status.RESERVED
+        vacant = not occupied and not reserved and not item["has_arrival"]
         item["occupied"] = occupied
+        item["reserved"] = reserved
         item["arrived"] = any(
             candidate.checked_in_on == business_day.date
             and candidate.status in (Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT)

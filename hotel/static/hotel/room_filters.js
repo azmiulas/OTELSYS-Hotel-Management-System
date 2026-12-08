@@ -12,7 +12,7 @@
   const matches = (card, filter) => {
     const data = card.dataset;
     const occupied = data.occupied === "1";
-    const vacant = !occupied && data.arrival !== "1";
+    const vacant = !occupied && data.reserved !== "1" && data.arrival !== "1";
     switch (filter) {
       case "all": return true;
       case "occupied": case "staying": case "guests": return occupied;

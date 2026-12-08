@@ -50,7 +50,7 @@
           <li class="submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=arrivals">{% translate "Gelecek Odalar" %}</a></li>
           <li class="menu-separator submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=departed">{% translate "Checkoutlar" %}</a></li>
           <li class="submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=departing">{% translate "Gidecek Odalar" %}</a></li>
-          <li class="menu-separator" aria-disabled="true">{% translate "Otel Durum" %} <span>(CTRL+F7)</span></li>
+          <li class="menu-separator submenu-link"><a href="{% url 'room_block' %}">{% translate "Otel Durum" %}</a></li>
           <li class="menu-separator" aria-disabled="true">{% translate "Emanetler" %}</li>
           <li aria-disabled="true">{% translate "Kayıp Bulundu" %}</li>
           <li class="menu-separator submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=staying">{% translate "İçerdekiler Listesi" %}</a></li>
