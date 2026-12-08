@@ -61,7 +61,7 @@ body.room-block-view .drawer-backdrop { display: none !important; }
 .block-assigned-room td:first-child { background: #fff; }
 .block-room-entry-form { display: flex; align-items: center; gap: 2px; }
 .block-room-entry-form input { width: 100%; height: 18px; padding: 0; border: 0; background: #fff; font: inherit; }
-.block-room-entry-form input:focus { background: #fff; outline: 1px dotted #111; outline-offset: -1px; }
+.block-room-entry-form input:focus { background: #fff; outline: none; }
 .block-calendar-wrap { min-height: 0; overflow: auto; border-top: 4px solid #cad4e3; }
 .block-calendar { width: 100%; min-width: 1280px; table-layout: fixed; }
 .block-calendar thead th { position: sticky; z-index: 2; top: 0; }
