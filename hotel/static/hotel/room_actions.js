@@ -119,7 +119,8 @@ function positionMenu(menu) {
     info.style.maxHeight = `${Math.max(80, window.innerHeight * 0.225)}px`;
     const infoBox = info.getBoundingClientRect();
     const top = Math.min(infoBox.bottom + 4, window.innerHeight - 48);
-    panel.style.maxHeight = `${Math.max(48, window.innerHeight - top - gap)}px`;
+    const availableHeight = window.innerHeight - top - gap;
+    panel.style.maxHeight = `${Math.max(48, Math.min(240, window.innerHeight * 0.35, availableHeight))}px`;
     panel.style.left = `${panelLeft}px`;
     panel.style.top = `${top}px`;
     return;

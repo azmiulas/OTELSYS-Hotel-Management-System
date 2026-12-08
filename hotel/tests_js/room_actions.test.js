@@ -107,6 +107,7 @@ test("one tap selects the room and opens its existing action menu", () => {
   assert.equal(rooms[0].info.style.top, "100px");
   assert.equal(rooms[0].info.style.maxHeight, "189.9px");
   assert.equal(rooms[0].panel.style.top, "194px");
+  assert.equal(rooms[0].panel.style.maxHeight, "240px");
   assert.ok(Number.parseFloat(rooms[0].panel.style.top) > rooms[0].info.getBoundingClientRect().bottom);
   tap(rooms[1]);
   assert.equal(shortcut.disabled, true);
