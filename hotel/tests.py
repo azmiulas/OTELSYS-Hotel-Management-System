@@ -693,6 +693,9 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, f'href="{reverse("rooms")}" aria-current="page"')
         self.assertContains(response, '<body class="rooms-view">', html=False)
         self.assertContains(response, '<main class="page rooms-page">', html=False)
+        self.assertContains(response, 'data-room-theme-toggle')
+        self.assertContains(response, 'hotel/room_theme.js')
+        self.assertContains(response, 'hotel/room_theme.css')
         self.assertContains(response, f'data-rates-url="{reverse("tcmb_rates")}"', html=False)
         self.assertContains(response, "room_rates.js")
         self.assertContains(response, f'href="{reverse("reservation_list")}"')
@@ -702,6 +705,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Soluk görünen menüler henüz kullanıma açık değil.")
         self.assertContains(response, f'href="{reverse("reports")}"')
         response = self.client.get(reverse("reservation_list"))
+        self.assertNotContains(response, 'data-room-theme-toggle')
+        self.assertNotContains(response, 'hotel/room_theme.js')
         self.assertContains(response, f'href="{reverse("reservation_list")}" aria-current="page"')
         response = self.client.get(reverse("reservation_plan"))
         drawer_shortcuts = response.content.decode().split('class="drawer-shortcuts"', 1)[1].split("</nav>", 1)[0]

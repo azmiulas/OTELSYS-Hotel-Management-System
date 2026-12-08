@@ -4423,3 +4423,9 @@ msgstr "Copy guest details to invoice recipient"
 
 msgid "Fatura adresini önizlemeye aktar"
 msgstr "Apply address to preview"
+
+msgid "Koyu mod"
+msgstr "Dark mode"
+
+msgid "Tema tercihi kaydedilemedi; sayfa yenilendiğinde tercih korunmayabilir."
+msgstr "The theme preference could not be saved and may not persist after reloading."

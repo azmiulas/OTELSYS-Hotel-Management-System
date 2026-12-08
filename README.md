@@ -10,6 +10,8 @@ An occupied or reserved room's folder contains a white ruled document showing th
 
 On mobile, the room dashboard uses compact square cards so the current room catalogue fits on screen; exceptionally small screens, additional rooms or messages can still make the page scroll rather than hide content.
 
+The room dashboard's Koyu mod button switches between light and dark themes and remembers the choice in the browser. Other screens retain their existing appearance.
+
 Each room card has a three-dot button for its action menu. On touchscreens, one tap selects the room and shows its information, while two taps open its folio or reservation form; touching the card does not open the menu. Desktop right-click and keyboard shortcuts remain available.
 
 The room dashboard's Oda Blokaj action asks for the number of nights, immediately checks the selected room in with a temporary zero-price ODA BLOKAJ record, then opens the reservation editor. Checked-in reservation details (including name, dates and price) can be edited; guest records can be added later from the stay details.
