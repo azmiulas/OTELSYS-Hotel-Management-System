@@ -8,7 +8,7 @@
 {% block content %}
 <div class="page-heading">
   <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Oda durumu" %}</h1><p class="muted">{% translate "Bugünün oda görünümü ve aktif konaklamalar" %}</p></div>
-  <div class="heading-actions"><button class="button secondary room-theme-toggle" type="button" aria-pressed="false" data-room-theme-toggle><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M9.6 1.1a.75.75 0 0 1 .15.8 5.2 5.2 0 0 0 5.35 7.3.75.75 0 0 1 .72 1.05A7.5 7.5 0 1 1 8.8.93a.75.75 0 0 1 .8.17ZM8 2.5a6 6 0 1 0 5.75 8.25A6.7 6.7 0 0 1 8 2.5Z"/></svg>{% translate "Koyu mod" %}</button><button class="button secondary room-filters-toggle" type="button" aria-controls="room-filters" aria-expanded="false" data-filters-toggle>{% translate "Filtreler" %}</button><a class="button secondary" target="_blank" rel="noopener" href="{% url 'group_check_in' %}">{% translate "Grup Check-in" %}</a><a class="button primary" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "+ Rezervasyon oluştur" %}</a></div>
+  <div class="heading-actions"><button class="button secondary room-theme-toggle" type="button" aria-pressed="false" data-room-theme-toggle><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M9.6 1.1a.75.75 0 0 1 .15.8 5.2 5.2 0 0 0 5.35 7.3.75.75 0 0 1 .72 1.05A7.5 7.5 0 1 1 8.8.93a.75.75 0 0 1 .8.17ZM8 2.5a6 6 0 1 0 5.75 8.25A6.7 6.7 0 0 1 8 2.5Z"/></svg>{% translate "Koyu mod" %}</button><button class="button secondary room-filters-toggle" type="button" aria-controls="room-filters" aria-expanded="false" data-filters-toggle>{% translate "Filtreler" %}</button><a class="button primary" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "+ Rezervasyon oluştur" %}</a></div>
 </div>
 <p class="field-error" data-room-theme-error role="status" hidden>{% translate "Tema tercihi kaydedilemedi; sayfa yenilendiğinde tercih korunmayabilir." %}</p>
 <div class="legend">
@@ -60,11 +60,9 @@
         {% if item.reservation.status == "Rezervasyon" %}
         <a target="_blank" rel="noopener" href="{% url 'check_in' item.reservation.pk %}">Check-in</a>
         <a target="_blank" rel="noopener" href="{% url 'check_in' item.reservation.pk %}">{% translate "Hızlı Check-in" %}</a>
-        <a target="_blank" rel="noopener" href="{% url 'group_check_in' %}">{% translate "Grup Check-in" %}</a>
         {% else %}
         <button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Check-in</button>
         <button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">{% translate "Hızlı Check-in" %}</button>
-        <button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">{% translate "Grup Check-in" %}</button>
         {% endif %}
         <button type="button" data-room-block-launch data-room-id="{{ item.room.pk }}" data-block-url="{% url 'room_block_quick_check_in' item.room.pk %}">{% translate "Oda Blokaj" %}</button>
         <div class="room-actions-divider"></div>

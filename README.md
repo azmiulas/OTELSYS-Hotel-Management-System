@@ -12,7 +12,9 @@ On mobile, the room dashboard uses compact square cards so the current room cata
 
 The room dashboard's Koyu mod button switches between light and dark themes and remembers the choice in the browser. Other screens retain their existing appearance.
 
-Each room card has a three-dot button for its action menu. On touchscreens, one tap selects the room and shows its information, while two taps open its folio or reservation form; touching the card does not open the menu. Desktop right-click and keyboard shortcuts remain available.
+On mobile and touch-only tablets, each room card has a three-dot button for its action menu. On touchscreens, one tap selects the room and shows its information, while two taps open its folio or reservation form; touching the card does not open the menu. On wider mouse-driven screens, the three dots are hidden and the menu remains available by right-click or keyboard shortcut.
+
+Group check-in is no longer shown on the room dashboard; its existing page remains available at its direct URL.
 
 The room dashboard's Oda Blokaj action asks for the number of nights, immediately checks the selected room in with a temporary zero-price ODA BLOKAJ record, then opens the reservation editor. Checked-in reservation details (including name, dates and price) can be edited; guest records can be added later from the stay details.
 

@@ -15,6 +15,7 @@ function setup() {
   const navigations = [];
   const dialogOpens = [];
   let selected = null;
+  let focused = null;
   let timer = null;
   const rooms = [
     {number: "100A", occupied: true},
@@ -22,6 +23,10 @@ function setup() {
   ].map((data) => {
     const card = element();
     const trigger = element();
+    trigger.visible = true;
+    trigger.getClientRects = () => trigger.visible ? [{}] : [];
+    trigger.focus = () => { focused = trigger; };
+    card.focus = () => { focused = card; };
     const panel = {style: {}, getBoundingClientRect: () => ({width: 130, height: 300})};
     const info = {
       hidden: true, style: {},
@@ -97,7 +102,7 @@ function setup() {
     trigger.handlers.click({preventDefault() {}});
     handlers.click({target: trigger});
   };
-  return {rooms, shortcut, navigations, dialogOpens, tap, tapMenu, handlers, runTimer: () => timer?.()};
+  return {rooms, shortcut, navigations, dialogOpens, tap, tapMenu, handlers, getFocused: () => focused, runTimer: () => timer?.()};
 }
 
 test("one tap selects the room and shows its information without opening the menu", () => {
@@ -153,6 +158,18 @@ test("a touch-generated context menu does not open the actions menu", () => {
   rooms[0].card.handlers.pointerdown({pointerType: "touch"});
   rooms[0].room.handlers.contextmenu({preventDefault() {}});
   assert.equal(rooms[0].menu.open, false);
+});
+
+test("Escape returns focus to the visible menu trigger or the room card", () => {
+  const {rooms, tapMenu, handlers, getFocused} = setup();
+  tapMenu(rooms[0]);
+  handlers.keydown({key: "Escape"});
+  assert.equal(getFocused(), rooms[0].trigger);
+
+  rooms[0].trigger.visible = false;
+  rooms[0].room.handlers.contextmenu({preventDefault() {}});
+  handlers.keydown({key: "Escape"});
+  assert.equal(getFocused(), rooms[0].card);
 });
 
 test("two taps open the existing folio or reservation dialog", () => {

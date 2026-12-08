@@ -273,7 +273,9 @@ document.addEventListener("keydown", (event) => {
         menu.open = false;
         const submenu = menu.querySelector("[data-room-status-submenu]");
         if (submenu) submenu.open = false;
-        menu.querySelector("summary").focus();
+        const trigger = menu.querySelector("summary");
+        const card = menu.closest(".room-card-wrap").querySelector(".room-card");
+        (trigger.getClientRects().length ? trigger : card).focus();
       }
     });
     document.querySelectorAll(".room-info").forEach((info) => { info.hidden = true; });

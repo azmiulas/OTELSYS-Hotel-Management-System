@@ -979,7 +979,7 @@ class ReservationWorkflowTests(TestCase):
                 self.assertIn("noopener", link.get("rel", "").split())
 
         rooms = links_for(reverse("rooms"))
-        for name in ("rooms", "cash_dashboard", "housekeeping", "help_assistant", "reservation_list", "group_check_in"):
+        for name in ("rooms", "cash_dashboard", "housekeeping", "help_assistant", "reservation_list"):
             assert_new_tab(rooms, reverse(name))
         assert_new_tab(rooms, reverse("room_folio", args=[reservation.pk]))
         self.assertTrue(any(link.get("href") == reverse("room_payment", args=[reservation.pk]) and "data-payment-modal" in link and not link.get("target") for link in rooms))
@@ -4083,6 +4083,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, reverse("check_in", args=[reservation.pk]))
         self.assertContains(response, "Walk-in (rezervasyon oluştur)")
         self.assertContains(response, 'data-room-selection-status role="status"')
+        self.assertNotContains(response, "Grup Check-in")
+        self.assertNotContains(response, reverse("group_check_in"))
 
     def test_room_card_marks_only_pending_arrivals_today_with_b(self):
         business_day = current_business_day()
@@ -4256,7 +4258,7 @@ class ReservationWorkflowTests(TestCase):
         reserved_menu = menu_for("100B")
         occupied_menu = menu_for("100A")
         labels = [
-            "Walk-in", "Check-in", "Hızlı Check-in", "Grup Check-in", "Oda Blokaj",
+            "Walk-in", "Check-in", "Hızlı Check-in", "Oda Blokaj",
             "Check-in İptal", "Checkout", "Grup Checkout", "Rezervasyondaki Diğer Odaları Seç",
             "Mesaj Ekle", "İstek Ekle", "İş Emri Ekle", "Emanet Kasa", "Oda Durum Değiştir",
             "Posting", "Ödeme", "Oda Detay", "Folyo Görüntüle", "Rezervasyonu Aç", "Reg.Kart",
@@ -4274,7 +4276,6 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn('disabled title="Ödeme için önce rezervasyon oluşturun">Ödeme', free_menu)
         self.assertIn('disabled title="Bu oda için kullanılamıyor">Checkout', free_menu)
         self.assertIn(f'href="{reverse("check_in", args=[reserved.pk])}">Check-in', reserved_menu)
-        self.assertIn(f'href="{reverse("group_check_in")}">Grup Check-in', reserved_menu)
         self.assertIn(f'href="{reverse("room_payment", args=[reserved.pk])}">Ödeme', reserved_menu)
         self.assertIn(f'href="{reverse("folio_preview", args=[reserved.pk])}">Folyo Görüntüle', reserved_menu)
         self.assertIn(f'href="{reverse("room_folio", args=[reserved.pk])}">Rezervasyonu Aç', reserved_menu)
