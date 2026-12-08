@@ -944,6 +944,8 @@ class ReservationWorkflowTests(TestCase):
             self.assertContains(response, value)
         self.assertContains(response, f'href="{reverse("room_payment", args=[reservation.pk])}"')
         self.assertContains(response, f'action="{reverse("check_out", args=[reservation.pk])}"')
+        self.assertContains(response, '<button type="submit">Oda Checkout</button>')
+        self.assertContains(response, 'disabled title="Henüz kullanılamıyor">Müşteri Checkout</button>')
         self.assertContains(response, f'href="{reverse("reservation_screen", args=[reservation.pk])}"')
         self.assertContains(response, 'disabled title="Henüz kullanılamıyor"')
         self.assertContains(response, 'name="selected-movement"', count=2)

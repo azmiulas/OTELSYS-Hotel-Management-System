@@ -9,14 +9,22 @@
   <nav class="folio-toolbar" aria-label="{% translate 'Folyo işlemleri' %}">
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▣</span> Posting</button>
     {% if reservation.status != "Iptal" %}<a data-payment-modal href="{% url 'room_payment' reservation.pk %}"><span>▤</span> {% translate "Ödeme al" %}</a>{% else %}<button type="button" disabled>{% translate "▤ Ödeme" %}</button>{% endif %}
-    {% if reservation.status == "Check-in" and reservation.has_all_rooms_assigned %}<form method="post" action="{% url 'check_out' reservation.pk %}">{% csrf_token %}<button type="submit"><span>▣</span> {% translate "Check-out yap" %}</button></form>{% elif reservation.status == "Rezervasyon" and reservation.has_all_rooms_assigned %}<a target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}"><span>▣</span> {% translate "Check-in yap" %}</a>{% elif reservation.status == "Rezervasyon" %}<a target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}"><span>▣</span> {% translate "Odaları ata" %}</a>{% else %}<button type="button" disabled>{% translate "▣ Checkout" %}</button>{% endif %}
+    {% if reservation.status == "Check-in" and reservation.has_all_rooms_assigned %}
+    <details class="folio-menu">
+      <summary><span>▣</span> Checkout</summary>
+      <div class="folio-menu-options">
+        <form method="post" action="{% url 'check_out' reservation.pk %}">{% csrf_token %}<button type="submit">{% translate "Oda Checkout" %}</button></form>
+        <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Müşteri Checkout" %}</button>
+      </div>
+    </details>
+    {% elif reservation.status == "Rezervasyon" and reservation.has_all_rooms_assigned %}<a target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}"><span>▣</span> {% translate "Check-in yap" %}</a>{% elif reservation.status == "Rezervasyon" %}<a target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}"><span>▣</span> {% translate "Odaları ata" %}</a>{% else %}<button type="button" disabled>{% translate "▣ Checkout" %}</button>{% endif %}
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>⇄</span> Transfer</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▣</span> {% translate "Folyo İşlem" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> {% translate "Folyo" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> {% translate "Fatura" %}</button>
-    <details class="folio-cancel-menu">
+    <details class="folio-menu">
       <summary><span>■</span> {% translate "İptal" %}</summary>
-      <div class="folio-cancel-options">
+      <div class="folio-menu-options">
         {% if not check_in_cancel_error %}
         <form method="post" action="{% url 'cancel_room_check_in' reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<button type="submit">{% translate "Oda Checkin İptal" %}</button></form>
         {% else %}<button type="button" disabled title="{{ check_in_cancel_error }}">{% translate "Oda Checkin İptal" %}</button>{% endif %}

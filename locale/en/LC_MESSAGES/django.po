@@ -4109,6 +4109,12 @@ msgstr "Current price"
 msgid "MANUEL FİYAT"
 msgstr "MANUAL PRICE"
 
+msgid "Oda Checkout"
+msgstr "Room checkout"
+
+msgid "Müşteri Checkout"
+msgstr "Guest checkout"
+
 msgid "Kur Tipi"
 msgstr "Rate type"
 
