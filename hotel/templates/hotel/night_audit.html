@@ -58,7 +58,7 @@
   </section>
   <p class="audit-review-note">{% translate "Kontrol ettiğiniz fiyatlarla gün sonunu tamamlayın. İşlemden sonra bu tarih tekrar işlenemez." %}</p>
   {% else %}
-  <div class="audit-action-toolbar" role="toolbar" aria-label="{% translate 'Seçili kayıt işlemleri' %}">
+  <div class="audit-action-toolbar" data-audit-general-toolbar role="toolbar" aria-label="{% translate 'Seçili kayıt işlemleri' %}">
     <button type="button" class="audit-tool-button" data-audit-action="cancel_no_show" disabled>{% translate "İptal" %}</button>
     <a class="audit-tool-button" href="{% url 'night_audit' %}">{% translate "Güncelle" %}</a>
     <button type="button" class="audit-tool-button" data-audit-open-reservation disabled>{% translate "Rezervasyon" %}</button>
@@ -73,7 +73,7 @@
     <nav class="audit-categories" aria-label="{% translate 'Gün sonu kategorileri' %}">
       <button type="button" data-audit-tab="missing" aria-selected="true">{% translate "Gelmeyenler" %}<span>{{ missing_rows|length }}</span></button>
       <button type="button" data-audit-tab="departures" aria-selected="false">{% translate "Checkout Olacaklar" %}<span>{{ departure_rows|length }}</span></button>
-      <button type="button" data-audit-tab="problems" aria-selected="false">{% translate "Sorunlu Folyolar" %}<span>{{ problem_rows|length }}</span></button>
+      <button type="button" data-audit-tab="problems" aria-selected="false">{% translate "Sorunlu Folyolar" %}<span>{{ problem_count }}</span></button>
       <button type="button" data-audit-tab="rates" aria-selected="false">{% translate "Basılacak Fiyatlar" %}<span>{{ snapshot.postings|length }}</span></button>
       <button type="button" data-audit-tab="printed" aria-selected="false">{% translate "Basılmış Fiyat" %}<span>{{ printed_rows|length }}</span></button>
     </nav>
@@ -121,25 +121,51 @@
       </section>
 
       <section data-audit-panel="problems" hidden>
-        {% if has_missing_rates %}
-        <div class="audit-notice"><p>{% translate "Eski dövizli rezervasyonlarda sabit kur yok. Son yayımlanmış TCMB kuru rezervasyona kaydedilir ve sonraki gecelerde değişmez." %}</p><form method="post">{% csrf_token %}<button class="audit-mini-button" name="action" value="lock_legacy_rates">{% translate "TCMB kurunu onayla ve sabitle" %}</button></form></div>
+        {% if unpriced_rows %}
+        <div class="audit-category-toolbar" role="toolbar" aria-label="{% translate 'Eksik fiyat işlemleri' %}">
+          <button type="button" class="audit-tool-button" data-audit-open-folio disabled>{% translate "Folyo Detay" %}</button>
+          <button type="button" class="audit-tool-button" data-audit-action="approve_complimentary" disabled>{% translate "Ücretsiz Onayla" %}</button>
+          <button type="button" class="audit-tool-button" data-audit-bulk-action="approve_all_complimentary">{% translate "Ücretsiz Onayla Tümü" %}</button>
+          <button type="button" class="audit-tool-button" disabled>{% translate "Kur" %}</button>
+        </div>
+        <div class="audit-table-scroll">
+          <table class="audit-grid">
+            <thead><tr><th></th><th>{% translate "Folyo" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Açıklama" %}</th></tr></thead>
+            <tbody>
+              {% for row in unpriced_rows %}{% with reservation=row.reservation %}
+              <tr data-audit-row data-audit-kind="unpriced" data-reservation-id="{{ reservation.pk }}" data-reservation-url="{% url 'room_folio' reservation.pk %}">
+                <td><input type="radio" name="audit-selected-row" aria-label="{% translate 'Satırı seç' %}"></td>
+                <td>{{ reservation.reservation_id }}</td>
+                <td>{{ reservation.assigned_room_numbers|default:"—" }}</td>
+                <td>{{ row.amount|floatformat:2 }} {% translate "fiyat verilmiştir. Lütfen fiyat bilgisini kontrol ediniz." %}</td>
+              </tr>
+              {% endwith %}{% endfor %}
+            </tbody>
+          </table>
+        </div>
         {% endif %}
+        {% if has_missing_rates %}
+        <div class="audit-notice"><p>{% translate "Eski dövizli rezervasyonlarda sabit kur yok. Son yayımlanmış TCMB kuru rezervasyona kaydedilir ve sonraki gecelerde değişmez." %}</p><form method="post">{% csrf_token %}<button class="audit-mini-button" name="action" value="lock_legacy_rates" disabled>{% translate "TCMB kurunu onayla ve sabitle" %}</button></form></div>
+        {% endif %}
+        {% if problem_rows %}
         <div class="audit-table-scroll"><table class="audit-grid">
           <thead><tr><th></th><th>{% translate "Oda" %}</th><th>{% translate "Rez No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Eksik bilgi" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
           <tbody>
           {% for row in problem_rows %}{% with reservation=row.reservation %}
           <tr data-audit-row data-reservation-id="{{ reservation.pk }}" data-reservation-status="{{ reservation.status }}" data-has-payment="false" data-reservation-url="{% url 'reservation_screen' reservation.pk %}">
             <td><input type="radio" name="audit-selected-row" aria-label="{% translate 'Satırı seç' %}"></td><td>{{ reservation.assigned_room_numbers|default:"—" }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ row.problem_label }}</td><td>
-            {% if row.problem == "Gecelik oda fiyatı girilmemiş." %}
-            <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.form.price }}<button class="audit-mini-button" name="action" value="set_audit_price">{% translate "Fiyatı kaydet" %}</button></form>
-            {% elif row.problem == "Başlangıç bakiyesi girilmemiş." %}
+            {% if row.problem == "Başlangıç bakiyesi girilmemiş." %}
             <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.form.balance }}<button class="audit-mini-button" name="action" value="set_opening_balance">{% translate "Bakiyeyi kaydet" %}</button></form>
             {% else %}<span>{% translate "Kur sabitleme işlemini kullanın." %}</span>{% endif %}
             </td>
           </tr>
-          {% endwith %}{% empty %}<tr><td colspan="6" class="audit-empty">{% translate "Sorunlu folyo yok." %}</td></tr>{% endfor %}
+          {% endwith %}{% endfor %}
           </tbody>
         </table></div>
+        {% endif %}
+        {% if not problem_rows and not unpriced_rows and not has_missing_rates %}
+        <p class="audit-empty audit-empty-message">{% translate "Sorunlu folyo yok." %}</p>
+        {% endif %}
       </section>
 
       <section data-audit-panel="rates" hidden>

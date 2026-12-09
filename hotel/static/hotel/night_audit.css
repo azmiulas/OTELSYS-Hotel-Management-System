@@ -88,8 +88,11 @@
 .audit-grid-area { flex: 1; min-width: 0; overflow: hidden; background: #9db2c9; }
 .audit-grid-area > section { height: 100%; }
 .audit-grid-area > section[data-audit-panel="departures"]:not([hidden]) { display: flex; flex-direction: column; }
+.audit-grid-area > section[data-audit-panel="problems"]:not([hidden]) { display: flex; flex-direction: column; }
 .audit-section-title { margin: 0; padding: 6px; background: #9db2c9; font-size: 13px; }
 .audit-grid-area > section[data-audit-panel="departures"]:not([hidden]) .audit-table-scroll { flex: 1; min-height: 0; }
+.audit-grid-area > section[data-audit-panel="problems"]:not([hidden]) > .audit-table-scroll { flex: 1; min-height: 0; height: auto; }
+.audit-category-toolbar { min-height: 34px; display: flex; align-items: center; gap: 2px; padding: 3px 4px; background: #b7c8dc; }
 .audit-table-scroll { width: 100%; height: 100%; overflow: auto; }
 .audit-grid {
   width: 100%;

@@ -76,7 +76,7 @@ def audit_snapshot(day):
             rate.service_date: rate.amount for rate in reservation.nightly_rates.all()
         }
         charge_amount = nightly_rates.get(day.date, reservation.price)
-        if charge_amount <= 0:
+        if charge_amount <= 0 and not reservation.free_apply:
             problems.append((reservation, gettext_noop("Gecelik oda fiyatı girilmemiş.")))
         rate = Decimal("1") if reservation.currency == "TRY" else reservation.exchange_rate
         rate_date = reservation.exchange_rate_date

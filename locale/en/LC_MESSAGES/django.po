@@ -4686,6 +4686,27 @@ msgstr "No posted prices."
 msgid "Gün Sonu Tarihi"
 msgstr "Audit date"
 
+msgid "Eksik fiyat işlemleri"
+msgstr "Missing price actions"
+
+msgid "Folyo Detay"
+msgstr "Folio detail"
+
+msgid "Ücretsiz Onayla"
+msgstr "Approve complimentary"
+
+msgid "Ücretsiz Onayla Tümü"
+msgstr "Approve all as complimentary"
+
+msgid "fiyat verilmiştir. Lütfen fiyat bilgisini kontrol ediniz."
+msgstr "has been entered as the price. Please check the price information."
+
+msgid "Ücretsiz onaylanacak fiyat eksiği bulunamadı."
+msgstr "No missing-price folios are available for complimentary approval."
+
+msgid "%(count)s folyo ücretsiz olarak onaylandı."
+msgstr "%(count)s folio(s) approved as complimentary."
+
 msgid "Kayıtlı misafirlerin oda atamaları rezervasyon planıyla eşleşmiyor."
 msgstr "Registered guests' room assignments do not match the reservation plan."
 

@@ -163,13 +163,6 @@ class OpeningBalanceForm(forms.Form):
     )
 
 
-class NightAuditPriceForm(forms.Form):
-    price = forms.DecimalField(
-        label=_("Gecelik oda fiyatı"), max_digits=10, decimal_places=2, min_value=Decimal("0.01"),
-        widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
-    )
-
-
 class FolioManualPriceForm(forms.Form):
     price = forms.DecimalField(
         label=_("Geçerli Fiyat"), max_digits=10, decimal_places=2,

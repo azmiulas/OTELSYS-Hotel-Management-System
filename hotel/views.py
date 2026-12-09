@@ -27,7 +27,7 @@ from django.utils.translation import gettext as _
 
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CustomerForm,
-    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, NightAuditPriceForm,
+    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm,
     FolioInvoiceForm, FolioManualPriceForm, HousekeepingReportForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
 )
@@ -2464,24 +2464,24 @@ def night_audit_context(day, *, stage="check", signature=None):
         }
         for reservation in snapshot["departures"]
     ]
+    unpriced_rows = []
     problem_rows = []
     for reservation, problem in snapshot["problems"]:
+        if problem == "Gecelik oda fiyatı girilmemiş.":
+            unpriced_rows.append({
+                "reservation": reservation,
+                "amount": next(
+                    (
+                        rate.amount for rate in reservation.nightly_rates.all()
+                        if rate.service_date == day.date
+                    ),
+                    reservation.price,
+                ),
+            })
+            continue
         form = None
         if problem == "Başlangıç bakiyesi girilmemiş.":
             form = OpeningBalanceForm(prefix=f"balance-{reservation.pk}")
-        elif problem == "Gecelik oda fiyatı girilmemiş.":
-            form = NightAuditPriceForm(
-                initial={
-                    "price": next(
-                        (
-                            rate.amount for rate in reservation.nightly_rates.all()
-                            if rate.service_date == day.date
-                        ),
-                        reservation.price,
-                    )
-                },
-                prefix=f"price-{reservation.pk}",
-            )
         problem_rows.append({"reservation": reservation, "problem": problem, "problem_label": _(problem), "form": form})
     last_audit = NightAudit.objects.filter(date__lt=day.date).order_by("-date").first()
     printed_rows = (
@@ -2496,6 +2496,8 @@ def night_audit_context(day, *, stage="check", signature=None):
         "signature": signature,
         "missing_rows": missing_rows,
         "departure_rows": departure_rows,
+        "unpriced_rows": unpriced_rows,
+        "problem_count": len(problem_rows) + len(unpriced_rows),
         "problem_rows": problem_rows,
         "printed_rows": printed_rows,
         "last_audit": last_audit,
@@ -2565,6 +2567,46 @@ def night_audit(request):
                         messages.success(request, _("Ödemeli kayıt no-show olarak işaretlendi; oda ücreti gün sonuna dahil edilecek."))
                     return redirect("night_audit")
 
+                if action in ("approve_complimentary", "approve_all_complimentary"):
+                    priced_snapshot = audit_snapshot(day)
+                    unpriced_ids = {
+                        reservation.pk
+                        for reservation, problem in priced_snapshot["problems"]
+                        if problem == "Gecelik oda fiyatı girilmemiş."
+                    }
+                    if action == "approve_complimentary":
+                        try:
+                            requested_id = int(request.POST.get("reservation", ""))
+                        except (TypeError, ValueError):
+                            requested_id = None
+                        target_ids = [requested_id] if requested_id in unpriced_ids else []
+                    else:
+                        target_ids = list(unpriced_ids)
+
+                    locked_reservations = list(
+                        Reservation.objects.select_for_update().filter(pk__in=target_ids)
+                    )
+                    still_unpriced = {
+                        reservation.pk
+                        for reservation, problem in audit_snapshot(day)["problems"]
+                        if problem == "Gecelik oda fiyatı girilmemiş."
+                    }
+                    approved = [
+                        reservation for reservation in locked_reservations
+                        if reservation.pk in still_unpriced
+                    ]
+                    if not approved:
+                        messages.error(request, _("Ücretsiz onaylanacak fiyat eksiği bulunamadı."))
+                    else:
+                        Reservation.objects.filter(
+                            pk__in=[reservation.pk for reservation in approved],
+                        ).update(free_apply=True)
+                        messages.success(
+                            request,
+                            _("%(count)s folyo ücretsiz olarak onaylandı.") % {"count": len(approved)},
+                        )
+                    return redirect("night_audit")
+
                 if action == "set_opening_balance":
                     reservation = get_object_or_404(
                         Reservation.objects.select_for_update(), pk=request.POST.get("reservation")
@@ -2586,21 +2628,6 @@ def night_audit(request):
                             "opening_balance", "opening_balance_at", "needs_opening_balance",
                         ])
                         messages.success(request, _("Başlangıç bakiyesi kaydedildi."))
-                    return redirect("night_audit")
-
-                if action == "set_audit_price":
-                    reservation = get_object_or_404(
-                        Reservation.objects.select_for_update(), pk=request.POST.get("reservation")
-                    )
-                    form = NightAuditPriceForm(request.POST, prefix=f"price-{reservation.pk}")
-                    if not form.is_valid() or not reservation_has_audit_problem(
-                        day, reservation, "Gecelik oda fiyatı girilmemiş."
-                    ):
-                        messages.error(request, _("Geçerli oda fiyatını girin."))
-                    else:
-                        reservation.price = form.cleaned_data["price"]
-                        reservation.save(update_fields=["price"])
-                        messages.success(request, _("Gecelik oda fiyatı kaydedildi."))
                     return redirect("night_audit")
 
                 if action == "extend_stay":

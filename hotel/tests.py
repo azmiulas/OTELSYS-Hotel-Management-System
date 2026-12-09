@@ -1013,7 +1013,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(payment.total_try, Decimal("125.50"))
         self.assertEqual(payment.business_date, day)
 
-    def test_english_audit_problem_keeps_its_action(self):
+    def test_english_missing_price_opens_folio_detail_for_price_update(self):
         reservation = self.create_reservation(
             check_in=self.business_date,
             check_out=self.business_date + timedelta(days=2),
@@ -1022,14 +1022,21 @@ class ReservationWorkflowTests(TestCase):
         )
         self.client.post(reverse("set_language"), {"language": "en", "next": reverse("night_audit")})
         page = self.client.get(reverse("night_audit"))
-        self.assertContains(page, "Nightly room price has not been entered.")
-        self.assertContains(page, 'name="action" value="set_audit_price"')
-        response = self.client.post(reverse("night_audit"), {
-            "action": "set_audit_price",
-            "reservation": reservation.pk,
-            f"price-{reservation.pk}-price": "120.50",
+        self.assertContains(page, "has been entered as the price.")
+        self.assertContains(page, "Folio detail")
+        self.assertContains(page, "Approve complimentary")
+        self.assertContains(page, "Approve all as complimentary")
+        self.assertContains(page, "data-audit-action=\"approve_complimentary\"")
+        self.assertContains(page, "disabled>Exchange rate</button>")
+        folio = self.client.get(reverse("room_folio", args=[reservation.pk]))
+        self.assertContains(folio, 'data-folio-price-open')
+        response = self.client.post(reverse("room_folio", args=[reservation.pk]), {
+            "action": "set_manual_price",
+            "price": "120.50",
+            "currency": "TRY",
+            "exchange_rate_type": Reservation.ExchangeRateType.ARRIVAL,
         })
-        self.assertRedirects(response, reverse("night_audit"))
+        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
         reservation.refresh_from_db()
         self.assertEqual(reservation.price, Decimal("120.50"))
 
@@ -1894,13 +1901,14 @@ class ReservationWorkflowTests(TestCase):
             response,
             f'{reverse("reservation_screen", args=[reservation.pk])}?tab=customers',
         )
-        self.assertContains(response, "Gecelik oda fiyatı girilmemiş.")
+        self.assertContains(response, "fiyat verilmiştir.")
+        self.assertContains(response, reverse("room_folio", args=[reservation.pk]))
         self.assertContains(response, "disabled")
         response = self.client.post(url, {"action": "start"})
         self.assertRedirects(response, url)
         self.assertFalse(NightAudit.objects.exists())
 
-    def test_night_audit_can_save_missing_price_when_guest_records_are_complete(self):
+    def test_folio_detail_price_update_resolves_missing_price_for_audit(self):
         reservation = self.create_reservation(
             check_in=self.today - timedelta(days=1),
             check_out=self.today + timedelta(days=2),
@@ -1910,18 +1918,61 @@ class ReservationWorkflowTests(TestCase):
         )
         self.create_saved_guest(reservation)
         url = reverse("night_audit")
-        response = self.client.post(url, {
-            "action": "set_audit_price",
-            "reservation": reservation.pk,
-            f"price-{reservation.pk}-price": "120.50",
+        page = self.client.get(url)
+        self.assertEqual(len(page.context["unpriced_rows"]), 1)
+        response = self.client.post(reverse("room_folio", args=[reservation.pk]), {
+            "action": "set_manual_price",
+            "price": "120.50",
+            "currency": "TRY",
+            "exchange_rate_type": Reservation.ExchangeRateType.ARRIVAL,
         })
-        self.assertRedirects(response, url)
+        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
         reservation.refresh_from_db()
         self.assertEqual(reservation.price, Decimal("120.50"))
+        self.assertFalse(self.client.get(url).context["unpriced_rows"])
         response = self.client.post(url, {"action": "start"})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "120.50")
         self.assertContains(response, "Gün Sonunu Tamamla")
+
+    def test_complimentary_price_can_be_approved_individually_or_in_bulk(self):
+        reservations = [
+            self.create_reservation(
+                reservation_id=f"COMP-{index}",
+                room=Room.objects.get(number="100A" if index == 1 else "100B"),
+                check_in=self.today - timedelta(days=1),
+                check_out=self.today + timedelta(days=2),
+                status=Reservation.Status.CHECKED_IN,
+                price=Decimal("0.00"),
+            )
+            for index in (1, 2)
+        ]
+        for reservation in reservations:
+            self.create_saved_guest(reservation)
+        url = reverse("night_audit")
+
+        approved_one = self.client.post(url, {
+            "action": "approve_complimentary",
+            "reservation": reservations[0].pk,
+        })
+        self.assertRedirects(approved_one, url)
+        reservations[0].refresh_from_db()
+        reservations[1].refresh_from_db()
+        self.assertTrue(reservations[0].free_apply)
+        self.assertFalse(reservations[1].free_apply)
+        self.assertEqual(
+            [reservation.pk for reservation, problem in audit_snapshot(current_business_day())["problems"]
+             if problem == "Gecelik oda fiyatı girilmemiş."],
+            [reservations[1].pk],
+        )
+
+        approved_all = self.client.post(url, {"action": "approve_all_complimentary"})
+        self.assertRedirects(approved_all, url)
+        for reservation in reservations:
+            reservation.refresh_from_db()
+            self.assertTrue(reservation.free_apply)
+        self.assertFalse(self.client.get(url).context["unpriced_rows"])
+        self.assertEqual(audit_snapshot(current_business_day())["postings"], [])
 
     def test_night_audit_requires_removing_unrecorded_guest_slot_before_completion(self):
         reservation = self.create_reservation(
