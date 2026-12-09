@@ -38,7 +38,8 @@ from .help_agent import (
 )
 from .models import (
     CURRENCY_CHOICES, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
-    ReservationAdditionalRoom, ReservationNightlyRate, ReservationRoomPlan, Room, RoomDateLock, RoomPayment, RoomTypeRate,
+    ReservationAdditionalRoom, ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan,
+    Room, RoomDateLock, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
     audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
@@ -51,6 +52,241 @@ from .room_inventory import (
 )
 from .online_rates import OnlineRateUnavailable, search_online_hotel_rates
 from .registration_card_pdf import UnsupportedCardText, registration_card_pdf
+
+
+def _reservation_room_type_choices():
+    return sorted(
+        set(Room.objects.values_list("room_type", flat=True))
+        | set(Reservation.objects.values_list("room_type", flat=True))
+        | set(ReservationRoomTypePlan.objects.values_list("room_type", flat=True))
+    )
+
+
+def _channel_room_type_choices(reservation):
+    choices = list(dict.fromkeys(
+        reservation.room_type_plans.order_by("position").values_list(
+            "room_type", flat=True,
+        )
+    ))
+    return choices or [reservation.room_type]
+
+
+def _parse_room_type_plan_rows(data, *, fallback=None, reservation=None):
+    names = (
+        "room_type_plan_room_type", "room_type_plan_room_count",
+        "room_type_plan_guest_count", "room_type_plan_price",
+        "room_type_plan_currency", "room_type_plan_id",
+    )
+    values = [data.getlist(name) for name in names]
+    has_ids = bool(values[-1])
+    if not any(values):
+        if fallback is None:
+            return None, None
+        rows = [{
+            "room_type": fallback["room_type"],
+            "room_count": fallback["room_count"],
+            "guest_count": fallback["guest_count"],
+            "price": fallback["price"],
+            "currency": fallback["currency"],
+            "pk": "",
+        }]
+    else:
+        if not values[0] or len(values[0]) > 50 or any(
+            len(items) != len(values[0]) for items in values[:-1]
+        ):
+            return None, _("Her oda tipi satırını kontrol edip yeniden deneyin.")
+        if not has_ids:
+            values[-1] = [""] * len(values[0])
+        elif len(values[-1]) != len(values[0]):
+            return None, _("Her oda tipi satırını kontrol edip yeniden deneyin.")
+        rows = []
+        room_types = set(_reservation_room_type_choices())
+        currencies = {currency for currency, _label in CURRENCY_CHOICES}
+        used_plan_ids = set()
+        existing_plan_ids = (
+            {str(pk) for pk in reservation.room_type_plans.values_list("pk", flat=True)}
+            if reservation else set()
+        )
+        for room_type, rooms, guests, raw_price, currency, plan_id in zip(*values):
+            if room_type not in room_types:
+                return None, _("Geçerli bir oda tipi seçin.")
+            if plan_id and (
+                reservation is None or plan_id not in existing_plan_ids or plan_id in used_plan_ids
+            ):
+                return None, _("Oda tipi planı değişti; sayfayı yenileyip tekrar deneyin.")
+            if not rooms.isascii() or not rooms.isdecimal() or not 1 <= int(rooms) <= 65535:
+                return None, _("Oda adedi 1 veya daha büyük olmalıdır.")
+            if not guests.isascii() or not guests.isdecimal() or int(guests) > 65535:
+                return None, _("Kişi adedi sıfır veya daha büyük olmalıdır.")
+            try:
+                price = Decimal(raw_price)
+            except InvalidOperation:
+                return None, _("Geçerli bir gecelik fiyat girin.")
+            if (
+                not price.is_finite() or price < 0
+                or price >= Decimal("100000000")
+                or price != price.quantize(Decimal("0.01"))
+            ):
+                return None, _("Fiyat sıfır veya daha büyük olmalı ve en fazla iki ondalık basamak içermelidir.")
+            if currency not in currencies:
+                return None, _("Geçerli bir para birimi seçin.")
+            rows.append({
+                "room_type": room_type,
+                "room_count": int(rooms),
+                "guest_count": int(guests),
+                "price": price,
+                "currency": currency,
+                "pk": plan_id,
+            })
+            if plan_id:
+                used_plan_ids.add(plan_id)
+        if reservation:
+            retained_plan_ids = (
+                used_plan_ids if has_ids else {
+                    str(plan.pk) for plan in reservation.room_type_plans.order_by("position")[:len(rows)]
+                }
+            )
+            if reservation.room_type_plans.exclude(
+                pk__in=retained_plan_ids,
+            ).filter(audit_postings__isnull=False).exists():
+                return None, _("Gün sonu kaydı bulunan oda tipi satırı silinemez.")
+
+    total_rooms = sum(row["room_count"] for row in rows)
+    total_guests = sum(row["guest_count"] for row in rows)
+    if not 1 <= total_rooms <= 65535 or not 1 <= total_guests <= 65535:
+        return None, _("Toplam oda ve kişi adedi 1 ile 65535 arasında olmalıdır.")
+    return rows, None
+
+
+def _apply_room_type_plan_totals(data, rows):
+    data["room_type"] = rows[0]["room_type"]
+    data["room_count"] = sum(row["room_count"] for row in rows)
+    data["guest_count"] = sum(row["guest_count"] for row in rows)
+    data["price"] = rows[0]["price"]
+    data["currency"] = rows[0]["currency"]
+
+
+def _save_room_type_plans(reservation, rows):
+    existing = list(reservation.room_type_plans.order_by("position"))
+    has_plan_ids = any(row.get("pk") for row in rows)
+    if has_plan_ids:
+        ReservationRoomTypePlan.objects.filter(
+            reservation=reservation,
+        ).update(position=F("position") + 1000)
+    existing_by_id = {str(plan.pk): plan for plan in existing}
+    plans = []
+    for position, row in enumerate(rows, start=1):
+        plan_id = row.get("pk")
+        if has_plan_ids:
+            plan = existing_by_id.pop(plan_id, None) if plan_id else None
+        else:
+            plan = existing[position - 1] if position <= len(existing) else None
+        old_room_type = plan.room_type if plan else None
+        if plan is None:
+            plan = ReservationRoomTypePlan(reservation=reservation, position=position)
+        elif plan.currency != row["currency"]:
+            plan.nightly_rates.all().delete()
+            plan.daily_rate_enabled = False
+        for field in ("room_type", "room_count", "guest_count", "price", "currency"):
+            setattr(plan, field, row[field])
+        if not plan.channel_room_type or plan.channel_room_type == old_room_type:
+            plan.channel_room_type = row["room_type"]
+        plan.position = position
+        plan.save()
+        plans.append(plan)
+    allowed_channel_types = {row["room_type"] for row in rows}
+    for plan in plans:
+        if plan.channel_room_type not in allowed_channel_types:
+            plan.channel_room_type = plan.room_type
+            plan.save(update_fields=["channel_room_type"])
+    if has_plan_ids and existing_by_id:
+        ReservationRoomTypePlan.objects.filter(pk__in=[
+            plan.pk for plan in existing_by_id.values()
+        ]).delete()
+    ReservationRoomTypePlan.objects.filter(
+        reservation=reservation, position__gt=len(rows),
+    ).delete()
+
+    room_plans = list(reservation.room_plans.order_by("position"))
+    if len(room_plans) > max(1, reservation.room_count):
+        surplus = room_plans[max(1, reservation.room_count):]
+        ReservationRoomPlan.objects.filter(
+            pk__in=[plan.pk for plan in surplus],
+            room__isnull=True,
+        ).exclude(guests__isnull=False).delete()
+        room_plans = list(reservation.room_plans.order_by("position"))
+    position = 0
+    for row in rows:
+        quotient, remainder = divmod(row["guest_count"], row["room_count"])
+        for index in range(row["room_count"]):
+            if position >= len(room_plans):
+                break
+            room_plan = room_plans[position]
+            room_plan.planned_guest_count = quotient + (1 if index < remainder else 0)
+            room_plan.save(update_fields=["planned_guest_count"])
+            position += 1
+    return plans
+
+
+def _room_type_plan_context(reservation=None, *, form=None, rows=None):
+    if reservation:
+        plans = list(
+            reservation.room_type_plans.prefetch_related("nightly_rates").order_by("position")
+        )
+        if plans:
+            return [{
+                "pk": plan.pk,
+                "position": plan.position,
+                "room_type": plan.room_type,
+                "room_count": plan.room_count,
+                "guest_count": plan.guest_count,
+                "price": plan.price,
+                "currency": plan.currency,
+                "channel_room_type": plan.channel_room_type or plan.room_type,
+                "daily_rate_enabled": plan.daily_rate_enabled,
+                "daily_rates_json": json.dumps({
+                    rate.service_date.isoformat(): {
+                        "amount": str(rate.amount),
+                        "currency": rate.currency or plan.currency,
+                        "is_free": rate.is_free,
+                    }
+                    for rate in plan.nightly_rates.all()
+                }),
+            } for plan in plans]
+        return [{
+            "pk": "",
+            "position": 1,
+            "room_type": reservation.room_type,
+            "room_count": reservation.room_count,
+            "guest_count": reservation.guest_count,
+            "price": reservation.price,
+            "currency": reservation.currency,
+            "channel_room_type": reservation.room_type,
+            "daily_rate_enabled": False,
+            "daily_rates_json": "{}",
+        }]
+    if rows:
+        return [{
+            **row,
+            "pk": row.get("pk", ""),
+            "position": row.get("position", index),
+            "daily_rate_enabled": row.get("daily_rate_enabled", False),
+            "channel_room_type": row.get("channel_room_type", row["room_type"]),
+            "daily_rates_json": row.get("daily_rates_json", "{}"),
+        } for index, row in enumerate(rows, start=1)]
+    if form is None:
+        return []
+    return [{
+        "room_type": form["room_type"].value() or "",
+        "room_count": form["room_count"].value() or 1,
+        "guest_count": form["guest_count"].value() or 1,
+        "price": form["price"].value() or 0,
+        "currency": form["currency"].value() or "TRY",
+        "position": 1,
+        "pk": "",
+        "daily_rate_enabled": False,
+        "daily_rates_json": "{}",
+    }]
 
 
 @login_required
@@ -374,7 +610,9 @@ def reservation_search_popup(request):
     else:
         queryset = Reservation.objects.filter(filters[tab], room__isnull=False).order_by("room__number", "pk")
     reservations = list(
-        queryset.select_related("room").prefetch_related("additional_room_assignments__room")
+        queryset.select_related("room").prefetch_related(
+            "additional_room_assignments__room", "room_type_plans__nightly_rates",
+        )
     )
     ids = [reservation.pk for reservation in reservations]
     payments = dict(RoomPayment.objects.filter(reservation_id__in=ids).filter(
@@ -397,13 +635,43 @@ def reservation_search_popup(request):
         ) + manual_postings.get(reservation.pk, Decimal("0")) - payments.get(reservation.pk, Decimal("0"))
         reservation.search_nights = (reservation.check_out - reservation.check_in).days
         if tab == "arrivals":
-            reservation.search_stay_total = (
-                reservation.price * reservation.search_nights
-                + sum(
-                    rate.amount - reservation.price for rate in reservation.nightly_rates.all()
-                    if reservation.check_in <= rate.service_date < reservation.check_out
+            plans = list(reservation.room_type_plans.all())
+            if plans:
+                totals = defaultdict(Decimal)
+                for plan in plans:
+                    nightly_rates = {
+                        rate.service_date: rate
+                        for rate in plan.nightly_rates.all()
+                        if reservation.check_in <= rate.service_date < reservation.check_out
+                    }
+                    for offset in range(reservation.search_nights):
+                        service_date = reservation.check_in + timedelta(days=offset)
+                        nightly = nightly_rates.get(service_date)
+                        if nightly and nightly.is_free:
+                            continue
+                        currency = (
+                            nightly.currency or plan.currency
+                            if nightly else plan.currency
+                        )
+                        amount = nightly.amount if nightly else plan.price
+                        totals[currency] += amount * plan.room_count
+                reservation.search_stay_total_display = " · ".join(
+                    f"{amount:.2f} {currency}" for currency, amount in sorted(totals.items())
                 )
-            ) * reservation.room_count
+                reservation.search_stay_total = (
+                    next(iter(totals.values())) if len(totals) == 1 else None
+                )
+            else:
+                reservation.search_stay_total = (
+                    reservation.price * reservation.search_nights
+                    + sum(
+                        rate.amount - reservation.price for rate in reservation.nightly_rates.all()
+                        if reservation.check_in <= rate.service_date < reservation.check_out
+                    )
+                ) * reservation.room_count
+                reservation.search_stay_total_display = (
+                    f"{reservation.search_stay_total:.2f} {reservation.currency}"
+                )
     return render(request, "hotel/reservation_search_popup.html", {
         "reservations": reservations, "active_tab": tab, "arrival_form": arrival_form,
         "show_guests": show_guests, "departure_form": departure_form,
@@ -1385,8 +1653,15 @@ def reservation_create(request):
     walk_in = bool(request.GET.get("room"))
     modal = request.GET.get("modal") == "1"
     form_class = ReservationForm if walk_in else ReservationEntryForm
+    post_data = request.POST.copy() if request.method == "POST" else None
+    room_type_rows = None
+    room_type_error = None
+    if post_data is not None and not walk_in:
+        room_type_rows, room_type_error = _parse_room_type_plan_rows(post_data)
+        if room_type_rows:
+            _apply_room_type_plan_totals(post_data, room_type_rows)
     form = form_class(
-        request.POST if request.method == "POST" else None,
+        post_data,
         business_date=business_day.date,
     )
     if request.method == "GET" and walk_in:
@@ -1430,27 +1705,43 @@ def reservation_create(request):
             if room_id and room_id.isdecimal() and Room.objects.filter(pk=room_id).exists():
                 # Serialize reference allocation and same-room availability checks.
                 Room.objects.select_for_update().get(pk=room_id)
-            form = form_class(request.POST, business_date=business_day.date)
+            form = form_class(post_data, business_date=business_day.date)
+            if room_type_error:
+                form.add_error(None, room_type_error)
             if form.is_valid() and exchange_rate is None:
                 form.add_error("currency", rate_error or _("Rezervasyon değişti; lütfen tekrar deneyin."))
             if form.is_valid():
-                reservation = form.save(commit=False)
-                if walk_in:
-                    reservation.booking_status = Reservation.BookingStatus.GUARANTEED
-                if reservation.booking_status == Reservation.BookingStatus.CANCELLED:
-                    reservation.status = Reservation.Status.CANCELLED
-                reservation.exchange_rate = exchange_rate
-                reservation.exchange_rate_date = exchange_rate_date
-                existing_ids = Reservation.objects.values_list("reservation_id", flat=True)
-                numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
-                reservation.reservation_id = str(max([999, *numeric_ids]) + 1)
-                reservation.save()
-                messages.success(request, _("Rezervasyon oluşturuldu."))
-                if modal:
-                    return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
-                return redirect("reservation_detail", pk=reservation.pk)
+                if not walk_in and room_type_rows is None:
+                    room_type_rows, room_type_error = _parse_room_type_plan_rows(
+                        post_data, fallback=form.cleaned_data,
+                    )
+                    if room_type_error:
+                        form.add_error(None, room_type_error)
+                if not walk_in and not form.is_valid():
+                    pass
+                else:
+                    reservation = form.save(commit=False)
+                    if walk_in:
+                        reservation.booking_status = Reservation.BookingStatus.GUARANTEED
+                    if reservation.booking_status == Reservation.BookingStatus.CANCELLED:
+                        reservation.status = Reservation.Status.CANCELLED
+                    reservation.exchange_rate = exchange_rate
+                    reservation.exchange_rate_date = exchange_rate_date
+                    existing_ids = Reservation.objects.values_list("reservation_id", flat=True)
+                    numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
+                    reservation.reservation_id = str(max([999, *numeric_ids]) + 1)
+                    reservation.save()
+                    if not walk_in and room_type_rows:
+                        _save_room_type_plans(reservation, room_type_rows)
+                    messages.success(request, _("Rezervasyon oluşturuldu."))
+                    if modal:
+                        return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
+                    return redirect("reservation_detail", pk=reservation.pk)
     return render(request, "hotel/walk_in.html" if walk_in else "hotel/reservation_form.html", {
         "form": form, "modal": modal, "block_room": block_room,
+        "room_type_plan_rows": _room_type_plan_context(form=form, rows=room_type_rows),
+        "room_type_choices": _reservation_room_type_choices(),
+        "currency_choices": CURRENCY_CHOICES,
         "guest_detail_labels": (
             _("Uyruk"), _("TC Kimlik No"), _("Kimlik No"), _("Kimlik Tip"), _("Ünvan"), _("Soyad"),
             _("Ad"), _("Doğum Tarihi"), _("Medeni Hal"), _("Cinsiyet"), _("İkamet"), _("Doğum Yeri"),
@@ -1526,16 +1817,138 @@ def reservation_edit(request, pk):
         return redirect("reservation_screen", pk=pk)
     modal = request.GET.get("modal") == "1"
     old_currency = reservation.currency
+    post_data = request.POST.copy() if request.method == "POST" else None
+    room_type_rows = None
+    room_type_error = None
+    if post_data is not None and post_data.get("action") != "save_daily_rates":
+        room_type_rows, room_type_error = _parse_room_type_plan_rows(
+            post_data, reservation=reservation,
+        )
+        if room_type_rows:
+            _apply_room_type_plan_totals(post_data, room_type_rows)
     form = ReservationEntryForm(
-        request.POST if request.method == "POST" else None,
+        post_data if post_data is not None and post_data.get("action") != "save_daily_rates" else None,
         instance=reservation, business_date=current_business_day().date,
     )
+    if room_type_error:
+        form.add_error(None, room_type_error)
     if reservation.status == Reservation.Status.CHECKED_IN:
         form.fields["booking_status"].disabled = True
+
+    if request.method == "POST" and request.POST.get("action") == "save_daily_rates":
+        try:
+            plan_id = int(request.POST.get("room_type_plan", ""))
+        except (TypeError, ValueError):
+            plan_id = None
+        plan = reservation.room_type_plans.filter(pk=plan_id).first()
+        return_screen = request.POST.get("return_screen") == "on"
+        rate_url = (
+            f'{reverse("reservation_edit", args=[pk])}?daily_rate_plan={plan_id or ""}'
+            f'&return_screen={int(return_screen)}&modal={int(modal)}'
+        )
+        return_url = reverse("reservation_screen", args=[pk]) if return_screen else (
+            f'{reverse("reservation_edit", args=[pk])}?modal={int(modal)}'
+        )
+        if plan is None or reservation.status not in editable_statuses:
+            messages.error(request, _("Günlük fiyat planı bulunamadı veya artık düzenlenemiyor."))
+            return redirect(f'{reverse("reservation_edit", args=[pk])}?modal={int(modal)}')
+
+        enabled = request.POST.get("daily_rate_enabled") == "on"
+        with transaction.atomic():
+            locked = get_object_or_404(
+                Reservation.objects.select_for_update(), pk=pk,
+            )
+            locked_plan = get_object_or_404(
+                ReservationRoomTypePlan.objects.select_for_update(),
+                pk=plan.pk, reservation=locked,
+            )
+            channel_room_type = (
+                request.POST.get("channel_room_type")
+                or locked_plan.channel_room_type
+                or locked_plan.room_type
+            )
+            allowed_channel_types = set(
+                locked.room_type_plans.values_list("room_type", flat=True)
+            )
+            if channel_room_type not in allowed_channel_types:
+                messages.error(request, _("Kanal oda tipi bu rezervasyonda bulunmuyor."))
+                return redirect(rate_url)
+            if not enabled:
+                locked_plan.nightly_rates.all().delete()
+                locked_plan.daily_rate_enabled = False
+                locked_plan.channel_room_type = channel_room_type
+                locked_plan.save(update_fields=["daily_rate_enabled", "channel_room_type"])
+                messages.success(request, _("Günlük fiyatlar kaldırıldı."))
+                return redirect(return_url)
+
+            dates = request.POST.getlist("service_date")
+            currencies = request.POST.getlist("rate_currency")
+            amounts = request.POST.getlist("rate_amount")
+            free_values = request.POST.getlist("rate_is_free")
+            expected_dates = [
+                (locked.check_in + timedelta(days=offset)).isoformat()
+                for offset in range((locked.check_out - locked.check_in).days)
+            ]
+            error = None
+            if not expected_dates or dates != expected_dates or not (
+                len(currencies) == len(amounts) == len(free_values) == len(dates)
+            ):
+                error = _("Günlük fiyat satırları konaklama tarihleriyle eşleşmiyor.")
+            else:
+                currency_codes = {code for code, _label in CURRENCY_CHOICES}
+                parsed_rates = []
+                for service_date, currency, raw_amount, is_free in zip(
+                    dates, currencies, amounts, free_values,
+                ):
+                    if currency not in currency_codes or is_free not in ("off", "on"):
+                        error = _("Günlük fiyat döviz veya ücretsiz bilgisi geçersiz.")
+                        break
+                    try:
+                        amount = Decimal("0") if is_free == "on" else Decimal(raw_amount)
+                    except InvalidOperation:
+                        error = _("Her gece için geçerli bir fiyat girin.")
+                        break
+                    if (
+                        not amount.is_finite() or amount < 0
+                        or amount >= Decimal("100000000")
+                        or amount != amount.quantize(Decimal("0.01"))
+                        or (amount == 0) != (is_free == "on")
+                    ):
+                        error = _("Her gece için sıfırdan büyük fiyat girin veya ücretsiz seçeneğini işaretleyin.")
+                        break
+                    parsed_rates.append((date.fromisoformat(service_date), currency, amount, is_free == "on"))
+            if error:
+                messages.error(request, error)
+                return redirect(rate_url)
+
+            locked_plan.nightly_rates.all().delete()
+            ReservationNightlyRate.objects.bulk_create([
+                ReservationNightlyRate(
+                    reservation=locked,
+                    room_type_plan=locked_plan,
+                    service_date=service_date,
+                    currency=currency,
+                    amount=amount,
+                    is_free=is_free,
+                )
+                for service_date, currency, amount, is_free in parsed_rates
+            ])
+            locked_plan.daily_rate_enabled = True
+            locked_plan.channel_room_type = channel_room_type
+            locked_plan.save(update_fields=["daily_rate_enabled", "channel_room_type"])
+        messages.success(request, _("Günlük fiyatlar kaydedildi."))
+        return redirect(return_url)
+
     if request.method == "POST" and form.is_valid():
+        if room_type_rows is None:
+            room_type_rows, room_type_error = _parse_room_type_plan_rows(
+                post_data, fallback=form.cleaned_data, reservation=reservation,
+            )
+            if room_type_error:
+                form.add_error(None, room_type_error)
         requested_currency = form.cleaned_data["currency"]
         rate = rate_date = rate_error = None
-        if requested_currency != old_currency:
+        if form.is_valid() and requested_currency != old_currency:
             try:
                 rate, rate_date = get_tcmb_rate(requested_currency)
             except TCMBRateUnavailable as error:
@@ -1550,7 +1963,9 @@ def reservation_edit(request, pk):
             elif locked_currency != old_currency:
                 form.add_error(None, _("Rezervasyon değişti; sayfayı yenileyip tekrar deneyin."))
             else:
-                form = ReservationEntryForm(request.POST, instance=locked, business_date=day.date)
+                form = ReservationEntryForm(post_data, instance=locked, business_date=day.date)
+                if room_type_error:
+                    form.add_error(None, room_type_error)
                 if locked.status == Reservation.Status.CHECKED_IN:
                     form.fields["booking_status"].disabled = True
                 if form.is_valid():
@@ -1567,14 +1982,24 @@ def reservation_edit(request, pk):
                     if updated.booking_status == Reservation.BookingStatus.CANCELLED:
                         updated.status = Reservation.Status.CANCELLED
                     updated.save()
-                    if updated.price != old_price or updated.currency != locked_currency:
-                        updated.nightly_rates.all().delete()
+                    _save_room_type_plans(updated, room_type_rows)
+                    if updated.currency != locked_currency:
+                        updated.nightly_rates.filter(room_type_plan__isnull=True).delete()
                     messages.success(request, _("Rezervasyon güncellendi."))
                     if modal:
                         return render(request, "hotel/walk_in_saved.html", {"reservation": updated})
                     return redirect("reservation_screen", pk=pk)
+    room_type_plans = _room_type_plan_context(reservation)
+    if room_type_error and room_type_rows:
+        room_type_plans = _room_type_plan_context(rows=room_type_rows)
     return render(request, "hotel/reservation_form.html", {
         "form": form, "reservation": reservation, "edit_mode": True, "modal": modal,
+        "room_type_plan_rows": room_type_plans,
+        "room_type_choices": _reservation_room_type_choices(),
+        "currency_choices": CURRENCY_CHOICES,
+        "channel_room_type_choices": _channel_room_type_choices(reservation),
+        "daily_rate_plan_id": request.GET.get("daily_rate_plan", ""),
+        "return_screen": request.GET.get("return_screen") == "1",
     })
 
 
@@ -1763,8 +2188,9 @@ def reservation_screen(request, pk):
         if not initial_status:
             status_form.fields["booking_status"].choices = [("", "—"), *Reservation.BookingStatus.choices]
     form = ReservationEntryForm(instance=reservation, business_date=current_business_day().date)
-    for field in form.fields.values():
-        field.disabled = True
+    if reservation.status != Reservation.Status.RESERVED:
+        for field in form.fields.values():
+            field.disabled = True
     if reservation.status != Reservation.Status.RESERVED:
         status_form.fields["booking_status"].disabled = True
     customer_rows = []
@@ -1860,6 +2286,11 @@ def reservation_screen(request, pk):
         "room_guest_rows_ready": room_guest_rows_ready,
         "unassigned_guests": unassigned_guests,
         "room_plan_sections": room_plan_sections,
+        "room_type_plan_rows": _room_type_plan_context(reservation),
+        "room_type_choices": _reservation_room_type_choices(),
+        "currency_choices": CURRENCY_CHOICES,
+        "channel_room_type_choices": _channel_room_type_choices(reservation),
+        "room_type_plans_readonly": reservation.status != Reservation.Status.RESERVED,
     })
 
 
@@ -2245,18 +2676,42 @@ def room_folio(request, pk):
                     "price", "currency", "exchange_rate_type",
                     "exchange_rate", "exchange_rate_date",
                 ])
-                existing_dates = set(locked.nightly_rates.values_list("service_date", flat=True))
                 posted_dates = set(locked.audit_postings.values_list("audit__date", flat=True))
-                missing_rates = [
-                    ReservationNightlyRate(
-                        reservation=locked, service_date=service_date,
-                        amount=locked.price,
-                    )
-                    for offset in range((locked.check_out - locked.check_in).days)
-                    if (service_date := locked.check_in + timedelta(days=offset))
-                    not in existing_dates | posted_dates
-                ]
-                ReservationNightlyRate.objects.bulk_create(missing_rates)
+                plans = list(locked.room_type_plans.order_by("position"))
+                if plans:
+                    for plan in plans:
+                        if plan.currency != currency:
+                            plan.nightly_rates.all().delete()
+                        plan.price = locked.price
+                        plan.currency = currency
+                        plan.daily_rate_enabled = True
+                        plan.save(update_fields=["price", "currency", "daily_rate_enabled"])
+                        existing_dates = set(
+                            plan.nightly_rates.values_list("service_date", flat=True)
+                        )
+                        ReservationNightlyRate.objects.bulk_create([
+                            ReservationNightlyRate(
+                                reservation=locked,
+                                room_type_plan=plan,
+                                service_date=service_date,
+                                amount=plan.price,
+                                currency=currency,
+                            )
+                            for offset in range((locked.check_out - locked.check_in).days)
+                            if (service_date := locked.check_in + timedelta(days=offset))
+                            not in existing_dates | posted_dates
+                        ])
+                else:
+                    existing_dates = set(locked.nightly_rates.values_list("service_date", flat=True))
+                    ReservationNightlyRate.objects.bulk_create([
+                        ReservationNightlyRate(
+                            reservation=locked, service_date=service_date,
+                            amount=locked.price,
+                        )
+                        for offset in range((locked.check_out - locked.check_in).days)
+                        if (service_date := locked.check_in + timedelta(days=offset))
+                        not in existing_dates | posted_dates
+                    ])
                 messages.success(request, _("Gecelik fiyat ve kur bilgileri kaydedildi."))
             return redirect("room_folio", pk=pk)
 
@@ -2429,14 +2884,20 @@ def extend_folio_stay(request, pk):
 def night_audit_context(day, *, stage="check", signature=None):
     snapshot = audit_snapshot(day)
     review_rows = []
+    running_balances = {}
     for posting in snapshot["postings"]:
         reservation = posting["reservation"]
+        if reservation.pk not in running_balances:
+            running_balances[reservation.pk] = posting["balance"]
+        balance_after = (
+            running_balances[reservation.pk] + posting["total"]
+            if running_balances[reservation.pk] is not None else None
+        )
+        running_balances[reservation.pk] = balance_after
         review_rows.append({
             **posting,
-            "balance_after": (
-                posting["balance"] + posting["total"] if posting["balance"] is not None else None
-            ),
-            "rate_date": reservation.exchange_rate_date,
+            "balance_after": balance_after,
+            "rate_date": posting["rate_date"],
         })
     missing_rows = []
     for reservation, reason in snapshot["missing"]:
@@ -2464,20 +2925,19 @@ def night_audit_context(day, *, stage="check", signature=None):
         }
         for reservation in snapshot["departures"]
     ]
-    unpriced_rows = []
+    unpriced_rows = [
+        {
+            "reservation": row["reservation"],
+            "plan": row["plan"],
+            "amount": row["amount"],
+            "currency": row["currency"],
+            "room_count": row["room_count"],
+        }
+        for row in snapshot["unpriced_rates"]
+    ]
     problem_rows = []
     for reservation, problem in snapshot["problems"]:
         if problem == "Gecelik oda fiyatı girilmemiş.":
-            unpriced_rows.append({
-                "reservation": reservation,
-                "amount": next(
-                    (
-                        rate.amount for rate in reservation.nightly_rates.all()
-                        if rate.service_date == day.date
-                    ),
-                    reservation.price,
-                ),
-            })
             continue
         form = None
         if problem == "Başlangıç bakiyesi girilmemiş.":
@@ -2717,7 +3177,10 @@ def night_audit(request):
 
                     prices = {}
                     for row in snapshot["postings"]:
-                        raw_price = request.POST.get(f"price_{row['reservation'].pk}", "")
+                        plan_key = row["plan"].pk if row["plan"] else 0
+                        raw_price = request.POST.get(
+                            f"price_{row['reservation'].pk}_{plan_key}", "",
+                        )
                         try:
                             price = Decimal(raw_price)
                         except InvalidOperation:
@@ -2728,8 +3191,7 @@ def night_audit(request):
                         if price != price.quantize(Decimal("0.01")):
                             messages.error(request, _("Oda fiyatları en fazla iki ondalık basamak içerebilir."))
                             return redirect("night_audit")
-                        room_count = max(1, row["reservation"].room_count)
-                        total_currency = price * room_count
+                        total_currency = price * row["room_count"]
                         if total_currency >= Decimal("100000000"):
                             messages.error(
                                 request,
@@ -2741,28 +3203,49 @@ def night_audit(request):
                         ) >= Decimal("1000000000000"):
                             messages.error(request, _("Hesaplanan TL tutarı izin verilen üst sınırı aşıyor."))
                             return redirect("night_audit")
-                        prices[row["reservation"].pk] = price
+                        prices[(row["reservation"].pk, plan_key)] = price
 
                     audit = NightAudit.objects.create(date=day.date, completed_by=request.user)
                     for row in snapshot["postings"]:
                         reservation = row["reservation"]
-                        price = prices[reservation.pk]
-                        total = (price * max(1, reservation.room_count) * row["rate"]).quantize(
+                        plan = row["plan"]
+                        plan_key = plan.pk if plan else 0
+                        price = prices[(reservation.pk, plan_key)]
+                        total = (price * row["room_count"] * row["rate"]).quantize(
                             Decimal("0.01"), rounding=ROUND_HALF_UP
                         )
                         if total <= 0:
                             raise ValueError(_("Gün sonu TL tutarı sıfır olamaz."))
-                        reservation.price = price
-                        reservation.save(update_fields=["price"])
-                        ReservationNightlyRate.objects.filter(
-                            reservation=reservation, service_date=day.date,
-                        ).update(amount=price)
+                        if plan:
+                            plan.price = price
+                            plan.save(update_fields=["price"])
+                            if plan.daily_rate_enabled:
+                                ReservationNightlyRate.objects.update_or_create(
+                                    reservation=reservation,
+                                    room_type_plan=plan,
+                                    service_date=day.date,
+                                    defaults={
+                                        "amount": price,
+                                        "currency": row["currency"],
+                                        "is_free": False,
+                                    },
+                                )
+                        else:
+                            reservation.price = price
+                            reservation.save(update_fields=["price"])
+                            ReservationNightlyRate.objects.filter(
+                                reservation=reservation,
+                                room_type_plan__isnull=True,
+                                service_date=day.date,
+                            ).update(amount=price)
                         NightAuditPosting.objects.create(
                             audit=audit,
                             reservation=reservation,
+                            room_type_plan=plan,
+                            room_count=row["room_count"],
                             room_number=reservation.room.number,
                             guest_name=reservation.guest_name,
-                            currency=reservation.currency,
+                            currency=row["currency"],
                             amount=price,
                             exchange_rate=row["rate"],
                             exchange_rate_date=row["rate_date"],

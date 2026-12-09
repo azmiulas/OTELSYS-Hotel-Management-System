@@ -393,9 +393,14 @@ class ReservationForm(forms.ModelForm):
                 surplus_plans = self.instance.room_plans.filter(position__gt=room_count)
                 if any(
                     plan.room_id is not None
-                    or plan.planned_guest_count is None
-                    or plan.planned_guest_count > 0
                     or plan.guests.exists()
+                    or (
+                        not self.instance.room_type_plans.exists()
+                        and (
+                            plan.planned_guest_count is None
+                            or plan.planned_guest_count > 0
+                        )
+                    )
                     for plan in surplus_plans
                 ):
                     self.add_error(

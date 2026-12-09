@@ -289,23 +289,66 @@ class RoomTypeRate(models.Model):
         return f"{self.room_type} · {self.valid_from:%d.%m.%Y}–{self.valid_to:%d.%m.%Y}"
 
 
+class ReservationRoomTypePlan(models.Model):
+    reservation = models.ForeignKey(
+        Reservation, on_delete=models.CASCADE, related_name="room_type_plans",
+    )
+    position = models.PositiveSmallIntegerField()
+    room_type = models.CharField(_("Oda tipi"), max_length=30)
+    room_count = models.PositiveSmallIntegerField(_("Oda adedi"), default=1)
+    guest_count = models.PositiveSmallIntegerField(_("Kişi adedi"), default=1)
+    price = models.DecimalField(_("Gecelik fiyat"), max_digits=10, decimal_places=2, default=0)
+    currency = models.CharField(_("Para birimi"), max_length=3, choices=CURRENCY_CHOICES, default="TRY")
+    channel_room_type = models.CharField(_("Kanal oda tipi"), max_length=30, blank=True)
+    daily_rate_enabled = models.BooleanField(_("Günlük fiyat var"), default=False)
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reservation", "position"],
+                name="one_reservation_room_type_plan_position",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(position__gte=1),
+                name="reservation_room_type_plan_position_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(room_count__gte=1),
+                name="reservation_room_type_plan_room_count_positive",
+            ),
+        ]
+
+
 class ReservationNightlyRate(models.Model):
     reservation = models.ForeignKey(
         Reservation, on_delete=models.CASCADE, related_name="nightly_rates",
     )
+    room_type_plan = models.ForeignKey(
+        ReservationRoomTypePlan, on_delete=models.CASCADE,
+        related_name="nightly_rates", null=True, blank=True,
+    )
     service_date = models.DateField(_("Konaklama gecesi"))
-    amount = models.DecimalField(_("Gecelik ücret"), max_digits=10, decimal_places=2)
+    amount = models.DecimalField(_("Gecelik ücret"), max_digits=10, decimal_places=2, default=0)
+    currency = models.CharField(_("Para birimi"), max_length=3, choices=CURRENCY_CHOICES, blank=True)
+    is_free = models.BooleanField(_("Ücretsiz"), default=False)
 
     class Meta:
         ordering = ["service_date"]
         constraints = [
             models.UniqueConstraint(
                 fields=["reservation", "service_date"],
+                condition=models.Q(room_type_plan__isnull=True),
                 name="one_reservation_rate_per_night",
             ),
             models.CheckConstraint(
-                condition=models.Q(amount__gt=0),
+                condition=models.Q(amount__gt=0) | models.Q(is_free=True, amount=0),
                 name="reservation_nightly_rate_positive",
+            ),
+            models.UniqueConstraint(
+                fields=["room_type_plan", "service_date"],
+                condition=models.Q(room_type_plan__isnull=False),
+                name="one_room_type_plan_rate_per_night",
             ),
         ]
 
@@ -523,6 +566,11 @@ class NightAudit(models.Model):
 class NightAuditPosting(models.Model):
     audit = models.ForeignKey(NightAudit, on_delete=models.PROTECT, related_name="postings")
     reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="audit_postings")
+    room_type_plan = models.ForeignKey(
+        ReservationRoomTypePlan, on_delete=models.PROTECT,
+        related_name="audit_postings", null=True, blank=True,
+    )
+    room_count = models.PositiveSmallIntegerField(default=1)
     room_number = models.CharField(max_length=10)
     guest_name = models.CharField(max_length=201)
     currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES)
@@ -533,7 +581,16 @@ class NightAuditPosting(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["audit", "reservation"], name="one_posting_per_audit_reservation"),
+            models.UniqueConstraint(
+                fields=["audit", "reservation"],
+                condition=models.Q(room_type_plan__isnull=True),
+                name="one_posting_per_audit_reservation",
+            ),
+            models.UniqueConstraint(
+                fields=["audit", "room_type_plan"],
+                condition=models.Q(room_type_plan__isnull=False),
+                name="one_posting_per_audit_room_type_plan",
+            ),
             models.CheckConstraint(
                 condition=models.Q(amount__gt=0, exchange_rate__gt=0, total_try__gt=0),
                 name="audit_posting_positive_values",

@@ -44,9 +44,10 @@ def audit_snapshot(day):
         check_in__lte=day.date,
         status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
     ).select_related("room").prefetch_related(
-        "nightly_rates", "additional_room_assignments__room", "guests",
+        "nightly_rates", "room_type_plans__nightly_rates",
+        "additional_room_assignments__room", "guests",
     ).order_by("room__number", "pk")
-    missing, departures, problems, postings = [], [], [], []
+    missing, departures, problems, postings, unpriced_rates = [], [], [], [], []
     for reservation in reservations:
         if len(reservation.assigned_rooms) < max(1, reservation.room_count):
             if reservation.status == Reservation.Status.RESERVED:
@@ -72,47 +73,95 @@ def audit_snapshot(day):
         if reservation.status == Reservation.Status.CHECKED_IN and reservation.check_out <= day.date:
             departures.append(reservation)
             continue
-        nightly_rates = {
-            rate.service_date: rate.amount for rate in reservation.nightly_rates.all()
-        }
-        charge_amount = nightly_rates.get(day.date, reservation.price)
-        if charge_amount <= 0 and not reservation.free_apply:
-            problems.append((reservation, gettext_noop("Gecelik oda fiyatı girilmemiş.")))
-        rate = Decimal("1") if reservation.currency == "TRY" else reservation.exchange_rate
-        rate_date = reservation.exchange_rate_date
-        if (
-            reservation.currency != "TRY"
-            and reservation.exchange_rate_type == Reservation.ExchangeRateType.DAILY
-        ):
-            try:
-                rate, rate_date = get_tcmb_rate_for_date(reservation.currency, day.date)
-            except TCMBRateUnavailable:
-                rate = None
-                problems.append((reservation, gettext_noop("Günlük TCMB kuru alınamadı.")))
-        if (
-            reservation.currency != "TRY" and not rate
-            and reservation.exchange_rate_type != Reservation.ExchangeRateType.DAILY
-        ):
-            problems.append((reservation, gettext_noop("Rezervasyon kuru sabitlenmemiş.")))
         balance = reservation_balance(reservation)
         if balance is None:
             problems.append((reservation, gettext_noop("Başlangıç bakiyesi girilmemiş.")))
-        if charge_amount > 0 and rate:
+        plans = list(reservation.room_type_plans.all())
+        if not plans:
+            plans = [None]
+        reservation_has_unpriced = False
+        reservation_has_rate_problem = False
+        reservation_has_fixed_rate_problem = False
+        for plan in plans:
+            nightly = (
+                next((rate for rate in plan.nightly_rates.all() if rate.service_date == day.date), None)
+                if plan else next(
+                    (rate for rate in reservation.nightly_rates.all() if rate.service_date == day.date),
+                    None,
+                )
+            )
+            daily_rate_missing = bool(plan and plan.daily_rate_enabled and nightly is None)
+            charge_amount = (
+                nightly.amount if nightly else (plan.price if plan else reservation.price)
+            )
+            charge_currency = (
+                (nightly.currency or plan.currency) if nightly and plan
+                else (nightly.currency or reservation.currency) if nightly
+                else (plan.currency if plan else reservation.currency)
+            )
+            is_free = bool(nightly and nightly.is_free) or reservation.free_apply
+            room_count = max(1, plan.room_count if plan else reservation.room_count)
+            if (daily_rate_missing or charge_amount <= 0) and not is_free:
+                unpriced_rates.append({
+                    "reservation": reservation,
+                    "plan": plan,
+                    "amount": charge_amount,
+                    "currency": charge_currency,
+                    "room_count": room_count,
+                })
+                reservation_has_unpriced = True
+                continue
+            if is_free or charge_amount <= 0:
+                continue
+
+            rate, rate_date = Decimal("1"), None
+            if charge_currency != "TRY":
+                if (
+                    charge_currency == reservation.currency
+                    and reservation.exchange_rate_type != Reservation.ExchangeRateType.DAILY
+                ):
+                    rate, rate_date = reservation.exchange_rate, reservation.exchange_rate_date
+                    if not rate:
+                        reservation_has_fixed_rate_problem = True
+                        continue
+                else:
+                    try:
+                        rate, rate_date = get_tcmb_rate_for_date(charge_currency, day.date)
+                    except TCMBRateUnavailable:
+                        rate = None
+                if not rate:
+                    reservation_has_rate_problem = True
+                    continue
             total = (
-                charge_amount * rate * max(1, reservation.room_count)
+                charge_amount * rate * room_count
             ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             if total <= 0 or total >= Decimal("1000000000000"):
                 problems.append((reservation, gettext_noop("Hesaplanan TL tutarı geçersiz.")))
-            else:
-                postings.append({
-                    "reservation": reservation,
-                    "rate": rate,
-                    "rate_date": rate_date,
-                    "amount": charge_amount,
-                    "total": total,
-                    "balance": balance,
-                })
-    return {"missing": missing, "departures": departures, "problems": problems, "postings": postings}
+                continue
+            postings.append({
+                "reservation": reservation,
+                "plan": plan,
+                "room_count": room_count,
+                "currency": charge_currency,
+                "rate": rate,
+                "rate_date": rate_date,
+                "amount": charge_amount,
+                "total": total,
+                "balance": balance,
+            })
+        if reservation_has_unpriced:
+            problems.append((reservation, gettext_noop("Gecelik oda fiyatı girilmemiş.")))
+        if reservation_has_rate_problem:
+            problems.append((reservation, gettext_noop("Günlük TCMB kuru alınamadı.")))
+        if reservation_has_fixed_rate_problem:
+            problems.append((reservation, gettext_noop("Rezervasyon kuru sabitlenmemiş.")))
+    return {
+        "missing": missing,
+        "departures": departures,
+        "problems": problems,
+        "postings": postings,
+        "unpriced_rates": unpriced_rates,
+    }
 
 
 def audit_signature_data(day, snapshot):
@@ -122,9 +171,11 @@ def audit_signature_data(day, snapshot):
             [
                 row["reservation"].pk,
                 row["reservation"].assigned_room_numbers,
+                row["plan"].pk if row["plan"] else None,
+                row["room_count"],
                 row["reservation"].room_count,
                 row["reservation"].guest_name,
-                row["reservation"].currency,
+                row["currency"],
                 str(row["amount"]),
                 row["reservation"].check_in.isoformat(),
                 row["reservation"].check_out.isoformat(),
@@ -134,6 +185,8 @@ def audit_signature_data(day, snapshot):
                 str(row["rate_date"] or ""),
                 str(row["total"]),
                 str(row["balance"]),
+                str(row["plan"].price) if row["plan"] else str(row["reservation"].price),
+                str(row["plan"].daily_rate_enabled) if row["plan"] else "",
             ]
             for row in snapshot["postings"]
         ],

@@ -23,7 +23,7 @@
   </div>
 
   {% if stage == "review" %}
-  <div class="audit-review-banner">{% translate "Bu ekrandaki fiyatlar oda başına gecelik fiyatlardır; toplam tutar rezervasyondaki tüm odalar için hesaplanır." %}</div>
+  <div class="audit-review-banner">{% translate "Fiyatlar oda tipi planı başına gecelik tutarlardır; toplamlar her planın oda adedine göre hesaplanır." %}</div>
   <section class="audit-grid-area audit-review-area">
     <div class="audit-table-scroll">
       <form method="post" id="audit-review-form">
@@ -31,20 +31,20 @@
         <input type="hidden" name="action" value="complete">
         <input type="hidden" name="signature" value="{{ signature }}">
         <table class="audit-grid audit-review-grid">
-          <thead><tr><th>{% translate "Posting Folyo" %}</th><th>{% translate "Oda Folyo" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Gecelik fiyat" %}</th><th>{% translate "Kur" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Bakiye önce" %}</th><th>{% translate "Bakiye sonra" %}</th></tr></thead>
+          <thead><tr><th>{% translate "Posting Folyo" %}</th><th>{% translate "Oda Folyo" %}</th><th>{% translate "Oda tipi / adet" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Gecelik fiyat" %}</th><th>{% translate "Kur" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Bakiye önce" %}</th><th>{% translate "Bakiye sonra" %}</th></tr></thead>
           <tbody>
           {% for row in review_rows %}
-          <tr>
-            <td>AUD-{{ day.date|date:"Ymd" }}-{{ row.reservation.assigned_room_numbers }}</td>
+          <tr data-audit-reservation="{{ row.reservation.pk }}">
+            <td>AUD-{{ day.date|date:"Ymd" }}-{{ row.reservation.assigned_room_numbers }}{% if row.plan %}-{{ row.plan.position }}{% endif %}</td>
             <td>{{ row.reservation.reservation_id }}</td>
-            <td>{{ row.reservation.assigned_room_numbers }}</td>
+            <td>{% if row.plan %}{{ row.plan.room_type }}{% else %}{{ row.reservation.room_type }}{% endif %} × {{ row.room_count }}</td>
             <td>{{ row.reservation.guest_name }}{% if row.reservation.no_show %} · No-show{% endif %}</td>
-            <td>{{ row.reservation.get_currency_display }}</td>
-            <td><input type="number" data-audit-price data-rate="{{ row.rate|unlocalize }}" name="price_{{ row.reservation.pk }}" min="0.01" step="0.01" required value="{{ row.amount|unlocalize }}"></td>
+            <td>{{ row.currency }}</td>
+            <td><input type="number" data-audit-price data-rate="{{ row.rate|unlocalize }}" data-room-count="{{ row.room_count }}" name="price_{{ row.reservation.pk }}_{% if row.plan %}{{ row.plan.pk }}{% else %}0{% endif %}" min="0.01" step="0.01" required value="{{ row.amount|unlocalize }}"></td>
             <td>{{ row.rate }}{% if row.rate_date %}<small>{{ row.rate_date|date:"d.m.Y" }}</small>{% endif %}</td>
             <td data-audit-total>{{ row.total|floatformat:2 }} TL</td>
             <td>{% translate "Konaklama Bedeli / Accommodation" %}</td>
-            <td>{{ row.reservation.assigned_room_numbers }} · {{ row.reservation.guest_name }} · {{ day.date|date:"d.m.Y" }}</td>
+            <td>{{ row.reservation.assigned_room_numbers }} · {% if row.plan %}{{ row.plan.room_type }} × {{ row.room_count }} · {% endif %}{{ row.reservation.guest_name }} · {{ day.date|date:"d.m.Y" }}</td>
             <td>{{ row.balance|floatformat:2 }} TL</td>
             <td data-audit-balance data-balance="{{ row.balance|unlocalize }}">{{ row.balance_after|floatformat:2 }} TL</td>
           </tr>
@@ -135,9 +135,9 @@
               {% for row in unpriced_rows %}{% with reservation=row.reservation %}
               <tr data-audit-row data-audit-kind="unpriced" data-reservation-id="{{ reservation.pk }}" data-reservation-url="{% url 'room_folio' reservation.pk %}">
                 <td><input type="radio" name="audit-selected-row" aria-label="{% translate 'Satırı seç' %}"></td>
-                <td>{{ reservation.reservation_id }}</td>
-                <td>{{ reservation.assigned_room_numbers|default:"—" }}</td>
-                <td>{{ row.amount|floatformat:2 }} {% translate "fiyat verilmiştir. Lütfen fiyat bilgisini kontrol ediniz." %}</td>
+                <td>{{ reservation.reservation_id }}{% if row.plan %} · {{ row.plan.room_type }}{% endif %}</td>
+                <td>{{ reservation.assigned_room_numbers|default:"—" }} · {{ row.room_count }} {% translate "oda" %}</td>
+                <td>{{ row.amount|floatformat:2 }} {{ row.currency }} {% translate "fiyat verilmiştir. Lütfen fiyat bilgisini kontrol ediniz." %}</td>
               </tr>
               {% endwith %}{% endfor %}
             </tbody>
@@ -170,9 +170,9 @@
 
       <section data-audit-panel="rates" hidden>
         <div class="audit-table-scroll"><table class="audit-grid">
-          <thead><tr><th>{% translate "Rez No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Gecelik fiyat" %}</th><th>{% translate "Tutar" %}</th></tr></thead>
+          <thead><tr><th>{% translate "Rez No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Oda tipi" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Gecelik fiyat" %}</th><th>{% translate "Tutar" %}</th></tr></thead>
           <tbody>
-          {% for row in review_rows %}<tr><td>{{ row.reservation.reservation_id }}</td><td>{{ row.reservation.guest_name }}</td><td>{{ row.reservation.assigned_room_numbers }}</td><td>{{ row.reservation.get_currency_display }}</td><td>{{ row.amount|floatformat:2 }}</td><td>{{ row.total|floatformat:2 }} TL</td></tr>
+          {% for row in review_rows %}<tr><td>{{ row.reservation.reservation_id }}</td><td>{{ row.reservation.guest_name }}</td><td>{% if row.plan %}{{ row.plan.room_type }} × {{ row.room_count }}{% else %}{{ row.reservation.room_type }}{% endif %}</td><td>{{ row.currency }}</td><td>{{ row.amount|floatformat:2 }}</td><td>{{ row.total|floatformat:2 }} TL</td></tr>
           {% empty %}<tr><td colspan="6" class="audit-empty">{% translate "Basılacak fiyat yok." %}</td></tr>{% endfor %}
           </tbody>
         </table></div>
@@ -195,14 +195,21 @@
 <script>
   (() => {
     const format = new Intl.NumberFormat("tr-TR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    document.querySelectorAll("[data-audit-price]").forEach((input) => {
-      input.addEventListener("input", () => {
-        const row = input.closest("tr");
-        const total = Number(input.value) * Number(input.dataset.rate);
-        const balance = Number(row.querySelector("[data-audit-balance]").dataset.balance);
+    const updateReservation = (reservationId) => {
+      const rows = [...document.querySelectorAll("[data-audit-reservation]")]
+        .filter((row) => row.dataset.auditReservation === reservationId);
+      if (!rows.length) return;
+      let balance = Number(rows[0].querySelector("[data-audit-balance]").dataset.balance);
+      for (const row of rows) {
+        const input = row.querySelector("[data-audit-price]");
+        const total = Number(input.value) * Number(input.dataset.rate) * Number(input.dataset.roomCount);
         row.querySelector("[data-audit-total]").textContent = `${format.format(total)} TL`;
-        row.querySelector("[data-audit-balance]").textContent = `${format.format(balance + total)} TL`;
-      });
+        balance += total;
+        row.querySelector("[data-audit-balance]").textContent = `${format.format(balance)} TL`;
+      }
+    };
+    document.querySelectorAll("[data-audit-price]").forEach((input) => {
+      input.addEventListener("input", () => updateReservation(input.closest("tr").dataset.auditReservation));
     });
   })();
 </script>
