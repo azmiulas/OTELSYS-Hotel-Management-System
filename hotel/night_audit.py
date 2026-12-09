@@ -44,7 +44,7 @@ def audit_snapshot(day):
         check_in__lte=day.date,
         status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
     ).select_related("room").prefetch_related(
-        "nightly_rates", "additional_room_assignments__room",
+        "nightly_rates", "additional_room_assignments__room", "guests",
     ).order_by("room__number", "pk")
     missing, departures, problems, postings = [], [], [], []
     for reservation in reservations:
@@ -57,6 +57,12 @@ def audit_snapshot(day):
         if reservation.status == Reservation.Status.RESERVED:
             missing.append((reservation, gettext_noop("Check-in yapılmadı")))
             continue
+        if (
+            reservation.status == Reservation.Status.CHECKED_IN
+            and not reservation.no_show
+            and len(reservation.guests.all()) < reservation.guest_count
+        ):
+            missing.append((reservation, gettext_noop("Müşteri kaydı eksik")))
         if reservation.status == Reservation.Status.CHECKED_OUT:
             if not reservation.checked_out_at:
                 problems.append((reservation, gettext_noop("Check-out zamanı bilinmiyor.")))

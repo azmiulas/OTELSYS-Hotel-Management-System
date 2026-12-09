@@ -3262,8 +3262,8 @@ msgid "Bu tarih için gün sonu zaten tamamlanmış."
 msgstr "Night audit has already been completed for this date."
 
 #: hotel/views.py:884
-msgid "Check-in yapılmamış rezervasyonlar çözülmeden gün sonu başlayamaz."
-msgstr "Resolve reservations awaiting check-in before starting night audit."
+msgid "Gelmeyenler veya eksik müşteri kayıtları çözülmeden gün sonu başlayamaz."
+msgstr "Resolve no-shows and missing customer records before starting night audit."
 
 #: hotel/views.py:887
 msgid "Çıkış tarihi gelen odalar için check-out yapın veya kalışı uzatın."
@@ -4634,6 +4634,57 @@ msgstr "The total room guest count must equal the reservation's guest count."
 
 msgid "Oda atamaları değişmiş; sayfayı yenileyip yeniden deneyin."
 msgstr "The room assignments changed; refresh the page and try again."
+
+msgid "Müşteri kaydı eksik"
+msgstr "Missing customer records"
+
+msgid "MÜŞTERİ"
+msgstr "CUSTOMER"
+
+msgid "GELMEYEN"
+msgstr "NO SHOW"
+
+msgid "Gelmeyen veya eksik müşteri kaydı yok."
+msgstr "No no-shows or missing customer records."
+
+msgid "Gün sonu işlemleri"
+msgstr "End-of-day operations"
+
+msgid "Audit Başlat"
+msgstr "Start audit"
+
+msgid "Seçili kayıt işlemleri"
+msgstr "Selected record actions"
+
+msgid "Gün sonu kategorileri"
+msgstr "End-of-day categories"
+
+msgid "Gelmeyenler"
+msgstr "No-shows"
+
+msgid "Checkout Olacaklar"
+msgstr "Due to check out"
+
+msgid "Sorunlu Folyolar"
+msgstr "Problem folios"
+
+msgid "Basılacak Fiyatlar"
+msgstr "Prices to post"
+
+msgid "Basılmış Fiyat"
+msgstr "Posted prices"
+
+msgid "Satırı seç"
+msgstr "Select row"
+
+msgid "Basılacak fiyat yok."
+msgstr "No prices to post."
+
+msgid "Basılmış fiyat yok."
+msgstr "No posted prices."
+
+msgid "Gün Sonu Tarihi"
+msgstr "Audit date"
 
 msgid "Kayıtlı misafirlerin oda atamaları rezervasyon planıyla eşleşmiyor."
 msgstr "Registered guests' room assignments do not match the reservation plan."

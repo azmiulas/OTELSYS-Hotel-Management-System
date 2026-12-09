@@ -2440,9 +2440,18 @@ def night_audit_context(day, *, stage="check", signature=None):
         })
     missing_rows = []
     for reservation, reason in snapshot["missing"]:
+        is_missing_guest = reason == "Müşteri kaydı eksik"
+        registered_guest_count = len(reservation.guests.all()) if is_missing_guest else None
         missing_rows.append({
             "reservation": reservation,
             "reason": _(reason),
+            "description": _("MÜŞTERİ") if is_missing_guest else _("GELMEYEN"),
+            "is_missing_guest": is_missing_guest,
+            "registered_guest_count": registered_guest_count,
+            "missing_guest_count": (
+                max(0, reservation.guest_count - registered_guest_count)
+                if is_missing_guest else 0
+            ),
         })
     departure_rows = [
         {
@@ -2474,6 +2483,11 @@ def night_audit_context(day, *, stage="check", signature=None):
                 prefix=f"price-{reservation.pk}",
             )
         problem_rows.append({"reservation": reservation, "problem": problem, "problem_label": _(problem), "form": form})
+    last_audit = NightAudit.objects.filter(date__lt=day.date).order_by("-date").first()
+    printed_rows = (
+        list(last_audit.postings.select_related("reservation").all())
+        if last_audit else []
+    )
     return {
         "day": day,
         "snapshot": snapshot,
@@ -2483,6 +2497,8 @@ def night_audit_context(day, *, stage="check", signature=None):
         "missing_rows": missing_rows,
         "departure_rows": departure_rows,
         "problem_rows": problem_rows,
+        "printed_rows": printed_rows,
+        "last_audit": last_audit,
         "has_missing_rates": any(
             problem == "Rezervasyon kuru sabitlenmemiş."
             for _reservation, problem in snapshot["problems"]
@@ -2645,7 +2661,7 @@ def night_audit(request):
                         return redirect("night_audit")
                     snapshot = audit_snapshot(day)
                     if snapshot["missing"]:
-                        messages.error(request, _("Check-in yapılmamış rezervasyonlar çözülmeden gün sonu başlayamaz."))
+                        messages.error(request, _("Gelmeyenler veya eksik müşteri kayıtları çözülmeden gün sonu başlayamaz."))
                         return redirect("night_audit")
                     if snapshot["departures"]:
                         messages.error(request, _("Çıkış tarihi gelen odalar için check-out yapın veya kalışı uzatın."))

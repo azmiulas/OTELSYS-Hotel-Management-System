@@ -1,0 +1,155 @@
+.night-audit-view { overflow: hidden; background: #e5e5e5; }
+.night-audit-view .topbar,
+.night-audit-view .workspace-navigation,
+.night-audit-view .drawer-backdrop,
+.night-audit-view .reservation-dialog,
+.night-audit-view .payment-dialog,
+.night-audit-view .shared-confirmation,
+.night-audit-view .reservation-restore { display: none !important; }
+.night-audit-view .page { width: 100%; max-width: none; height: 100vh; margin: 0; padding: 0; }
+.night-audit-view .messages { margin: 4px; }
+.night-audit-window {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #777f91;
+  background: #9db2c9;
+  color: #101820;
+  font: 12px Arial, sans-serif;
+}
+.audit-date-bar {
+  min-height: 38px;
+  padding: 9px 14px;
+  background: #4a87b6;
+  color: #081522;
+  font-size: 19px;
+}
+.audit-toolbar, .audit-action-toolbar {
+  min-height: 39px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
+  border: 1px solid #182a74;
+  background: #ff8050;
+}
+.audit-action-toolbar {
+  min-height: 34px;
+  background: #b7c8dc;
+  border-top: 0;
+}
+.audit-start-form { display: flex; margin: 0; }
+.audit-toolbar-spacer { flex: 1; }
+.audit-tool-button, .audit-mini-button {
+  min-height: 29px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 14px;
+  border: 1px solid #152c8e;
+  border-radius: 0;
+  background: linear-gradient(#fff, #d5d9e7 56%, #aeb8d0);
+  color: #101820;
+  font: bold 12px Arial, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.audit-tool-primary { min-width: 132px; }
+.audit-tool-button:disabled, .audit-mini-button:disabled { opacity: .48; cursor: not-allowed; }
+.audit-action-toolbar .audit-tool-button { min-width: 94px; }
+.audit-work-area { flex: 1; min-height: 350px; display: flex; }
+.audit-categories {
+  flex: 0 0 138px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  padding: 0 2px 0 0;
+  background: #4a87b6;
+  border-right: 1px solid #536a85;
+}
+.audit-categories button {
+  min-height: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 2px 5px;
+  border: 1px solid #7d8798;
+  border-radius: 0;
+  background: linear-gradient(#fff, #ececf4);
+  color: #111;
+  font: bold 12px Arial, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.audit-categories button[aria-selected="true"] { border-right: 0; background: #fff; }
+.audit-categories button span { min-width: 15px; color: #536075; font-weight: normal; text-align: right; }
+.audit-grid-area { flex: 1; min-width: 0; overflow: hidden; background: #9db2c9; }
+.audit-grid-area > section { height: 100%; }
+.audit-grid-area > section[data-audit-panel="departures"]:not([hidden]) { display: flex; flex-direction: column; }
+.audit-section-title { margin: 0; padding: 6px; background: #9db2c9; font-size: 13px; }
+.audit-grid-area > section[data-audit-panel="departures"]:not([hidden]) .audit-table-scroll { flex: 1; min-height: 0; }
+.audit-table-scroll { width: 100%; height: 100%; overflow: auto; }
+.audit-grid {
+  width: 100%;
+  border-collapse: collapse;
+  background: #a9bdd3;
+  color: #111;
+  font: 11px Arial, sans-serif;
+}
+.audit-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 19px;
+  padding: 2px 5px;
+  border: 1px solid #8e98a7;
+  background: #e8e8ed;
+  font-weight: bold;
+  text-align: left;
+  white-space: nowrap;
+}
+.audit-grid td {
+  height: 20px;
+  padding: 2px 5px;
+  border: 1px solid #8897a9;
+  white-space: nowrap;
+}
+.audit-grid tbody tr[data-audit-row] { cursor: pointer; }
+.audit-grid tbody tr[data-audit-row]:hover { background: #c9d5e4; }
+.audit-grid tbody tr[data-audit-row].is-selected { background: #657f9c; color: #fff; }
+.audit-grid td:first-child, .audit-grid th:first-child { width: 20px; text-align: center; }
+.audit-grid input[type="radio"] { width: 13px; height: 13px; margin: 0; vertical-align: middle; }
+.audit-grid input[type="number"], .audit-inline-form input {
+  width: 110px;
+  min-height: 22px;
+  padding: 2px 4px;
+  border: 1px solid #77859a;
+  border-radius: 0;
+  font: 12px Arial, sans-serif;
+}
+.audit-grid small { display: block; }
+.audit-empty { height: 42px !important; color: #36445a; text-align: center; }
+.audit-inline-form { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+.audit-mini-button { min-height: 22px; padding: 2px 7px; font-size: 11px; }
+.audit-notice, .audit-review-banner, .audit-review-note {
+  margin: 6px;
+  padding: 7px;
+  border: 1px solid #8b8090;
+  background: #f5e1b8;
+}
+.audit-notice p { margin: 0 0 5px; }
+.audit-review-area { min-height: 370px; }
+.audit-review-grid { min-width: 1300px; }
+.audit-review-grid td { height: auto; min-height: 25px; }
+.audit-review-note { margin: 8px 0 0; }
+@media (max-width: 760px) {
+  .night-audit-window { min-height: 100vh; }
+  .audit-work-area { flex-direction: column; }
+  .audit-categories { flex: 0 0 auto; flex-direction: row; overflow-x: auto; }
+  .audit-categories button { flex: 0 0 auto; }
+  .audit-grid-area { min-height: 300px; }
+  .audit-toolbar { flex-wrap: wrap; }
+  .audit-tool-button { padding: 4px 8px; }
+}
