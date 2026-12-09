@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core import signing
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, Q, Sum
@@ -37,7 +38,7 @@ from .help_agent import (
 )
 from .models import (
     CURRENCY_CHOICES, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
-    ReservationAdditionalRoom, ReservationNightlyRate, Room, RoomDateLock, RoomPayment, RoomTypeRate,
+    ReservationAdditionalRoom, ReservationNightlyRate, ReservationRoomPlan, Room, RoomDateLock, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
     audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
@@ -49,6 +50,7 @@ from .room_inventory import (
     tariff_schedule,
 )
 from .online_rates import OnlineRateUnavailable, search_online_hotel_rates
+from .registration_card_pdf import UnsupportedCardText, registration_card_pdf
 
 
 @login_required
@@ -209,6 +211,20 @@ def help_assistant(request):
     })
 
 
+def registration_card_room_guests(reservation, room_id):
+    guests = list(reservation.guests.all())
+    room_ids = {room.pk for room in reservation.assigned_rooms}
+    if (
+        len(room_ids) != reservation.room_count
+        or room_id not in room_ids
+        or len(guests) != reservation.guest_count
+        or any(guest.room_id not in room_ids for guest in guests)
+    ):
+        return None
+    room_guests = [guest for guest in guests if guest.room_id == room_id]
+    return room_guests or None
+
+
 @login_required
 def rooms_dashboard(request):
     business_day = current_business_day()
@@ -288,6 +304,10 @@ def rooms_dashboard(request):
         if reservation:
             item["check_in_cancel_error"] = check_in_cancellation_error(
                 reservation, business_day.date,
+            )
+            item["registration_card_available"] = (
+                reservation.room_count == 1
+                or registration_card_room_guests(reservation, item["room"].pk) is not None
             )
     return render(request, "hotel/rooms.html", {
         "room_cards": room_cards,
@@ -1558,12 +1578,166 @@ def reservation_edit(request, pk):
     })
 
 
+def _room_plan_for_guest(reservation, guest):
+    plans = ReservationRoomPlan.objects.filter(reservation=reservation)
+    if guest.room_plan_id:
+        return plans.filter(pk=guest.room_plan_id).first()
+    if guest.room_id:
+        return plans.filter(room_id=guest.room_id).first()
+    if reservation.room_count != 1:
+        return None
+    return plans.first() if plans.count() == 1 else None
+
+
+def _room_plan_guest_queryset(plan):
+    matches = Q(room_plan=plan)
+    if plan.room_id:
+        matches |= Q(room_plan__isnull=True, room_id=plan.room_id)
+    if plan.reservation.room_count == 1:
+        matches |= Q(room_plan__isnull=True, room__isnull=True)
+    return Guest.objects.filter(reservation=plan.reservation).filter(matches).order_by(
+        "created_at", "pk",
+    )
+
+
 @login_required
 @xframe_options_sameorigin
 @require_http_methods(["GET", "POST"])
 def reservation_screen(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
     if request.method == "POST":
+        if request.POST.get("action") == "assign_guest_room_plans":
+            error = None
+            with transaction.atomic():
+                reservation = get_object_or_404(
+                    Reservation.objects.select_for_update(), pk=pk,
+                )
+                plans = list(
+                    ReservationRoomPlan.objects.select_for_update()
+                    .filter(reservation=reservation).order_by("position")
+                )
+                guests = list(
+                    Guest.objects.select_for_update()
+                    .filter(reservation=reservation).order_by("pk")
+                )
+                unassigned_guests = [
+                    guest for guest in guests
+                    if _room_plan_for_guest(reservation, guest) is None
+                ]
+                guest_ids = request.POST.getlist("guest_id")
+                plan_ids = request.POST.getlist("guest_room_plan_id")
+                if (
+                    reservation.room_count < 2
+                    or reservation.status not in (
+                        Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                    )
+                    or len(plans) != reservation.room_count
+                    or guest_ids != [str(guest.pk) for guest in unassigned_guests]
+                    or len(plan_ids) != len(unassigned_guests)
+                ):
+                    error = _("Misafir oda planı değişti; sayfayı yenileyip yeniden deneyin.")
+                else:
+                    plans_by_id = {str(plan.pk): plan for plan in plans}
+                    proposed_assignments = []
+                    for guest, plan_id in zip(unassigned_guests, plan_ids):
+                        plan = plans_by_id.get(plan_id)
+                        if plan is None:
+                            error = _("Misafir için geçerli bir oda planı seçin.")
+                            break
+                        proposed_assignments.append((guest, plan))
+                    if error is None and reservation.has_complete_room_guest_distribution:
+                        assigned_counts = {plan.pk: 0 for plan in plans}
+                        for guest in guests:
+                            existing_plan = _room_plan_for_guest(reservation, guest)
+                            target_plan = existing_plan or next(
+                                plan for candidate, plan in proposed_assignments
+                                if candidate.pk == guest.pk
+                            )
+                            assigned_counts[target_plan.pk] += 1
+                        if any(
+                            assigned_counts[plan.pk] > plan.planned_guest_count
+                            for plan in plans
+                        ):
+                            error = _("Bir odadaki kayıtlı misafir sayısı planlanan kişi sayısından fazla.")
+                    if error is None:
+                        for guest, plan in proposed_assignments:
+                            guest.room_plan = plan
+                            guest.room = plan.room
+                        Guest.objects.bulk_update(
+                            [guest for guest, _plan in proposed_assignments],
+                            ["room_plan", "room"],
+                        )
+            if error:
+                messages.error(request, error)
+            else:
+                messages.success(request, _("Kayıtlı misafirler oda planlarına bağlandı."))
+            return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
+
+        if request.POST.get("action") == "save_room_distribution":
+            error = None
+            with transaction.atomic():
+                reservation = get_object_or_404(
+                    Reservation.objects.select_for_update(), pk=pk,
+                )
+                plans = list(
+                    ReservationRoomPlan.objects.select_for_update()
+                    .filter(reservation=reservation).order_by("position")
+                )
+                submitted_ids = request.POST.getlist("plan_id")
+                submitted_counts = request.POST.getlist("planned_guest_count")
+                expected_ids = [str(plan.pk) for plan in plans]
+                if (
+                    reservation.room_count < 2
+                    or reservation.status not in (
+                        Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                    )
+                    or len(plans) != reservation.room_count
+                    or submitted_ids != expected_ids
+                    or len(submitted_counts) != len(plans)
+                ):
+                    error = _("Oda dağılımı değişti; sayfayı yenileyip yeniden deneyin.")
+                else:
+                    counts = []
+                    for value in submitted_counts:
+                        if not value.isascii() or not value.isdecimal() or len(value) > 5:
+                            error = _("Her oda için geçerli bir kişi sayısı girin.")
+                            break
+                        count = int(value)
+                        if count > 65535:
+                            error = _("Kişi sayısı izin verilen sınırı aşıyor.")
+                            break
+                        counts.append(count)
+                    if error is None and sum(counts) != reservation.guest_count:
+                        error = _("Oda kişi sayılarının toplamı rezervasyondaki kişi sayısına eşit olmalı.")
+                    assigned_room_ids = {room.pk for room in reservation.assigned_rooms}
+                    planned_room_ids = {plan.room_id for plan in plans if plan.room_id}
+                    if error is None and not assigned_room_ids.issubset(planned_room_ids):
+                        error = _("Oda atamaları değişmiş; sayfayı yenileyip yeniden deneyin.")
+                    guest_room_ids = set(
+                        Guest.objects.filter(
+                            reservation=reservation, room__isnull=False,
+                        ).values_list("room_id", flat=True)
+                    )
+                    if error is None and not guest_room_ids.issubset(planned_room_ids):
+                        error = _("Kayıtlı misafirlerin oda atamaları rezervasyon planıyla eşleşmiyor.")
+                    if error is None:
+                        if any(
+                            _room_plan_guest_queryset(plan).count() > count
+                            for plan, count in zip(plans, counts)
+                        ):
+                            error = _("Bir odadaki kayıtlı misafir sayısı planlanan kişi sayısından fazla.")
+                    if error is None:
+                        for plan, count in zip(plans, counts):
+                            plan.planned_guest_count = count
+                        ReservationRoomPlan.objects.bulk_update(
+                            plans, ["planned_guest_count"],
+                        )
+            if error:
+                messages.error(request, error)
+            else:
+                messages.success(request, _("Oda başına kişi dağılımı kaydedildi."))
+            return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
+
         status_form = ReservationStatusForm(request.POST)
         if status_form.is_valid():
             with transaction.atomic():
@@ -1593,9 +1767,319 @@ def reservation_screen(request, pk):
         field.disabled = True
     if reservation.status != Reservation.Status.RESERVED:
         status_form.fields["booking_status"].disabled = True
+    customer_rows = []
+    room_plans = []
+    room_distribution_complete = False
+    room_guest_rows_ready = False
+    unassigned_guests = []
+    room_plan_sections = []
+    if reservation.room_count == 1:
+        guests = list(reservation.guests.select_related("customer"))
+        customer_rows = [{
+            "guest": guest,
+            "can_remove": (
+                reservation.status == Reservation.Status.RESERVED
+                and reservation.guest_count > 1
+                and len(guests) <= reservation.guest_count
+            ),
+            "vehicle_plate": (
+                guest.vehicle_plate if guest.vehicle_plate is not None
+                else guest.customer.vehicle_plate if guest.customer_id else ""
+            ),
+        } for guest in guests]
+        customer_rows.extend(
+            {
+                "guest": None,
+                "reservation_holder": not guests and index == 0,
+                "can_open_detail": index == 0 and reservation.status in (
+                    Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                ),
+                "can_remove": (
+                    reservation.status in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
+                    and reservation.guest_count > 1
+                ),
+            }
+            for index in range(max(0, reservation.guest_count - len(guests)))
+        )
+    else:
+        room_plans = list(
+            reservation.room_plans.select_related("room").order_by("position")
+        )
+        room_distribution_complete = reservation.has_complete_room_guest_distribution
+        room_guest_rows_ready = all(
+            _room_plan_for_guest(reservation, guest) is not None
+            for guest in reservation.guests.all()
+        )
+        unassigned_guests = [
+            guest for guest in reservation.guests.select_related("room").order_by("pk")
+            if _room_plan_for_guest(reservation, guest) is None
+        ]
+        if room_distribution_complete and room_guest_rows_ready:
+            for plan in room_plans:
+                guests = list(_room_plan_guest_queryset(plan).select_related("customer"))
+                rows = [
+                    {
+                        "guest": guest,
+                        "slot_number": index,
+                        "vehicle_plate": (
+                            guest.vehicle_plate if guest.vehicle_plate is not None
+                            else guest.customer.vehicle_plate if guest.customer_id else ""
+                        ),
+                        "can_remove": (
+                            reservation.status == Reservation.Status.RESERVED
+                            and reservation.guest_count > 1
+                        ),
+                    }
+                    for index, guest in enumerate(guests, start=1)
+                ]
+                rows.extend(
+                    {
+                        "guest": None,
+                        "slot_number": index,
+                        "can_open_detail": (
+                            index == len(guests) + 1 and reservation.status in (
+                                Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                            )
+                        ),
+                        "can_remove": (
+                            reservation.status in (
+                                Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                            ) and reservation.guest_count > 1
+                        ),
+                    }
+                    for index in range(
+                        len(guests) + 1,
+                        plan.planned_guest_count + 1,
+                    )
+                )
+                room_plan_sections.append({"plan": plan, "rows": rows})
     return render(request, "hotel/reservation_form.html", {
         "form": form, "reservation": reservation, "status_form": status_form,
+        "customer_rows": customer_rows, "room_plans": room_plans,
+        "room_distribution_complete": room_distribution_complete,
+        "room_guest_rows_ready": room_guest_rows_ready,
+        "unassigned_guests": unassigned_guests,
+        "room_plan_sections": room_plan_sections,
     })
+
+
+@login_required
+@require_POST
+def reservation_guest_field(request, pk, guest_pk):
+    allowed_fields = {"first_name": 100, "last_name": 100, "vehicle_plate": 30}
+    field = request.POST.get("field", "")
+    value = request.POST.get("value", "").strip()
+    expected = request.POST.get("expected", "")
+    if field not in allowed_fields or len(value) > allowed_fields.get(field, 0) or any(
+        ord(char) < 32 or ord(char) == 127 for char in value
+    ) or (
+        field in ("first_name", "last_name") and not value
+    ):
+        return JsonResponse({"error": _("Geçerli bir müşteri bilgisi girin.")}, status=400)
+    with transaction.atomic():
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if reservation.status not in (
+            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+        ):
+            return JsonResponse({"error": _("Bu müşteri kaydı düzenlenemez.")}, status=409)
+        guest = get_object_or_404(
+            Guest.objects.select_for_update(of=("self",)).select_related("customer"),
+            pk=guest_pk, reservation=reservation,
+        )
+        if reservation.room_count != 1 and (
+            not reservation.has_complete_room_guest_distribution
+            or _room_plan_for_guest(reservation, guest) is None
+        ):
+            return JsonResponse({"error": _("Bu müşteri kaydı düzenlenemez.")}, status=409)
+        current = getattr(guest, field)
+        if field == "vehicle_plate" and current is None:
+            current = guest.customer.vehicle_plate if guest.customer_id else ""
+        if current != expected:
+            return JsonResponse({"error": _("Bilgi başka bir işlemle değişti; sayfayı yenileyin.")}, status=409)
+        setattr(guest, field, value)
+        guest.save(update_fields=[field])
+    return JsonResponse({"value": value})
+
+
+@login_required
+@require_POST
+def reservation_guest_customer(request, pk, guest_pk):
+    customer_id = request.POST.get("customer", "")
+    if not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18:
+        return JsonResponse({"error": _("Kayıtlı müşteri seçin.")}, status=400)
+    with transaction.atomic():
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if reservation.status not in (
+            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+        ):
+            return JsonResponse({"error": _("Bu müşteri kaydı düzenlenemez.")}, status=409)
+        guest = get_object_or_404(
+            Guest.objects.select_for_update(of=("self",)), pk=guest_pk, reservation=reservation,
+        )
+        if reservation.room_count != 1 and (
+            not reservation.has_complete_room_guest_distribution
+            or _room_plan_for_guest(reservation, guest) is None
+        ):
+            return JsonResponse({"error": _("Bu müşteri kaydı düzenlenemez.")}, status=409)
+        customer = get_object_or_404(Customer, pk=customer_id)
+        guest.customer = customer
+        for field in CUSTOMER_GUEST_FIELDS:
+            setattr(guest, field, getattr(customer, field))
+        guest.vehicle_plate = customer.vehicle_plate
+        guest.citizenship = Guest.Citizenship.TURKISH if customer.nationality == "TC" else Guest.Citizenship.FOREIGN
+        try:
+            guest.full_clean()
+        except ValidationError:
+            return JsonResponse({
+                "error": _("Müşteri kaydında konaklama için zorunlu bilgiler eksik."),
+            }, status=400)
+        guest.save(update_fields=["customer", *CUSTOMER_GUEST_FIELDS, "vehicle_plate", "citizenship"])
+    return JsonResponse({
+        "redirect_url": f'{reverse("reservation_screen", args=[reservation.pk])}?tab=customers',
+    })
+
+
+@login_required
+@require_POST
+def reservation_guest_slot_customer(request, pk, slot_number, room_plan_id=None):
+    customer_id = request.POST.get("customer", "")
+    if not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18:
+        return JsonResponse({"error": _("Kayıtlı müşteri seçin.")}, status=400)
+    with transaction.atomic():
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
+            return JsonResponse({"error": _("Bu müşteri satırı kaldırılamaz.")}, status=409)
+        room_plan = None
+        if room_plan_id is None:
+            if (
+                reservation.room_count != 1
+                or slot_number < 1
+                or slot_number > reservation.guest_count
+            ):
+                return JsonResponse({"error": _("Bu müşteri satırı kaldırılamaz.")}, status=409)
+            guest_count = reservation.guests.count()
+            room = reservation.room
+        else:
+            room_plan = get_object_or_404(
+                ReservationRoomPlan.objects.select_for_update(),
+                pk=room_plan_id, reservation=reservation,
+            )
+            if (
+                reservation.room_count < 2
+                or not reservation.has_complete_room_guest_distribution
+                or slot_number < 1
+                or slot_number > room_plan.planned_guest_count
+            ):
+                return JsonResponse({"error": _("Bu müşteri satırı kaldırılamaz.")}, status=409)
+            guest_count = _room_plan_guest_queryset(room_plan).count()
+            room = room_plan.room
+        if slot_number != guest_count + 1:
+            return JsonResponse({"error": _("Yalnızca ilk boş müşteri satırı kullanılabilir.")}, status=409)
+        customer = get_object_or_404(Customer, pk=customer_id)
+        guest = Guest(
+            reservation=reservation,
+            customer=customer,
+            room=room,
+            room_plan=room_plan,
+            vehicle_plate=customer.vehicle_plate,
+            citizenship=Guest.Citizenship.TURKISH if customer.nationality == "TC" else Guest.Citizenship.FOREIGN,
+            **{field: getattr(customer, field) for field in CUSTOMER_GUEST_FIELDS},
+        )
+        try:
+            guest.full_clean()
+        except ValidationError:
+            return JsonResponse({
+                "error": _("Müşteri kaydında konaklama için zorunlu bilgiler eksik."),
+            }, status=400)
+        guest.save()
+    return JsonResponse({
+        "redirect_url": f'{reverse("reservation_screen", args=[reservation.pk])}?tab=customers',
+    })
+
+
+@login_required
+@require_POST
+def reservation_guest_remove(request, pk, guest_pk):
+    with transaction.atomic():
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        guest = get_object_or_404(
+            Guest.objects.select_for_update(of=("self",)),
+            pk=guest_pk, reservation=reservation,
+        )
+        room_plan = _room_plan_for_guest(reservation, guest) if reservation.room_count > 1 else None
+        if reservation.room_count != 1 and (
+            not reservation.has_complete_room_guest_distribution
+            or room_plan is None
+        ):
+            messages.error(request, _("Bu müşteri kaydı düzenlenemez."))
+        elif (
+            reservation.status != Reservation.Status.RESERVED
+            or reservation.guest_count <= 1
+        ):
+            messages.error(request, _("Bu misafir rezervasyondan kaldırılamaz."))
+        else:
+            first_name, last_name = guest.first_name, guest.last_name
+            if room_plan:
+                room_plan.planned_guest_count -= 1
+                room_plan.save(update_fields=["planned_guest_count"])
+            guest.delete()
+            reservation.guest_count -= 1
+            reservation.save(update_fields=["guest_count"])
+            messages.success(
+                request,
+                _("%(first_name)s %(last_name)s rezervasyon satırından kaldırıldı; müşteri profili korundu.") % {
+                    "first_name": first_name, "last_name": last_name,
+                },
+            )
+    return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
+
+
+@login_required
+@require_POST
+def reservation_guest_slot_remove(request, pk, row_number, room_plan_id=None):
+    with transaction.atomic():
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if room_plan_id is not None:
+            room_plan = get_object_or_404(
+                ReservationRoomPlan.objects.select_for_update(),
+                pk=room_plan_id, reservation=reservation,
+            )
+            guest_count = _room_plan_guest_queryset(room_plan).count()
+            valid = (
+                reservation.room_count > 1
+                and reservation.has_complete_room_guest_distribution
+                and reservation.status in (
+                    Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                )
+                and row_number > guest_count
+                and row_number <= room_plan.planned_guest_count
+                and reservation.guest_count > 1
+            )
+            if not valid:
+                messages.error(request, _("Bu müşteri satırı kaldırılamaz."))
+            else:
+                room_plan.planned_guest_count -= 1
+                room_plan.save(update_fields=["planned_guest_count"])
+                reservation.guest_count -= 1
+                reservation.save(update_fields=["guest_count"])
+                messages.success(request, _("Boş müşteri satırı kaldırıldı."))
+        elif (
+            reservation.room_count != 1
+            or reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
+            or row_number < 1
+            or reservation.guest_count <= 1
+            or row_number > reservation.guest_count
+        ):
+            messages.error(request, _("Bu müşteri satırı kaldırılamaz."))
+        else:
+            guest_count = reservation.guests.count()
+            if row_number <= guest_count or guest_count >= reservation.guest_count:
+                messages.error(request, _("Kayıtlı müşteri satırı silinemez."))
+            else:
+                reservation.guest_count -= 1
+                reservation.save(update_fields=["guest_count"])
+                messages.success(request, _("Boş müşteri satırı kaldırıldı."))
+    return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
 
 
 @login_required
@@ -1632,6 +2116,54 @@ def folio_movements(reservation):
     ]
     movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
     return payments, postings, manual_postings, movements
+
+
+@login_required
+@require_GET
+def registration_card(request, pk, room_id=None):
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related(
+            "guests__customer", "additional_room_assignments__room",
+        ), pk=pk,
+    )
+    if reservation.room_count == 1:
+        if room_id is not None and room_id != reservation.room_id:
+            raise Http404
+        card_room = reservation.room
+        guests = list(reservation.guests.all())
+        guest_rows = guests if guests else [None]
+        guest_rows += [None] * max(0, reservation.guest_count - len(guest_rows))
+        guest_count = reservation.guest_count
+    else:
+        guests = registration_card_room_guests(reservation, room_id)
+        if guests is None:
+            raise Http404
+        card_room = next(room for room in reservation.assigned_rooms if room.pk == room_id)
+        guest_rows = guests
+        guest_count = len(guests)
+    context = {
+        "reservation": reservation,
+        "guest_rows": guest_rows,
+        "lead_guest": guests[0] if guests else None,
+        "card_room": card_room,
+        "guest_count": guest_count,
+        "printed_at": timezone.localtime(),
+    }
+    if request.GET.get("format") == "pdf":
+        try:
+            pdf = registration_card_pdf(context, request.user.get_username())
+        except UnsupportedCardText:
+            response = HttpResponse(
+                _("PDF, bu formdaki bazı karakterleri desteklemiyor. Yazdır menüsünden PDF olarak kaydedin."),
+                status=422, content_type="text/plain; charset=utf-8",
+            )
+        else:
+            response = HttpResponse(pdf, content_type="application/pdf")
+            response["Content-Disposition"] = f'attachment; filename="registration-card-{reservation.pk}.pdf"'
+    else:
+        response = render(request, "hotel/registration_card.html", context)
+    patch_cache_control(response, private=True, no_store=True)
+    return response
 
 
 @login_required
@@ -2311,28 +2843,65 @@ def customer_photo(request, pk):
 
 @login_required
 @require_http_methods(["GET", "POST"])
-def customer_entry(request, pk=None, guest_pk=None):
+def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_id=None):
     reservation = get_object_or_404(Reservation, pk=pk) if pk is not None else None
     guest = get_object_or_404(Guest.objects.select_related("customer"), pk=guest_pk, reservation=reservation) if guest_pk is not None else None
-    if reservation and not guest and reservation.status != Reservation.Status.CHECKED_IN:
+    room_plan = None
+    if slot_number is not None:
+        if room_plan_id is None:
+            if (
+                guest is not None
+                or reservation is None
+                or reservation.room_count != 1
+                or reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
+                or slot_number < 1
+                or slot_number > reservation.guest_count
+                or slot_number != reservation.guests.count() + 1
+            ):
+                raise Http404
+        else:
+            room_plan = get_object_or_404(
+                ReservationRoomPlan, pk=room_plan_id, reservation=reservation,
+            )
+            if (
+                guest is not None
+                or reservation.room_count < 2
+                or not reservation.has_complete_room_guest_distribution
+                or reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
+                or slot_number < 1
+                or slot_number > room_plan.planned_guest_count
+                or slot_number != _room_plan_guest_queryset(room_plan).count() + 1
+            ):
+                raise Http404
+    if reservation and not guest and slot_number is None and reservation.status != Reservation.Status.CHECKED_IN:
         messages.error(request, _("Misafir bilgileri yalnızca check-in yapılmış konaklamaya eklenebilir."))
         return redirect("reservation_detail", pk=pk)
     if guest:
         customer = guest.customer
         initial = {field: getattr(guest, field) for field in CUSTOMER_GUEST_FIELDS}
+        if guest.vehicle_plate is not None:
+            initial["vehicle_plate"] = guest.vehicle_plate
         initial["stay_room"] = guest.room_id or reservation.room_id
     else:
-        customer_id = request.POST.get("customer") if request.method == "POST" else request.GET.get("customer")
+        customer_id = (
+            request.POST.get("customer") if request.method == "POST" else request.GET.get("customer")
+        ) if slot_number is None else None
         if customer_id and (not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18):
             raise Http404
         customer = get_object_or_404(Customer, pk=customer_id) if customer_id else None
-        initial = None
+        initial = {"stay_room": room_plan.room_id} if room_plan else None
     initial_room_ids = [room.pk for room in reservation.assigned_rooms] if reservation else []
     form = CustomerForm(
         request.POST if request.method == "POST" else None,
         request.FILES if request.method == "POST" else None,
         instance=customer, initial=initial, reservation=reservation,
     )
+    if room_plan and "stay_room" in form.fields:
+        if room_plan.room_id:
+            form.fields["stay_room"].queryset = Room.objects.filter(pk=room_plan.room_id)
+        else:
+            form.fields["stay_room"].required = False
+            form.fields["stay_room"].queryset = Room.objects.none()
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             def save_customer():
@@ -2351,11 +2920,40 @@ def customer_entry(request, pk=None, guest_pk=None):
                 messages.success(request, _("Müşteri bilgileri kaydedildi."))
                 return redirect("customer_search")
             reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-            if not guest and reservation.status != Reservation.Status.CHECKED_IN:
+            if slot_number is None and not guest and reservation.status != Reservation.Status.CHECKED_IN:
                 messages.error(request, _("Konaklama artık check-in durumunda değil."))
                 return redirect("reservation_detail", pk=pk)
+            if slot_number is not None:
+                if room_plan_id is None:
+                    slot_is_valid = (
+                        reservation.room_count == 1
+                        and reservation.status in (
+                            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                        )
+                        and slot_number <= reservation.guest_count
+                        and slot_number == reservation.guests.count() + 1
+                    )
+                else:
+                    room_plan = get_object_or_404(
+                        ReservationRoomPlan.objects.select_for_update(),
+                        pk=room_plan_id, reservation=reservation,
+                    )
+                    slot_is_valid = (
+                        reservation.room_count > 1
+                        and reservation.has_complete_room_guest_distribution
+                        and reservation.status in (
+                            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                        )
+                        and slot_number <= room_plan.planned_guest_count
+                        and slot_number == _room_plan_guest_queryset(room_plan).count() + 1
+                    )
+                if not slot_is_valid:
+                    messages.error(request, _("Bu boş müşteri satırı artık kullanılamıyor."))
+                    return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
             if [room.pk for room in reservation.assigned_rooms] != initial_room_ids:
                 messages.error(request, _("Rezervasyonun oda atamaları değişti; lütfen yeniden deneyin."))
+                if slot_number is not None:
+                    return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
                 return redirect("folio_guest", pk=pk, guest_pk=guest_pk) if guest else redirect("customer_entry", pk=pk)
             if guest:
                 locked_guest = get_object_or_404(Guest.objects.select_for_update(), pk=guest.pk, reservation=reservation)
@@ -2365,26 +2963,42 @@ def customer_entry(request, pk=None, guest_pk=None):
                 customer = save_customer()
                 for field in CUSTOMER_GUEST_FIELDS:
                     setattr(locked_guest, field, getattr(customer, field))
+                locked_guest.vehicle_plate = customer.vehicle_plate
                 locked_guest.customer = customer
-                locked_guest.room = form.cleaned_data.get("stay_room") or locked_guest.room or reservation.room
+                selected_room = form.cleaned_data.get("stay_room") or locked_guest.room or reservation.room
+                locked_guest.room = selected_room
+                if reservation.room_count > 1:
+                    locked_guest.room_plan = (
+                        reservation.room_plans.filter(room=selected_room).first()
+                        if selected_room else
+                        reservation.room_plans.filter(
+                            pk=locked_guest.room_plan_id, room__isnull=True,
+                        ).first()
+                    )
                 locked_guest.citizenship = Guest.Citizenship.TURKISH if customer.nationality == "TC" else Guest.Citizenship.FOREIGN
                 locked_guest.full_clean()
                 locked_guest.save()
                 messages.success(request, _("Misafir bilgileri kaydedildi."))
                 return redirect("room_folio", pk=pk)
-            if customer and Guest.objects.filter(reservation=reservation, customer=customer).exists():
+            if customer and Guest.objects.filter(reservation=reservation, customer=customer).exists() and slot_number is None:
                 form.add_error(None, _("Bu misafir bu konaklamaya zaten eklenmiş."))
             else:
                 customer = save_customer()
                 guest = Guest(
                     reservation=reservation, customer=customer,
-                    room=form.cleaned_data.get("stay_room") or reservation.room,
+                    room=room_plan.room if room_plan else (
+                        form.cleaned_data.get("stay_room") or reservation.room
+                    ),
+                    room_plan=room_plan,
+                    vehicle_plate=customer.vehicle_plate,
                     citizenship=Guest.Citizenship.TURKISH if customer.nationality == "TC" else Guest.Citizenship.FOREIGN,
                     **{field: getattr(customer, field) for field in CUSTOMER_GUEST_FIELDS},
                 )
                 guest.full_clean()
                 guest.save()
                 messages.success(request, _("Misafir bilgileri kaydedildi."))
+                if slot_number is not None:
+                    return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
                 return redirect("room_folio", pk=pk)
     left = (
         "last_name", "first_name", "credit_type", "credit_description", "document_type",
@@ -2401,6 +3015,7 @@ def customer_entry(request, pk=None, guest_pk=None):
     )
     return render(request, "hotel/customer_entry.html", {
         "reservation": reservation, "customer": customer, "guest": guest, "form": form,
+        "slot_number": slot_number,
         "has_photo": bool(customer and CustomerPhoto.objects.filter(customer=customer).exists()),
         "left_fields": [form[name] for name in left],
         "right_fields": [form[name] for name in right],
@@ -2417,11 +3032,57 @@ def customer_entry(request, pk=None, guest_pk=None):
 @require_GET
 def customer_search(request):
     reservation = None
+    assignment_guest = None
+    assignment_slot = None
+    assignment_plan = None
     reservation_id = request.GET.get("reservation")
     if reservation_id:
         if not reservation_id.isascii() or not reservation_id.isdecimal() or len(reservation_id) > 18:
             raise Http404
-        reservation = get_object_or_404(Reservation, pk=reservation_id, status=Reservation.Status.CHECKED_IN)
+        guest_id = request.GET.get("guest")
+        slot_id = request.GET.get("slot")
+        plan_id = request.GET.get("plan")
+        if (guest_id and (slot_id or plan_id)) or (plan_id and not slot_id):
+            raise Http404
+        allowed_statuses = [Reservation.Status.CHECKED_IN]
+        if guest_id or slot_id:
+            raw_id = guest_id or slot_id
+            if not raw_id.isascii() or not raw_id.isdecimal() or len(raw_id) > 18:
+                raise Http404
+            allowed_statuses.append(Reservation.Status.RESERVED)
+        reservation = get_object_or_404(
+            Reservation, pk=reservation_id, status__in=allowed_statuses,
+        )
+        if guest_id:
+            assignment_guest = get_object_or_404(Guest, pk=guest_id, reservation=reservation)
+            if reservation.room_count > 1 and (
+                not reservation.has_complete_room_guest_distribution
+                or _room_plan_for_guest(reservation, assignment_guest) is None
+            ):
+                raise Http404
+        elif slot_id:
+            assignment_slot = int(slot_id)
+            if plan_id:
+                if not plan_id.isascii() or not plan_id.isdecimal() or len(plan_id) > 18:
+                    raise Http404
+                assignment_plan = get_object_or_404(
+                    ReservationRoomPlan, pk=plan_id, reservation=reservation,
+                )
+                if (
+                    reservation.room_count < 2
+                    or not reservation.has_complete_room_guest_distribution
+                    or assignment_slot < 1
+                    or assignment_slot > assignment_plan.planned_guest_count
+                    or assignment_slot != _room_plan_guest_queryset(assignment_plan).count() + 1
+                ):
+                    raise Http404
+            elif (
+                reservation.room_count != 1
+                or assignment_slot < 1
+                or assignment_slot > reservation.guest_count
+                or assignment_slot != reservation.guests.count() + 1
+            ):
+                raise Http404
     customers = Customer.objects.prefetch_related(
         "stays__room", "stays__reservation",
     )
@@ -2467,7 +3128,8 @@ def customer_search(request):
         })
     return render(request, "hotel/customer_search.html", {
         "reservation": reservation, "columns": columns, "rows": rows,
-        "rooms": Room.objects.order_by("number"),
+        "rooms": Room.objects.order_by("number"), "assignment_guest": assignment_guest,
+        "assignment_slot": assignment_slot, "assignment_plan": assignment_plan,
     })
 
 

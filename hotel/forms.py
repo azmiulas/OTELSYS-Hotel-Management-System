@@ -396,6 +396,19 @@ class ReservationForm(forms.ModelForm):
                     "room_count",
                     _("Check-in yapılmış konaklamada oda sayısı atanmış oda sayısıyla aynı olmalıdır."),
                 )
+            if room_count < self.instance.room_count:
+                surplus_plans = self.instance.room_plans.filter(position__gt=room_count)
+                if any(
+                    plan.room_id is not None
+                    or plan.planned_guest_count is None
+                    or plan.planned_guest_count > 0
+                    or plan.guests.exists()
+                    for plan in surplus_plans
+                ):
+                    self.add_error(
+                        "room_count",
+                        _("Oda sayısı azaltılmadan önce fazla oda planı boş ve atanmamış olmalıdır."),
+                    )
 
         if (
             check_in and check_in < self.business_date

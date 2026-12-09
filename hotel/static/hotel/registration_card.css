@@ -1,0 +1,17 @@
+.registration-card .preview-paper { max-width: none; }
+.registration-header { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: start; gap: 12px; margin-bottom: 48px; }
+.registration-header strong { font-size: 15px; }
+.registration-header h1 { margin: 0; text-align: center; font-size: 22px; font-weight: normal; }
+.registration-details { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; min-height: 130px; }
+.registration-details dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 15px; align-content: start; margin: 0; }
+.registration-details dt { font-weight: bold; }
+.registration-details dd { margin: 0; overflow-wrap: anywhere; }
+.registration-table, .registration-summary { table-layout: fixed; white-space: normal; }
+.registration-table th, .registration-summary th { color: #111; font-size: 10px; text-transform: none; letter-spacing: normal; overflow-wrap: anywhere; }
+.registration-table td { min-height: 15px; height: 15px; border-bottom: 1px solid #000; }
+.registration-summary { margin-top: 12px; }
+.registration-message { margin: 0; padding: 8px; background: #fff4d3; font: 13px Arial, sans-serif; }
+@media print {
+  .registration-header, .registration-details { break-inside: avoid; }
+  .registration-message { display: none; }
+}

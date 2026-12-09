@@ -97,6 +97,11 @@
 .reservation-tabs button:disabled { cursor: not-allowed; }
 .reservation-rooms { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-height: 210px; padding: 0 5px 8px; border-bottom: 1px solid #8499b8; }
 .reservation-rooms[hidden] { display: none; }
+.reservation-customers { width: 100%; gap: 5px; }
+.reservation-customer-table { table-layout: auto; }
+.reservation-customer-table input { width: 100%; min-width: 90px; border: 0; background: transparent; color: inherit; font: inherit; }
+.reservation-customer-table button { font: inherit; }
+.customer-edit-status { margin: 3px 0; color: #a00000; }
 .reservation-room-entry { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; max-width: 100%; padding: 0 8px; background: linear-gradient(to bottom, #adbfda 28px, #4781b5 28px); }
 .reservation-room-fields { display: grid; flex: 0 1 470px; grid-template-columns: minmax(140px, 1.7fr) repeat(2, minmax(48px, .5fr)) minmax(85px, .9fr) minmax(90px, 1fr); gap: 5px; min-width: 0; }
 .reservation-room-fields .entry-row { display: block; min-width: 0; }

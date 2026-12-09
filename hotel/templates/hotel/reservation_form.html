@@ -3,7 +3,7 @@
 {% block title %}{% if reservation %}{% translate "Rezervasyon" %} {{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %} · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}">{% endblock %}
 {% block content %}
-<form method="post" class="reservation-entry" data-reservation-form>
+<form method="post" class="reservation-entry" data-reservation-form{% if request.GET.tab == "customers" %} data-initial-tab="customers"{% endif %}>
   {% csrf_token %}
   <div class="reservation-title"><strong>{% translate "REZERVASYON EKRANI" %}</strong><span>{% if reservation %}{% translate "Rezervasyon #" %}{{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %}</span>
     <div class="reservation-window-controls"><button type="button" data-window-minimize aria-label="{% translate 'Küçült' %}" title="{% translate 'Küçült' %}">−</button><button type="button" data-window-maximize aria-label="{% translate 'Büyüt veya eski boyuta getir' %}" title="{% translate 'Büyüt veya eski boyuta getir' %}">□</button><a href="{% if reservation %}{% url 'reservation_detail' reservation.pk %}{% else %}{% url 'reservation_list' %}{% endif %}"{% if modal %} data-reservation-close{% endif %} aria-label="{% translate 'Kapat' %}" title="{% translate 'Kapat' %}">×</a></div>
@@ -73,7 +73,7 @@
     </div>
     <div class="reservation-shortcuts"><button type="button" disabled>Max</button><button type="button" disabled>{% translate "▥ Doluluk" %}</button></div>
     <nav class="reservation-tabs" aria-label="{% translate 'Rezervasyon detay sekmeleri' %}">
-      <button type="button" aria-selected="true" data-reservation-tab="room-type">{% translate "Oda Tip" %}</button><button type="button" aria-selected="false" data-reservation-tab="rooms">{% translate "Oda" %}</button><button type="button" disabled>{% translate "Müşteri" %}</button><button type="button" disabled>{% translate "Demirbaş" %}</button><button type="button" disabled>{% translate "Özel İstek" %}</button><button type="button" disabled>{% translate "Not" %}</button><button type="button" disabled>Transfer</button><button type="button" disabled>{% translate "Dosya" %}</button><button type="button" disabled>{% translate "Açıklamalar" %}</button><button type="button" disabled>{% translate "Günlük Fiyat" %}</button><button type="button" disabled>{% translate "Erken Ödeme" %}</button><button type="button" disabled>{% translate "Folyo" %}</button><button type="button" disabled>{% translate "Fatura" %}</button><button type="button" disabled>{% translate "Fiyat Kontrol" %}</button>
+      <button type="button" aria-selected="true" data-reservation-tab="room-type">{% translate "Oda Tip" %}</button><button type="button" aria-selected="false" data-reservation-tab="rooms">{% translate "Oda" %}</button><button type="button" aria-selected="false" data-reservation-tab="customers"{% if not reservation or edit_mode %} disabled title="{% translate 'Bu sekme bu ekranda kullanılamıyor.' %}"{% endif %}>{% translate "Müşteri" %}</button><button type="button" disabled>{% translate "Demirbaş" %}</button><button type="button" disabled>{% translate "Özel İstek" %}</button><button type="button" disabled>{% translate "Not" %}</button><button type="button" disabled>Transfer</button><button type="button" disabled>{% translate "Dosya" %}</button><button type="button" disabled>{% translate "Açıklamalar" %}</button><button type="button" disabled>{% translate "Günlük Fiyat" %}</button><button type="button" disabled>{% translate "Erken Ödeme" %}</button><button type="button" disabled>{% translate "Folyo" %}</button><button type="button" disabled>{% translate "Fatura" %}</button><button type="button" disabled>{% translate "Fiyat Kontrol" %}</button>
     </nav>
     <section class="reservation-rooms" aria-label="{% translate 'Oda tipi bilgileri' %}" data-reservation-panel="room-type">
       <div class="reservation-room-entry">
@@ -105,15 +105,123 @@
             <td data-room-value="currency">{{ form.currency.value|default:"" }}</td>
             <td data-room-value="credit">{{ form.credit_type.value|default:"" }}</td>
             <td></td><td data-room-value="payment">{{ form.payment_type.value|default:"" }}</td>
-            <td></td><td></td><td></td><td></td><td></td>
+            <td></td>            <td></td><td></td><td></td>
+            <td>{% if reservation and reservation.room_count == 1 %}<a target="_blank" rel="noopener" href="{% url 'registration_card' reservation.pk %}">...</a>{% endif %}</td>
+            <td></td>
           </tr></tbody>
         </table>
       </div>
       {% for error in form.room.errors %}<div class="entry-form-errors" role="alert">{{ error }}</div>{% endfor %}
     </section>
+    {% if reservation and not edit_mode %}
+    <section class="reservation-rooms reservation-customers" aria-label="{% translate 'Müşteriler' %}" data-reservation-panel="customers" hidden>
+      <p class="customer-edit-status" data-guest-edit-status data-error="{% translate 'Müşteri bilgisi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.' %}" role="alert" hidden></p>
+      {% if reservation.room_count > 1 %}
+      <p>{% translate "Her oda için planlanan kişi sayısını girin. Sayıların toplamı rezervasyondaki toplam kişi sayısına eşit olmalıdır." %}</p>
+      {% if room_distribution_complete %}<p role="status">{% translate "Oda başına kişi dağılımı kaydedildi." %}</p>{% endif %}
+      <div class="room-assignment-table-wrap">
+        <table class="room-assignment-table reservation-customer-table">
+          <thead><tr><th>{% translate "Oda Sırası" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Planlanan Kişi" %}</th></tr></thead>
+          <tbody>
+            {% for plan in room_plans %}
+            <tr>
+              <td>{{ plan.position }}</td>
+              <td>{% if plan.room %}{{ plan.room.number }}{% else %}{% translate "Oda atanmamış" %}{% endif %}</td>
+              <td>
+                <input type="hidden" name="plan_id" value="{{ plan.pk }}">
+                <input type="number" name="planned_guest_count" min="0" max="65535" step="1" value="{{ plan.planned_guest_count|default_if_none:'' }}" aria-label="{% translate 'Planlanan Kişi' %}"{% if reservation.status != "Rezervasyon" and reservation.status != "Check-in" %} disabled{% endif %}>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <button type="submit" name="action" value="save_room_distribution" data-room-plan-distribution-form{% if reservation.status != "Rezervasyon" and reservation.status != "Check-in" %} disabled{% endif %}>{% translate "Oda Dağılımını Kaydet" %}</button>
+      {% if unassigned_guests %}
+      <p role="alert">{% translate "Bazı kayıtlı misafirlerin oda planı bilinmiyor. Müşteri satırlarını görüntülemek için her misafiri bir oda planına bağlayın." %}</p>
+      <div class="room-assignment-table-wrap">
+        <table class="room-assignment-table reservation-customer-table">
+          <thead><tr><th>{% translate "Misafir" %}</th><th>{% translate "Oda Planı" %}</th></tr></thead>
+          <tbody>
+            {% for guest in unassigned_guests %}
+            <tr>
+              <td>{{ guest.first_name }} {{ guest.last_name }}</td>
+              <td>
+                <input type="hidden" name="guest_id" value="{{ guest.pk }}">
+                <select name="guest_room_plan_id" aria-label="{% translate 'Oda Planı' %}"{% if reservation.status != "Rezervasyon" and reservation.status != "Check-in" %} disabled{% endif %}>
+                  <option value="">{% translate "Seçin" %}</option>
+                  {% for plan in room_plans %}
+                  <option value="{{ plan.pk }}">{% translate "Oda Sırası" %} {{ plan.position }} — {% if plan.room %}{{ plan.room.number }}{% else %}{% translate "Oda atanmamış" %}{% endif %}</option>
+                  {% endfor %}
+                </select>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <button type="submit" name="action" value="assign_guest_room_plans"{% if reservation.status != "Rezervasyon" and reservation.status != "Check-in" %} disabled{% endif %}>{% translate "Misafir Oda Planlarını Kaydet" %}</button>
+      {% endif %}
+      {% if room_distribution_complete and room_guest_rows_ready %}
+      <div class="room-assignment-table-wrap">
+        <table class="room-assignment-table reservation-customer-table">
+          <thead><tr><th>{% translate "Oda Sırası" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Sıra" %}</th><th>{% translate "Ad" %}</th><th>{% translate "Soyad" %}</th><th>M.Detay</th><th>{% translate "Araç Plaka" %}</th><th>{% translate "Vücut Isısı" %}</th><th>M.Arama</th><th>M.Sil</th><th>Reg.Kart</th><th>{% translate "Oda İptal" %}</th></tr></thead>
+          <tbody>
+            {% for section in room_plan_sections %}
+            {% for row in section.rows %}
+            <tr{% if row.guest %} data-guest-edit-row data-update-url="{% url 'reservation_guest_field' reservation.pk row.guest.pk %}"{% endif %}>
+              <td>{{ section.plan.position }}</td>
+              <td>{% if section.plan.room %}{{ section.plan.room.number }}{% else %}{% translate "Oda atanmamış" %}{% endif %}</td>
+              <td>{{ row.slot_number }}</td>
+              <td>{% if row.guest %}<input data-guest-field="first_name" aria-label="{% translate 'Ad' %}" maxlength="100" value="{{ row.guest.first_name }}"{% if reservation.status != "Rezervasyon" and reservation.status != "Check-in" %} disabled{% endif %}>{% endif %}</td>
+              <td>{% if row.guest %}<input data-guest-field="last_name" aria-label="{% translate 'Soyad' %}" maxlength="100" value="{{ row.guest.last_name }}"{% if reservation.status != "Rezervasyon" and reservation.status != "Check-in" %} disabled{% endif %}>{% endif %}</td>
+              <td>{% if row.guest %}<a target="_blank" rel="noopener" href="{% url 'folio_guest' reservation.pk row.guest.pk %}" aria-label="{% translate 'Müşteri detayı' %}">...</a>{% elif row.can_open_detail %}<a target="_blank" rel="noopener" href="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk section.plan.pk row.slot_number %}" aria-label="{% translate 'Yeni müşteri kaydı' %}">...</a>{% else %}<button type="button" disabled>...</button>{% endif %}</td>
+              <td>{% if row.guest %}<input data-guest-field="vehicle_plate" aria-label="{% translate 'Araç Plaka' %}" maxlength="30" value="{{ row.vehicle_plate }}"{% if reservation.status != "Rezervasyon" and reservation.status != "Check-in" %} disabled{% endif %}>{% endif %}</td>
+              <td></td>
+              <td>{% if row.guest and reservation.status == "Rezervasyon" or row.guest and reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'customer_search' %}?reservation={{ reservation.pk }}&amp;guest={{ row.guest.pk }}" aria-label="{% translate 'Müşteri ara' %}">...</a>{% elif not row.guest and row.can_open_detail %}<a target="_blank" rel="noopener" href="{% url 'customer_search' %}?reservation={{ reservation.pk }}&amp;plan={{ section.plan.pk }}&amp;slot={{ row.slot_number }}" aria-label="{% translate 'Müşteri ara' %}">...</a>{% else %}<button type="button" disabled>...</button>{% endif %}</td>
+              <td>{% if row.can_remove %}<button type="button" data-guest-remove data-url="{% if row.guest %}{% url 'reservation_guest_remove' reservation.pk row.guest.pk %}{% else %}{% url 'reservation_room_plan_guest_slot_remove' reservation.pk section.plan.pk row.slot_number %}{% endif %}">...</button>{% else %}<button type="button" disabled>...</button>{% endif %}</td>
+              <td>{% if section.plan.room %}<a target="_blank" rel="noopener" href="{% url 'registration_card_room' reservation.pk section.plan.room.pk %}" aria-label="Reg.Kart">...</a>{% else %}<button type="button" disabled>...</button>{% endif %}</td>
+              <td><button type="button" disabled>...</button></td>
+            </tr>
+            {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% elif room_distribution_complete %}
+      <p role="alert">{% translate "Kayıtlı bazı misafirlerin oda planı belirlenemediği için oda bazlı müşteri satırları gösterilemiyor." %}</p>
+      {% endif %}
+      {% else %}
+      <div class="room-assignment-table-wrap">
+        <table class="room-assignment-table reservation-customer-table">
+          <thead><tr><th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Sıra" %}</th><th>{% translate "Ad" %}</th><th>{% translate "Soyad" %}</th><th>M.Detay</th><th>{% translate "Araç Plaka" %}</th><th>{% translate "Vücut Isısı" %}</th><th>M.Arama</th><th>M.Sil</th><th>Reg.Kart</th><th>{% translate "Oda İptal" %}</th></tr></thead>
+          <tbody>
+            {% for row in customer_rows %}
+            <tr{% if row.guest %} data-guest-edit-row data-update-url="{% url 'reservation_guest_field' reservation.pk row.guest.pk %}"{% endif %}>
+              <td>{{ reservation.room_type }}</td><td>{{ reservation.room.number|default:"" }}</td><td>{{ forloop.counter }}</td>
+              <td>{% if row.guest %}<input data-guest-field="first_name" aria-label="{% translate 'Ad' %}" maxlength="100" value="{{ row.guest.first_name }}"{% if reservation.status != "Rezervasyon" and reservation.status != "Check-in" %} disabled{% endif %}>{% elif row.reservation_holder %}{{ reservation.guest_first_name }}{% endif %}</td>
+              <td>{% if row.guest %}<input data-guest-field="last_name" aria-label="{% translate 'Soyad' %}" maxlength="100" value="{{ row.guest.last_name }}"{% if reservation.status != "Rezervasyon" and reservation.status != "Check-in" %} disabled{% endif %}>{% elif row.reservation_holder %}{{ reservation.guest_last_name }}{% endif %}</td>
+              <td>{% if row.guest %}<a target="_blank" rel="noopener" href="{% url 'folio_guest' reservation.pk row.guest.pk %}" aria-label="{% translate 'Müşteri detayı' %}">...</a>{% elif row.can_open_detail %}<a target="_blank" rel="noopener" href="{% url 'reservation_guest_slot_entry' reservation.pk forloop.counter %}" aria-label="{% translate 'Yeni müşteri kaydı' %}">...</a>{% else %}<button type="button" disabled>...</button>{% endif %}</td>
+              <td>{% if row.guest %}<input data-guest-field="vehicle_plate" aria-label="{% translate 'Araç Plaka' %}" maxlength="30" value="{{ row.vehicle_plate }}"{% if reservation.status != "Rezervasyon" and reservation.status != "Check-in" %} disabled{% endif %}>{% endif %}</td>
+              <td></td><td>{% if row.guest and reservation.status == "Rezervasyon" or row.guest and reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'customer_search' %}?reservation={{ reservation.pk }}&amp;guest={{ row.guest.pk }}" aria-label="{% translate 'Müşteri ara' %}">...</a>{% elif not row.guest and row.can_open_detail %}<a target="_blank" rel="noopener" href="{% url 'customer_search' %}?reservation={{ reservation.pk }}&amp;slot={{ forloop.counter }}" aria-label="{% translate 'Müşteri ara' %}">...</a>{% else %}<button type="button" disabled>...</button>{% endif %}</td><td>{% if row.can_remove %}<button type="button" data-guest-remove data-url="{% if row.guest %}{% url 'reservation_guest_remove' reservation.pk row.guest.pk %}{% else %}{% url 'reservation_guest_slot_remove' reservation.pk forloop.counter %}{% endif %}">...</button>{% else %}<button type="button" disabled>...</button>{% endif %}</td>
+              <td><a target="_blank" rel="noopener" href="{% url 'registration_card' reservation.pk %}" aria-label="Reg.Kart">...</a></td><td><button type="button" disabled title="{% translate 'Son oda iptal edilemez.' %}">...</button></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p>{% translate "Vücut Isısı ve Oda İptal işlemleri henüz kullanılamıyor." %}</p>
+      {% endif %}
+    </section>
+    {% endif %}
   </div>
-  <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong data-room-total></strong></span><span>{% if reservation and not edit_mode %}{% translate "Yalnızca rezervasyon durumu değiştirilebilir." %} {% endif %}{% translate "Soluk alanlar ve işlemler henüz kullanılamıyor." %}</span></footer>
+  <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong data-room-total></strong></span><span>{% translate "Soluk alanlar ve işlemler henüz kullanılamıyor." %}</span></footer>
 </form>
+{% if reservation and not edit_mode %}
+<form method="post" data-guest-remove-form data-confirm="{% translate 'Bu müşteri satırı kaldırılsın mı? Kayıtlı müşteri profili silinmez.' %}" hidden>
+  {% csrf_token %}
+</form>
+{% endif %}
 {% if not modal %}<button type="button" class="reservation-restore" data-window-restore hidden>{% translate "REZERVASYON EKRANI" %}</button>{% endif %}
 <dialog class="room-search-dialog" aria-labelledby="room-search-title" data-room-search-dialog data-search-url="{% url 'reservation_room_search' %}"{% if edit_mode %} data-reservation-id="{{ reservation.pk }}"{% endif %} data-loading-message="{% translate 'Odalar yükleniyor…' %}" data-empty-message="{% translate 'Seçilen tarihlerde müsait oda bulunamadı.' %}" data-error-message="{% translate 'Müsait odalar yüklenemedi.' %}">
   <div class="room-search-heading"><strong id="room-search-title">{% translate "REZERVASYON ODA ARAMA" %}</strong></div>
@@ -155,5 +263,6 @@
 <script src="{% static 'hotel/room_picker.js' %}" defer></script>
 <script src="{% static 'hotel/reservation_total.js' %}" defer></script>
 <script src="{% static 'hotel/stay_duration.js' %}" defer></script>
+{% if reservation and not edit_mode %}<script src="{% static 'hotel/reservation_customers.js' %}" defer></script>{% endif %}
 {% if not modal %}<script src="{% static 'hotel/reservation_modal.js' %}" defer></script>{% endif %}
 {% endblock %}

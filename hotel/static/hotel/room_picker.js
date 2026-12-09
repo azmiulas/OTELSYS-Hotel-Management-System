@@ -128,6 +128,9 @@ if (roomPicker && reservationForm) {
       }
     });
   }
+  if (reservationForm.dataset.initialTab) {
+    reservationForm.querySelector(`[data-reservation-tab="${reservationForm.dataset.initialTab}"]:not(:disabled)`)?.click();
+  }
 
   roomCell.addEventListener("click", (event) => {
     if (event.target !== openButton && openButton.hidden && !openButton.disabled) {

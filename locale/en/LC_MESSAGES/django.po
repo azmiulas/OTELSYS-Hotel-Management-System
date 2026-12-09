@@ -4457,3 +4457,196 @@ msgstr "Clear filter"
 #: hotel/templates/hotel/room_block.html
 msgid "[E.Ödeme] = 'Checked'"
 msgstr "[Early payment] = 'Checked'"
+
+msgid "Misafir Kayıt Formu"
+msgstr "Guest registration form"
+
+msgid "Form işlemleri"
+msgstr "Form actions"
+
+msgid "Soyadı"
+msgstr "Surname"
+
+msgid "Giriş Tarih"
+msgstr "Arrival date"
+
+msgid "Doğum Yeri / Tarihi"
+msgstr "Place / date of birth"
+
+msgid "Adı"
+msgstr "First name"
+
+msgid "Çıkış Tarih"
+msgstr "Departure date"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Uyruğu"
+msgstr "Nationality"
+
+msgid "Doğum Tarih"
+msgstr "Date of birth"
+
+msgid "Veriliş Tarih"
+msgstr "Date issued"
+
+msgid "Şirket"
+msgstr "Company"
+
+msgid "Bu oda için henüz kullanılamıyor"
+msgstr "Not yet available for this room"
+
+msgid "PDF, bu formdaki bazı karakterleri desteklemiyor. Yazdır menüsünden PDF olarak kaydedin."
+msgstr "The PDF does not support some characters in this form. Use the print menu to save it as a PDF."
+
+msgid "PDF indirilemedi; bağlantınızı kontrol edin ve tekrar deneyin."
+msgstr "The PDF could not be downloaded; check your connection and try again."
+
+msgid "PDF indirme başlatıldı. E-posta uygulamanız açılırsa dosyayı elle ekleyin."
+msgstr "The PDF download has started. If your email application opens, attach the file manually."
+
+msgid "E-posta uygulamasını aç"
+msgstr "Open email application"
+
+msgid "Kayıt Yapan"
+msgstr "Recorded by"
+
+msgid "Müşteriler"
+msgstr "Customers"
+
+msgid "Müşteri detayı"
+msgstr "Customer details"
+
+msgid "Oda İptal"
+msgstr "Cancel room"
+
+msgid "Bu sekme henüz bu rezervasyonda kullanılamıyor."
+msgstr "This tab is not yet available for this reservation."
+
+msgid "Boş müşteri satırlarının düzenlenmesi ve diğer işlemler henüz kullanılamıyor."
+msgstr "Editing empty customer rows and other actions are not yet available."
+
+msgid "Müşteri bilgisi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin."
+msgstr "Customer information could not be saved. Check your connection and try again."
+
+msgid "Geçerli bir müşteri bilgisi girin."
+msgstr "Enter valid customer information."
+
+msgid "Bu müşteri kaydı düzenlenemez."
+msgstr "This customer record cannot be edited."
+
+msgid "Bilgi başka bir işlemle değişti; sayfayı yenileyin."
+msgstr "The information was changed elsewhere; refresh the page."
+
+msgid "Müşteri ara"
+msgstr "Search customers"
+
+msgid "Kayıtlı müşteri seçin."
+msgstr "Select a saved customer."
+
+msgid "Müşteri seçimi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin."
+msgstr "The customer selection could not be saved. Check your connection and try again."
+
+msgid "Müşteri kaydında konaklama için zorunlu bilgiler eksik."
+msgstr "The customer record is missing information required for a stay."
+
+msgid "Bu müşteri satırı kaldırılsın mı? Kayıtlı müşteri profili silinmez."
+msgstr "Remove this customer row? The saved customer profile will not be deleted."
+
+msgid "Bu misafir rezervasyondan kaldırılamaz."
+msgstr "This guest cannot be removed from the reservation."
+
+msgid "Bu müşteri satırı kaldırılamaz."
+msgstr "This customer row cannot be removed."
+
+msgid "Kayıtlı müşteri satırı silinemez."
+msgstr "A registered customer row cannot be deleted."
+
+msgid "Boş müşteri satırı kaldırıldı."
+msgstr "The empty customer row was removed."
+
+msgid "Yeni müşteri kaydı"
+msgstr "New customer record"
+
+msgid "Yalnızca ilk boş müşteri satırı kullanılabilir."
+msgstr "Only the first empty customer row can be used."
+
+msgid "Bu boş müşteri satırı artık kullanılamıyor."
+msgstr "This empty customer row is no longer available."
+
+msgid "Vücut Isısı ve Oda İptal işlemleri henüz kullanılamıyor."
+msgstr "Body temperature and room cancellation actions are not yet available."
+
+msgid "Çok odalı rezervasyonlarda oda başına kişi dağılımı henüz tanımlı değil."
+msgstr "Per-room guest allocation is not yet defined for multi-room reservations."
+
+msgid "Her oda için planlanan kişi sayısını girin. Sayıların toplamı rezervasyondaki toplam kişi sayısına eşit olmalıdır."
+msgstr "Enter the planned guest count for each room. The total must equal the reservation's guest count."
+
+msgid "Oda başına kişi dağılımı kaydedildi."
+msgstr "Per-room guest allocation saved."
+
+msgid "Oda Sırası"
+msgstr "Room order"
+
+msgid "Planlanan Kişi"
+msgstr "Planned guests"
+
+msgid "Oda Dağılımını Kaydet"
+msgstr "Save room allocation"
+
+msgid "Misafir oda planı değişti; sayfayı yenileyip yeniden deneyin."
+msgstr "The guest room plan changed; refresh the page and try again."
+
+msgid "Misafir için geçerli bir oda planı seçin."
+msgstr "Select a valid room plan for the guest."
+
+msgid "Kayıtlı misafirler oda planlarına bağlandı."
+msgstr "Registered guests were assigned to room plans."
+
+msgid "Bazı kayıtlı misafirlerin oda planı bilinmiyor. Müşteri satırlarını görüntülemek için her misafiri bir oda planına bağlayın."
+msgstr "Some registered guests have no known room plan. Assign each guest to a room plan to view customer rows."
+
+msgid "Seçin"
+msgstr "Select"
+
+msgid "Misafir Oda Planlarını Kaydet"
+msgstr "Save guest room plans"
+
+msgid "Kayıtlı bazı misafirlerin oda planı belirlenemediği için oda bazlı müşteri satırları gösterilemiyor."
+msgstr "Per-room customer rows cannot be shown because some registered guests have no known room plan."
+
+msgid "Oda dağılımı değişti; sayfayı yenileyip yeniden deneyin."
+msgstr "The room allocation changed; refresh the page and try again."
+
+msgid "Her oda için geçerli bir kişi sayısı girin."
+msgstr "Enter a valid guest count for each room."
+
+msgid "Kişi sayısı izin verilen sınırı aşıyor."
+msgstr "The guest count exceeds the allowed limit."
+
+msgid "Oda sayısı azaltılmadan önce fazla oda planı boş ve atanmamış olmalıdır."
+msgstr "Before reducing the room count, surplus room plans must be empty and unassigned."
+
+msgid "Oda kişi sayılarının toplamı rezervasyondaki kişi sayısına eşit olmalı."
+msgstr "The total room guest count must equal the reservation's guest count."
+
+msgid "Oda atamaları değişmiş; sayfayı yenileyip yeniden deneyin."
+msgstr "The room assignments changed; refresh the page and try again."
+
+msgid "Kayıtlı misafirlerin oda atamaları rezervasyon planıyla eşleşmiyor."
+msgstr "Registered guests' room assignments do not match the reservation plan."
+
+msgid "Bir odadaki kayıtlı misafir sayısı planlanan kişi sayısından fazla."
+msgstr "A room has more registered guests than its planned guest count."
+
+msgid "Bu sekme bu ekranda kullanılamıyor."
+msgstr "This tab is not available on this screen."
+
+msgid "Son oda iptal edilemez."
+msgstr "The last room cannot be cancelled."
+
+#, python-format
+msgid "%(first_name)s %(last_name)s rezervasyon satırından kaldırıldı; müşteri profili korundu."
+msgstr "%(first_name)s %(last_name)s was removed from the reservation; the customer profile was kept."

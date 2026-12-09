@@ -1,0 +1,53 @@
+{% extends "hotel/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Misafir Kayıt Formu" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/folio_preview.css' %}"><link rel="stylesheet" href="{% static 'hotel/registration_card.css' %}"><script src="{% static 'hotel/folio_preview.js' %}" defer></script><script src="{% static 'hotel/registration_card.js' %}" defer></script>{% endblock %}
+{% block content %}
+<section class="folio-preview registration-card">
+  <nav class="preview-toolbar" aria-label="{% translate 'Form işlemleri' %}">
+    <button type="button" data-print-folio>🖨 {% translate "Yazdır" %}</button>
+    <button type="button" data-card-email data-pdf-url="?format=pdf" data-error="{% translate 'PDF indirilemedi; bağlantınızı kontrol edin ve tekrar deneyin.' %}" data-success="{% translate 'PDF indirme başlatıldı. E-posta uygulamanız açılırsa dosyayı elle ekleyin.' %}">{% translate "E-posta Gönder" %}</button>
+    <a href="{% url 'room_folio' reservation.pk %}">× {% translate "Kapat" %}</a>
+  </nav>
+  {% translate "Misafir Kayıt Formu" as email_subject %}
+  <div class="registration-message" role="status" data-card-email-message hidden><span data-card-email-text></span> <a data-card-email-fallback href="mailto:?subject={{ email_subject|urlencode }}" hidden>{% translate "E-posta uygulamasını aç" %}</a></div>
+  <div class="preview-canvas">
+    <article class="preview-paper">
+      <header class="registration-header">
+        <strong>OTELSYS</strong><h1>{% translate "Misafir Kayıt Formu" %}</h1>
+        <div><b>{% translate "Tarih" %}</b> {{ printed_at|date:"d.m.Y" }}<br><b>{% translate "Saat" %}</b> {{ printed_at|time:"H:i" }}<br><b>{% translate "Kullanıcı" %}</b> {{ request.user.get_username }}</div>
+      </header>
+      <div class="registration-details">
+        <dl>
+          <dt>{% translate "Soyadı" %}</dt><dd>{% if lead_guest %}{{ lead_guest.last_name }}{% else %}{{ reservation.guest_last_name }}{% endif %}</dd>
+          <dt>{% translate "Giriş Tarih" %}</dt><dd>{{ reservation.check_in|date:"d.m.Y" }}</dd>
+          <dt>{% translate "Adres" %}</dt><dd>{{ lead_guest.residence_address|default:"" }}</dd>
+          <dt>{% translate "Doğum Yeri / Tarihi" %}</dt><dd>{{ lead_guest.birthplace|default:"" }} {{ lead_guest.birth_date|date:"d.m.Y" }}</dd>
+        </dl>
+        <dl>
+          <dt>{% translate "Adı" %}</dt><dd>{% if lead_guest %}{{ lead_guest.first_name }}{% else %}{{ reservation.guest_first_name }}{% endif %}</dd>
+          <dt>{% translate "Çıkış Tarih" %}</dt><dd>{{ reservation.check_out|date:"d.m.Y" }}</dd>
+          <dt>{% translate "Telefon" %}</dt><dd>{% if lead_guest %}{{ lead_guest.customer.phone|default:"" }}{% else %}{{ reservation.phone }}{% endif %}</dd>
+          <dt>GSM</dt><dd></dd>
+          <dt>{% translate "Email" %}</dt><dd>{% if lead_guest %}{{ lead_guest.customer.email|default:"" }}{% else %}{{ reservation.email }}{% endif %}</dd>
+          <dt>{% translate "Uyruğu" %}</dt><dd>{{ lead_guest.nationality|default:"" }}</dd>
+        </dl>
+      </div>
+      <table class="preview-table registration-table">
+        <thead><tr><th>{% translate "Soyad" %}</th><th>{% translate "Müşteri Ad" %}</th><th>{% translate "Doğum Tarih" %}</th><th>{% translate "Kimlik Tip" %}</th><th>{% translate "Veriliş Tarih" %}</th><th>{% translate "Kimlik No" %}</th><th>{% translate "Verildiği Yer" %}</th><th>{% translate "Vücut Isısı" %}</th><th>{% translate "HES Kodu" %}</th></tr></thead>
+        <tbody>
+          {% for guest in guest_rows %}<tr>
+            <td>{% if guest %}{{ guest.last_name }}{% elif forloop.first %}{{ reservation.guest_last_name }}{% endif %}</td>
+            <td>{% if guest %}{{ guest.first_name }}{% elif forloop.first %}{{ reservation.guest_first_name }}{% endif %}</td>
+            <td>{{ guest.birth_date|date:"d.m.Y" }}</td><td>{{ guest.document_type|default:"" }}</td><td>{{ guest.customer.issued_date|date:"d.m.Y" }}</td><td>{{ guest.document_number|default:"" }}</td><td>{{ guest.customer.issued_place|default:"" }}</td><td></td><td></td>
+          </tr>{% endfor %}
+        </tbody>
+      </table>
+      <table class="preview-table registration-summary">
+        <thead><tr><th>{% translate "Kayıt Yapan" %}</th><th>{% translate "Kişi Adet" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Oda No" %}</th><th>{% translate "Acente No" %}</th><th>{% translate "Şirket" %}</th></tr></thead>
+        <tbody><tr><td></td><td>{{ guest_count }}</td><td>{{ reservation.price|floatformat:2 }} {{ reservation.currency }}</td><td>{{ card_room.number|default:"" }}</td><td>{{ reservation.agency_reference }}</td><td>{{ reservation.agency }}</td></tr></tbody>
+      </table>
+    </article>
+  </div>
+</section>
+{% endblock %}

@@ -10,20 +10,21 @@
   <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
 </head>
 <body>
-<main class="customer-window customer-search">
+<main class="customer-window customer-search" data-customer-assignment="{% if assignment_guest or assignment_slot %}true{% else %}false{% endif %}" data-customer-error="{% translate 'Müşteri seçimi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.' %}">
   <header class="window-title">{% translate "Müşteri Arama Ekranı" %}</header>
   <div class="customer-toolbar">
-    <button type="button" id="select-customer" disabled>{% translate "Kayıt Seç" %}</button>
-    <a href="{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}">{% translate "Yeni" %}</a>
+    <button type="button" id="select-customer" disabled{% if assignment_guest %} data-assignment-url="{% url 'reservation_guest_customer' reservation.pk assignment_guest.pk %}"{% elif assignment_plan %} data-assignment-url="{% url 'reservation_room_plan_guest_slot_customer' reservation.pk assignment_plan.pk assignment_slot %}"{% elif assignment_slot %} data-assignment-url="{% url 'reservation_guest_slot_customer' reservation.pk assignment_slot %}"{% endif %}>{% translate "Kayıt Seç" %}</button>
+    {% if assignment_guest %}{% elif assignment_plan %}<a href="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk assignment_plan.pk assignment_slot %}">{% translate "Yeni" %}</a>{% elif assignment_slot %}<a href="{% url 'reservation_guest_slot_entry' reservation.pk assignment_slot %}">{% translate "Yeni" %}</a>{% else %}<a href="{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}">{% translate "Yeni" %}</a>{% endif %}
     <button type="button" disabled>{% translate "Yeni Rezervasyon" %}</button>
     <button type="button" disabled>{% translate "Kimlik Raporu" %}</button>
     <button type="button" disabled>{% translate "Folyo Raporu" %}</button>
     <label for="room-filter">{% translate "Oda No" %}</label>
     <select id="room-filter"><option value="">{% translate "Tümü" %}</option>{% for room in rooms %}<option value="{{ room.number }}">{{ room.number }}</option>{% endfor %}</select>
-    {% if reservation %}<a href="{% url 'customer_entry' reservation.pk %}">{% translate "Kapat" %}</a>{% else %}<a href="{% url 'rooms' %}">{% translate "Kapat" %}</a>{% endif %}
+    {% if assignment_guest or assignment_slot %}<a href="{% url 'reservation_screen' reservation.pk %}?tab=customers">{% translate "Kapat" %}</a>{% elif reservation %}<a href="{% url 'customer_entry' reservation.pk %}">{% translate "Kapat" %}</a>{% else %}<a href="{% url 'rooms' %}">{% translate "Kapat" %}</a>{% endif %}
     <span id="customer-count"></span>
   </div>
   {% if messages %}<div class="customer-messages">{% for message in messages %}<div>{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% if assignment_guest or assignment_slot %}<p id="customer-selection-error" role="alert" hidden></p><form hidden data-customer-assignment-form>{% csrf_token %}</form>{% endif %}
   <div class="customer-table-wrap">
     <table class="customer-table">
       <thead>
@@ -32,7 +33,7 @@
       </thead>
       <tbody>
       {% for row in rows %}
-        <tr data-customer-row data-rooms="{{ row.rooms|join:'|' }}" data-credit="{{ row.customer.get_credit_type_display }}" data-history="history-{{ row.customer.pk }}" data-select-url="{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}?customer={{ row.customer.pk }}" tabindex="0">
+        <tr data-customer-row data-customer-id="{{ row.customer.pk }}" data-rooms="{{ row.rooms|join:'|' }}" data-credit="{{ row.customer.get_credit_type_display }}" data-history="history-{{ row.customer.pk }}" data-select-url="{% if assignment_guest %}{% url 'reservation_guest_customer' reservation.pk assignment_guest.pk %}{% elif assignment_plan %}{% url 'reservation_room_plan_guest_slot_customer' reservation.pk assignment_plan.pk assignment_slot %}{% elif assignment_slot %}{% url 'reservation_guest_slot_customer' reservation.pk assignment_slot %}{% else %}{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}?customer={{ row.customer.pk }}{% endif %}" tabindex="0">
           {% for value in row.values %}<td>{{ value }}</td>{% endfor %}
         </tr>
       {% empty %}<tr><td colspan="30">{% translate "Kayıtlı müşteri yok." %}</td></tr>{% endfor %}

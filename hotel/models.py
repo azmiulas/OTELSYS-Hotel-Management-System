@@ -201,6 +201,15 @@ class Reservation(models.Model):
     def has_all_rooms_assigned(self):
         return self.assigned_room_count >= max(1, self.room_count)
 
+    @property
+    def has_complete_room_guest_distribution(self):
+        plans = list(self.room_plans.all())
+        return (
+            len(plans) == max(1, self.room_count)
+            and all(plan.planned_guest_count is not None for plan in plans)
+            and sum(plan.planned_guest_count for plan in plans) == self.guest_count
+        )
+
 
 class ReservationAdditionalRoom(models.Model):
     reservation = models.ForeignKey(
@@ -219,6 +228,39 @@ class ReservationAdditionalRoom(models.Model):
 
     def __str__(self):
         return f"{self.reservation.reservation_id} · {self.room.number}"
+
+
+class ReservationRoomPlan(models.Model):
+    reservation = models.ForeignKey(
+        Reservation, on_delete=models.CASCADE, related_name="room_plans",
+    )
+    room = models.ForeignKey(
+        Room, on_delete=models.PROTECT, related_name="reservation_room_plans",
+        null=True, blank=True,
+    )
+    position = models.PositiveSmallIntegerField()
+    planned_guest_count = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reservation", "position"],
+                name="one_reservation_room_plan_position",
+            ),
+            models.UniqueConstraint(
+                fields=["reservation", "room"],
+                condition=models.Q(room__isnull=False),
+                name="one_reservation_room_plan_per_room",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(position__gte=1),
+                name="reservation_room_plan_position_positive",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.reservation.reservation_id} · {self.room or self.position}"
 
 
 class RoomTypeRate(models.Model):
@@ -340,6 +382,10 @@ class Guest(models.Model):
     reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="guests")
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="stays", null=True, blank=True)
     room = models.ForeignKey(Room, on_delete=models.PROTECT, related_name="guest_stays", null=True, blank=True)
+    room_plan = models.ForeignKey(
+        ReservationRoomPlan, on_delete=models.SET_NULL, related_name="guests",
+        null=True, blank=True,
+    )
     citizenship = models.CharField(_("Vatandaşlık durumu"), max_length=5, choices=Citizenship.choices)
     nationality = models.CharField(_("Uyruk"), max_length=100)
     turkish_identity_number = models.CharField(_("T.C. kimlik numarası"), max_length=11, blank=True)
@@ -353,6 +399,7 @@ class Guest(models.Model):
     gender = models.CharField(_("Cinsiyet"), max_length=50)
     residence_address = models.CharField(_("İkamet adresi"), max_length=255, blank=True)
     birthplace = models.CharField(_("Doğum yeri"), max_length=100, blank=True)
+    vehicle_plate = models.CharField(_("Araç Plaka"), max_length=30, blank=True, null=True)
     registry_province = models.CharField(_("Nüfus ili"), max_length=100, blank=True)
     registry_district = models.CharField(_("Nüfus ilçesi"), max_length=100, blank=True)
     created_at = models.DateTimeField(_("Oluşturulma zamanı"), auto_now_add=True)

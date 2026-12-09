@@ -102,7 +102,7 @@
         <div class="room-actions-divider"></div>
         {% if item.reservation %}<a target="_blank" rel="noopener" href="{% url 'folio_preview' item.reservation.pk %}">{% translate "Folyo Görüntüle" %}</a>{% else %}<button type="button" disabled title="{% translate 'Folyo için önce rezervasyon oluşturun' %}">{% translate "Folyo Görüntüle" %}</button>{% endif %}
         {% if item.reservation %}<a target="_blank" rel="noopener" href="{% url 'room_folio' item.reservation.pk %}">{% translate "Rezervasyonu Aç" %}</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">{% translate "Rezervasyonu Aç" %}</button>{% endif %}
-        <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">Reg.Kart</button>
+        {% if item.registration_card_available %}<a target="_blank" rel="noopener" href="{% if item.reservation.room_count == 1 %}{% url 'registration_card' item.reservation.pk %}{% else %}{% url 'registration_card_room' item.reservation.pk item.room.pk %}{% endif %}">Reg.Kart</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için henüz kullanılamıyor' %}">Reg.Kart</button>{% endif %}
         <div class="room-actions-divider"></div>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Müşteri Fotoğrafları" %}</button>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Fotoğrafları" %}</button>

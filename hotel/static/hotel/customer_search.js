@@ -6,6 +6,8 @@
   const panels = [...document.querySelectorAll("[data-history-panel]")];
   const selectButton = document.querySelector("#select-customer");
   const creditPanel = document.querySelector(".credit-panel");
+  const assignmentForm = document.querySelector("[data-customer-assignment-form]");
+  const selectionError = document.querySelector("#customer-selection-error");
   const normalize = value => value.toLocaleLowerCase("tr-TR").trim();
 
   function filterRows() {
@@ -31,9 +33,10 @@
     rows.forEach(item => item.classList.toggle("selected", item === row));
     panels.forEach(panel => { panel.hidden = panel.id !== row.dataset.history; });
     creditPanel.textContent = row.dataset.credit;
-    if (selectButton) {
+    if (selectButton && row.dataset.selectUrl) {
       selectButton.disabled = false;
       selectButton.dataset.url = row.dataset.selectUrl;
+      selectButton.dataset.customerId = row.dataset.customerId;
     }
   }
 
@@ -50,7 +53,38 @@
         selectRow(row);
       }
     });
-    if (selectButton) selectButton.addEventListener("click", () => window.location.assign(selectButton.dataset.url));
   });
+  if (selectButton) {
+    selectButton.addEventListener("click", async () => {
+      if (!selectButton.dataset.url) return;
+      if (!assignmentForm) {
+        window.location.assign(selectButton.dataset.url);
+        return;
+      }
+      selectButton.disabled = true;
+      selectionError.hidden = true;
+      try {
+        const body = new URLSearchParams(new FormData(assignmentForm));
+        body.set("customer", selectButton.dataset.customerId);
+        const response = await fetch(selectButton.dataset.url, {
+          method: "POST",
+          headers: {"Content-Type": "application/x-www-form-urlencoded"},
+          body,
+        });
+        if (!response.headers.get("content-type")?.includes("application/json")) {
+          throw new Error(document.querySelector(".customer-search").dataset.customerError);
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || document.querySelector(".customer-search").dataset.customerError);
+        window.location.assign(result.redirect_url);
+      } catch (error) {
+        selectionError.textContent = error instanceof TypeError || error instanceof SyntaxError
+          ? document.querySelector(".customer-search").dataset.customerError
+          : error.message;
+        selectionError.hidden = false;
+        selectButton.disabled = false;
+      }
+    });
+  }
   filterRows();
 })();
