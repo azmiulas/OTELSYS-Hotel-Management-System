@@ -169,6 +169,21 @@ test("adding two rooms preserves assigned rooms and mirrors the new room type", 
   assert.equal(page.previews[0].value("check_out"), "2026-12-15");
 });
 
+test("adding a room redistributes only unoccupied guest slots", () => {
+  const page = setup({savedCount: 1});
+  page.savedRows[0].dataset.guestCount = "2";
+  page.savedRows[0].dataset.guestMin = "1";
+  page.plans[0].fields.room_count.value = "2";
+  page.plans[0].fields.guest_count.value = "2";
+  page.update();
+  assert.equal(page.savedRows[0].dataset.previewGuestCount, "1");
+  assert.equal(page.previews[0].value("guest_count"), 1);
+  page.savedRows[0].dataset.guestMin = "2";
+  page.update();
+  assert.equal(page.savedRows[0].dataset.previewGuestCount, "2");
+  assert.equal(page.previews[0].value("guest_count"), 0);
+});
+
 test("invalid room quantities do not create phantom rows", () => {
   const page = setup();
   for (const value of ["", "-1", "1.5", "65536"]) {

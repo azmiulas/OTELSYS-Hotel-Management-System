@@ -216,6 +216,10 @@ def _room_options_context(reservation):
     rooms = list(Room.objects.order_by("number"))
     for plan in plans:
         plan.display_type_plan = mapping.get(plan.pk) or plan.room_type_plan
+        plan.guest_minimum = max(
+            _room_plan_guest_queryset(plan).count(),
+            plan.guest_drafts.aggregate(slot=Max("slot_number"))["slot"] or 0,
+        )
         requested_type = plan.display_type_plan.room_type if plan.display_type_plan else reservation.room_type
         plan.assignment_rooms = [room for room in rooms if room.room_type.upper() == requested_type.upper()]
     return {
@@ -406,6 +410,64 @@ def _new_room_values(data):
         }}
         for index, position in enumerate(positions)
     ]
+
+
+def _new_guest_drafts(data):
+    raw = data.get("new_guest_drafts", "") if data is not None else ""
+    if not raw:
+        return [], None
+    try:
+        rows = json.loads(raw)
+    except (ValueError, TypeError):
+        return [], _("Müşteri satırları geçersiz; bilgileri kontrol edin.")
+    if not isinstance(rows, list) or len(rows) > 65535:
+        return [], _("Müşteri satırları geçersiz; bilgileri kontrol edin.")
+    result, seen = [], set()
+    limits = {"first_name": 100, "last_name": 100, "vehicle_plate": 30}
+    for row in rows:
+        if not isinstance(row, dict):
+            return [], _("Müşteri satırları geçersiz; bilgileri kontrol edin.")
+        position, slot = row.get("position"), row.get("slot")
+        if (type(position) is not int or type(slot) is not int
+                or not 1 <= position <= 65535 or not 1 <= slot <= 65535
+                or (position, slot) in seen):
+            return [], _("Müşteri satırları geçersiz; bilgileri kontrol edin.")
+        seen.add((position, slot))
+        values = {}
+        for field, limit in limits.items():
+            value = row.get(field)
+            if not isinstance(value, str) or len(value) > limit or any(
+                ord(char) < 32 or ord(char) == 127 for char in value
+            ):
+                return [], _("Müşteri satırları geçersiz; bilgileri kontrol edin.")
+            values[field] = value.strip()
+        if any(values.values()):
+            result.append({"position": position, "slot": slot, **values})
+    return result, None
+
+
+def _save_new_guest_drafts(reservation, rows):
+    plans = {plan.position: plan for plan in reservation.room_plans.select_for_update()}
+    for plan in plans.values():
+        last_draft = plan.guest_drafts.aggregate(slot=Max("slot_number"))["slot"] or 0
+        if (plan.planned_guest_count is not None
+                and max(last_draft, _room_plan_guest_queryset(plan).count()) > plan.planned_guest_count):
+            return _("Müşteri satırları oda kişi sayılarıyla eşleşmiyor; kontrol edip tekrar deneyin.")
+    for row in rows:
+        plan = plans.get(row["position"])
+        if (plan is None or plan.planned_guest_count is None
+                or row["slot"] > plan.planned_guest_count
+                or row["slot"] <= _room_plan_guest_queryset(plan).count()
+                or plan.guest_drafts.filter(slot_number=row["slot"]).exists()):
+            return _("Müşteri satırları oda kişi sayılarıyla eşleşmiyor; kontrol edip tekrar deneyin.")
+    ReservationGuestDraft.objects.bulk_create([
+        ReservationGuestDraft(
+            room_plan=plans[row["position"]], slot_number=row["slot"],
+            first_name=row["first_name"], last_name=row["last_name"],
+            vehicle_plate=row["vehicle_plate"],
+        ) for row in rows
+    ])
+    return None
 
 
 def _parse_new_room_rows(data, type_rows, existing_count, business_date):
@@ -615,10 +677,14 @@ def _parse_room_type_plan_rows(data, *, fallback=None, reservation=None):
     total_guests = sum(row["guest_count"] for row in rows)
     if reservation and ReservationGuestDraft.objects.filter(room_plan__reservation=reservation).exists():
         existing = list(reservation.room_type_plans.order_by("position"))
-        if len(existing) != len(rows) or any(
-            old.room_count != row["room_count"] or old.guest_count != row["guest_count"]
-            or (row.get("pk") and str(old.pk) != str(row["pk"]))
-            for old, row in zip(existing, rows)
+        retained = ({str(row["pk"]): row for row in rows if row.get("pk")} if has_ids else {
+            str(old.pk): row for old, row in zip(existing, rows)
+        })
+        if any(
+            str(old.pk) not in retained
+            or retained[str(old.pk)]["room_count"] < old.room_count
+            or retained[str(old.pk)]["guest_count"] < old.guest_count
+            for old in existing
         ):
             return None, _("Taslak müşteri satırları varken oda tipi dağılımı değiştirilemez.")
     if not 1 <= total_rooms <= 65535 or not 1 <= total_guests <= 65535:
@@ -724,14 +790,14 @@ def _save_room_type_plans(reservation, rows):
             ]
             newcomers = [plan for plan in group if plan not in retained]
             guest_count = source.guest_count
-            if retained and newcomers:
-                minimum_counts = [
-                    max(
-                        plan.guests.count(),
-                        plan.guest_drafts.aggregate(slot=Max("slot_number"))["slot"] or 0,
-                    )
-                    for plan in group
-                ]
+            minimum_counts = [
+                max(
+                    _room_plan_guest_queryset(plan).count(),
+                    plan.guest_drafts.aggregate(slot=Max("slot_number"))["slot"] or 0,
+                )
+                for plan in group
+            ]
+            if group and ((retained and newcomers) or any(minimum_counts)):
                 if sum(minimum_counts) <= guest_count:
                     allocations = minimum_counts
                     while sum(allocations) < guest_count:
@@ -2298,6 +2364,7 @@ def reservation_create(request):
     modal = request.GET.get("modal") == "1"
     form_class = ReservationForm if walk_in else ReservationEntryForm
     post_data = request.POST.copy() if request.method == "POST" else None
+    guest_drafts, guest_draft_error = _new_guest_drafts(post_data)
     room_type_rows = None
     room_type_error = None
     if post_data is not None and not walk_in:
@@ -2352,6 +2419,8 @@ def reservation_create(request):
             form = form_class(post_data, business_date=business_day.date)
             if room_type_error:
                 form.add_error(None, room_type_error)
+            if guest_draft_error and not walk_in:
+                form.add_error(None, guest_draft_error)
             if form.is_valid() and exchange_rate is None:
                 form.add_error("currency", rate_error or _("Rezervasyon değişti; lütfen tekrar deneyin."))
             if form.is_valid():
@@ -2385,6 +2454,8 @@ def reservation_create(request):
                     if not walk_in and room_type_rows:
                         _save_room_type_plans(reservation, room_type_rows)
                     new_room_error = _save_new_room_rows(reservation, new_room_rows)
+                    if not new_room_error and not walk_in:
+                        new_room_error = _save_new_guest_drafts(reservation, guest_drafts)
                     if new_room_error:
                         transaction.set_rollback(True)
                         form.add_error(None, new_room_error)
@@ -2396,6 +2467,7 @@ def reservation_create(request):
     return render(request, "hotel/walk_in.html" if walk_in else "hotel/reservation_form.html", {
         "form": form, "modal": modal, "block_room": block_room,
         "new_room_values": _new_room_values(post_data),
+        "new_guest_draft_values": _new_guest_drafts(post_data)[0],
         "room_type_plan_rows": _room_type_plan_context(form=form, rows=room_type_rows),
         "room_type_choices": _reservation_room_type_choices(),
         "currency_choices": CURRENCY_CHOICES,
@@ -2724,6 +2796,7 @@ def reservation_edit(request, pk):
     modal = request.GET.get("modal") == "1"
     old_currency = reservation.currency
     post_data = request.POST.copy() if request.method == "POST" else None
+    guest_drafts, guest_draft_error = _new_guest_drafts(post_data)
     room_type_rows = None
     room_type_error = None
     if post_data is not None and post_data.get("action") != "save_daily_rates":
@@ -2738,6 +2811,8 @@ def reservation_edit(request, pk):
     )
     if room_type_error:
         form.add_error(None, room_type_error)
+    if guest_draft_error and post_data and post_data.get("action") != "save_daily_rates":
+        form.add_error(None, guest_draft_error)
     if reservation.status == Reservation.Status.CHECKED_IN:
         form.fields["booking_status"].disabled = True
 
@@ -2922,6 +2997,8 @@ def reservation_edit(request, pk):
                     updated.save()
                     _save_room_type_plans(updated, room_type_rows)
                     new_room_error = _save_new_room_rows(updated, new_room_rows)
+                    if not new_room_error:
+                        new_room_error = _save_new_guest_drafts(updated, guest_drafts)
                     if new_room_error:
                         transaction.set_rollback(True)
                         form.add_error(None, new_room_error)
@@ -2938,6 +3015,7 @@ def reservation_edit(request, pk):
     return render(request, "hotel/reservation_form.html", {
         "form": form, "reservation": reservation, "edit_mode": True, "modal": modal,
         "new_room_values": _new_room_values(post_data),
+        "new_guest_draft_values": guest_drafts,
         "room_type_plan_rows": room_type_plans,
         "room_type_choices": _reservation_room_type_choices(),
         "currency_choices": CURRENCY_CHOICES,
@@ -2945,6 +3023,7 @@ def reservation_edit(request, pk):
         "daily_rate_plan_id": request.GET.get("daily_rate_plan", ""),
         "daily_rate_room_id": request.GET.get("daily_rate_room", ""),
         "return_screen": request.GET.get("return_screen") == "1",
+        **_reservation_customer_context(reservation),
         **_room_mapping_context(reservation),
         **_room_options_context(reservation),
     })
@@ -2970,6 +3049,113 @@ def _room_plan_guest_queryset(plan):
     return Guest.objects.filter(reservation=plan.reservation).filter(matches).order_by(
         "created_at", "pk",
     )
+
+
+def _reservation_customer_context(reservation):
+    customer_rows = []
+    room_plans = []
+    room_distribution_complete = False
+    room_guest_rows_ready = False
+    unassigned_guests = []
+    room_plan_sections = []
+    if reservation.room_count == 1:
+        single_room_plan = reservation.room_plans.order_by("position").first()
+        drafts = {
+            draft.slot_number: draft for draft in single_room_plan.guest_drafts.all()
+        } if single_room_plan else {}
+        guests = list(reservation.guests.select_related("customer"))
+        if single_room_plan:
+            single_room_plan.guest_minimum = max(len(guests), max(drafts, default=0))
+        customer_rows = [{
+            "guest": guest,
+            "can_remove": (
+                reservation.status == Reservation.Status.RESERVED
+                and reservation.guest_count > 1
+                and len(guests) <= reservation.guest_count
+            ),
+            "vehicle_plate": (
+                guest.vehicle_plate if guest.vehicle_plate is not None
+                else guest.customer.vehicle_plate if guest.customer_id else ""
+            ),
+        } for guest in guests]
+        customer_rows.extend(
+            {
+                "guest": None,
+                "draft": drafts.get(len(guests) + index + 1),
+                "room_plan": single_room_plan,
+                "reservation_holder": not guests and index == 0,
+                "can_open_detail": index == 0 and reservation.status in (
+                    Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                ),
+                "can_remove": (
+                    reservation.status in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
+                    and reservation.guest_count > 1
+                ),
+            }
+            for index in range(max(0, reservation.guest_count - len(guests)))
+        )
+    else:
+        room_plans = list(
+            reservation.room_plans.select_related("room").order_by("position")
+        )
+        room_distribution_complete = reservation.has_complete_room_guest_distribution
+        room_guest_rows_ready = all(
+            _room_plan_for_guest(reservation, guest) is not None
+            for guest in reservation.guests.all()
+        )
+        unassigned_guests = [
+            guest for guest in reservation.guests.select_related("room").order_by("pk")
+            if _room_plan_for_guest(reservation, guest) is None
+        ]
+        if room_distribution_complete and room_guest_rows_ready:
+            for plan in room_plans:
+                guests = list(_room_plan_guest_queryset(plan).select_related("customer"))
+                drafts = {draft.slot_number: draft for draft in plan.guest_drafts.all()}
+                rows = [
+                    {
+                        "guest": guest,
+                        "slot_number": index,
+                        "vehicle_plate": (
+                            guest.vehicle_plate if guest.vehicle_plate is not None
+                            else guest.customer.vehicle_plate if guest.customer_id else ""
+                        ),
+                        "can_remove": (
+                            reservation.status == Reservation.Status.RESERVED
+                            and reservation.guest_count > 1
+                        ),
+                    }
+                    for index, guest in enumerate(guests, start=1)
+                ]
+                rows.extend(
+                    {
+                        "guest": None,
+                        "draft": drafts.get(index),
+                        "slot_number": index,
+                        "can_open_detail": (
+                            index == len(guests) + 1 and reservation.status in (
+                                Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                            )
+                        ),
+                        "can_remove": (
+                            reservation.status in (
+                                Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                            ) and reservation.guest_count > 1
+                        ),
+                    }
+                    for index in range(
+                        len(guests) + 1,
+                        plan.planned_guest_count + 1,
+                    )
+                )
+                room_plan_sections.append({"plan": plan, "rows": rows})
+    return {
+        "customer_rows": customer_rows, "room_plans": room_plans,
+        "room_distribution_complete": room_distribution_complete,
+        "room_guest_rows_ready": room_guest_rows_ready,
+        "unassigned_guests": unassigned_guests,
+        "room_plan_sections": room_plan_sections,
+        "single_room_plan": single_room_plan if reservation.room_count == 1 else None,
+    }
 
 
 @login_required
@@ -3147,101 +3333,9 @@ def reservation_screen(request, pk):
             field.disabled = True
     if reservation.status != Reservation.Status.RESERVED:
         status_form.fields["booking_status"].disabled = True
-    customer_rows = []
-    room_plans = []
-    room_distribution_complete = False
-    room_guest_rows_ready = False
-    unassigned_guests = []
-    room_plan_sections = []
-    if reservation.room_count == 1:
-        guests = list(reservation.guests.select_related("customer"))
-        customer_rows = [{
-            "guest": guest,
-            "can_remove": (
-                reservation.status == Reservation.Status.RESERVED
-                and reservation.guest_count > 1
-                and len(guests) <= reservation.guest_count
-            ),
-            "vehicle_plate": (
-                guest.vehicle_plate if guest.vehicle_plate is not None
-                else guest.customer.vehicle_plate if guest.customer_id else ""
-            ),
-        } for guest in guests]
-        customer_rows.extend(
-            {
-                "guest": None,
-                "reservation_holder": not guests and index == 0,
-                "can_open_detail": index == 0 and reservation.status in (
-                    Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
-                ),
-                "can_remove": (
-                    reservation.status in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
-                    and reservation.guest_count > 1
-                ),
-            }
-            for index in range(max(0, reservation.guest_count - len(guests)))
-        )
-    else:
-        room_plans = list(
-            reservation.room_plans.select_related("room").order_by("position")
-        )
-        room_distribution_complete = reservation.has_complete_room_guest_distribution
-        room_guest_rows_ready = all(
-            _room_plan_for_guest(reservation, guest) is not None
-            for guest in reservation.guests.all()
-        )
-        unassigned_guests = [
-            guest for guest in reservation.guests.select_related("room").order_by("pk")
-            if _room_plan_for_guest(reservation, guest) is None
-        ]
-        if room_distribution_complete and room_guest_rows_ready:
-            for plan in room_plans:
-                guests = list(_room_plan_guest_queryset(plan).select_related("customer"))
-                drafts = {draft.slot_number: draft for draft in plan.guest_drafts.all()}
-                rows = [
-                    {
-                        "guest": guest,
-                        "slot_number": index,
-                        "vehicle_plate": (
-                            guest.vehicle_plate if guest.vehicle_plate is not None
-                            else guest.customer.vehicle_plate if guest.customer_id else ""
-                        ),
-                        "can_remove": (
-                            reservation.status == Reservation.Status.RESERVED
-                            and reservation.guest_count > 1
-                        ),
-                    }
-                    for index, guest in enumerate(guests, start=1)
-                ]
-                rows.extend(
-                    {
-                        "guest": None,
-                        "draft": drafts.get(index),
-                        "slot_number": index,
-                        "can_open_detail": (
-                            index == len(guests) + 1 and reservation.status in (
-                                Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
-                            )
-                        ),
-                        "can_remove": (
-                            reservation.status in (
-                                Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
-                            ) and reservation.guest_count > 1
-                        ),
-                    }
-                    for index in range(
-                        len(guests) + 1,
-                        plan.planned_guest_count + 1,
-                    )
-                )
-                room_plan_sections.append({"plan": plan, "rows": rows})
     return render(request, "hotel/reservation_form.html", {
         "form": form, "reservation": reservation, "status_form": status_form,
-        "customer_rows": customer_rows, "room_plans": room_plans,
-        "room_distribution_complete": room_distribution_complete,
-        "room_guest_rows_ready": room_guest_rows_ready,
-        "unassigned_guests": unassigned_guests,
-        "room_plan_sections": room_plan_sections,
+        **_reservation_customer_context(reservation),
         "room_type_plan_rows": _room_type_plan_context(reservation),
         "room_type_choices": _reservation_room_type_choices(),
         "currency_choices": CURRENCY_CHOICES,
@@ -3267,8 +3361,7 @@ def reservation_room_guest_draft(request, pk, room_plan_id, slot_number):
             ReservationRoomPlan.objects.select_for_update(), pk=room_plan_id, reservation=reservation,
         )
         if (
-            reservation.room_count < 2
-            or reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
+            reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
             or not reservation.has_complete_room_guest_distribution
             or slot_number <= _room_plan_guest_queryset(plan).count()
             or slot_number > plan.planned_guest_count
@@ -3389,8 +3482,7 @@ def reservation_guest_slot_customer(request, pk, slot_number, room_plan_id=None)
                 pk=room_plan_id, reservation=reservation,
             )
             if (
-                reservation.room_count < 2
-                or not reservation.has_complete_room_guest_distribution
+                not reservation.has_complete_room_guest_distribution
                 or slot_number < 1
                 or slot_number > room_plan.planned_guest_count
             ):
@@ -3432,7 +3524,7 @@ def reservation_guest_remove(request, pk, guest_pk):
             Guest.objects.select_for_update(of=("self",)),
             pk=guest_pk, reservation=reservation,
         )
-        room_plan = _room_plan_for_guest(reservation, guest) if reservation.room_count > 1 else None
+        room_plan = _room_plan_for_guest(reservation, guest)
         if reservation.room_count != 1 and (
             not reservation.has_complete_room_guest_distribution
             or room_plan is None
@@ -3504,6 +3596,9 @@ def reservation_guest_slot_remove(request, pk, row_number, room_plan_id=None):
             if row_number <= guest_count or guest_count >= reservation.guest_count:
                 messages.error(request, _("Kayıtlı müşteri satırı silinemez."))
             else:
+                room_plan = reservation.room_plans.order_by("position").first()
+                if room_plan:
+                    _shift_room_guest_drafts(room_plan, row_number)
                 reservation.guest_count -= 1
                 reservation.save(update_fields=["guest_count"])
                 messages.success(request, _("Boş müşteri satırı kaldırıldı."))
@@ -4630,7 +4725,6 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
             )
             if (
                 guest is not None
-                or reservation.room_count < 2
                 or not reservation.has_complete_room_guest_distribution
                 or reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
                 or slot_number < 1
@@ -4714,8 +4808,7 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                         pk=room_plan_id, reservation=reservation,
                     )
                     slot_is_valid = (
-                        reservation.room_count > 1
-                        and reservation.has_complete_room_guest_distribution
+                        reservation.has_complete_room_guest_distribution
                         and reservation.status in (
                             Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
                         )
@@ -4863,8 +4956,7 @@ def customer_search(request):
                     ReservationRoomPlan, pk=plan_id, reservation=reservation,
                 )
                 if (
-                    reservation.room_count < 2
-                    or not reservation.has_complete_room_guest_distribution
+                    not reservation.has_complete_room_guest_distribution
                     or assignment_slot < 1
                     or assignment_slot > assignment_plan.planned_guest_count
                     or assignment_slot != _room_plan_guest_queryset(assignment_plan).count() + 1

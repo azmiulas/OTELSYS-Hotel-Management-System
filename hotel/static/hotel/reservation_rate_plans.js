@@ -72,6 +72,32 @@
           : (existingCount ? Number(body.querySelector("[data-room-assignment-row]")?.dataset?.guestCount) : 0);
         const newGuests = existingGuests !== null && Number.isFinite(existingGuests) && guests >= existingGuests
           ? guests - existingGuests : null;
+        const existingRows = savedCount ? assigned
+          : existingCount ? [body.querySelector("[data-room-assignment-row]")] : [];
+        let allocation = null;
+        const existingTotal = existingRows.reduce((total, item) => total + Number(item?.dataset?.guestCount), 0);
+        if ((missing || existingTotal !== guests) && Number.isInteger(guests) && guests >= 0
+          && existingRows.length && existingRows.every((item) =>
+          item?.dataset?.guestMin !== undefined && item.dataset.guestMin !== ""
+          && Number.isInteger(Number(item.dataset.guestMin)))) {
+          allocation = [...existingRows.map((item) => Number(item.dataset.guestMin)), ...Array(missing).fill(0)];
+          if (allocation.reduce((total, value) => total + value, 0) <= guests) {
+            while (allocation.reduce((total, value) => total + value, 0) < guests) {
+              const lowest = Math.min(...allocation);
+              allocation[allocation.indexOf(lowest)] += 1;
+            }
+            existingRows.forEach((item, index) => {
+              item.dataset.previewGuestCount = String(allocation[index]);
+            });
+          } else {
+            allocation = null;
+            existingRows.forEach((item) => { delete item.dataset.previewGuestCount; });
+          }
+        } else {
+          existingRows.forEach((item) => {
+            if (item?.dataset) delete item.dataset.previewGuestCount;
+          });
+        }
         for (let index = 0; index < missing; index += 1) {
           position += 1;
           const key = String(position);
@@ -90,8 +116,9 @@
               const total = newGuests ?? guests;
               const divisor = newGuests === null ? count : missing;
               const slot = newGuests === null ? existingCount + index : index;
-              cell.textContent = Number.isInteger(total) && total >= 0
-                ? Math.floor(total / divisor) + (slot < total % divisor ? 1 : 0) : "";
+              cell.textContent = allocation ? allocation[existingCount + index]
+                : Number.isInteger(total) && total >= 0
+                  ? Math.floor(total / divisor) + (slot < total % divisor ? 1 : 0) : "";
             } else if (["room_type", "price", "currency"].includes(name)) {
               cell.textContent = field(name);
             } else {
@@ -147,6 +174,7 @@
         }
       }
       form.querySelector("[data-room-preview-notice]").hidden = position <= (savedCount || 1);
+      form.dispatchEvent?.(new Event("room-rows-updated"));
     };
     const updateRows = () => {
       const currentRows = rows();
@@ -372,7 +400,10 @@
       }
       updateTotal();
     });
-    form.querySelector("[data-room-assignment-rows]")?.addEventListener("change", updateTotal);
+    form.querySelector("[data-room-assignment-rows]")?.addEventListener("change", () => {
+      updateTotal();
+      form.dispatchEvent?.(new Event("room-rows-updated"));
+    });
     if (footer) {
       footer.hidden = !["room-type", "rooms"].includes(
         form.querySelector('[data-reservation-tab][aria-selected="true"]')?.dataset.reservationTab,

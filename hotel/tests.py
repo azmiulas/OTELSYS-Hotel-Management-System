@@ -1241,8 +1241,9 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, 'value="Konaklama"')
         self.assertContains(response, 'value="34 ABC 123"')
         self.assertContains(response, reverse("folio_guest", args=[reservation.pk, guest.pk]))
-        self.assertContains(response, reverse("reservation_guest_slot_entry", args=[reservation.pk, 2]))
-        self.assertContains(response, f'?reservation={reservation.pk}&amp;slot=2')
+        room_plan = reservation.room_plans.get(position=1)
+        self.assertContains(response, reverse("reservation_room_plan_guest_slot_entry", args=[reservation.pk, room_plan.pk, 2]))
+        self.assertContains(response, f'?reservation={reservation.pk}&amp;plan={room_plan.pk}&amp;slot=2')
         self.assertContains(response, '<button type="button" disabled title="Son oda iptal edilemez.">...</button>')
         self.assertContains(response, "Vücut Isısı ve Oda İptal işlemleri")
         guest.vehicle_plate = ""
@@ -4373,6 +4374,9 @@ class ReservationWorkflowTests(TestCase):
             reservation=reservation, position=1, room_type=reservation.room_type,
             room_count=1, guest_count=2, price=reservation.price, currency=reservation.currency,
         )
+        self.client.post(reverse("reservation_room_guest_draft", args=[
+            reservation.pk, reservation.room_plans.get(position=1).pk, 1,
+        ]), {"field": "first_name", "value": "Deniz", "expected": ""})
         response = self.client.post(reverse("reservation_edit", args=[reservation.pk]), {
             "guest_first_name": "Ada", "guest_last_name": "Yilmaz", "room": "",
             "room_type": reservation.room_type, "room_count": "2", "guest_count": "2",
@@ -4391,15 +4395,113 @@ class ReservationWorkflowTests(TestCase):
             "new_room_board": ["RO"], "new_room_credit_type": ["standard"],
             "new_room_payment_type": ["self_payment"], "new_room_price": [str(reservation.price)],
             "new_room_currency": ["TRY"], "new_room_assigned_room_id": [""],
+            "new_guest_drafts": json.dumps([
+                {"position": 2, "slot": 1, "first_name": "Mert", "last_name": "", "vehicle_plate": ""},
+            ]),
         })
         self.assertRedirects(response, reverse("reservation_screen", args=[reservation.pk]))
         plans = list(reservation.room_plans.order_by("position"))
         self.assertEqual([plan.planned_guest_count for plan in plans], [1, 1])
+        self.assertEqual(plans[0].guest_drafts.get().first_name, "Deniz")
+        self.assertEqual(plans[1].guest_drafts.get().first_name, "Mert")
         page = self.client.get(f'{reverse("reservation_screen", args=[reservation.pk])}?tab=customers')
         self.assertEqual([len(section["rows"]) for section in page.context["room_plan_sections"]], [1, 1])
         self.assertContains(page, 'data-reservation-tab="customers"')
         self.assertNotContains(page, 'data-reservation-tab="customers" disabled')
         self.assertEqual(page.content.decode().count("data-guest-edit-row"), 2)
+
+    def test_new_reservation_customer_drafts_are_saved_per_room(self):
+        day = self.business_date
+        data = {
+            "guest_first_name": "Ada", "guest_last_name": "Yilmaz", "room": "",
+            "room_type": self.room.room_type, "room_count": "2", "guest_count": "3", "children_count": "0",
+            "price": "100", "currency": "TRY", "check_in": day.isoformat(),
+            "check_out": (day + timedelta(days=2)).isoformat(),
+            "check_in_time": "12:00", "check_out_time": "12:00", "board": "RO",
+            "payment_type": "self_payment", "source": "individual", "credit_type": "standard",
+            "booking_status": "guaranteed",
+            "room_type_plan_id": [""], "room_type_plan_room_type": [self.room.room_type],
+            "room_type_plan_room_count": ["2"], "room_type_plan_guest_count": ["3"],
+            "room_type_plan_price": ["100"], "room_type_plan_currency": ["TRY"],
+            "new_room_position": ["1", "2"],
+            "new_room_check_in": [day.isoformat()] * 2,
+            "new_room_check_out": [(day + timedelta(days=2)).isoformat()] * 2,
+            "new_room_board": ["RO"] * 2, "new_room_credit_type": ["standard"] * 2,
+            "new_room_payment_type": ["self_payment"] * 2, "new_room_price": ["100"] * 2,
+            "new_room_currency": ["TRY"] * 2,
+            "new_guest_drafts": json.dumps([
+                {"position": 1, "slot": 2, "first_name": "Deniz", "last_name": "Can", "vehicle_plate": ""},
+                {"position": 2, "slot": 1, "first_name": "Mert", "last_name": "", "vehicle_plate": "34 ABC"},
+            ]),
+        }
+        page = self.client.get(reverse("reservation_create"))
+        self.assertNotContains(page, 'data-reservation-tab="customers" disabled')
+        response = self.client.post(reverse("reservation_create"), data)
+        self.assertEqual(response.status_code, 302)
+        reservation = Reservation.objects.latest("pk")
+        first, second = reservation.room_plans.order_by("position")
+        self.assertEqual(first.guest_drafts.get(slot_number=2).first_name, "Deniz")
+        self.assertEqual(second.guest_drafts.get(slot_number=1).vehicle_plate, "34 ABC")
+        page = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+        self.assertContains(page, 'value="Deniz"')
+        self.assertContains(page, 'value="Mert"')
+
+        data["new_guest_drafts"] = json.dumps([
+            {"position": 2, "slot": 3, "first_name": "Yanlış", "last_name": "", "vehicle_plate": ""},
+        ])
+        count = Reservation.objects.count()
+        page = self.client.post(reverse("reservation_create"), data)
+        self.assertEqual(Reservation.objects.count(), count)
+        self.assertContains(page, "Müşteri satırları oda kişi sayılarıyla eşleşmiyor")
+
+    def test_single_room_blank_customer_fields_save_and_open_detail(self):
+        reservation = self.create_reservation(guest_count=2)
+        room_plan = reservation.room_plans.get(position=1)
+        draft_url = reverse("reservation_room_guest_draft", args=[reservation.pk, room_plan.pk, 1])
+        response = self.client.post(draft_url, {"field": "first_name", "value": "Deniz", "expected": ""})
+        self.assertEqual(response.status_code, 200)
+        page = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+        self.assertContains(page, 'value="Deniz"')
+        detail = self.client.get(reverse(
+            "reservation_room_plan_guest_slot_entry", args=[reservation.pk, room_plan.pk, 1],
+        ))
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.context["form"]["first_name"].value(), "Deniz")
+        page = self.client.get(reverse("reservation_edit", args=[reservation.pk]))
+        self.assertNotContains(page, 'data-reservation-tab="customers" disabled')
+        self.assertContains(page, 'value="Deniz"')
+
+    def test_adding_room_preserves_single_room_draft_without_a_price_plan(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            room=None, guest_count=2, check_in=day, check_out=day + timedelta(days=2),
+        )
+        first = reservation.room_plans.get(position=1)
+        self.client.post(reverse("reservation_room_guest_draft", args=[reservation.pk, first.pk, 2]), {
+            "field": "first_name", "value": "Deniz", "expected": "",
+        })
+        response = self.client.post(reverse("reservation_edit", args=[reservation.pk]), {
+            "guest_first_name": "Ada", "guest_last_name": "Yilmaz", "room": "",
+            "room_type": reservation.room_type, "room_count": "2", "guest_count": "2",
+            "children_count": "0", "price": str(reservation.price), "currency": "TRY",
+            "check_in": day.isoformat(), "check_out": (day + timedelta(days=2)).isoformat(),
+            "check_in_time": "12:00", "check_out_time": "12:00", "board": "RO",
+            "payment_type": "self_payment", "source": "individual", "credit_type": "standard",
+            "booking_status": "guaranteed",
+            "room_type_plan_id": [""], "room_type_plan_room_type": [reservation.room_type],
+            "room_type_plan_room_count": ["2"], "room_type_plan_guest_count": ["2"],
+            "room_type_plan_price": [str(reservation.price)], "room_type_plan_currency": ["TRY"],
+            "new_room_position": ["2"], "new_room_check_in": [day.isoformat()],
+            "new_room_check_out": [(day + timedelta(days=2)).isoformat()],
+            "new_room_board": ["RO"], "new_room_credit_type": ["standard"],
+            "new_room_payment_type": ["self_payment"], "new_room_price": [str(reservation.price)],
+            "new_room_currency": ["TRY"], "new_room_assigned_room_id": [""],
+        })
+        self.assertRedirects(response, reverse("reservation_screen", args=[reservation.pk]))
+        first.refresh_from_db()
+        self.assertEqual(first.planned_guest_count, 2)
+        self.assertEqual(first.guest_drafts.get(slot_number=2).first_name, "Deniz")
+        self.assertEqual(reservation.room_plans.get(position=2).planned_guest_count, 0)
 
     def test_new_reservation_room_rows_keep_independent_prices_dates_and_blank_rooms(self):
         day = self.business_date

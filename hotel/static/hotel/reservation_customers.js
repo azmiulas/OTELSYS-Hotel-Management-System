@@ -17,6 +17,7 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
       input.blur();
     }
   });
+
   input.addEventListener("blur", async () => {
     const value = input.value.trim();
     if (value === savedValue) {
@@ -41,6 +42,21 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
       if (!response.ok) throw new Error(result.error || guestEditStatus.dataset.error);
       savedValue = result.value;
       input.value = savedValue;
+      const customerRow = input.closest("[data-guest-edit-row]");
+      const position = customerRow.dataset.customerRoomPosition;
+      if (position) {
+        const form = document.querySelector("[data-reservation-form]");
+        const room = [...form.querySelectorAll("[data-room-stay], [data-room-assignment-row]:not([data-room-preview])")]
+          .find((item) => item.dataset.position === position && !item.hidden);
+        if (room) {
+          const occupied = [...form.querySelectorAll("[data-customer-room-position]")]
+            .filter((item) => item.dataset.customerRoomPosition === position
+              && (item.hasAttribute("data-customer-occupied")
+                || [...item.querySelectorAll("[data-guest-field]")].some((field) => field.value.trim())))
+            .map((item) => Number(item.dataset.customerSlot));
+          room.dataset.guestMin = String(Math.max(0, ...occupied));
+        }
+      }
     } catch (error) {
       input.value = savedValue;
       guestEditStatus.textContent = error instanceof TypeError ? guestEditStatus.dataset.error : error.message;
@@ -50,3 +66,121 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
     }
   });
 });
+
+(() => {
+  const form = document.querySelector("[data-reservation-form]");
+  const table = form?.querySelector("[data-new-guest-table]");
+  if (!table) return;
+  const body = table.querySelector("[data-new-guest-rows]");
+  const payload = form.querySelector("[data-new-guest-drafts]");
+  const warning = form.querySelector("[data-new-guest-orphan]");
+  const restored = JSON.parse(document.querySelector("#new-guest-draft-values")?.textContent || "[]") || [];
+  const state = new Map();
+  let active = new Set();
+  let initial = true;
+
+  const updatePayload = () => {
+    const rows = [...state.entries()].filter(([key]) => active.has(key)).map(([, row]) => ({
+      position: row.position, slot: row.slot,
+      first_name: row.inputs.first_name.value,
+      last_name: row.inputs.last_name.value,
+      vehicle_plate: row.inputs.vehicle_plate.value,
+    })).filter((row) => row.first_name || row.last_name || row.vehicle_plate);
+    payload.value = JSON.stringify(rows);
+    warning.hidden = ![...state.entries()].some(([key, row]) =>
+      !active.has(key) && Object.values(row.inputs).some((input) => input.value.trim()));
+  };
+  const render = () => {
+    active = new Set();
+    const rendered = [];
+    const savedRooms = [...form.querySelectorAll("[data-room-stay]")];
+    if (!savedRooms.length) {
+      const single = form.querySelector("[data-room-assignment-row]:not([data-room-preview])");
+      if (single && !single.hidden) savedRooms.push(single);
+    }
+    for (const row of form.querySelectorAll("[data-customer-room-position]")) {
+      const room = savedRooms.find((item) => item.dataset.position === row.dataset.customerRoomPosition);
+      const count = room?.dataset.previewGuestCount;
+      row.hidden = count !== undefined && Number(row.dataset.customerSlot) > Number(count);
+    }
+    const rooms = [
+      ...savedRooms.map((room) => ({
+        room, start: Number(room.dataset.guestCount) + 1,
+        count: Number(room.dataset.previewGuestCount ?? room.dataset.guestCount),
+        key: `saved:${room.dataset.position}`,
+      })),
+      ...[...form.querySelectorAll("[data-room-preview]")].map((room) => ({
+        room, start: 1,
+        count: Number(room.querySelector('[data-preview-value="guest_count"]')?.textContent),
+        key: `${room.dataset.sourceKey}:${room.dataset.sourceIndex}`,
+      })),
+    ];
+    for (const {room, start, count, key: roomKey} of rooms) {
+      const position = Number(room.dataset.position);
+      if (!Number.isInteger(position) || !Number.isInteger(start)
+          || !Number.isInteger(count) || count < 0) continue;
+      for (let slot = start; slot <= count; slot += 1) {
+        const key = `${roomKey}:${slot}`;
+        active.add(key);
+        let row = state.get(key);
+        if (!row) {
+          const element = document.createElement("tr");
+          element.dataset.newGuestRow = "";
+          const inputs = {};
+          const addCell = (content) => {
+            const cell = document.createElement("td");
+            if (content) cell.append(content);
+            element.append(cell);
+            return cell;
+          };
+          const positionCell = addCell();
+          const numberCell = addCell();
+          addCell().textContent = String(slot);
+          const old = initial ? restored.find((item) => item.position === position && item.slot === slot) : null;
+          const addInput = (name, label, maxLength) => {
+            const input = document.createElement("input");
+            input.dataset.newGuestField = name;
+            input.setAttribute("aria-label", label);
+            input.maxLength = maxLength;
+            input.value = old?.[name] || "";
+            input.addEventListener("input", updatePayload);
+            input.addEventListener("keydown", (event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                input.blur();
+              }
+            });
+            inputs[name] = input;
+            addCell(input);
+          };
+          addInput("first_name", table.dataset.firstName, 100);
+          addInput("last_name", table.dataset.lastName, 100);
+          addCell();
+          addInput("vehicle_plate", table.dataset.vehiclePlate, 30);
+          for (let index = 0; index < 5; index += 1) addCell();
+          row = {element, positionCell, numberCell, inputs, slot};
+          state.set(key, row);
+        }
+        row.position = position;
+        row.positionCell.textContent = String(position);
+        row.numberCell.textContent = room.querySelector("[data-room-number-display]")?.textContent
+          || room.querySelector('[name="assigned_room_id"]')?.selectedOptions?.[0]?.textContent
+          || room.dataset.roomNumber || "";
+        rendered.push(row.element);
+      }
+    }
+    body.replaceChildren(...rendered);
+    table.hidden = rendered.length === 0;
+    initial = false;
+    updatePayload();
+  };
+  form.addEventListener("room-rows-updated", render);
+  form.addEventListener("submit", (event) => {
+    updatePayload();
+    if (!warning.hidden) {
+      event.preventDefault();
+      warning.scrollIntoView({block: "nearest"});
+    }
+  });
+  render();
+})();
