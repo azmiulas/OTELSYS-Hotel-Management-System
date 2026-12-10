@@ -2247,8 +2247,6 @@ def reports(request):
     })
 
 
-@login_required
-@require_GET
 def _reservation_plan_daily_statistics(start, end):
     rooms = list(Room.objects.order_by("number"))
     capacity = len(rooms)
