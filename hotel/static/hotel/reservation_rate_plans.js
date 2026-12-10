@@ -378,7 +378,7 @@
 
     for (const tab of form.querySelectorAll("[data-reservation-tab]")) {
       tab.addEventListener("click", () => {
-        if (footer) footer.hidden = !["room-type", "rooms"].includes(tab.dataset.reservationTab);
+        if (footer) footer.hidden = !["room-type", "rooms", "customers"].includes(tab.dataset.reservationTab);
       });
     }
     for (const field of [form.elements.check_in, form.elements.check_out]) {
@@ -405,7 +405,7 @@
       form.dispatchEvent?.(new Event("room-rows-updated"));
     });
     if (footer) {
-      footer.hidden = !["room-type", "rooms"].includes(
+      footer.hidden = !["room-type", "rooms", "customers"].includes(
         form.querySelector('[data-reservation-tab][aria-selected="true"]')?.dataset.reservationTab,
       );
     }

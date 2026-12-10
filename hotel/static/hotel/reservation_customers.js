@@ -2,6 +2,17 @@ const guestEditStatus = document.querySelector("[data-guest-edit-status]");
 const guestCsrfToken = document.querySelector('[data-reservation-form] input[name="csrfmiddlewaretoken"]').value;
 const guestRemoveForm = document.querySelector("[data-guest-remove-form]");
 
+const mainDescription = document.querySelector('[name="reservation_description"]');
+const panelDescription = document.querySelector("[data-panel-description-readonly]");
+if (mainDescription && panelDescription) {
+  const syncDescription = () => { panelDescription.value = mainDescription.value; };
+  mainDescription.addEventListener("input", syncDescription);
+  syncDescription();
+}
+document.querySelector("[data-daily-price-open-first]")?.addEventListener("click", () => {
+  document.querySelector("[data-daily-rate-open]:not(:disabled)")?.click();
+});
+
 document.querySelectorAll("[data-guest-remove]").forEach((button) => {
   button.addEventListener("click", () => {
     guestRemoveForm.action = button.dataset.url;

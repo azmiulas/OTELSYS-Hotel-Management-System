@@ -3107,47 +3107,46 @@ def _reservation_customer_context(reservation):
             guest for guest in reservation.guests.select_related("room").order_by("pk")
             if _room_plan_for_guest(reservation, guest) is None
         ]
-        if room_distribution_complete and room_guest_rows_ready:
-            for plan in room_plans:
-                guests = list(_room_plan_guest_queryset(plan).select_related("customer"))
-                drafts = {draft.slot_number: draft for draft in plan.guest_drafts.all()}
-                rows = [
-                    {
-                        "guest": guest,
-                        "slot_number": index,
-                        "vehicle_plate": (
-                            guest.vehicle_plate if guest.vehicle_plate is not None
-                            else guest.customer.vehicle_plate if guest.customer_id else ""
-                        ),
-                        "can_remove": (
-                            reservation.status == Reservation.Status.RESERVED
-                            and reservation.guest_count > 1
-                        ),
-                    }
-                    for index, guest in enumerate(guests, start=1)
-                ]
-                rows.extend(
-                    {
-                        "guest": None,
-                        "draft": drafts.get(index),
-                        "slot_number": index,
-                        "can_open_detail": (
-                            index == len(guests) + 1 and reservation.status in (
-                                Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
-                            )
-                        ),
-                        "can_remove": (
-                            reservation.status in (
-                                Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
-                            ) and reservation.guest_count > 1
-                        ),
-                    }
-                    for index in range(
-                        len(guests) + 1,
-                        plan.planned_guest_count + 1,
-                    )
+        for plan in room_plans:
+            guests = list(_room_plan_guest_queryset(plan).select_related("customer"))
+            drafts = {draft.slot_number: draft for draft in plan.guest_drafts.all()}
+            rows = [
+                {
+                    "guest": guest,
+                    "slot_number": index,
+                    "vehicle_plate": (
+                        guest.vehicle_plate if guest.vehicle_plate is not None
+                        else guest.customer.vehicle_plate if guest.customer_id else ""
+                    ),
+                    "can_remove": (
+                        reservation.status == Reservation.Status.RESERVED
+                        and reservation.guest_count > 1
+                    ),
+                }
+                for index, guest in enumerate(guests, start=1)
+            ]
+            rows.extend(
+                {
+                    "guest": None,
+                    "draft": drafts.get(index),
+                    "slot_number": index,
+                    "can_open_detail": (
+                        index == len(guests) + 1 and reservation.status in (
+                            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                        )
+                    ),
+                    "can_remove": (
+                        reservation.status in (
+                            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                        ) and reservation.guest_count > 1
+                    ),
+                }
+                for index in range(
+                    len(guests) + 1,
+                    plan.planned_guest_count + 1,
                 )
-                room_plan_sections.append({"plan": plan, "rows": rows})
+            )
+            room_plan_sections.append({"plan": plan, "rows": rows})
     return {
         "customer_rows": customer_rows, "room_plans": room_plans,
         "room_distribution_complete": room_distribution_complete,

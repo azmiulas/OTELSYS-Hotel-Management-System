@@ -100,6 +100,10 @@
 [data-room-type-plan-list] { width: 100%; max-width: 100%; overflow-x: auto; }
 .reservation-room-heading { box-sizing: border-box; display: grid; grid-template-columns: 145px 44px 44px 85px 126px 1fr; gap: 5px; min-width: 725px; padding: 4px 8px; border-bottom: 1px solid #416b9a; color: #17243b; font-weight: bold; text-align: center; }
 .reservation-customers { width: 100%; gap: 5px; }
+.reservation-detail-panel { width: 100%; min-height: 180px; align-items: flex-start; gap: 8px; padding: 10px 8px; }
+.reservation-detail-panel textarea { width: min(620px, 100%); min-height: 90px; border: 1px solid #849abe; background: #fff; font: 11px Arial, sans-serif; resize: vertical; }
+.reservation-detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.reservation-detail-actions a { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 9px; border: 1px solid #879bb7; background: linear-gradient(#f6f7fa, #c2cadd); color: #111; text-decoration: none; }
 .reservation-customer-table { table-layout: auto; }
 .reservation-customer-table input { width: 100%; min-width: 90px; border: 0; background: transparent; color: inherit; font: inherit; }
 .reservation-customer-table button { font: inherit; }

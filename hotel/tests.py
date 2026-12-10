@@ -4436,6 +4436,13 @@ class ReservationWorkflowTests(TestCase):
         }
         page = self.client.get(reverse("reservation_create"))
         self.assertNotContains(page, 'data-reservation-tab="customers" disabled')
+        for tab in (
+            "customers", "assets", "special-requests", "notes", "transfer",
+            "files", "descriptions", "daily-price", "early-payment", "folio",
+            "invoice", "price-control",
+        ):
+            self.assertContains(page, f'data-reservation-tab="{tab}"')
+            self.assertNotContains(page, f'data-reservation-tab="{tab}" disabled')
         response = self.client.post(reverse("reservation_create"), data)
         self.assertEqual(response.status_code, 302)
         reservation = Reservation.objects.latest("pk")
