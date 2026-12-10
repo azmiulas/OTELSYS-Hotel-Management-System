@@ -1,0 +1,34 @@
+body.reservation-day-view { background:#b2c9df; }
+body.reservation-day-view .page.reservation-day-main { width:100%; max-width:none; margin:0; padding:0; }
+.reservation-day-page { min-height:calc(100vh - 30px); background:#b2c9df; color:#000; font:9px Tahoma,Arial,sans-serif; }
+.reservation-day-title { height:22px; padding:4px 18px 2px; background:#f3f3f3; color:#111; font:10px Tahoma,Arial,sans-serif; }
+.reservation-day-toolbar { display:flex; align-items:center; gap:3px; height:27px; padding:1px 5px; background:#f2f2f2; border-bottom:1px solid #888; }
+.reservation-day-toolbar a { display:inline-flex; align-items:center; gap:4px; height:22px; padding:1px 6px; border:1px solid #aaa; background:linear-gradient(#fff,#d7d7d7); color:#111; font:10px Tahoma,Arial,sans-serif; text-decoration:none; }
+.reservation-day-toolbar .toolbar-icon { display:inline-grid; place-items:center; width:16px; height:16px; border:1px solid #8b9a9e; background:#e3f0e7; color:#16834b; font:bold 13px Arial,sans-serif; }
+.reservation-day-toolbar .close-icon { background:#f4dddd; color:#b00000; }
+.reservation-day-table-wrap { width:100%; overflow:auto; }
+.reservation-day-table { width:100%; min-width:1450px; table-layout:fixed; border-collapse:collapse; background:#fff; font:9px Tahoma,Arial,sans-serif; }
+.reservation-day-table th,.reservation-day-table td { height:17px; padding:1px 3px; border:1px solid #9a9a9a; color:#000; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:clip; }
+.reservation-day-table thead th { height:18px; background:#e1e4e5; font-weight:bold; }
+.reservation-day-table tbody td { height:17px; }
+.reservation-day-table .is-cancelled td { background:#ff0000; }
+.reservation-day-table .is-arrived td { background:#ffd700; }
+.reservation-day-table .is-not-arrived td { background:#5f9e9e; }
+.reservation-day-table .reservation-day-filter-row td { height:20px; background:#fff; }
+.reservation-day-table .reservation-day-empty td { height:24px; background:#fff; text-align:center; }
+.reservation-day-table .c-no { width:78px; }
+.reservation-day-table .c-status { width:76px; }
+.reservation-day-table .c-arrival { width:110px; }
+.reservation-day-table .c-agency { width:140px; }
+.reservation-day-table .c-guest { width:250px; }
+.reservation-day-table .c-ref { width:68px; }
+.reservation-day-table .c-checkin,.reservation-day-table .c-checkout { width:90px; }
+.reservation-day-table .c-rooms,.reservation-day-table .c-people { width:70px; }
+.reservation-day-table .c-board { width:80px; }
+.reservation-day-table .c-roomno { width:75px; }
+.reservation-day-table .c-price { width:58px; }
+.reservation-day-table .c-currency { width:48px; }
+.reservation-day-table .c-credit { width:48px; }
+.reservation-day-table .c-source { width:70px; }
+.reservation-day-table .c-created,.reservation-day-table .c-updated { width:145px; }
+@media(max-width:760px){.reservation-day-table{min-width:1450px;}}
