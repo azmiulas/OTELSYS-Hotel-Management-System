@@ -80,9 +80,15 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
 
 (() => {
   const form = document.querySelector("[data-reservation-form]");
-  const table = form?.querySelector("[data-new-guest-table]");
-  if (!table) return;
-  const body = table.querySelector("[data-new-guest-rows]");
+  const config = form?.querySelector("[data-new-guest-table]");
+  if (!config) return;
+  const fallbackTable = config.querySelector("table");
+  const existingTable = [...form.querySelectorAll(".reservation-customer-table")]
+    .find((item) => !item.closest("[data-new-guest-table]"));
+  const targetTable = existingTable || fallbackTable;
+  const body = targetTable?.querySelector("tbody");
+  if (!body) return;
+  const table = config;
   const payload = form.querySelector("[data-new-guest-drafts]");
   const warning = form.querySelector("[data-new-guest-orphan]");
   const restored = JSON.parse(document.querySelector("#new-guest-draft-values")?.textContent || "[]") || [];
@@ -173,15 +179,17 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
           state.set(key, row);
         }
         row.position = position;
-        row.positionCell.textContent = String(position);
-        row.numberCell.textContent = room.querySelector("[data-room-number-display]")?.textContent
-          || room.querySelector('[name="assigned_room_id"]')?.selectedOptions?.[0]?.textContent
+        const roomType = room.querySelector('[data-preview-value="room_type"], [data-room-value="room-type"]')?.textContent.trim();
+        row.positionCell.textContent = roomType || room.dataset.roomType || String(position);
+        row.numberCell.textContent = room.querySelector("[data-room-number-display]")?.textContent.trim()
+          || room.querySelector('[name="assigned_room_id"]')?.selectedOptions?.[0]?.textContent.trim()
           || room.dataset.roomNumber || "";
         rendered.push(row.element);
       }
     }
-    body.replaceChildren(...rendered);
-    table.hidden = rendered.length === 0;
+    body.querySelectorAll("[data-new-guest-row]").forEach((row) => row.remove());
+    body.append(...rendered);
+    config.hidden = Boolean(existingTable) || rendered.length === 0;
     initial = false;
     updatePayload();
   };
