@@ -997,7 +997,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, f'href="{reverse("reservation_list")}"')
         self.assertContains(response, f'data-reservation-modal href="{reverse("reservation_create")}"')
         self.assertContains(self.client.get(reverse("rooms")), f'href="{reverse("reservation_plan")}"')
-        self.assertContains(response, "Doluluk ve diğer istatistikler henüz hesaplanmıyor.")
+        self.assertContains(response, "Kapasite")
+        self.assertContains(response, "Doluluk, oda kapasitesi ve rezervasyon hareketleri kayıtlı verilerden hesaplanır.")
 
     def test_reservation_plan_date_range_and_invalid_input(self):
         url = reverse("reservation_plan")
@@ -1017,7 +1018,7 @@ class ReservationWorkflowTests(TestCase):
     def test_reservation_plan_is_localized_and_requires_login(self):
         self.client.post(reverse("set_language"), {"language": "en", "next": reverse("reservation_plan")})
         response = self.client.get(reverse("reservation_plan"))
-        self.assertContains(response, "Occupancy and other statistics are not yet calculated.")
+        self.assertContains(response, "Occupancy, room capacity and reservation movements are calculated from stored records.")
         self.assertContains(response, "Reservation Search")
         self.client.logout()
         self.assertRedirects(
