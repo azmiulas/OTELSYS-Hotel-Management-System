@@ -1,0 +1,22 @@
+.otelsys-date-picker{position:fixed;z-index:10000;width:292px;box-sizing:border-box;padding:12px;background:#fff;color:#202735;border:1px solid #cbd2dc;border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.2);font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
+.otelsys-date-picker[hidden]{display:none}
+.otelsys-date-picker button{font:inherit;cursor:pointer}
+.otelsys-date-picker button:disabled{opacity:.32;cursor:not-allowed}
+.otelsys-date-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.otelsys-date-picker-heading>button{width:32px;height:32px;border:1px solid #d8dee7;border-radius:6px;background:#f8fafc;font-size:20px;line-height:1}
+.otelsys-date-picker-title{display:flex;align-items:center;justify-content:center;gap:5px}
+.otelsys-date-picker-title button{border:0;background:transparent;color:#172033;font-weight:650;padding:6px 7px;border-radius:5px}
+.otelsys-date-picker-title button:hover,.otelsys-date-picker-month-grid button:hover,.otelsys-date-picker-year-grid button:hover{background:#edf2f7}
+.otelsys-date-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.otelsys-date-weekday{display:grid;place-items:center;height:30px;color:#687386;font-size:12px;font-weight:650}
+.otelsys-date-empty{height:34px}
+.otelsys-date-day{height:34px;border:0;border-radius:6px;background:transparent;color:#202735}
+.otelsys-date-day:hover{background:#edf2f7}
+.otelsys-date-day.is-selected,.otelsys-date-month-grid button.is-selected,.otelsys-date-year-grid button.is-selected{background:#2457a6;color:#fff}
+.otelsys-date-month-grid,.otelsys-date-year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:8px 0 12px}
+.otelsys-date-month-grid button,.otelsys-date-year-grid button{min-height:42px;border:0;border-radius:6px;background:#f7f9fc;color:#202735}
+.otelsys-date-picker-footer{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #e3e7ed;padding-top:10px;margin-top:10px}
+.otelsys-date-picker-footer button{border:1px solid #d8dee7;border-radius:6px;background:#fff;color:#344054;padding:6px 9px;font-size:12px}
+.otelsys-date-picker-footer button:hover{background:#f3f6fa}
+input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer}
+@media(max-width:420px){.otelsys-date-picker{width:min(292px,calc(100vw - 16px))}}
