@@ -361,8 +361,8 @@
         row.dataset.dailyRates = "{}";
         row.querySelector('[name="room_type_plan_id"]').value = "";
         for (const field of row.querySelectorAll("[data-room-type-plan-field]")) {
-          if (field.tagName === "INPUT") {
-            field.value = field.dataset.roomTypePlanField === "room_count" ? "1" : "0";
+          if (field.tagName === "INPUT" && field.dataset.roomTypePlanField === "room_count") {
+            field.value = "1";
           }
         }
         row.querySelector("[data-daily-rate-open]").disabled = true;
