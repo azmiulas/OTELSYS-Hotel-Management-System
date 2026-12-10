@@ -2399,6 +2399,24 @@ def reservation_plan(request):
 
 
 @login_required
+def reservation_day_list(request, day):
+    try:
+        selected_day = date.fromisoformat(day)
+    except ValueError:
+        raise Http404
+
+    reservations = Reservation.objects.filter(check_in=selected_day).select_related(
+        "room",
+    ).prefetch_related(
+        "additional_room_assignments__room",
+    ).order_by("reservation_id")
+
+    return render(request, "hotel/reservation_day_list.html", {
+        "selected_day": selected_day,
+        "reservations": reservations,
+    })
+
+
 def reservation_list(request):
     reservations = Reservation.objects.select_related("room").prefetch_related(
         "payments", "additional_room_assignments__room",
