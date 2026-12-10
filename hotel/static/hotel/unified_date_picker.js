@@ -21,6 +21,10 @@
   };
   const dateOnly = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const bound = (name) => activeInput && activeInput[name] ? parseISO(activeInput[name]) : null;
+  const businessDay = () => {
+    const value = document.querySelector('meta[name="otelsys-business-day"]')?.content;
+    return parseISO(value) || new Date();
+  };
   const isDisabled = (y, m, d) => {
     const date = new Date(y, m, d);
     const min = bound("min"), max = bound("max");
@@ -52,7 +56,7 @@
   function render() {
     if (!activeInput) return;
     const selected = parseISO(activeInput.value);
-    const today = selected || bound("min") || new Date();
+    const today = selected || businessDay();
     if (!selected && view === "days" && !popup.dataset.initialized) {
       shownYear = today.getFullYear();
       shownMonth = today.getMonth();
