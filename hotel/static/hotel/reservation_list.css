@@ -1,0 +1,20 @@
+.page.reservation-list-page { width: 100%; max-width: none; padding: 8px; }
+.reservation-list-page .page-heading { gap: 12px; margin-bottom: 8px; }
+.reservation-list-page .page-heading h1 { margin: 2px 0; font-size: 18px; letter-spacing: 0; }
+.reservation-list-page .page-heading .eyebrow { margin-bottom: 3px; font-size: 9px; }
+.reservation-list-page .page-heading .muted { font-size: 11px; }
+.reservation-list-page .button { min-height: 28px; padding: 0 9px; border-radius: 3px; font: bold 11px Tahoma, Arial, sans-serif; }
+.reservation-list-page .table-wrap { overflow-x: auto; border-radius: 0; }
+.reservation-list-page table { min-width: 920px; font: 11px Tahoma, Arial, sans-serif; }
+.reservation-list-page th,
+.reservation-list-page td { height: 21px; padding: 3px 7px; border-bottom: 1px solid #d8deea; font: inherit; }
+.reservation-list-page th { background: #e3e3ed; color: #222; font-size: 10px; font-weight: bold; letter-spacing: 0; text-transform: none; }
+.reservation-list-page tbody tr:nth-child(even) { background: #f5f7fb; }
+.reservation-list-page .table-link { font-weight: bold; }
+.reservation-list-page .status { padding: 2px 5px; border-radius: 2px; font-size: 10px; }
+@media (max-width: 760px) {
+  .page.reservation-list-page { padding: 6px; }
+  .reservation-list-page .page-heading h1 { font-size: 16px; }
+  .reservation-list-page th,
+  .reservation-list-page td { padding: 3px 5px; }
+}
