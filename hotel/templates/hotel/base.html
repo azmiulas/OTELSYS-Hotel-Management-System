@@ -14,7 +14,7 @@
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}">
 </head>
-<body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" %} class="folio-view"{% elif request.resolver_match.url_name == "room_block" %} class="room-block-view"{% elif request.resolver_match.url_name == "night_audit" %} class="night-audit-view"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" or request.resolver_match.url_name == "reservation_edit" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% endif %}>
+<body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" %} class="folio-view"{% elif request.resolver_match.url_name == "room_block" %} class="room-block-view"{% elif request.resolver_match.url_name == "night_audit" %} class="night-audit-view"{% elif request.resolver_match.url_name == "reservation_day_list" %} class="reservation-day-view"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" or request.resolver_match.url_name == "reservation_edit" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% endif %}>
   {% if not modal %}
   <header class="topbar">
     <button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>
@@ -138,7 +138,7 @@
     </div>
   </div>
   {% endif %}
-  <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'room_invoice' %} invoice-page{% elif request.resolver_match.url_name == 'room_block' %} room-block-page{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' or request.resolver_match.url_name == 'reservation_edit' %} reservation-entry-page{% endif %}">
+  <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'room_invoice' %} invoice-page{% elif request.resolver_match.url_name == 'room_block' %} room-block-page{% elif request.resolver_match.url_name == 'reservation_day_list' %} reservation-day-main{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' or request.resolver_match.url_name == 'reservation_edit' %} reservation-entry-page{% endif %}">
     {% if messages %}
       <div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>
     {% endif %}
