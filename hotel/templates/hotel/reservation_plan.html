@@ -88,7 +88,7 @@
         <th>EB.Kalan</th><th>OOO</th><th>OOS</th>
       </tr></thead>
       <tbody>{% for day in dates %}
-        <tr{% if day.date|date:"w" == "0" or day.date|date:"w" == "6" %} class="plan-weekend"{% endif %}>
+        <tr data-reservation-day-url="{% url 'reservation_day_list' day.date|date:'Y-m-d' %}"{% if day.date|date:"w" == "0" or day.date|date:"w" == "6" %} class="plan-weekend"{% endif %}>
           <th scope="row">{{ day.date|date:"d F Y l" }}</th>
           <td>{{ day.special_day }}</td><td>{{ day.capacity }}</td><td>{{ day.occupied }}</td><td>{{ day.free }}</td>
           <td>{{ day.occupancy_percent|floatformat:2 }}</td><td>{{ day.guaranteed }}</td><td>{{ day.optional }}</td>
@@ -113,4 +113,5 @@
   </div>{% endif %}
 </section>
 <script src="{% static 'hotel/reservation_plan_pickers.js' %}" defer></script>
+<script src="{% static 'hotel/reservation_plan.js' %}" defer></script>
 {% endblock %}
