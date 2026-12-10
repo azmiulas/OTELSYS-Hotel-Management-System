@@ -391,12 +391,40 @@
       form.elements[name].addEventListener("change", updateRoomRows);
     }
     form.querySelector("[data-room-assignment-rows]")?.addEventListener("input", (event) => {
-      if (["new_room_price", "new_room_currency", "room_price", "room_currency"].includes(event?.target?.name)) {
-        const row = event.target.closest("[data-room-preview], [data-room-stay]");
-        const nightly = row.querySelector("[data-room-daily-rates]");
+      const target = event.target;
+      if (["new_room_price", "new_room_currency", "room_price", "room_currency"].includes(target?.name)) {
+        const row = target.closest("[data-room-preview], [data-room-stay]");
+        const nightly = row?.querySelector("[data-room-daily-rates]");
         if (nightly) nightly.value = "";
-        const status = row.querySelector("[data-room-daily-rate-status]");
+        const status = row?.querySelector("[data-room-daily-rate-status]");
         if (status) status.textContent = document.querySelector("[data-daily-rate-form]").dataset.disabledLabel;
+
+        // A room's base price/currency belongs to its mapped room-type plan.
+        // Keep both tabs and every room sharing that plan in sync while editing.
+        if (["room_price", "room_currency"].includes(target.name) && row?.dataset.typePlanId) {
+          const planRow = rows().find((item) => item.dataset.planId === row.dataset.typePlanId);
+          const fieldName = target.name === "room_price" ? "price" : "currency";
+          const planField = planRow?.querySelector(`[data-room-type-plan-field="${fieldName}"]`);
+          if (planField) {
+            planField.value = target.value;
+            for (const sibling of form.querySelectorAll("[data-room-stay]")) {
+              if (sibling.dataset.typePlanId !== row.dataset.typePlanId) continue;
+              const siblingField = sibling.querySelector(`[name="room_${fieldName}"]`);
+              if (siblingField && siblingField !== target) siblingField.value = target.value;
+              const siblingRates = sibling.querySelector("[data-room-daily-rates]");
+              if (siblingRates) siblingRates.value = "";
+            }
+            updateRows();
+          }
+        } else if (["new_room_price", "new_room_currency"].includes(target.name)) {
+          const planRow = rows().find((item) => item.dataset.previewKey === row?.dataset.sourceKey);
+          const fieldName = target.name === "new_room_price" ? "price" : "currency";
+          const planField = planRow?.querySelector(`[data-room-type-plan-field="${fieldName}"]`);
+          if (planField) {
+            planField.value = target.value;
+            updateRows();
+          }
+        }
       }
       updateTotal();
     });
