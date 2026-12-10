@@ -179,8 +179,9 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
           state.set(key, row);
         }
         row.position = position;
-        const roomType = room.querySelector('[data-preview-value="room_type"], [data-room-value="room-type"]')?.textContent.trim();
-        row.positionCell.textContent = roomType || room.dataset.roomType || String(position);
+        const roomType = room.querySelector('[data-preview-value="room_type"], [data-room-value="room-type"]')?.textContent.trim() || room.dataset.roomType || "";
+        const firstHeading = targetTable.querySelector("thead th")?.textContent.trim().toLocaleLowerCase();
+        row.positionCell.textContent = firstHeading?.includes("tip") ? roomType : String(position);
         row.numberCell.textContent = room.querySelector("[data-room-number-display]")?.textContent.trim()
           || room.querySelector('[name="assigned_room_id"]')?.selectedOptions?.[0]?.textContent.trim()
           || room.dataset.roomNumber || "";
