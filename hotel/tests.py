@@ -6299,8 +6299,10 @@ class ReservationWorkflowTests(TestCase):
             self.assertEqual(positions, sorted(positions))
             for label in ("Oda Detay", "Müşteri Fotoğrafları"):
                 self.assertIn(f'disabled title="Henüz kullanılamıyor">{label}', menu)
-            self.assertIn('data-room-block-launch', menu)
-            self.assertIn(">Oda Blokaj</button>", menu)
+        self.assertIn('data-room-block-launch', free_menu)
+        self.assertIn(">Oda Blokaj</button>", free_menu)
+        for menu in (reserved_menu, occupied_menu):
+            self.assertIn('disabled title="Oda blokajı yalnızca boş odalarda kullanılabilir">Oda Blokaj</button>', menu)
 
         self.assertIn(f'href="{reverse("reservation_create")}?room=', free_menu)
         self.assertIn('disabled title="Ödeme için önce rezervasyon oluşturun">Ödeme', free_menu)
