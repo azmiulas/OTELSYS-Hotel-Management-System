@@ -3,7 +3,7 @@
 {% block title %}{% translate "Rezervasyon" %} · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_plan.css' %}">{% endblock %}
 {% block content %}
-<section class="reservation-plan" aria-label="{% translate 'Rezervasyon planı' %}">
+<section class="page reservation-plan-page reservation-plan" aria-label="{% translate 'Rezervasyon planı' %}">
   <div class="plan-toolbar">
     <a data-reservation-modal href="{% url 'reservation_create' %}">{% translate "Yeni Rezervasyon" %}</a>
     <button type="button" disabled>{% translate "Otel Durum" %}</button>
