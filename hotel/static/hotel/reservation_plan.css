@@ -139,3 +139,41 @@ body.reservation-plan-view .plan-table th,
 body.reservation-plan-view .plan-table td { border: 0 !important; }
 body.reservation-plan-view .plan-table thead { border-bottom: 1px solid #9aa9bb; }
 body.reservation-plan-view .plan-table tfoot { border-top: 1px solid #9aa9bb; }
+
+
+/* Aston-style totals strip fixed to the bottom edge of the forecast screen. */
+body.reservation-plan-view .plan-total-wrap {
+  position: fixed;
+  z-index: 40;
+  left: 2px;
+  right: 2px;
+  bottom: 0;
+  width: auto;
+  overflow: hidden;
+  border: 1px solid #777b91;
+  background: #c8c8d8;
+}
+body.reservation-plan-view .plan-total-table {
+  width: 100%;
+  min-width: 1120px;
+  margin: 0;
+  table-layout: fixed;
+  background: #c8c8d8;
+}
+body.reservation-plan-view .plan-total-table tfoot th,
+body.reservation-plan-view .plan-total-table tfoot td {
+  height: 21px;
+  padding: 1px 3px;
+  background: #c8c8d8;
+  border: 0;
+  color: #000;
+  font: 10px Tahoma, Arial, sans-serif;
+  text-align: right;
+}
+body.reservation-plan-view .plan-total-table tfoot td:not(:empty) {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #777b91;
+}
+body.reservation-plan-view .plan-total-table tfoot th {
+  text-align: left;
+}
