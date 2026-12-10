@@ -180,6 +180,8 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
           state.set(key, row);
         }
         row.position = position;
+        row.element.dataset.customerRoomPosition = String(position);
+        row.element.dataset.customerSlot = String(slot);
         const roomType = room.querySelector('[data-preview-value="room_type"], [data-room-value="room-type"]')?.textContent.trim() || room.dataset.roomType || "";
         const firstHeading = targetTable.querySelector("thead th")?.textContent.trim().toLocaleLowerCase();
         row.positionCell.textContent = firstHeading?.includes("tip") ? roomType : String(position);
@@ -191,6 +193,11 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
     }
     body.querySelectorAll("[data-new-guest-row]").forEach((row) => row.remove());
     body.append(...rendered);
+    const orderedRows = [...body.querySelectorAll("[data-customer-room-position]")];
+    orderedRows.sort((left, right) =>
+      Number(left.dataset.customerRoomPosition) - Number(right.dataset.customerRoomPosition)
+      || Number(left.dataset.customerSlot) - Number(right.dataset.customerSlot));
+    body.append(...orderedRows);
     config.hidden = Boolean(existingTable) || rendered.length === 0;
     initial = false;
     updatePayload();
