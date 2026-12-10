@@ -6,15 +6,15 @@
 <main class="checkout-window">
   <header class="checkout-window-header">
     <h1>{% translate "CHECKOUT EKRANI" %}</h1>
-    <a href="{% url 'room_folio' reservation.pk %}" aria-label="{% translate 'Kapat' %}">×</a>
+    <a href="{% url 'room_folio' reservation.pk %}{% if plan %}?room_plan={{ plan.pk }}{% endif %}" aria-label="{% translate 'Kapat' %}">×</a>
   </header>
-  <form method="post" action="{% url 'check_out' reservation.pk %}">
+  <form method="post" action="{% if plan %}{% url 'room_plan_check_out' reservation.pk plan.pk %}{% else %}{% url 'check_out' reservation.pk %}{% endif %}">
     {% csrf_token %}
-    <fieldset class="checkout-print-options">
+    {% if not plan %}<fieldset class="checkout-print-options">
       <legend>{% translate "Checkout sonrası yazdırma" %}</legend>
       <label><input type="checkbox" name="print_folio" value="1"> {% translate "Folyo yazdır" %}</label>
       <label><input type="checkbox" name="print_invoice" value="1"> {% translate "Fatura yazdır" %}</label>
-    </fieldset>
+    </fieldset>{% endif %}
     <div class="checkout-details">
       <dl>
         <dt>{% translate "Folyo No" %}</dt><dd>{{ reservation.reservation_id }}</dd>
@@ -24,23 +24,23 @@
         <dt>{% translate "Kaynak" %}</dt><dd>{{ reservation.get_source_display|default:"—" }}</dd>
         <dt>{% translate "Müşteri" %}</dt><dd>{{ reservation.guest_name|default:"—" }}</dd>
         <dt>{% translate "Grup" %}</dt><dd>{{ reservation.get_reservation_group_display|default:"—" }}</dd>
-        <dt>{% translate "Check-in" %}</dt><dd>{{ reservation.check_in|date:"d.m.Y" }}{% if reservation.check_in_time %} · {{ reservation.check_in_time|time:"H:i" }}{% endif %}</dd>
-        <dt>{% translate "Checkout" %}</dt><dd>{{ reservation.check_out|date:"d.m.Y" }}{% if reservation.check_out_time %} · {{ reservation.check_out_time|time:"H:i" }}{% endif %}</dd>
+        <dt>{% translate "Check-in" %}</dt><dd>{% if plan %}{{ plan.effective_check_in|date:"d.m.Y" }}{% else %}{{ reservation.check_in|date:"d.m.Y" }}{% endif %}{% if reservation.check_in_time %} · {{ reservation.check_in_time|time:"H:i" }}{% endif %}</dd>
+        <dt>{% translate "Checkout" %}</dt><dd>{% if plan %}{{ plan.effective_check_out|date:"d.m.Y" }}{% else %}{{ reservation.check_out|date:"d.m.Y" }}{% endif %}{% if reservation.check_out_time %} · {{ reservation.check_out_time|time:"H:i" }}{% endif %}</dd>
       </dl>
       <dl>
-        <dt>{% translate "Kredi Tip" %}</dt><dd>{{ reservation.get_credit_type_display|default:"—" }}</dd>
-        <dt>{% translate "Ödeme Tip" %}</dt><dd>{{ reservation.get_payment_type_display|default:"—" }}</dd>
-        <dt>{% translate "Pansiyon Tip" %}</dt><dd>{{ reservation.board|default:"—" }}</dd>
-        <dt>{% translate "Oda No" %}</dt><dd>{{ reservation.assigned_room_numbers|default:"—" }}</dd>
-        <dt>{% translate "Oda Tipi" %}</dt><dd>{{ reservation.room_type|default:"—" }}</dd>
-        <dt>{% translate "Gecelik" %}</dt><dd>{{ reservation.price|floatformat:2 }} {{ reservation.currency }}</dd>
+        <dt>{% translate "Kredi Tip" %}</dt><dd>{% if plan %}{{ plan.effective_credit_type_display|default:"—" }}{% else %}{{ reservation.get_credit_type_display|default:"—" }}{% endif %}</dd>
+        <dt>{% translate "Ödeme Tip" %}</dt><dd>{% if plan %}{{ plan.effective_payment_type_display|default:"—" }}{% else %}{{ reservation.get_payment_type_display|default:"—" }}{% endif %}</dd>
+        <dt>{% translate "Pansiyon Tip" %}</dt><dd>{% if plan %}{{ plan.effective_board|default:"—" }}{% else %}{{ reservation.board|default:"—" }}{% endif %}</dd>
+        <dt>{% translate "Oda No" %}</dt><dd>{% if plan %}{{ plan.room.number }}{% else %}{{ reservation.assigned_room_numbers|default:"—" }}{% endif %}</dd>
+        <dt>{% translate "Oda Tipi" %}</dt><dd>{% if plan %}{{ plan.room.room_type }}{% else %}{{ reservation.room_type|default:"—" }}{% endif %}</dd>
+        <dt>{% translate "Gecelik" %}</dt><dd>{% if plan %}{% if plan.room_type_plan %}{{ plan.room_type_plan.price|floatformat:2 }} {{ plan.room_type_plan.currency }}{% else %}—{% endif %}{% else %}{{ reservation.price|floatformat:2 }} {{ reservation.currency }}{% endif %}</dd>
         <dt>{% translate "Döviz Kuru" %}</dt><dd>{{ reservation.exchange_rate|default:"—" }}</dd>
       </dl>
     </div>
-    <p class="checkout-disclaimer">{% translate "Fatura seçeneği taslak önizlemeyi açar; bu işlem resmi e-Fatura oluşturmaz." %}</p>
+    {% if not plan %}<p class="checkout-disclaimer">{% translate "Fatura seçeneği taslak önizlemeyi açar; bu işlem resmi e-Fatura oluşturmaz." %}</p>{% endif %}
     <footer class="checkout-actions">
       <button class="button primary" type="submit">{% translate "Check-Out" %}</button>
-      <a class="button secondary" href="{% url 'room_folio' reservation.pk %}">{% translate "İptal" %}</a>
+      <a class="button secondary" href="{% url 'room_folio' reservation.pk %}{% if plan %}?room_plan={{ plan.pk }}{% endif %}">{% translate "İptal" %}</a>
       <a class="button secondary" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
     </footer>
   </form>

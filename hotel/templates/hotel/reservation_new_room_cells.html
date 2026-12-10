@@ -1,0 +1,11 @@
+{% load i18n %}
+<td data-preview-value="room_type"></td>
+<td><input type="date" name="new_room_check_in" data-preview-field="check_in" required aria-label="{% translate 'Yeni oda giriş tarihi' %}"></td>
+<td><input type="date" name="new_room_check_out" data-preview-field="check_out" required aria-label="{% translate 'Yeni oda çıkış tarihi' %}"></td>
+<td><select name="new_room_board" data-preview-field="board" aria-label="{% translate 'Yeni oda pansiyon' %}"></select></td>
+<td data-preview-value="guest_count"></td>
+<td><input type="number" name="new_room_price" data-preview-field="price" min="0" max="99999999.99" step="0.01" required aria-label="{% translate 'Yeni oda fiyatı' %}"></td>
+<td><select name="new_room_currency" data-preview-field="currency" aria-label="{% translate 'Yeni oda dövizi' %}"></select></td>
+<td><select name="new_room_credit_type" data-preview-field="credit_type" aria-label="{% translate 'Yeni oda kredi tipi' %}"></select></td><td></td>
+<td><select name="new_room_payment_type" data-preview-field="payment_type" aria-label="{% translate 'Yeni oda ödeme tipi' %}"></select></td>
+<td data-room-daily-rate-status></td><td><input type="hidden" name="new_room_daily_rates" data-room-daily-rates><button type="button" data-new-room-daily-rate-open>G.Fiyat</button></td><td></td><td></td><td></td>

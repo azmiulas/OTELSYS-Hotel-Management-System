@@ -21,6 +21,7 @@
         data-current-rate="{% translate 'TCMB döviz alış kuru' %}"
         data-date-label="{% translate 'Bülten tarihi' %}"{% if modal %} action="?modal=1"{% endif %}>
     {% csrf_token %}
+    {% if form.room_plan_snapshot %}{{ form.room_plan_snapshot }}{% endif %}
     <nav class="payment-toolbar" aria-label="{% translate 'Ödeme işlemleri' %}">
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> {% translate "Yeni" %}</button>
       <button type="submit" data-save-payment><span>▣</span> {% translate "Kaydet" %}</button>
@@ -35,10 +36,11 @@
       <section class="payment-entry" aria-label="{% if posting_mode %}{% translate 'Posting bilgileri' %}{% else %}{% translate 'Ödeme bilgileri' %}{% endif %}">
         <div class="payment-reference">
           <div><b>{% translate "Folyo:" %}</b><span>{{ reservation.reservation_id }}</span><span>{% translate "ODA" %}</span></div>
-          <div><b>{% translate "Oda" %}</b><span class="room-number">{% if reservation.assigned_room_numbers %}{{ reservation.assigned_room_numbers }}{% else %}—{% endif %}</span><b>{% translate "Bakiye" %}</b><span>{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
+          <div><b>{% translate "Oda" %}</b><span class="room-number">{% if reservation.assigned_room_numbers %}{{ reservation.assigned_room_numbers }}{% else %}—{% endif %}</span><b>{% if form.room_plan %}{% translate "Rezervasyon bakiyesi" %}{% else %}{% translate "Bakiye" %}{% endif %}</b><span>{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
         </div>
         {% if form.non_field_errors %}<div class="payment-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
         <div class="payment-fields">
+          {% if form.room_plan %}{% include "hotel/payment_field.html" with field=form.room_plan %}{% endif %}
           {% include "hotel/payment_field.html" with field=form.document_number %}
           {% if posting_mode %}{% include "hotel/payment_field.html" with field=form.account %}{% else %}{% include "hotel/payment_field.html" with field=form.method %}{% endif %}
           {% include "hotel/payment_field.html" with field=form.amount %}

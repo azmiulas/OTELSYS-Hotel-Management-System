@@ -1,0 +1,13 @@
+{% extends "hotel/base.html" %}
+{% load i18n %}
+{% block title %}Check-in · {{ plan.room.number }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>{% translate "Oda check-in" %}</h1>
+  <p>{{ reservation.reservation_id }} · {{ plan.room.number }} · {{ plan.effective_check_in|date:"d.m.Y" }} – {{ plan.effective_check_out|date:"d.m.Y" }}</p>
+  <p>{% translate "Misafir bilgilerini rezervasyonun Müşteri sekmesinden ekleyebilirsiniz." %}</p>
+</div></div>
+<form method="post" class="form-panel">{% csrf_token %}
+  <button class="button primary" type="submit">{% translate "Check-in yap" %}</button>
+  <a class="button secondary" href="{% url 'reservation_screen' reservation.pk %}?tab=rooms">{% translate "İptal" %}</a>
+</form>
+{% endblock %}

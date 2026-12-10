@@ -8,6 +8,7 @@ import pycountry
 from PIL import Image, UnidentifiedImageError
 from django import forms
 from django.contrib.auth import get_user_model
+from django.core import signing
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
@@ -265,8 +266,42 @@ class RoomPaymentForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 3}),
     )
 
+    def __init__(self, *args, reservation=None, room_id=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if reservation and reservation.room_count > 1:
+            plans = reservation.room_plans.select_related("room").order_by("position")
+            self.room_plan_snapshot = {
+                "reservation": reservation.pk,
+                "rooms": list(plans.values_list("pk", "room_id", "position")),
+            }
+            self.fields["room_plan"] = forms.ModelChoiceField(
+                label=_("Oda"), queryset=plans, required=True,
+                empty_label=_("Oda seçin"),
+            )
+            self.fields["room_plan_snapshot"] = forms.CharField(
+                widget=forms.HiddenInput(),
+                initial=signing.dumps(self.room_plan_snapshot, salt="hotel.financial-room"),
+            )
+            if room_id:
+                self.fields["room_plan"].initial = plans.filter(room_id=room_id).first()
+
     def clean(self):
         cleaned_data = super().clean()
+        if "room_plan_snapshot" in self.errors:
+            self.add_error(None, _("Oda bilgisi eksik; sayfayı yenileyip tekrar deneyin."))
+        if "room_plan" in self.fields and cleaned_data.get("room_plan_snapshot"):
+            try:
+                submitted = signing.loads(
+                    cleaned_data["room_plan_snapshot"], salt="hotel.financial-room", max_age=3600,
+                )
+            except signing.BadSignature:
+                submitted = None
+            expected = {
+                "reservation": self.room_plan_snapshot["reservation"],
+                "rooms": [list(row) for row in self.room_plan_snapshot["rooms"]],
+            }
+            if submitted != expected:
+                self.add_error("room_plan", _("Oda atamaları değişti; sayfayı yenileyip tekrar deneyin."))
         amount = cleaned_data.get("amount")
         currency = cleaned_data.get("currency")
         exchange_rate = cleaned_data.get("exchange_rate")
@@ -359,10 +394,38 @@ class ReservationForm(forms.ModelForm):
             ).exclude(status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED]).distinct()
             if self.instance.pk:
                 overlaps = overlaps.exclude(pk=self.instance.pk)
-            if overlaps.exists():
+            overlaps = overlaps.prefetch_related("room_plans")
+            def conflicts(reservation):
+                plan = next((p for p in reservation.room_plans.all() if p.room_id == room.pk), None)
+                if plan is None or (
+                    plan.check_in is None and plan.check_out is None and plan.status is None
+                ):
+                    return True
+                if plan.effective_status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
+                    return False
+                return plan.effective_check_in < check_out and plan.effective_check_out > check_in
+            if any(conflicts(reservation) for reservation in overlaps):
                 self.add_error("room", _("Seçilen tarihlerde bu oda için aktif bir rezervasyon var."))
 
         if self.instance.pk:
+            has_room_dates = self.instance.room_plans.filter(
+                Q(check_in__isnull=False) | Q(check_out__isnull=False)
+            ).exists()
+            has_room_statuses = self.instance.room_plans.filter(status__isnull=False).exists()
+            if has_room_dates and (
+                check_in != self.instance.check_in or check_out != self.instance.check_out
+            ):
+                self.add_error(None, _("Oda tarihlerini Oda sekmesinden ayrı ayrı değiştirin."))
+            can_add_reserved_rooms = (
+                self.instance.status == Reservation.Status.RESERVED
+                and not has_room_statuses and room_count is not None
+                and room_count > self.instance.room_count
+            )
+            if (has_room_dates or has_room_statuses) and (
+                room != self.instance.room
+                or (room_count != self.instance.room_count and not can_add_reserved_rooms)
+            ):
+                self.add_error(None, _("Oda bazlı konaklamada oda sayısı veya ana oda bu ekrandan değiştirilemez."))
             locked_room_ids = RoomDateLock.objects.filter(
                 reservation=self.instance,
             ).values_list("room_id", flat=True).distinct()
@@ -394,6 +457,10 @@ class ReservationForm(forms.ModelForm):
                 if any(
                     plan.room_id is not None
                     or plan.guests.exists()
+                    or plan.guest_drafts.exists()
+                    or plan.payments.exists()
+                    or plan.manual_postings.exists()
+                    or plan.audit_postings.exists()
                     or (
                         not self.instance.room_type_plans.exists()
                         and (
@@ -405,12 +472,13 @@ class ReservationForm(forms.ModelForm):
                 ):
                     self.add_error(
                         "room_count",
-                        _("Oda sayısı azaltılmadan önce fazla oda planı boş ve atanmamış olmalıdır."),
+                        _("Oda sayısı azaltılmadan önce fazla oda planı boş, atanmamış ve hareketsiz olmalıdır."),
                     )
 
         if (
             check_in and check_in < self.business_date
             and not (self.instance.pk and self.instance.status == Reservation.Status.CHECKED_IN)
+            and not (self.instance.pk and check_in == self.instance.check_in)
         ):
             self.add_error("check_in", _("Giriş tarihi geçmiş bir tarih olamaz."))
         if (

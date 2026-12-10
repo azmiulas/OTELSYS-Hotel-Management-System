@@ -89,6 +89,10 @@ def create_or_update_reservation_room_plans(sender, instance, created, raw=False
             surplus_plan.room_id is None
             and surplus_plan.planned_guest_count == 0
             and not surplus_plan.guests.exists()
+            and not surplus_plan.guest_drafts.exists()
+            and not surplus_plan.payments.exists()
+            and not surplus_plan.manual_postings.exists()
+            and not surplus_plan.audit_postings.exists()
         ):
             surplus_plan.delete()
     existing_count = plans.count()

@@ -29,6 +29,7 @@
   </div>
   <form method="post" enctype="multipart/form-data" id="customer-form" class="customer-form" data-clear-date="{% translate 'Temizle' %}" data-date-picker="{% translate 'Takvimi aç' %}">
     {% csrf_token %}
+    {% if draft_signature %}<input type="hidden" name="draft_signature" value="{{ draft_signature }}">{% endif %}
     {% if customer %}<input type="hidden" name="customer" value="{{ customer.pk }}">{% endif %}
     {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
     {% if form.stay_room %}<div class="stay-room"><label for="{{ form.stay_room.id_for_label }}">{{ form.stay_room.label }}</label> {{ form.stay_room }}{{ form.stay_room.errors }}</div>{% endif %}

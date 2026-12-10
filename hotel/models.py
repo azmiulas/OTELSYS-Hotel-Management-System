@@ -238,8 +238,57 @@ class ReservationRoomPlan(models.Model):
         Room, on_delete=models.PROTECT, related_name="reservation_room_plans",
         null=True, blank=True,
     )
+    room_type_plan = models.ForeignKey(
+        "ReservationRoomTypePlan", on_delete=models.SET_NULL,
+        related_name="room_plans", null=True, blank=True,
+    )
     position = models.PositiveSmallIntegerField()
     planned_guest_count = models.PositiveSmallIntegerField(null=True, blank=True)
+    board = models.CharField(_("Pansiyon"), max_length=40, null=True, blank=True)
+    credit_type = models.CharField(
+        _("Kredi Tip"), max_length=20, choices=Reservation.CreditType.choices, null=True, blank=True,
+    )
+    payment_type = models.CharField(
+        _("Ödeme Tip"), max_length=20, choices=Reservation.PaymentType.choices, null=True, blank=True,
+    )
+    check_in = models.DateField(_("Giriş tarihi"), null=True, blank=True)
+    check_out = models.DateField(_("Çıkış tarihi"), null=True, blank=True)
+    status = models.CharField(_("Durum"), max_length=20, choices=Reservation.Status.choices, null=True, blank=True)
+    checked_in_on = models.DateField(_("Check-in işlem tarihi"), null=True, blank=True)
+    checked_out_on = models.DateField(_("Check-out iş günü"), null=True, blank=True)
+    checked_out_at = models.DateTimeField(_("Çıkış zamanı"), null=True, blank=True)
+
+    @property
+    def effective_check_in(self):
+        return self.check_in or self.reservation.check_in
+
+    @property
+    def effective_check_out(self):
+        return self.check_out or self.reservation.check_out
+
+    @property
+    def effective_status(self):
+        return self.status or self.reservation.status
+
+    @property
+    def effective_board(self):
+        return self.reservation.board if self.board is None else self.board
+
+    @property
+    def effective_credit_type(self):
+        return self.reservation.credit_type if self.credit_type is None else self.credit_type
+
+    @property
+    def effective_payment_type(self):
+        return self.reservation.payment_type if self.payment_type is None else self.payment_type
+
+    @property
+    def effective_credit_type_display(self):
+        return dict(Reservation.CreditType.choices).get(self.effective_credit_type, "")
+
+    @property
+    def effective_payment_type_display(self):
+        return dict(Reservation.PaymentType.choices).get(self.effective_payment_type, "")
 
     class Meta:
         ordering = ["position"]
@@ -287,6 +336,22 @@ class RoomTypeRate(models.Model):
 
     def __str__(self):
         return f"{self.room_type} · {self.valid_from:%d.%m.%Y}–{self.valid_to:%d.%m.%Y}"
+
+
+class ReservationGuestDraft(models.Model):
+    room_plan = models.ForeignKey(
+        ReservationRoomPlan, on_delete=models.CASCADE, related_name="guest_drafts",
+    )
+    slot_number = models.PositiveSmallIntegerField()
+    first_name = models.CharField(_("Ad"), max_length=100, blank=True)
+    last_name = models.CharField(_("Soyad"), max_length=100, blank=True)
+    vehicle_plate = models.CharField(_("Araç Plaka"), max_length=30, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["room_plan", "slot_number"], name="one_room_guest_draft_slot"),
+            models.CheckConstraint(condition=models.Q(slot_number__gte=1), name="room_guest_draft_slot_positive"),
+        ]
 
 
 class ReservationRoomTypePlan(models.Model):
@@ -463,6 +528,10 @@ class RoomPayment(models.Model):
         BANK = "bank", _("Banka Havale")
 
     reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="payments")
+    room_plan = models.ForeignKey(
+        ReservationRoomPlan, on_delete=models.PROTECT, related_name="payments",
+        null=True, blank=True,
+    )
     business_date = models.DateField(_("İş günü"))
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="room_payments")
     document_number = models.CharField(_("Belge numarası"), max_length=50, blank=True)
@@ -525,6 +594,10 @@ class ManualPosting(models.Model):
         PAID_OUT = "099", "Paid Out"
 
     reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="manual_postings")
+    room_plan = models.ForeignKey(
+        ReservationRoomPlan, on_delete=models.PROTECT, related_name="manual_postings",
+        null=True, blank=True,
+    )
     business_date = models.DateField(_("İş günü"))
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="manual_postings")
     document_number = models.CharField(_("Belge numarası"), max_length=50, blank=True)
@@ -570,6 +643,10 @@ class NightAuditPosting(models.Model):
         ReservationRoomTypePlan, on_delete=models.PROTECT,
         related_name="audit_postings", null=True, blank=True,
     )
+    room_plan = models.ForeignKey(
+        ReservationRoomPlan, on_delete=models.PROTECT, related_name="audit_postings",
+        null=True, blank=True,
+    )
     room_count = models.PositiveSmallIntegerField(default=1)
     room_number = models.CharField(max_length=10)
     guest_name = models.CharField(max_length=201)
@@ -583,13 +660,18 @@ class NightAuditPosting(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["audit", "reservation"],
-                condition=models.Q(room_type_plan__isnull=True),
+                condition=models.Q(room_type_plan__isnull=True, room_plan__isnull=True),
                 name="one_posting_per_audit_reservation",
             ),
             models.UniqueConstraint(
                 fields=["audit", "room_type_plan"],
-                condition=models.Q(room_type_plan__isnull=False),
+                condition=models.Q(room_type_plan__isnull=False, room_plan__isnull=True),
                 name="one_posting_per_audit_room_type_plan",
+            ),
+            models.UniqueConstraint(
+                fields=["audit", "room_plan"],
+                condition=models.Q(room_plan__isnull=False),
+                name="one_posting_per_audit_room_plan",
             ),
             models.CheckConstraint(
                 condition=models.Q(amount__gt=0, exchange_rate__gt=0, total_try__gt=0),

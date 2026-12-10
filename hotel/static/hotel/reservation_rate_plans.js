@@ -1,6 +1,32 @@
 (() => {
   const form = document.querySelector("[data-reservation-form]");
   const planList = form?.querySelector("[data-room-type-plan-list]");
+  const showRateError = (message) => {
+    const error = form?.querySelector("[data-room-rate-error]");
+    if (error) {
+      error.textContent = error.dataset[message];
+      error.hidden = false;
+    }
+  };
+  const roomRateDraft = (row) => {
+    const raw = row.querySelector("[data-room-daily-rates]")?.value;
+    if (!raw) return null;
+    let draft;
+    try {
+      draft = JSON.parse(raw);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+    }
+    if (!draft || typeof draft.enabled !== "boolean" || !Array.isArray(draft.rates)
+        || typeof draft.channel_room_type !== "string"
+        || draft.rates.some((rate) => !rate || typeof rate.service_date !== "string"
+          || typeof rate.amount !== "string" || typeof rate.currency !== "string"
+          || typeof rate.is_free !== "boolean")) {
+      showRateError("invalidDraft");
+      return {invalid: true, enabled: true, rates: []};
+    }
+    return draft;
+  };
 
   if (form && planList) {
     const footer = form.querySelector("[data-room-total-footer]");
@@ -9,8 +35,108 @@
     const guestCountField = form.elements.guest_count;
     const priceField = form.elements.price;
     const currencyField = form.elements.currency;
+    const restoredNewRows = JSON.parse(document.querySelector("#new-room-values")?.textContent || "[]");
+    let previewKey = 0;
 
     const rows = () => [...planList.querySelectorAll("[data-room-type-plan-row]")];
+    const updateRoomRows = () => {
+      const body = form.querySelector("[data-room-assignment-rows]");
+      const template = form.querySelector("[data-room-assignment-preview]");
+      if (!body || !template) return;
+      const previous = new Map([...body.querySelectorAll("[data-room-preview]")]
+        .map((row) => [`${row.dataset.sourceKey}:${row.dataset.sourceIndex}`, row]));
+      const used = new Set();
+      const savedRows = [...body.querySelectorAll("[data-room-stay]")];
+      const savedCount = savedRows.length;
+      const primary = body.querySelector("[data-primary-room]");
+      const baseCount = savedCount || (primary ? 0 : 1);
+      let position = baseCount;
+      for (const [planIndex, planRow] of rows().entries()) {
+        planRow.dataset.previewKey ||= String(++previewKey);
+        const field = (name) => planRow.querySelector(`[data-room-type-plan-field="${name}"]`).value;
+        const count = Number(field("room_count"));
+        const guests = Number(field("guest_count"));
+        if (!Number.isInteger(count) || count < 1 || count > 65535) continue;
+        const assigned = savedRows.filter((row) => row.dataset.typePlanId === planRow.dataset.planId);
+        const existingCount = savedCount ? assigned.length : (planIndex === 0 ? baseCount : 0);
+        const missing = Math.max(0, count - existingCount);
+        const knownGuestCounts = assigned.every((row) => row.dataset.guestCount !== ""
+          && Number.isInteger(Number(row.dataset.guestCount)));
+        const existingGuests = savedCount
+          ? (knownGuestCounts ? assigned.reduce((total, row) => total + Number(row.dataset.guestCount), 0) : null)
+          : (existingCount ? Number(body.querySelector("[data-room-assignment-row]")?.dataset?.guestCount) : 0);
+        const newGuests = existingGuests !== null && Number.isFinite(existingGuests) && guests >= existingGuests
+          ? guests - existingGuests : null;
+        for (let index = 0; index < missing; index += 1) {
+          position += 1;
+          const key = String(position);
+          let row = previous.get(`${planRow.dataset.previewKey}:${index}`);
+          if (!row && position === 1 && primary?.querySelector) row = primary;
+          const isNew = !row;
+          row ||= template.content.firstElementChild.cloneNode(true);
+          row.dataset.position = key;
+          row.dataset.sourceKey = planRow.dataset.previewKey;
+          row.dataset.sourceIndex = String(index);
+          row.querySelector('[name="new_room_position"]').value = key;
+          used.add(row);
+          for (const cell of row.querySelectorAll("[data-preview-value]")) {
+            const name = cell.dataset.previewValue;
+            if (name === "guest_count") {
+              const total = newGuests ?? guests;
+              const divisor = newGuests === null ? count : missing;
+              const slot = newGuests === null ? existingCount + index : index;
+              cell.textContent = Number.isInteger(total) && total >= 0
+                ? Math.floor(total / divisor) + (slot < total % divisor ? 1 : 0) : "";
+            } else if (["room_type", "price", "currency"].includes(name)) {
+              cell.textContent = field(name);
+            } else {
+              cell.textContent = form.elements[name].value;
+            }
+          }
+          const initializing = isNew || row.dataset.initialized !== "true";
+          const restored = initializing ? restoredNewRows.find((item) => item.position === key) : null;
+          const nightly = row.querySelector("[data-room-daily-rates]");
+          if (initializing && nightly) nightly.value = restored?.daily_rates || "";
+          row.dataset.initialized = "true";
+          for (const input of row.querySelectorAll("[data-preview-field]")) {
+            const name = input.dataset.previewField;
+            const source = ["price", "currency"].includes(name)
+              ? planRow.querySelector(`[data-room-type-plan-field="${name}"]`) : form.elements[name];
+            if (input.tagName === "SELECT" && (isNew || !input.options.length)) {
+              for (const option of source.options) input.add(option.cloneNode(true));
+            }
+            if (isNew || input.dataset.lastDefault === undefined || input.value === input.dataset.lastDefault) {
+              input.value = restored?.[name] ?? source.value;
+            }
+            input.dataset.lastDefault = source.value;
+          }
+          const dailyStatus = row.querySelector("[data-room-daily-rate-status]");
+          const dailyDraft = roomRateDraft(row);
+          if (dailyStatus) {
+            const labels = document.querySelector("[data-daily-rate-form]").dataset;
+            const fixed = Number(row.querySelector('[name="new_room_price"]').value) !== Number(field("price"))
+              || row.querySelector('[name="new_room_currency"]').value !== field("currency");
+            const enabled = dailyDraft ? dailyDraft.enabled
+              : planRow.dataset.dailyRateEnabled === "true" && !fixed;
+            dailyStatus.textContent = enabled ? labels.enabledLabel : labels.disabledLabel;
+          }
+          body.append(row);
+        }
+      }
+      for (const row of previous.values()) {
+        if (!used.has(row) && row.dataset.primaryRoom === undefined) row.remove();
+      }
+      if (!savedCount) {
+        const firstPlan = rows()[0];
+        const count = Number(firstPlan.querySelector('[data-room-type-plan-field="room_count"]').value);
+        const guests = Number(firstPlan.querySelector('[data-room-type-plan-field="guest_count"]').value);
+        const guestCell = body.querySelector('[data-room-value="guests"]');
+        if (guestCell && Number.isInteger(count) && count > 0 && Number.isInteger(guests) && guests >= 0) {
+          guestCell.textContent = Math.ceil(guests / count);
+        }
+      }
+      form.querySelector("[data-room-preview-notice]").hidden = position <= (savedCount || 1);
+    };
     const updateRows = () => {
       const currentRows = rows();
       currentRows.forEach((row) => {
@@ -26,6 +152,7 @@
       for (const field of [roomTypeField, roomCountField, guestCountField, priceField, currencyField]) {
         field.dispatchEvent(new Event("change", { bubbles: true }));
       }
+      updateRoomRows();
       updateTotal();
     };
 
@@ -33,38 +160,116 @@
       if (!footer) return;
       const start = Date.parse(`${form.elements.check_in.value}T00:00:00Z`);
       const end = Date.parse(`${form.elements.check_out.value}T00:00:00Z`);
-      const nights = (end - start) / 86400000;
+      const roomStays = [...form.querySelectorAll("[data-room-stay]")];
+      const roomPreviews = [...form.querySelectorAll("[data-room-preview]")];
+      let incomplete = false;
       const totals = new Map();
-      for (const row of rows()) {
+      for (const [planIndex, row] of rows().entries()) {
         const roomCount = Number(row.querySelector('[data-room-type-plan-field="room_count"]').value);
         const basePrice = Number(row.querySelector('[data-room-type-plan-field="price"]').value);
         const currency = row.querySelector('[data-room-type-plan-field="currency"]').value;
-        if (!Number.isInteger(nights) || nights < 1 || !Number.isInteger(roomCount) || roomCount < 1 ||
+        if (!Number.isInteger(roomCount) || roomCount < 1 ||
             !Number.isFinite(basePrice) || basePrice < 0 || !currency) continue;
-        let total = basePrice * nights * roomCount;
-        if (row.dataset.dailyRateEnabled === "true") {
-          try {
-            const rates = JSON.parse(row.dataset.dailyRates || "{}");
+        const matchingRooms = roomStays.filter((stay) => stay.dataset.typePlanId === row.dataset.planId);
+        const matchingPreviews = roomPreviews.filter((stay) => stay.dataset.sourceKey === row.dataset.previewKey);
+        if (roomStays.length && !row.dataset.planId && matchingRooms.length) {
+          incomplete = true;
+          continue;
+        }
+        const stays = matchingRooms.map((stay) => {
+          const price = stay.querySelector('[name="room_price"]');
+          const roomCurrency = stay.querySelector('[name="room_currency"]');
+          const changed = price && roomCurrency && (
+            Number(price.value) !== Number(stay.dataset.savedPrice)
+            || roomCurrency.value !== stay.dataset.savedCurrency
+          );
+          return {
+            start: Date.parse(`${stay.querySelector('[name="check_in"]').value}T00:00:00Z`),
+            end: Date.parse(`${stay.querySelector('[name="check_out"]').value}T00:00:00Z`),
+            count: 1,
+            price: changed ? Number(price.value) : basePrice,
+            currency: changed ? roomCurrency.value : currency,
+            fixedPrice: changed,
+            draft: roomRateDraft(stay),
+          };
+        });
+        for (const preview of matchingPreviews) {
+          const price = Number(preview.querySelector('[name="new_room_price"]').value);
+          const roomCurrency = preview.querySelector('[name="new_room_currency"]').value;
+          stays.push({
+            start: Date.parse(`${preview.querySelector('[name="new_room_check_in"]').value}T00:00:00Z`),
+            end: Date.parse(`${preview.querySelector('[name="new_room_check_out"]').value}T00:00:00Z`),
+            count: 1, price, currency: roomCurrency,
+            fixedPrice: price !== basePrice || roomCurrency !== currency,
+            draft: roomRateDraft(preview),
+          });
+        }
+        if (!roomStays.length && planIndex === 0 && !roomPreviews.some((preview) =>
+          preview.dataset.position === "1"
+        )) {
+          stays.unshift({start, end, count: 1, price: basePrice, currency});
+        }
+        if (stays.length !== roomCount) {
+          incomplete = true;
+          continue;
+        }
+        for (const stay of stays) {
+          const nights = (stay.end - stay.start) / 86400000;
+          if (!Number.isInteger(nights) || nights < 1) {
+            incomplete = true;
+            continue;
+          }
+          if (!Number.isFinite(stay.price) || stay.price < 0 || !stay.currency) {
+            incomplete = true;
+            continue;
+          }
+          if (stay.draft?.invalid) {
+            incomplete = true;
+            continue;
+          }
+          const dailyEnabled = stay.draft ? stay.draft.enabled
+            : row.dataset.dailyRateEnabled === "true" && !stay.fixedPrice;
+          if (dailyEnabled) {
+            let rates;
+            if (stay.draft) {
+              rates = Object.fromEntries(stay.draft.rates.map((rate) => [rate.service_date, rate]));
+            } else {
+              try {
+                rates = JSON.parse(row.dataset.dailyRates || "{}");
+              } catch {
+                rates = {};
+              }
+            }
             const nightlyDates = [];
-            for (let timestamp = start; timestamp < end; timestamp += 86400000) {
+            for (let timestamp = stay.start; timestamp < stay.end; timestamp += 86400000) {
               nightlyDates.push(new Date(timestamp).toISOString().slice(0, 10));
             }
-            if (nightlyDates.every((serviceDate) => rates[serviceDate])) {
+            if ((!stay.draft || stay.draft.rates.length === nights)
+                && nightlyDates.every((serviceDate) => rates[serviceDate])) {
               for (const serviceDate of nightlyDates) {
                 const rate = rates[serviceDate];
                 const rateCurrency = rate.currency || currency;
+                if (!Number.isFinite(Number(rate.amount)) || Number(rate.amount) < 0) {
+                  incomplete = true;
+                  continue;
+                }
                 totals.set(rateCurrency, (totals.get(rateCurrency) || 0) +
-                  Number(rate.amount) * roomCount);
+                  Number(rate.amount) * stay.count);
               }
               continue;
             }
-          } catch {
-            // Invalid cached rates are ignored; the server remains authoritative.
+            if (roomStays.length || roomPreviews.length) {
+              incomplete = true;
+              continue;
+            }
           }
+          totals.set(stay.currency, (totals.get(stay.currency) || 0) + stay.price * nights * stay.count);
         }
-        totals.set(currency, (totals.get(currency) || 0) + total);
       }
-      footer.querySelector("[data-room-total]").textContent = [...totals].map(([currency, amount]) =>
+      if (roomStays.some((stay) => !rows().some((row) => row.dataset.planId === stay.dataset.typePlanId))) {
+        incomplete = true;
+      }
+      footer.querySelector("[data-room-total]").textContent = incomplete ? "—" : [...totals].map(([currency, amount]) =>
         `${new Intl.NumberFormat(document.documentElement.lang || "tr-TR", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
@@ -78,6 +283,7 @@
       if (addButton) {
         const row = rows()[0].cloneNode(true);
         row.dataset.planId = "";
+        delete row.dataset.previewKey;
         row.dataset.dailyRateEnabled = "false";
         row.dataset.dailyRates = "{}";
         row.querySelector('[name="room_type_plan_id"]').value = "";
@@ -99,15 +305,33 @@
 
     for (const tab of form.querySelectorAll("[data-reservation-tab]")) {
       tab.addEventListener("click", () => {
-        if (footer) footer.hidden = tab.dataset.reservationTab !== "room-type";
+        if (footer) footer.hidden = !["room-type", "rooms"].includes(tab.dataset.reservationTab);
       });
     }
     for (const field of [form.elements.check_in, form.elements.check_out]) {
-      field.addEventListener("change", updateTotal);
+      field.addEventListener("change", () => {
+        updateRoomRows();
+        updateTotal();
+      });
     }
+    for (const name of ["board", "credit_type", "payment_type"]) {
+      form.elements[name].addEventListener("change", updateRoomRows);
+    }
+    form.querySelector("[data-room-assignment-rows]")?.addEventListener("input", (event) => {
+      if (["new_room_price", "new_room_currency", "room_price", "room_currency"].includes(event?.target?.name)) {
+        const row = event.target.closest("[data-room-preview], [data-room-stay]");
+        const nightly = row.querySelector("[data-room-daily-rates]");
+        if (nightly) nightly.value = "";
+        const status = row.querySelector("[data-room-daily-rate-status]");
+        if (status) status.textContent = document.querySelector("[data-daily-rate-form]").dataset.disabledLabel;
+      }
+      updateTotal();
+    });
+    form.querySelector("[data-room-assignment-rows]")?.addEventListener("change", updateTotal);
     if (footer) {
-      footer.hidden = form.querySelector('[data-reservation-tab][aria-selected="true"]')
-        ?.dataset.reservationTab !== "room-type";
+      footer.hidden = !["room-type", "rooms"].includes(
+        form.querySelector('[data-reservation-tab][aria-selected="true"]')?.dataset.reservationTab,
+      );
     }
     updateRows();
   }
@@ -119,10 +343,15 @@
   const rateRows = dialog?.querySelector("[data-daily-rate-rows]");
   const confirmDialog = document.querySelector("[data-daily-rate-confirm]");
   if (!dialog || !rateForm || !toggle || !rateRows || !confirmDialog || !form || !planList) return;
+  let activeRoomRow = null;
 
-  const dateRange = () => {
-    const start = Date.parse(`${form.elements.check_in.value}T00:00:00Z`);
-    const end = Date.parse(`${form.elements.check_out.value}T00:00:00Z`);
+  const dateRange = (roomButton) => {
+    const roomRow = roomButton?.closest("[data-room-preview], [data-room-stay]");
+    const prefix = roomRow?.hasAttribute("data-room-preview") ? "new_room_" : "";
+    const checkIn = roomRow ? roomRow.querySelector(`[name="${prefix}check_in"]`).value : form.elements.check_in.value;
+    const checkOut = roomRow ? roomRow.querySelector(`[name="${prefix}check_out"]`).value : form.elements.check_out.value;
+    const start = Date.parse(`${checkIn}T00:00:00Z`);
+    const end = Date.parse(`${checkOut}T00:00:00Z`);
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return [];
     const dates = [];
     for (let timestamp = start; timestamp < end; timestamp += 86400000) {
@@ -131,7 +360,7 @@
     return dates;
   };
 
-  const populateRates = (planRow) => {
+  const populateRates = (planRow, roomButton, draft) => {
     rateRows.replaceChildren();
     let savedRates = {};
     try {
@@ -139,7 +368,8 @@
     } catch {
       savedRates = {};
     }
-    for (const serviceDate of dateRange()) {
+    if (draft) savedRates = Object.fromEntries(draft.rates.map((rate) => [rate.service_date, rate]));
+    for (const serviceDate of dateRange(roomButton)) {
       const saved = savedRates[serviceDate] || {};
       const row = document.createElement("tr");
       const dateCell = document.createElement("td");
@@ -162,7 +392,8 @@
       currency.setAttribute("aria-label", "Döviz");
       const sourceCurrency = planRow.querySelector('[data-room-type-plan-field="currency"]');
       for (const option of sourceCurrency.options) currency.add(option.cloneNode(true));
-      currency.value = saved.currency || sourceCurrency.value;
+      const roomCurrency = activeRoomRow?.querySelector('[name="new_room_currency"], [name="room_currency"]');
+      currency.value = saved.currency || roomCurrency?.value || sourceCurrency.value;
       currencyCell.append(currency);
 
       const priceCell = document.createElement("td");
@@ -205,12 +436,37 @@
     }
   };
 
-  const openRateDialog = (planRow) => {
-    if (!planRow?.dataset.planId) return;
+  const openRateDialog = (planRow, roomButton = null) => {
+    const roomRow = roomButton?.closest("[data-room-preview], [data-room-stay]");
+    if (!planRow || (!planRow.dataset.planId && !roomRow)) return;
+    if (!dateRange(roomButton).length) {
+      showRateError("invalidDates");
+      return;
+    }
+    activeRoomRow = roomRow || null;
+    let draft = roomRow ? roomRateDraft(roomRow) : null;
+    if (draft?.invalid) draft = null;
     rateForm.querySelector("[data-rate-plan-id]").value = planRow.dataset.planId;
-    channelRoomType.value = planRow.dataset.channelRoomType;
-    toggle.checked = planRow.dataset.dailyRateEnabled === "true";
-    populateRates(planRow);
+    rateForm.querySelector("[data-rate-room-plan-id]").value = roomButton?.dataset.roomPlanId || "";
+    channelRoomType.replaceChildren();
+    const channelTypes = new Set([...planList.querySelectorAll("[data-room-type-plan-row]")]
+      .map((row) => row.querySelector('[data-room-type-plan-field="room_type"]').value));
+    for (const roomType of channelTypes) {
+      const option = document.createElement("option");
+      option.value = option.textContent = roomType;
+      channelRoomType.add(option);
+    }
+    channelRoomType.value = draft?.channel_room_type
+      || planRow.dataset.channelRoomType
+      || planRow.querySelector('[data-room-type-plan-field="room_type"]').value;
+    const price = roomRow?.querySelector('[name="new_room_price"], [name="room_price"]');
+    const currency = roomRow?.querySelector('[name="new_room_currency"], [name="room_currency"]');
+    const fixed = price && (Number(price.value) !== Number(planRow.querySelector('[data-room-type-plan-field="price"]').value)
+      || currency.value !== planRow.querySelector('[data-room-type-plan-field="currency"]').value);
+    toggle.checked = draft ? draft.enabled : planRow.dataset.dailyRateEnabled === "true" && !fixed;
+    dialog.querySelector("[data-daily-rate-close]").textContent = roomRow
+      ? rateForm.dataset.applyLabel : rateForm.dataset.closeLabel;
+    populateRates(planRow, roomButton, draft);
     dialog.showModal();
   };
 
@@ -218,6 +474,19 @@
     const openButton = event.target.closest("[data-daily-rate-open]");
     if (openButton && !openButton.disabled) {
       openRateDialog(openButton.closest("[data-room-type-plan-row]"));
+    }
+  });
+
+  form.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-room-daily-rate-open], [data-new-room-daily-rate-open]");
+    if (!button) return;
+    const roomRow = button.closest("[data-room-preview], [data-room-stay]");
+    const planRow = [...planList.querySelectorAll("[data-room-type-plan-row]")]
+      .find((row) => roomRow.hasAttribute("data-room-preview")
+        ? row.dataset.previewKey === roomRow.dataset.sourceKey
+        : row.dataset.planId === button.dataset.roomDailyRateOpen);
+    if (planRow) {
+      openRateDialog(planRow, button);
     }
   });
 
@@ -233,9 +502,40 @@
     }
   });
 
+  const applyRates = () => {
+    if (!activeRoomRow) {
+      rateForm.requestSubmit();
+      return;
+    }
+    if (!rateForm.reportValidity()) return;
+    const payload = {
+      enabled: toggle.checked, channel_room_type: channelRoomType.value,
+      rates: toggle.checked ? [...rateRows.querySelectorAll("tr")].map((row) => ({
+        service_date: row.querySelector('[name="service_date"]').value,
+        currency: row.querySelector('[name="rate_currency"]').value,
+        amount: row.querySelector('[name="rate_amount"]').value,
+        is_free: row.querySelector('input[type="checkbox"]').checked,
+      })) : [],
+    };
+    const input = activeRoomRow.querySelector("[data-room-daily-rates]");
+    input.value = JSON.stringify(payload);
+    input.dispatchEvent(new Event("input", {bubbles: true}));
+    activeRoomRow.querySelector("[data-room-daily-rate-status]").textContent = payload.enabled
+      ? rateForm.dataset.enabledLabel : rateForm.dataset.disabledLabel;
+    form.querySelector("[data-room-rate-status]").hidden = false;
+    form.querySelector("[data-room-rate-error]").hidden = true;
+    dialog.close();
+    activeRoomRow = null;
+  };
+  rateForm.addEventListener("submit", (event) => {
+    if (activeRoomRow) {
+      event.preventDefault();
+      applyRates();
+    }
+  });
   dialog.querySelector("[data-daily-rate-close]").addEventListener("click", () => {
     if (!toggle.checked) {
-      rateForm.requestSubmit();
+      applyRates();
       return;
     }
     const missing = [...rateRows.querySelectorAll("tr")].find((row) => {
@@ -247,7 +547,7 @@
       confirmDialog.showModal();
       return;
     }
-    rateForm.requestSubmit();
+    applyRates();
   });
   confirmDialog.querySelector("[data-rate-confirm-return]").addEventListener("click", () => {
     confirmDialog.close();
@@ -260,6 +560,9 @@
 
   const initialPlanId = dialog.dataset.openPlanId;
   if (initialPlanId) {
-    openRateDialog(planList.querySelector(`[data-room-type-plan-row][data-plan-id="${CSS.escape(initialPlanId)}"]`));
+    const roomButton = dialog.dataset.openRoomId
+      ? form.querySelector(`[data-room-daily-rate-open][data-room-plan-id="${CSS.escape(dialog.dataset.openRoomId)}"]`)
+      : null;
+    openRateDialog(planList.querySelector(`[data-room-type-plan-row][data-plan-id="${CSS.escape(initialPlanId)}"]`), roomButton);
   }
 })();

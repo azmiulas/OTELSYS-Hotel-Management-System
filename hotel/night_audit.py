@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -39,39 +40,116 @@ def reservation_balance(reservation):
     )
 
 
+def room_plan_balance(room_plan):
+    reservation = room_plan.reservation
+    payments = reservation.payments.filter(room_plan=room_plan)
+    postings = reservation.audit_postings.filter(room_plan=room_plan)
+    manual_postings = reservation.manual_postings.filter(room_plan=room_plan)
+    if reservation.opening_balance_at:
+        payments = payments.filter(created_at__gt=reservation.opening_balance_at)
+        postings = postings.filter(audit__completed_at__gt=reservation.opening_balance_at)
+        manual_postings = manual_postings.filter(created_at__gt=reservation.opening_balance_at)
+    return (
+        (postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
+        + (manual_postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
+        - (payments.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
+    )
+
+
+def unassigned_reservation_balance(reservation):
+    if reservation.needs_opening_balance and reservation.opening_balance is None:
+        return None
+    payments = reservation.payments.filter(room_plan__isnull=True)
+    postings = reservation.audit_postings.filter(room_plan__isnull=True)
+    manual_postings = reservation.manual_postings.filter(room_plan__isnull=True)
+    balance = reservation.opening_balance or Decimal("0")
+    if reservation.opening_balance_at:
+        payments = payments.filter(created_at__gt=reservation.opening_balance_at)
+        postings = postings.filter(audit__completed_at__gt=reservation.opening_balance_at)
+        manual_postings = manual_postings.filter(created_at__gt=reservation.opening_balance_at)
+    return (
+        balance
+        + (postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
+        + (manual_postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
+        - (payments.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
+    )
+
+
 def audit_snapshot(day):
     reservations = Reservation.objects.filter(
         check_in__lte=day.date,
         status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
     ).select_related("room").prefetch_related(
         "nightly_rates", "room_type_plans__nightly_rates",
-        "additional_room_assignments__room", "guests",
+        "additional_room_assignments__room", "room_plans__room", "guests",
     ).order_by("room__number", "pk")
     missing, departures, problems, postings, unpriced_rates = [], [], [], [], []
     for reservation in reservations:
+        room_plans = list(reservation.room_plans.all())
+        individual_stays = any(
+            plan.check_in is not None or plan.check_out is not None or plan.status is not None
+            for plan in room_plans
+        )
         if len(reservation.assigned_rooms) < max(1, reservation.room_count):
             if reservation.status == Reservation.Status.RESERVED:
                 missing.append((reservation, gettext_noop("Ön rezervasyona tüm odalar atanmamış")))
             else:
                 problems.append((reservation, gettext_noop("Check-in/check-out kaydında tüm odalar atanmamış.")))
             continue
-        if reservation.status == Reservation.Status.RESERVED:
+        if not individual_stays and reservation.status == Reservation.Status.RESERVED:
             missing.append((reservation, gettext_noop("Check-in yapılmadı")))
             continue
+        if individual_stays:
+            if any(
+                plan.effective_status == Reservation.Status.RESERVED
+                and plan.effective_check_in <= day.date
+                for plan in room_plans
+            ):
+                missing.append((reservation, gettext_noop("Check-in yapılmadı")))
+            due_rooms = [
+                plan for plan in room_plans
+                if plan.effective_status == Reservation.Status.CHECKED_IN
+                and plan.effective_check_out <= day.date
+            ]
+            departures.extend(due_rooms)
         if (
+            not individual_stays
+            and
             reservation.status == Reservation.Status.CHECKED_IN
             and not reservation.no_show
             and len(reservation.guests.all()) < reservation.guest_count
         ):
             missing.append((reservation, gettext_noop("Müşteri kaydı eksik")))
-        if reservation.status == Reservation.Status.CHECKED_OUT:
+        if individual_stays and not reservation.no_show:
+            staying = [
+                plan for plan in room_plans
+                if plan.effective_status == Reservation.Status.CHECKED_IN
+                and plan.effective_check_in <= day.date < plan.effective_check_out
+            ]
+            if any(plan.planned_guest_count is None for plan in staying):
+                problems.append((reservation, gettext_noop("Oda başına kişi dağılımı eksik.")))
+            else:
+                guests = list(reservation.guests.all())
+                if any(
+                    sum(
+                        guest.room_plan_id == plan.pk
+                        or (guest.room_plan_id is None and guest.room_id == plan.room_id)
+                        for guest in guests
+                    ) < plan.planned_guest_count
+                    for plan in staying
+                ):
+                    missing.append((reservation, gettext_noop("Müşteri kaydı eksik")))
+        if not individual_stays and reservation.status == Reservation.Status.CHECKED_OUT:
             if not reservation.checked_out_at:
                 problems.append((reservation, gettext_noop("Check-out zamanı bilinmiyor.")))
                 continue
             if timezone.localdate(reservation.checked_out_at) <= day.date:
                 continue
-        if reservation.status == Reservation.Status.CHECKED_IN and reservation.check_out <= day.date:
-            departures.append(reservation)
+        if not individual_stays and reservation.status == Reservation.Status.CHECKED_IN and reservation.check_out <= day.date:
+            if reservation.room_count > 1 and len(room_plans) == reservation.room_count:
+                departures.extend(room_plans)
+            else:
+                departures.append(reservation)
             continue
         balance = reservation_balance(reservation)
         if balance is None:
@@ -79,10 +157,61 @@ def audit_snapshot(day):
         plans = list(reservation.room_type_plans.all())
         if not plans:
             plans = [None]
+        if (
+            len(room_plans) != reservation.room_count
+            or {plan.room_id for plan in room_plans} != {room.pk for room in reservation.assigned_rooms}
+            or sum(plan.room_count for plan in plans if plan) not in (0, reservation.room_count)
+        ):
+            problems.append((reservation, gettext_noop("Oda ve oda tipi planları eşleşmiyor.")))
+            continue
+        mapped_counts = Counter(plan.room_type_plan_id for plan in room_plans)
+        has_mapping = any(plan.room_type_plan_id for plan in room_plans)
+        if has_mapping and (
+            None in mapped_counts
+            or {plan.pk for plan in plans if plan} != set(mapped_counts)
+            or any(mapped_counts[plan.pk] != plan.room_count for plan in plans if plan)
+        ):
+            problems.append((reservation, gettext_noop("Oda ve oda tipi planları eşleşmiyor.")))
+            continue
+        type_counts = Counter(plan.room_type.upper() for plan in plans if plan)
         reservation_has_unpriced = False
         reservation_has_rate_problem = False
         reservation_has_fixed_rate_problem = False
         for plan in plans:
+            room_count = max(1, plan.room_count if plan else reservation.room_count)
+            if has_mapping:
+                plan_rooms = [
+                    room_plan for room_plan in room_plans if room_plan.room_type_plan_id == plan.pk
+                ]
+            elif len(plans) == 1:
+                plan_rooms = room_plans
+            elif type_counts[plan.room_type.upper()] == 1:
+                matches = [
+                    room_plan for room_plan in room_plans
+                    if room_plan.room.room_type.upper() == plan.room_type.upper()
+                ]
+                plan_rooms = matches if len(matches) == room_count else []
+            else:
+                plan_rooms = []
+            if individual_stays:
+                if not plan_rooms:
+                    problems.append((reservation, gettext_noop("Oda tarihleri için fiyat planlarını odalarla eşleştirin.")))
+                    continue
+                plan_rooms = [
+                    room_plan for room_plan in plan_rooms
+                    if room_plan.effective_check_in <= day.date < room_plan.effective_check_out
+                    and (
+                        room_plan.effective_status == Reservation.Status.CHECKED_IN
+                        or (
+                            room_plan.effective_status == Reservation.Status.CHECKED_OUT
+                            and room_plan.checked_out_at is not None
+                            and timezone.localdate(room_plan.checked_out_at) > day.date
+                        )
+                    )
+                ]
+                room_count = len(plan_rooms)
+                if not room_count:
+                    continue
             nightly = (
                 next((rate for rate in plan.nightly_rates.all() if rate.service_date == day.date), None)
                 if plan else next(
@@ -100,11 +229,11 @@ def audit_snapshot(day):
                 else (plan.currency if plan else reservation.currency)
             )
             is_free = bool(nightly and nightly.is_free) or reservation.free_apply
-            room_count = max(1, plan.room_count if plan else reservation.room_count)
             if (daily_rate_missing or charge_amount <= 0) and not is_free:
                 unpriced_rates.append({
                     "reservation": reservation,
                     "plan": plan,
+                    "room_plans": plan_rooms,
                     "amount": charge_amount,
                     "currency": charge_currency,
                     "room_count": room_count,
@@ -141,6 +270,7 @@ def audit_snapshot(day):
             postings.append({
                 "reservation": reservation,
                 "plan": plan,
+                "room_plans": plan_rooms,
                 "room_count": room_count,
                 "currency": charge_currency,
                 "rate": rate,
@@ -172,6 +302,14 @@ def audit_signature_data(day, snapshot):
                 row["reservation"].pk,
                 row["reservation"].assigned_room_numbers,
                 row["plan"].pk if row["plan"] else None,
+                [
+                    [
+                        plan.pk, plan.room_id, plan.effective_check_in.isoformat(),
+                        plan.effective_check_out.isoformat(), plan.effective_status,
+                        str(plan.checked_out_at or ""),
+                    ]
+                    for plan in row["room_plans"]
+                ],
                 row["room_count"],
                 row["reservation"].room_count,
                 row["reservation"].guest_name,

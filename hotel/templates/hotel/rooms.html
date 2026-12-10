@@ -20,15 +20,15 @@
 <section class="room-grid" aria-label="{% translate 'Oda durumları' %}" data-housekeeping-sync="{% url 'housekeeping_statuses' %}">
   {% for item in room_cards %}
   <div class="room-card-wrap" data-room-id="{{ item.room.pk }}" data-status="{{ item.room.housekeeping_status }}" data-occupied="{% if item.occupied %}1{% else %}0{% endif %}" data-reserved="{% if item.reserved %}1{% else %}0{% endif %}" data-arrival="{% if item.has_arrival %}1{% else %}0{% endif %}" data-arrived="{% if item.arrived %}1{% else %}0{% endif %}" data-departing="{% if item.departing %}1{% else %}0{% endif %}" data-guests="{{ item.guest_count }}" data-children="{{ item.children_count }}">
-    <a {% if item.reservation %}target="_blank" rel="noopener"{% else %}data-reservation-modal{% endif %} class="room-card {% if item.reservation.status == 'Check-in' %}occupied{% elif item.reservation %}reserved{% else %}free{% endif %}{% if item.room.housekeeping_status == 'dnd' %} dnd{% elif item.room.housekeeping_status == 'dirty' %} dirty{% endif %}{% if item.reservation and item.reservation.status == 'Check-in' and item.reservation.check_out <= business_day.date %} departing{% endif %}"
-       href="{% if item.reservation %}{% url 'room_folio' item.reservation.pk %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}" aria-describedby="room-info-{{ item.room.pk }}">
+    <a {% if item.reservation %}target="_blank" rel="noopener"{% else %}data-reservation-modal{% endif %} class="room-card {% if item.occupied %}occupied{% elif item.reserved %}reserved{% else %}free{% endif %}{% if item.room.housekeeping_status == 'dnd' %} dnd{% elif item.room.housekeeping_status == 'dirty' %} dirty{% endif %}{% if item.departing %} departing{% endif %}"
+       href="{% if item.reservation %}{% url 'room_folio' item.reservation.pk %}{% if item.reservation.room_count > 1 and item.room_plan %}?room_plan={{ item.room_plan.pk }}{% endif %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}" aria-describedby="room-info-{{ item.room.pk }}">
       <div class="room-folder-back" aria-hidden="true"></div>
       <svg class="room-folder-outline" viewBox="0 0 100 15" preserveAspectRatio="none" aria-hidden="true"><path d="M 0.5 7 Q 0.5 1 4 1 L 22 1 C 30 1 30 9 38 9 L 95 9 Q 99.5 9 99.5 14" vector-effect="non-scaling-stroke" /></svg>
       {% if item.reservation %}<div class="room-folder-document" aria-hidden="true"><span class="room-document-name">{% with guest=item.reservation.guests.all.0 %}{% if guest %}{{ guest.first_name }} {{ guest.last_name }}{% else %}{{ item.reservation.guest_name }}{% endif %}{% endwith %}</span><span class="room-document-agency">{% translate "Acente" %}: {{ item.reservation.agency|default:"—" }}</span></div>{% endif %}
       <div class="room-folder-face">
         <div class="room-card-top"><strong>{{ item.room.number }}</strong></div>
         {% if item.has_arrival %}<span class="room-block-marker" aria-label="{% translate 'Bugün için odaya atanmış rezervasyon var' %}">B</span>{% endif %}
-        {% if item.reservation %}<span class="room-guest-count" aria-label="{% blocktranslate count count=item.reservation.guest_count %}{{ count }} kişi{% plural %}{{ count }} kişi{% endblocktranslate %}">{{ item.reservation.guest_count }}</span>{% endif %}
+        {% if item.reservation %}<span class="room-guest-count" aria-label="{% blocktranslate count count=item.display_guest_count %}{{ count }} kişi{% plural %}{{ count }} kişi{% endblocktranslate %}">{{ item.display_guest_count }}</span>{% endif %}
       </div>
     </a>
     {% if item.reservation %}
@@ -39,13 +39,13 @@
       <div>{% translate "Rez. Grup Ad: Desteklenmiyor" %}</div>
       <div>{% translate "Rezervasyon sahibi" %}: {{ item.reservation.guest_name }}</div>
       <div>{% translate "Kişi Adet" %}: {{ item.reservation.guest_count }}{% if item.reservation.children_count %} · {% translate "Çocuk" %}: {{ item.reservation.children_count }}{% endif %}</div>
-      <div>{% translate "Giriş Tarihi" %}: {{ item.reservation.check_in|date:"d.m.Y" }}</div>
-      <div>{% translate "Çıkış Tarihi" %}: {{ item.reservation.check_out|date:"d.m.Y" }}</div>
+      <div>{% translate "Giriş Tarihi" %}: {{ item.room_check_in|date:"d.m.Y" }}</div>
+      <div>{% translate "Çıkış Tarihi" %}: {{ item.room_check_out|date:"d.m.Y" }}</div>
       <div class="room-info-guest-list">
         <span class="room-info-guest-list-label">{% translate "Misafir Listesi" %}</span>
         {% for guest in item.reservation.guests.all %}<span>{{ guest.first_name }} {{ guest.last_name }}</span>{% empty %}<span>—</span>{% endfor %}
       </div>
-      <div>{% translate "Pansiyon Tip" %}: {{ item.reservation.board|default:"—" }}</div>
+      <div>{% translate "Pansiyon Tip" %}: {% if item.room_plan %}{{ item.room_plan.effective_board|default:"—" }}{% else %}{{ item.reservation.board|default:"—" }}{% endif %}</div>
     </div>
     {% else %}
     <div class="room-info room-info-empty" id="room-info-{{ item.room.pk }}" role="tooltip" hidden>
@@ -57,18 +57,18 @@
       <summary aria-label="{% blocktranslate with number=item.room.number %}{{ number }} numaralı oda işlemleri{% endblocktranslate %}"><span aria-hidden="true">⋮</span></summary>
       <div class="room-actions-menu">
         {% if not item.reservation %}<a data-reservation-modal href="{% url 'reservation_create' %}?room={{ item.room.pk }}">{% translate "Walk-in (rezervasyon oluştur)" %}</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Walk-in</button>{% endif %}
-        {% if item.reservation.status == "Rezervasyon" %}
-        <a target="_blank" rel="noopener" href="{% url 'check_in' item.reservation.pk %}">Check-in</a>
-        <a target="_blank" rel="noopener" href="{% url 'check_in' item.reservation.pk %}">{% translate "Hızlı Check-in" %}</a>
+        {% if item.room_status == "Rezervasyon" %}
+        <a target="_blank" rel="noopener" href="{% if item.reservation.room_count > 1 and item.room_plan %}{% url 'room_plan_check_in' item.reservation.pk item.room_plan.pk %}{% else %}{% url 'check_in' item.reservation.pk %}{% endif %}">Check-in</a>
+        <a target="_blank" rel="noopener" href="{% if item.reservation.room_count > 1 and item.room_plan %}{% url 'room_plan_check_in' item.reservation.pk item.room_plan.pk %}{% else %}{% url 'check_in' item.reservation.pk %}{% endif %}">{% translate "Hızlı Check-in" %}</a>
         {% else %}
         <button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Check-in</button>
         <button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">{% translate "Hızlı Check-in" %}</button>
         {% endif %}
         <button type="button" data-room-block-launch data-room-id="{{ item.room.pk }}" data-block-url="{% url 'room_block_quick_check_in' item.room.pk %}">{% translate "Oda Blokaj" %}</button>
         <div class="room-actions-divider"></div>
-        {% if item.reservation.status == "Check-in" and not item.check_in_cancel_error %}<form method="post" action="{% url 'cancel_room_check_in' item.reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<input type="hidden" name="return_to" value="rooms"><button type="submit">{% translate "Check-in İptal" %}</button></form>{% else %}<button type="button" disabled title="{{ item.check_in_cancel_error|default:'Bu oda için kullanılamıyor' }}">{% translate "Check-in İptal" %}</button>{% endif %}
+        {% if item.room_status == "Check-in" and not item.check_in_cancel_error and item.reservation.room_count == 1 %}<form method="post" action="{% url 'cancel_room_check_in' item.reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<input type="hidden" name="return_to" value="rooms"><button type="submit">{% translate "Check-in İptal" %}</button></form>{% else %}<button type="button" disabled title="{{ item.check_in_cancel_error|default:'Bu oda için kullanılamıyor' }}">{% translate "Check-in İptal" %}</button>{% endif %}
         <div class="room-actions-divider"></div>
-        {% if item.reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'check_out' item.reservation.pk %}">Checkout</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Checkout</button>{% endif %}
+        {% if item.room_status == "Check-in" %}<a target="_blank" rel="noopener" href="{% if item.reservation.room_count > 1 and item.room_plan %}{% url 'room_plan_check_out' item.reservation.pk item.room_plan.pk %}{% else %}{% url 'check_out' item.reservation.pk %}{% endif %}">Checkout</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Checkout</button>{% endif %}
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Grup Checkout" %}</button>
         <div class="room-actions-divider"></div>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Rezervasyondaki Diğer Odaları Seç" %}</button>
@@ -94,8 +94,8 @@
         </details>
         <div class="room-actions-divider"></div>
         <div class="room-financial-actions">
-          {% if item.reservation.status == "Check-in" %}<a data-room-posting data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' item.reservation.pk %}">Posting</a>{% else %}<button type="button" disabled title="{% translate 'Yalnızca check-in yapılmış konaklamalarda kullanılabilir' %}">Posting</button>{% endif %}
-          {% if item.reservation %}<a data-payment-modal href="{% url 'room_payment' item.reservation.pk %}">{% translate "Ödeme" %}</a>{% else %}<button type="button" disabled title="{% translate 'Ödeme için önce rezervasyon oluşturun' %}">{% translate "Ödeme" %}</button>{% endif %}
+          {% if item.room_status == "Check-in" %}<a data-room-posting data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' item.reservation.pk %}{% if item.reservation.room_count > 1 %}?room={{ item.room.pk }}{% endif %}">Posting</a>{% else %}<button type="button" disabled title="{% translate 'Yalnızca check-in yapılmış konaklamalarda kullanılabilir' %}">Posting</button>{% endif %}
+          {% if item.reservation %}<a data-payment-modal href="{% url 'room_payment' item.reservation.pk %}{% if item.reservation.room_count > 1 %}?room={{ item.room.pk }}{% endif %}">{% translate "Ödeme" %}</a>{% else %}<button type="button" disabled title="{% translate 'Ödeme için önce rezervasyon oluşturun' %}">{% translate "Ödeme" %}</button>{% endif %}
         </div>
         <div class="room-actions-divider"></div>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Detay" %}</button>

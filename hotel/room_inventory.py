@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.db.models import Count, Exists, OuterRef, Q
 
-from .models import Reservation, ReservationAdditionalRoom, Room, RoomDateLock, RoomPayment, RoomTypeRate
+from .models import Reservation, ReservationAdditionalRoom, ReservationRoomPlan, Room, RoomDateLock, RoomPayment, RoomTypeRate
 
 
 ROOM_TYPE_RANKS = {
@@ -45,7 +45,20 @@ def _room_unavailable(room, service_date, *, ignore_reservation_id=None):
     ).distinct()
     if ignore_reservation_id:
         reservations = reservations.exclude(pk=ignore_reservation_id)
-    return reservations.exists()
+    for reservation in reservations.prefetch_related("room_plans"):
+        plan = next((p for p in reservation.room_plans.all() if p.room_id == room.pk), None)
+        if plan is None or _room_plan_occupies(plan, service_date):
+            return True
+    return False
+
+
+def _room_plan_occupies(plan, service_date):
+    if plan.effective_status == Reservation.Status.CANCELLED:
+        return False
+    end = plan.effective_check_out
+    if plan.effective_status == Reservation.Status.CHECKED_OUT and plan.checked_out_on:
+        end = min(end, plan.checked_out_on)
+    return plan.effective_check_in <= service_date < end
 
 
 def _guaranteed_roomless_reservations(service_date, *, ignore_reservation_id=None):
@@ -64,7 +77,7 @@ def _guaranteed_roomless_reservations(service_date, *, ignore_reservation_id=Non
 
 
 def _allocate_guaranteed_reservations(
-    service_date, free_rooms, *, ignore_reservation_id=None, reservations=None,
+    service_date, free_rooms, *, ignore_reservation_id=None, reservations=None, demand_counts=None,
 ):
     room_ranks = {
         room.pk: ROOM_TYPE_RANKS.get(room.room_type.upper(), 0)
@@ -79,7 +92,11 @@ def _allocate_guaranteed_reservations(
         requested_type = reservation.room_type.upper()
         rank = ROOM_TYPE_RANKS.get(requested_type, 0)
         assigned_count = int(reservation.room_id is not None) + reservation.additional_room_count
-        for _ in range(max(0, reservation.room_count - assigned_count)):
+        count = (
+            demand_counts[reservation.pk] if demand_counts is not None
+            else max(0, reservation.room_count - assigned_count)
+        )
+        for _ in range(count):
             demands.append((rank, requested_type, reservation.pk))
 
     assigned = set()
@@ -168,13 +185,23 @@ def availability_options(
         "room_type", "room_count", "booking_status", "status", "check_in", "check_out",
     ))
     additional_room_ids = defaultdict(set)
+    plans_by_reservation = defaultdict(dict)
+    unassigned_plans_by_reservation = defaultdict(list)
     if reservations:
         for reservation_id, room_id in ReservationAdditionalRoom.objects.filter(
             reservation_id__in=[reservation.pk for reservation in reservations],
         ).values_list("reservation_id", "room_id"):
             additional_room_ids[reservation_id].add(room_id)
+        for plan in ReservationRoomPlan.objects.filter(
+            reservation_id__in=[reservation.pk for reservation in reservations],
+        ).select_related("reservation"):
+            if plan.room_id:
+                plans_by_reservation[plan.reservation_id][plan.room_id] = plan
+            else:
+                unassigned_plans_by_reservation[plan.reservation_id].append(plan)
     occupied_by_day = defaultdict(set)
     guaranteed_by_day = defaultdict(list)
+    guaranteed_counts_by_day = defaultdict(dict)
     tentative_bookings = []
     guaranteed_statuses = {
         Reservation.BookingStatus.GUARANTEED,
@@ -207,13 +234,26 @@ def availability_options(
             assigned_room_ids.add(reservation.room_id)
         if assigned_room_ids:
             for service_date in _nights(start, end):
-                occupied_by_day[service_date].update(assigned_room_ids)
+                occupied_by_day[service_date].update(
+                    room_id for room_id in assigned_room_ids
+                    if room_id not in plans_by_reservation[reservation.pk]
+                    or _room_plan_occupies(plans_by_reservation[reservation.pk][room_id], service_date)
+                )
         if (
             reservation.booking_status in guaranteed_statuses
             or (reservation.booking_status == "" and reservation.has_paid_payment)
         ) and len(assigned_room_ids) < reservation.room_count:
             for service_date in _nights(start, end):
-                guaranteed_by_day[service_date].append(reservation)
+                unassigned = unassigned_plans_by_reservation[reservation.pk]
+                known_plan_count = len(unassigned) + len(plans_by_reservation[reservation.pk])
+                demand_count = (
+                    sum(_room_plan_occupies(plan, service_date) for plan in unassigned)
+                    if known_plan_count == reservation.room_count
+                    else reservation.room_count - len(assigned_room_ids)
+                )
+                if demand_count:
+                    guaranteed_by_day[service_date].append(reservation)
+                    guaranteed_counts_by_day[service_date][reservation.pk] = demand_count
 
     locked_by_day = defaultdict(set)
     for service_date, room_id in RoomDateLock.objects.filter(
@@ -232,6 +272,7 @@ def availability_options(
             service_date,
             free_rooms,
             reservations=guaranteed_by_day[service_date],
+            demand_counts=guaranteed_counts_by_day[service_date],
         )
         if shortages:
             shortages_by_day.append({"date": service_date, "shortages": shortages})

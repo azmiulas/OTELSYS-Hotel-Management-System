@@ -26,6 +26,7 @@
   font: 11px Arial, sans-serif;
 }
 .folio-title { display: flex; justify-content: space-between; gap: 10px; padding: 2px 6px; background: #e8ebf3; border-bottom: 1px solid #879bb7; font-size: 10px; }
+.folio-scope-notice { padding: 4px 8px; background: #fff1c8; font-weight: bold; }
 .folio-toolbar { display: flex; flex-wrap: wrap; align-items: stretch; background: #a9bfdf; border-bottom: 1px solid #8195b4; }
 .folio-toolbar a, .folio-toolbar button, .folio-detail-actions a, .folio-detail-actions button {
   display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 6px;
@@ -125,6 +126,8 @@
 .summary-field { margin: 4px 0; }
 .summary-field strong { width: 62%; padding: 3px; border: 1px solid #dba16b; background: #ffc286; text-align: center; font-size: 17px; }
 .summary-field.small strong { font-size: 11px; text-align: right; }
+.folio-room-balances { display: grid; gap: 4px; margin: 8px 0; padding: 6px; border: 1px solid #6f86a6; background: #e4effb; }
+.folio-room-balances div { display: flex; justify-content: space-between; gap: 8px; }
 .summary-contact { display: grid; gap: 3px; margin-top: 12px; overflow-wrap: anywhere; font-size: 10px; }
 .folio-statusbar { display: flex; flex-wrap: wrap; gap: 0; background: #ececf0; border-top: 1px solid #8494ae; font-size: 10px; }
 .folio-statusbar span { padding: 3px 8px; border-right: 1px solid #c6cbd4; }

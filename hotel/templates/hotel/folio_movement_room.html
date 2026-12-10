@@ -1,0 +1,1 @@
+{% load i18n %}{% if row.room_plan %}{% if row.room_plan.room %}{{ row.room_plan.room.number }}{% else %}{% translate "Oda planı" %} {{ row.room_plan.position }}{% endif %}{% elif reservation.room_count > 1 %}{% translate "Ortak / eski" %}{% else %}{{ reservation.assigned_room_numbers|default:"—" }}{% endif %}

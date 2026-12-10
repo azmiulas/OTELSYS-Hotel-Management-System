@@ -308,6 +308,8 @@ def process_message(message, session):
             return _("%(number)s numaralı rezervasyonu bulamadım.") % {"number": reservation_number}
 
         if re.search(r"\b(check\s*-?\s*out|checkout|cikis yap)\b", text):
+            if reservation.room_count > 1:
+                return _("Çok odalı rezervasyonlarda check-out işlemini oda ekranından ayrı ayrı yapın.")
             if reservation.status != Reservation.Status.CHECKED_IN:
                 return _("Check-out yalnızca check-in yapılmış rezervasyonlarda mümkündür.")
             if reservation.room is None:
@@ -522,6 +524,8 @@ def confirm_pending_action(pending, decision="confirm"):
                 return _("Rezervasyonun odası bu sırada değişmiş. Yeniden kontrol edin.")
             if reservation.status != pending["expected_status"]:
                 return _("Rezervasyon durumu bu sırada değişmiş. Yeniden kontrol edin.")
+            if reservation.room_count > 1:
+                return _("Çok odalı rezervasyonlarda check-out işlemini oda ekranından ayrı ayrı yapın.")
             if reservation.status != Reservation.Status.CHECKED_IN:
                 return _("Check-out yalnızca check-in yapılmış rezervasyonlarda mümkündür.")
             reservation.status = Reservation.Status.CHECKED_OUT
