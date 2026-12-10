@@ -2640,13 +2640,9 @@ def reservation_room_options(request, pk):
                         break
                     source = rate_mapping[plan.pk]
                     changed = price != source.price or currency != source.currency
-                    if changed:
-                        if plan.effective_status == Reservation.Status.CHECKED_OUT:
-                            error = _("Check-out yapılmış odanın fiyatı değiştirilemez.")
-                        else:
-                            error = _room_rate_split_error(plan, plans, rate_mapping)
-                        if error:
-                            break
+                    if changed and plan.effective_status == Reservation.Status.CHECKED_OUT:
+                        error = _("Check-out yapılmış odanın fiyatı değiştirilemez.")
+                        break
                     parsed_prices.append((price, currency, changed))
             list(Room.objects.select_for_update().filter(
                 pk__in=[plan.room_id for plan in plans if plan.room_id],
@@ -2703,7 +2699,9 @@ def reservation_room_options(request, pk):
             else:
                 for plan, (price, currency, changed) in zip(plans, parsed_prices):
                     if changed:
-                        source = _isolate_room_rate_plan(reservation, plan, plans, rate_mapping)
+                        # Room and room-type tabs share the same mapped base rate.
+                        # Updating a room row therefore updates its room-type plan too.
+                        source = rate_mapping[plan.pk]
                         source.price, source.currency = price, currency
                         source.nightly_rates.all().delete()
                         source.daily_rate_enabled = False
