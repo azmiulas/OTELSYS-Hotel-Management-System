@@ -77,7 +77,7 @@
   <nav class="plan-months" aria-label="{% translate 'Ay seçimi' %}">
     {% for month in months %}<a href="?start={{ month.first }}&amp;end={{ month.last }}"{% if month.date.month == selected_date.month %} aria-current="date"{% endif %}>{{ month.date|date:"F" }}</a>{% endfor %}
   </nav>
-  <p class="plan-note">{% translate "Doluluk ve diğer istatistikler henüz hesaplanmıyor." %}</p>
+  <p class="plan-note">{% translate "Doluluk, oda kapasitesi ve rezervasyon hareketleri kayıtlı verilerden hesaplanır. Özel gün, EB.Kalan, BKon, KKon, OOO ve OOS alanları henüz veri kaynağına bağlı değildir." %}</p>
   <div class="plan-table-wrap">
     <table class="plan-table">
       <thead><tr>
@@ -88,8 +88,13 @@
         <th>EB.Kalan</th><th>OOO</th><th>OOS</th>
       </tr></thead>
       <tbody>{% for day in dates %}
-        <tr{% if day|date:"w" == "0" or day|date:"w" == "6" %} class="plan-weekend"{% endif %}>
-          <th scope="row">{{ day|date:"d F Y l" }}</th>{% for column in empty_columns %}<td>—</td>{% endfor %}
+        <tr{% if day.date|date:"w" == "0" or day.date|date:"w" == "6" %} class="plan-weekend"{% endif %}>
+          <th scope="row">{{ day.date|date:"d F Y l" }}</th>
+          <td>{{ day.special_day }}</td><td>{{ day.capacity }}</td><td>{{ day.occupied }}</td><td>{{ day.free }}</td>
+          <td>{{ day.occupancy_percent|floatformat:2 }}</td><td>{{ day.guaranteed }}</td><td>{{ day.optional }}</td>
+          <td>{{ day.waitlist }}</td><td>{{ day.quota }}</td><td>{{ day.bkon|default:"—" }}</td><td>{{ day.kkon|default:"—" }}</td>
+          <td>{{ day.arrivals }}</td><td>{{ day.departures }}</td><td>{{ day.people }}</td>
+          <td>{{ day.early_booking_remaining|default:"—" }}</td><td>{{ day.ooo|default:"—" }}</td><td>{{ day.oos|default:"—" }}</td>
         </tr>
       {% empty %}<tr><td colspan="18">{% translate "Geçerli bir tarih aralığı seçin." %}</td></tr>{% endfor %}</tbody>
     </table>
