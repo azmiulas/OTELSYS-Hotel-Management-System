@@ -2329,7 +2329,7 @@ def _reservation_plan_daily_statistics(start, end):
         free_count = max(0, capacity - occupied_count)
         rows.append({
             "date": day,
-            "special_day": "—",
+            "special_day": "",
             "capacity": capacity,
             "occupied": occupied_count,
             "free": free_count,
