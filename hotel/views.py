@@ -2928,7 +2928,7 @@ def reservation_room_type_mapping(request, pk):
 def reservation_edit(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
     original_room_count = reservation.room_count
-    editable_statuses = (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
+    editable_statuses = (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN, Reservation.Status.CANCELLED)
     if reservation.status not in editable_statuses:
         messages.error(request, _("Bu durumdaki rezervasyon düzenlenemez."))
         return redirect("reservation_screen", pk=pk)
@@ -3133,6 +3133,8 @@ def reservation_edit(request, pk):
                         updated.exchange_rate, updated.exchange_rate_date = rate, rate_date
                     if updated.booking_status == Reservation.BookingStatus.CANCELLED:
                         updated.status = Reservation.Status.CANCELLED
+                    elif locked_status == Reservation.Status.CANCELLED:
+                        updated.status = Reservation.Status.RESERVED
                     updated.save()
                     _save_room_type_plans(updated, room_type_rows)
                     new_room_error = _save_new_room_rows(updated, new_room_rows)
