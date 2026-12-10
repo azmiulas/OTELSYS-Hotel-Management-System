@@ -1,0 +1,49 @@
+{% extends "hotel/base.html" %}
+{% load i18n static %}
+{% block title %}Rezervasyon Ana Detay Ekranı · OTELSYS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_day_list.css' %}">{% endblock %}
+{% block content %}
+<section class="reservation-day-page" aria-label="{% translate 'Rezervasyon ana detay ekranı' %}">
+  <div class="reservation-day-title">{% translate "REZERVASYON ANA DETAY EKRANI" %} · {{ selected_day|date:"d.m.Y" }}</div>
+  <div class="reservation-day-toolbar">
+    <a href="{% url 'reservation_create' %}" data-reservation-modal><span class="toolbar-icon">✚</span>{% translate "Yeni Kayıt" %}</a>
+    <a href="{% url 'reservation_plan' %}"><span class="toolbar-icon close-icon">×</span>{% translate "Kapat" %}</a>
+  </div>
+  <div class="reservation-day-table-wrap">
+    <table class="reservation-day-table">
+      <colgroup>
+        <col class="c-no"><col class="c-status"><col class="c-arrival"><col class="c-agency">
+        <col class="c-guest"><col class="c-ref"><col class="c-checkin"><col class="c-checkout">
+        <col class="c-rooms"><col class="c-people"><col class="c-board"><col class="c-roomno">
+        <col class="c-price"><col class="c-currency"><col class="c-credit"><col class="c-source">
+        <col class="c-created"><col class="c-updated">
+      </colgroup>
+      <thead><tr>
+        <th>NO</th><th>{% translate "Durum" %}</th><th>Checkin</th><th>{% translate "Firma" %}</th>
+        <th>{% translate "Adı Soyadı / Grup Adı" %}</th><th>Ref</th><th>Checkin</th><th>Checkout</th>
+        <th>{% translate "Oda" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Pansiyon" %}</th>
+        <th>{% translate "Oda No" %}</th><th>Fi...</th><th>{% translate "Döviz" %}</th><th>K...</th>
+        <th>{% translate "Kaynak" %}</th><th>{% translate "Kayıt" %}</th><th>{% translate "DüzeltmeTarih" %}</th>
+      </tr></thead>
+      <tbody class="reservation-day-filter-row"><tr><td colspan="18"></td></tr></tbody>
+      <tbody>
+        {% for reservation in reservations %}
+          <tr class="{% if reservation.status == 'Iptal' or reservation.booking_status == 'cancelled' %}is-cancelled{% elif reservation.status == 'Check-in' or reservation.status == 'Check-out' or reservation.checked_in_on %}is-arrived{% else %}is-not-arrived{% endif %}">
+            <td>{{ reservation.reservation_id }}</td>
+            <td>{% if reservation.status == "Iptal" or reservation.booking_status == "cancelled" %}{% translate "İptal" %}{% elif reservation.booking_status %}{{ reservation.get_booking_status_display }}{% else %}{{ reservation.get_status_display }}{% endif %}</td>
+            <td>{% if reservation.status == "Check-in" or reservation.status == "Check-out" or reservation.checked_in_on %}{% translate "Geldi" %}{% else %}{% translate "Gelmedi" %}{% endif %}</td>
+            <td>{{ reservation.agency }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.agency_reference }}</td>
+            <td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
+            <td>{{ reservation.room_count }}</td><td>{{ reservation.guest_count }}</td><td>{{ reservation.board }}</td>
+            <td>{{ reservation.assigned_room_numbers }}</td><td>{{ reservation.price|floatformat:2 }}</td><td>{{ reservation.currency }}</td>
+            <td>{{ reservation.get_credit_type_display }}</td><td>{{ reservation.get_source_display }}</td>
+            <td>{{ reservation.created_at|date:"d.m.Y H:i:s" }}</td><td></td>
+          </tr>
+        {% empty %}
+          <tr class="reservation-day-empty"><td colspan="18">{% translate "Bu tarihte rezervasyon bulunamadı." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
