@@ -173,6 +173,15 @@
       open(input);
       input.setAttribute("aria-expanded", "true");
     });
+    // Prevent the browser's native date popup from opening after our custom picker.
+    input.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (activeInput !== input) {
+        open(input);
+        input.setAttribute("aria-expanded", "true");
+      }
+    });
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
