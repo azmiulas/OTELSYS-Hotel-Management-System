@@ -2419,6 +2419,7 @@ def reservation_day_list(request, day):
     return render(request, "hotel/reservation_day_list.html", {
         "selected_day": selected_day,
         "reservations": reservations,
+        "modal": request.GET.get("modal") == "1",
     })
 
 
