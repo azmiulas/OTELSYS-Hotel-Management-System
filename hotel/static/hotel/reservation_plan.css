@@ -103,7 +103,7 @@ body.reservation-plan-view .plan-note { display: none; }
 body.reservation-plan-view .plan-table-wrap { width: 100%; overflow: auto; background: #fff; }
 body.reservation-plan-view .plan-table { width: 100%; min-width: 1120px; table-layout: fixed; border-collapse: collapse; background: #fff; font: 10px Tahoma, Arial, sans-serif; }
 body.reservation-plan-view .plan-table th,
-body.reservation-plan-view .plan-table td { height: 16px; min-height: 16px; padding: 1px 3px; border: 1px solid #8da3c5; color: #000; font: 10px/13px Tahoma, Arial, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+body.reservation-plan-view .plan-table td { height: 16px; min-height: 16px; padding: 1px 3px; border: 0; color: #000; font: 10px/13px Tahoma, Arial, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 body.reservation-plan-view .plan-table thead th { height: 18px; background: #d5dce7; color: #111; font-weight: bold; text-align: left; }
 body.reservation-plan-view .plan-table tbody th { min-width: 0; width: 235px; font-weight: normal; text-align: left; }
 body.reservation-plan-view .plan-table tbody tr:nth-child(even) { background: #f7f8fb; }
@@ -112,7 +112,7 @@ body.reservation-plan-view .plan-table tbody tr:first-child { background: #639bd
 body.reservation-plan-view .plan-table tbody tr:first-child th,
 body.reservation-plan-view .plan-table tbody tr:first-child td { color: #fff; }
 body.reservation-plan-view .plan-table tfoot th,
-body.reservation-plan-view .plan-table tfoot td { height: 18px; background: #e2e4ec; border: 1px solid #8da3c5; font-weight: bold; }
+body.reservation-plan-view .plan-table tfoot td { height: 18px; background: #e2e4ec; border: 0; font-weight: bold; }
 body.reservation-plan-view .plan-table tfoot th { text-align: left; }
 body.reservation-plan-view .plan-table th:nth-child(1) { width: 235px; }
 body.reservation-plan-view .plan-table th:nth-child(2) { width: 135px; }
@@ -132,3 +132,10 @@ body.reservation-plan-view .plan-table th:nth-child(15) { width: 78px; }
   body.reservation-plan-view .plan-placeholder-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   body.reservation-plan-view .plan-table { min-width: 1120px; }
 }
+
+/* Keep the Aston forecast grid clean: no cell outlines or separator rules. */
+body.reservation-plan-view .plan-table,
+body.reservation-plan-view .plan-table th,
+body.reservation-plan-view .plan-table td { border: 0 !important; }
+body.reservation-plan-view .plan-table thead { border-bottom: 1px solid #9aa9bb; }
+body.reservation-plan-view .plan-table tfoot { border-top: 1px solid #9aa9bb; }
