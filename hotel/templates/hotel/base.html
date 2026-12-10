@@ -6,6 +6,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}OTELSYS{% endblock %}</title>
+  <meta name="otelsys-business-day" content="{{ business_day.date|date:'Y-m-d' }}">
+  <link rel="stylesheet" href="{% static 'hotel/unified_date_picker.css' %}">
   <link rel="stylesheet" href="{% static 'hotel/app.css' %}">
   <link rel="stylesheet" href="{% static 'hotel/payment_dialog.css' %}">
   <script src="{% static 'hotel/draggable_dialog.js' %}" defer></script>
@@ -172,5 +174,6 @@
   <script src="{% static 'hotel/reservation_modal.js' %}" defer></script>
   {% endif %}
   <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
+  <script src="{% static 'hotel/unified_date_picker.js' %}" defer></script>
 </body>
 </html>
