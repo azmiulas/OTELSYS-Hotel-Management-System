@@ -20,3 +20,6 @@
 .otelsys-date-picker-footer button:hover{background:#f3f6fa}
 input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer}
 @media(max-width:420px){.otelsys-date-picker{width:min(292px,calc(100vw - 16px))}}
+/* The custom OTELSYS calendar is the only date picker shown. */
+input[type="date"]{appearance:none;-webkit-appearance:none}
+input[type="date"]::-webkit-calendar-picker-indicator{display:none!important;opacity:0;pointer-events:none}
