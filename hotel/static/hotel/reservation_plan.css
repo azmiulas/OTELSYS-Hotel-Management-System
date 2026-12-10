@@ -133,12 +133,13 @@ body.reservation-plan-view .plan-table th:nth-child(15) { width: 78px; }
   body.reservation-plan-view .plan-table { min-width: 1120px; }
 }
 
-/* Keep the Aston forecast grid clean: no cell outlines or separator rules. */
-body.reservation-plan-view .plan-table,
+/* Restore the forecast table cell and row borders. */
 body.reservation-plan-view .plan-table th,
-body.reservation-plan-view .plan-table td { border: 0 !important; }
-body.reservation-plan-view .plan-table thead { border-bottom: 1px solid #9aa9bb; }
-body.reservation-plan-view .plan-table tfoot { border-top: 1px solid #9aa9bb; }
+body.reservation-plan-view .plan-table td {
+  border: 1px solid #7192e3 !important;
+}
+body.reservation-plan-view .plan-table thead { border-bottom: 1px solid #536fae; }
+body.reservation-plan-view .plan-table tfoot { border-top: 1px solid #536fae; }
 
 
 /* Aston-style totals strip fixed to the bottom edge of the forecast screen. */
