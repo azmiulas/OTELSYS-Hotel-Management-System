@@ -2256,7 +2256,7 @@ def _reservation_plan_daily_statistics(start, end):
         Reservation.objects.filter(check_in__lte=end, check_out__gt=start)
         .exclude(status=Reservation.Status.CANCELLED)
         .select_related("room")
-        .prefetch_related("room_plans", "additional_room_assignments__room", "payments")
+        .prefetch_related("room_plans", "additional_room_assignments__room")
     )
     locks = list(
         RoomDateLock.objects.filter(date__gte=start, date__lte=end)
@@ -2272,48 +2272,53 @@ def _reservation_plan_daily_statistics(start, end):
         day = start + timedelta(days=offset)
         occupied_room_ids = set()
         arrivals = departures = people = guaranteed = optional = waitlist = quota = 0
+        unassigned_guaranteed_demand = 0
+
         for reservation in reservations:
             plans = list(reservation.room_plans.all())
             additional = list(reservation.additional_room_assignments.all())
             assigned_ids = set()
-            room_units = plans if plans else [None] * max(1, reservation.room_count)
-            active_units = 0
-            for plan in plans:
-                if not _room_plan_occupies(plan, day):
-                    continue
-                active_units += 1
-                if plan.room_id:
-                    assigned_ids.add(plan.room_id)
-                if plan.effective_check_in == day:
-                    arrivals += 1
-                if plan.effective_check_out == day:
-                    departures += 1
-            if not plans and reservation.check_in <= day < reservation.check_out:
-                active_units = max(1, reservation.room_count)
-                if reservation.check_in == day:
-                    arrivals += active_units
-                if reservation.check_out == day:
-                    departures += active_units
-            if reservation.room_id_id and not plans and reservation.check_in <= day < reservation.check_out:
-                assigned_ids.add(reservation.room_id_id)
-            for assignment in additional:
-                if assignment.room_id in assigned_ids:
-                    continue
-                if not plans and reservation.check_in <= day < reservation.check_out:
-                    assigned_ids.add(assignment.room_id)
-            occupied_room_ids.update(assigned_ids)
+            if reservation.room_id:
+                assigned_ids.add(reservation.room_id)
+            assigned_ids.update(item.room_id for item in additional)
 
-            if active_units:
+            if plans:
+                active_plans = [plan for plan in plans if _room_plan_occupies(plan, day)]
+                for plan in plans:
+                    if plan.effective_status == Reservation.Status.CANCELLED:
+                        continue
+                    if plan.effective_check_in == day:
+                        arrivals += 1
+                    if plan.effective_check_out == day:
+                        departures += 1
+                active_units = len(active_plans)
+                plan_room_ids = {plan.room_id for plan in active_plans if plan.room_id}
+                occupied_room_ids.update(plan_room_ids)
+                # Additional room assignments are active for the parent stay unless a room plan
+                # explicitly controls that room's dates.
+                planned_room_ids = {plan.room_id for plan in plans if plan.room_id}
+                occupied_room_ids.update(assigned_ids - planned_room_ids)
                 planned_people = [
-                    plan.planned_guest_count for plan in plans
-                    if _room_plan_occupies(plan, day) and plan.planned_guest_count is not None
+                    plan.planned_guest_count for plan in active_plans
+                    if plan.planned_guest_count is not None
                 ]
-                people += sum(planned_people) if planned_people else reservation.guest_count
+                if active_units:
+                    people += sum(planned_people) if planned_people else reservation.guest_count
+            else:
+                active = reservation.check_in <= day < reservation.check_out
+                active_units = max(1, reservation.room_count) if active else 0
+                if reservation.check_in == day:
+                    arrivals += max(1, reservation.room_count)
+                if reservation.check_out == day:
+                    departures += max(1, reservation.room_count)
+                if active:
+                    occupied_room_ids.update(assigned_ids)
+                    people += reservation.guest_count
 
-            unassigned_units = max(0, active_units - len(assigned_ids))
             status = reservation.booking_status
             if status == Reservation.BookingStatus.GUARANTEED:
                 guaranteed += active_units
+                unassigned_guaranteed_demand += max(0, active_units - len(assigned_ids))
             elif status == Reservation.BookingStatus.OPTIONAL:
                 optional += active_units
             elif status == Reservation.BookingStatus.WAITLIST:
@@ -2322,8 +2327,7 @@ def _reservation_plan_daily_statistics(start, end):
                 quota += active_units
 
         occupied_room_ids.update(locks_by_day[day])
-        # Guaranteed room demand without a physical room assignment also consumes forecast capacity.
-        occupied_count = min(capacity, len(occupied_room_ids) + guaranteed)
+        occupied_count = min(capacity, len(occupied_room_ids) + unassigned_guaranteed_demand)
         free_count = max(0, capacity - occupied_count)
         rows.append({
             "date": day,
@@ -2346,7 +2350,6 @@ def _reservation_plan_daily_statistics(start, end):
             "oos": None,
         })
     return rows
-
 
 def reservation_plan(request):
     business_date = current_business_day().date
