@@ -2369,9 +2369,26 @@ def reservation_plan(request):
         last = date(year, month, calendar.monthrange(year, month)[1])
         return {"first": first.isoformat(), "last": last.isoformat(), "date": first}
 
+    totals = {
+        "capacity": sum(day["capacity"] for day in dates),
+        "occupied": sum(day["occupied"] for day in dates),
+        "free": sum(day["free"] for day in dates),
+        "guaranteed": sum(day["guaranteed"] for day in dates),
+        "optional": sum(day["optional"] for day in dates),
+        "waitlist": sum(day["waitlist"] for day in dates),
+        "quota": sum(day["quota"] for day in dates),
+        "arrivals": sum(day["arrivals"] for day in dates),
+        "departures": sum(day["departures"] for day in dates),
+        "people": sum(day["people"] for day in dates),
+    }
+    totals["occupancy_percent"] = round(
+        totals["occupied"] * 100 / totals["capacity"], 2
+    ) if totals["capacity"] else 0
+
     return render(request, "hotel/reservation_plan.html", {
         "date_form": form,
         "dates": dates,
+        "totals": totals,
         "empty_columns": range(17),
         "selected_date": selected_date,
         "years": [month_range(year, selected_date.month) for year in range(max(1, selected_date.year - 3), min(9999, selected_date.year + 4) + 1)],
