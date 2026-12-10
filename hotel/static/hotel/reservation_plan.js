@@ -1,14 +1,32 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const rows = document.querySelectorAll(".reservation-plan .plan-table tbody tr[data-reservation-day-url]");
-  if (rows.length) rows[0].classList.add("is-selected");
-  rows.forEach((row) => {
+  const forecastRows = document.querySelectorAll(".reservation-plan .plan-table tbody tr[data-reservation-day-url]");
+  const dayDialog = document.querySelector(".reservation-day-dialog");
+  const dayFrame = dayDialog?.querySelector("[data-reservation-day-frame]");
+
+  forecastRows.forEach((row) => {
     row.addEventListener("click", () => {
-      rows.forEach((item) => item.classList.remove("is-selected"));
+      forecastRows.forEach((item) => item.classList.remove("is-selected"));
       row.classList.add("is-selected");
     });
     row.addEventListener("dblclick", () => {
-      const url = row.dataset.reservationDayUrl;
-      if (url) window.location.assign(url);
+      if (!dayDialog || !dayFrame) return;
+      const url = new URL(row.dataset.reservationDayUrl, window.location.href);
+      url.searchParams.set("modal", "1");
+      dayFrame.src = url.href;
+      dayDialog.showModal();
     });
+  });
+
+  window.addEventListener("message", (event) => {
+    if (event.origin !== window.location.origin || event.source !== dayFrame?.contentWindow) return;
+    if (event.data?.type === "otelsys-open-reservation" && event.data.url) {
+      const link = document.createElement("a");
+      link.href = event.data.url;
+      window.openReservationDialog?.(link);
+    }
+  });
+
+  dayDialog?.addEventListener("close", () => {
+    dayFrame?.removeAttribute("src");
   });
 });
