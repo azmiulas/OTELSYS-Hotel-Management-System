@@ -1,22 +1,22 @@
-.page.reservation-plan-page { width: 100%; max-width: none; padding: 8px; }
-.reservation-plan { min-height: calc(100vh - 200px); background: #adbfda; color: #000; font: 11px Tahoma, Arial, sans-serif; }
+.page.reservation-plan-page { width: 100%; max-width: none; padding: 6px; }
+.reservation-plan { min-height: calc(100vh - 200px); background: #adbfda; color: #000; font: 10px Tahoma, Arial, sans-serif; }
 .plan-toolbar { display: flex; flex-wrap: wrap; background: linear-gradient(#f7f7fa, #b2b5cb); border-bottom: 1px solid #838aa8; }
-.plan-toolbar a, .plan-toolbar button, .plan-action, .plan-submit { padding: 6px 8px; border: 1px solid #929ab2; background: linear-gradient(#fafafa, #c2c5d8); color: #000; font: bold 11px Tahoma, Arial, sans-serif; }
+.plan-toolbar a, .plan-toolbar button, .plan-action, .plan-submit { padding: 3px 5px; border: 1px solid #929ab2; background: linear-gradient(#fafafa, #c2c5d8); color: #000; font: bold 10px Tahoma, Arial, sans-serif; }
 .plan-toolbar button:disabled { color: #6b7280; }
-.plan-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; }
+.plan-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 6px; }
 .plan-date-fields, .plan-placeholder-fields { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 2px 8px; }
 .plan-date-fields { width: 184px; }
 .plan-placeholder-fields { grid-template-columns: 238px 202px 180px; }
 .plan-filters label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: bold; }
-.plan-filters input, .plan-filters select { width: 114px; height: 20px; border: 1px solid #929ab2; background: #fff; font: inherit; }
+.plan-filters input, .plan-filters select { width: 114px; height: 18px; border: 1px solid #929ab2; background: #fff; font: inherit; }
 .plan-date-fields input { width: 90px; }
 .plan-filters input:disabled, .plan-filters select:disabled { background: #e8ebf0; }
 .plan-picker-field { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: bold; }
 .plan-picker { position: relative; font-weight: normal; }
-.plan-picker summary { display: block; position: relative; width: 129px; height: 20px; border: 1px solid #929ab2; background: #fff; cursor: pointer; list-style: none; }
+.plan-picker summary { display: block; position: relative; width: 129px; height: 18px; border: 1px solid #929ab2; background: #fff; cursor: pointer; list-style: none; }
 .plan-picker-field:nth-child(-n+2) .plan-picker summary { width: 179px; }
 .plan-picker summary::-webkit-details-marker { display: none; }
-.plan-picker summary::after { position: absolute; top: 0; right: 0; bottom: 0; width: 14px; border-left: 1px solid #929ab2; background: linear-gradient(#fff, #b2b5cb); content: "▾"; text-align: center; line-height: 18px; }
+.plan-picker summary::after { position: absolute; top: 0; right: 0; bottom: 0; width: 14px; border-left: 1px solid #929ab2; background: linear-gradient(#fff, #b2b5cb); content: "▾"; text-align: center; line-height: 16px; }
 .plan-picker[open] summary { background: #fffbc9; }
 .plan-picker-popup { position: absolute; z-index: 30; top: 100%; left: 0; width: 215px; border: 1px solid #8a8fa2; background: #fff; box-shadow: 2px 3px 4px #17203340; font: 11px Tahoma, Arial, sans-serif; }
 .plan-picker-heading, .plan-picker-agency-heading { padding: 3px; border-bottom: 1px solid #929ab2; background: linear-gradient(#f7f7fa, #d3d4dd); text-align: center; }
@@ -28,18 +28,18 @@
 .plan-filters .plan-picker-checkboxes input { width: auto; height: auto; margin: 1px; }
 .plan-picker-footer { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 3px; border-top: 1px solid #929ab2; background: #eee; color: #404957; }
 .plan-picker-footer button { flex: 0 0 20px; border: 0; background: #bc3030; color: #fff; cursor: pointer; }
-.plan-submit { min-height: 42px; cursor: pointer; }
+.plan-submit { min-height: 28px; cursor: pointer; }
 .plan-errors { flex-basis: 100%; color: #9c1020; }
 .plan-errors ul { margin: 0; padding-left: 20px; }
-.plan-years, .plan-months { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 5px 8px; border-top: 1px solid #5366a0; border-bottom: 1px solid #5366a0; }
+.plan-years, .plan-months { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; padding: 3px 6px; border-top: 1px solid #5366a0; border-bottom: 1px solid #5366a0; }
 .plan-years a:not(.plan-action), .plan-months a { display: inline-flex; align-items: center; gap: 3px; font-weight: bold; }
 .plan-years a:not(.plan-action)::before, .plan-months a::before { width: 10px; height: 10px; border: 1px solid #777; border-radius: 50%; background: #fff; content: ""; }
 .plan-years a[aria-current]::before, .plan-months a[aria-current]::before { border: 3px solid #0074b8; }
 .plan-months a { color: #c00; text-transform: uppercase; }
-.plan-note { margin: 0; padding: 5px 8px; color: #25334b; }
+.plan-note { margin: 0; padding: 3px 6px; color: #25334b; }
 .plan-table-wrap { overflow-x: auto; }
-.plan-table { width: 100%; min-width: 1250px; border-collapse: collapse; table-layout: auto; background: #fff; font: 11px Tahoma, Arial, sans-serif; }
-.plan-table th, .plan-table td { height: 19px; padding: 2px 4px; border: 1px solid #7192e3; text-align: right; white-space: nowrap; }
+.plan-table { width: 100%; min-width: 1250px; border-collapse: collapse; table-layout: auto; background: #fff; font: 10px Tahoma, Arial, sans-serif; }
+.plan-table th, .plan-table td { height: 16px; padding: 1px 3px; border: 1px solid #7192e3; text-align: right; white-space: nowrap; }
 .plan-table thead th { background: #e3e3ed; color: #000; text-align: left; }
 .plan-table tbody th { min-width: 180px; font-weight: normal; text-align: left; }
 .plan-table .plan-weekend { background: #c0c0ff; }
