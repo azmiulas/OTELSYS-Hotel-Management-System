@@ -58,9 +58,12 @@ if (roomPicker && reservationForm) {
     results.replaceChildren();
     status.textContent = roomPicker.dataset.loadingMessage;
     const row = activeCell.closest("tr");
-    const rowCheckIn = row.querySelector('[name="new_room_check_in"]') || checkIn;
-    const rowCheckOut = row.querySelector('[name="new_room_check_out"]') || checkOut;
-    const rowType = row.querySelector('[data-preview-value="room_type"]')?.textContent || roomType.value;
+    const rowCheckIn = row.querySelector('[name="new_room_check_in"]')
+      || row.querySelector('[name="check_in"]') || checkIn;
+    const rowCheckOut = row.querySelector('[name="new_room_check_out"]')
+      || row.querySelector('[name="check_out"]') || checkOut;
+    const rowType = row.querySelector('[data-preview-value="room_type"]')?.textContent
+      || row.dataset.roomType || roomType.value;
     if (!rowCheckIn.value || !rowCheckOut.value) {
       status.textContent = roomPicker.dataset.errorMessage;
       return;
@@ -164,9 +167,8 @@ if (roomPicker && reservationForm) {
     const customerRow = cell.closest("[data-customer-room-position]");
     const position = customerRow?.dataset.customerRoomPosition;
     if (!position) return;
-    const roomRow = [...roomRows.querySelectorAll("[data-room-preview]")].find(
-      (candidate) => candidate.dataset.position === position
-    );
+    const roomRow = [...roomRows.querySelectorAll("[data-room-preview], [data-room-stay], [data-room-assignment-row]")]
+      .find((candidate) => candidate.dataset.position === position);
     const roomCell = roomRow?.querySelector("[data-room-picker-cell]");
     if (!roomCell) return;
     const button = cell.querySelector("[data-customer-room-picker-open]");
