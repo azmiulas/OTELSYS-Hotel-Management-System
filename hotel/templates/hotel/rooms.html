@@ -64,7 +64,7 @@
         <button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Check-in</button>
         <button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">{% translate "Hızlı Check-in" %}</button>
         {% endif %}
-        <button type="button" data-room-block-launch data-room-id="{{ item.room.pk }}" data-block-url="{% url 'room_block_quick_check_in' item.room.pk %}">{% translate "Oda Blokaj" %}</button>
+        {% if not item.occupied and not item.reserved and not item.has_arrival %}<button type="button" data-room-block-launch data-room-id="{{ item.room.pk }}" data-block-url="{% url 'room_block_quick_check_in' item.room.pk %}">{% translate "Oda Blokaj" %}</button>{% else %}<button type="button" disabled title="{% translate 'Oda blokajı yalnızca boş odalarda kullanılabilir' %}">{% translate "Oda Blokaj" %}</button>{% endif %}
         <div class="room-actions-divider"></div>
         {% if item.room_status == "Check-in" and not item.check_in_cancel_error and item.reservation.room_count == 1 %}<form method="post" action="{% url 'cancel_room_check_in' item.reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<input type="hidden" name="return_to" value="rooms"><button type="submit">{% translate "Check-in İptal" %}</button></form>{% else %}<button type="button" disabled title="{{ item.check_in_cancel_error|default:'Bu oda için kullanılamıyor' }}">{% translate "Check-in İptal" %}</button>{% endif %}
         <div class="room-actions-divider"></div>
