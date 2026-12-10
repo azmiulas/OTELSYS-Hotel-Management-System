@@ -2255,6 +2255,114 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Oda fiyat planı değişti")
         self.assertEqual(first_type.nightly_rates.count(), 2)
 
+    def test_daily_price_tab_lists_each_room_night_and_currency_totals(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            room_count=2, guest_count=2, check_in=day, check_out=day + timedelta(days=3),
+        )
+        second_room = Room.objects.get(number="100B")
+        ReservationAdditionalRoom.objects.create(reservation=reservation, room=second_room)
+        first_room, second_room_plan = list(reservation.room_plans.order_by("position"))
+        first_room.check_in, first_room.check_out = day, day + timedelta(days=2)
+        second_room_plan.check_in, second_room_plan.check_out = day + timedelta(days=2), day + timedelta(days=3)
+        first_type = ReservationRoomTypePlan.objects.create(
+            reservation=reservation, position=1, room_type=self.room.room_type,
+            room_count=1, guest_count=1, price=5000, currency="TRY", daily_rate_enabled=True,
+        )
+        second_type = ReservationRoomTypePlan.objects.create(
+            reservation=reservation, position=2, room_type=second_room.room_type,
+            room_count=1, guest_count=1, price=3000, currency="USD",
+        )
+        first_room.room_type_plan, second_room_plan.room_type_plan = first_type, second_type
+        ReservationRoomPlan.objects.bulk_update(
+            [first_room, second_room_plan],
+            ["check_in", "check_out", "room_type_plan"],
+        )
+        ReservationNightlyRate.objects.bulk_create([
+            ReservationNightlyRate(
+                reservation=reservation, room_type_plan=first_type,
+                service_date=day + timedelta(days=offset), amount=amount, currency="TRY",
+            )
+            for offset, amount in enumerate((5000, 5100))
+        ])
+
+        page = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+        rows = page.context["room_daily_price_rows"]
+        self.assertEqual(
+            [(row["room_type"], row["room_number"], row["amount"], row["currency"])
+             for row in rows],
+            [
+                (self.room.room_type, self.room.number, Decimal("5000"), "TL"),
+                (self.room.room_type, self.room.number, Decimal("5100"), "TL"),
+                (second_room.room_type, second_room.number, Decimal("3000"), "USD"),
+            ],
+        )
+        self.assertEqual(page.context["room_daily_price_totals"], [
+            {"amount": Decimal("10100"), "currency": "TL"},
+            {"amount": Decimal("3000"), "currency": "USD"},
+        ])
+        self.assertContains(page, 'data-reservation-tab="price-control"')
+        self.assertContains(page, 'data-reservation-panel="price-control"')
+        self.assertEqual(page.content.decode().count('data-daily-price-row'), 3)
+
+        class FooterTotalsParser(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.in_footer = False
+                self.current_cell = None
+                self.cells = []
+
+            def handle_starttag(self, tag, attrs):
+                if tag == "tfoot":
+                    self.in_footer = True
+                elif tag == "td" and self.in_footer:
+                    self.current_cell = []
+
+            def handle_data(self, data):
+                if self.current_cell is not None:
+                    self.current_cell.append(data)
+
+            def handle_endtag(self, tag):
+                if tag == "td" and self.current_cell is not None:
+                    self.cells.append("".join(self.current_cell).strip())
+                    self.current_cell = None
+                elif tag == "tfoot":
+                    self.in_footer = False
+
+        footer_parser = FooterTotalsParser()
+        footer_parser.feed(page.content.decode())
+        self.assertEqual(len(footer_parser.cells), 3)
+        self.assertEqual(footer_parser.cells[0], footer_parser.cells[2])
+        self.assertFalse(footer_parser.cells[1])
+        self.assertTrue(footer_parser.cells[0])
+
+    def test_daily_price_tab_marks_missing_enabled_night_and_hides_partial_totals(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            room_count=2, guest_count=2, check_in=day, check_out=day + timedelta(days=2),
+        )
+        first, second = list(reservation.room_plans.order_by("position"))
+        first_type = ReservationRoomTypePlan.objects.create(
+            reservation=reservation, position=1, room_type=self.room.room_type,
+            room_count=1, guest_count=1, price=100, currency="TRY", daily_rate_enabled=True,
+        )
+        second_type = ReservationRoomTypePlan.objects.create(
+            reservation=reservation, position=2, room_type=self.room.room_type,
+            room_count=1, guest_count=1, price=200, currency="TRY",
+        )
+        first.room_type_plan, second.room_type_plan = first_type, second_type
+        ReservationRoomPlan.objects.bulk_update([first, second], ["room_type_plan"])
+        ReservationNightlyRate.objects.create(
+            reservation=reservation, room_type_plan=first_type,
+            service_date=day, amount=110, currency="TRY",
+        )
+
+        page = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+        self.assertIsNone(page.context["room_daily_price_rows"][1]["amount"])
+        self.assertEqual(page.context["room_daily_price_rows"][2]["amount"], Decimal("200"))
+        self.assertEqual(page.context["room_daily_price_totals"], [])
+        self.assertContains(page, "—")
+
     def test_room_price_and_board_changes_leave_other_rooms_and_guest_counts_unchanged(self):
         day = self.business_date
         reservation = self.create_reservation(
@@ -2394,6 +2502,33 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Her oda satırı için farklı ve geçerli bir oda seçin.")
         first.refresh_from_db()
         self.assertIsNone(first.room_id)
+
+    def test_single_room_row_options_can_be_edited_and_saved(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            check_in=day, check_out=day + timedelta(days=2),
+        )
+        plan = reservation.room_plans.get(position=1)
+        ReservationRoomTypePlan.objects.create(
+            reservation=reservation, position=1, room_type=reservation.room_type,
+            room_count=1, guest_count=reservation.guest_count, price=100, currency="TRY",
+        )
+        screen = reverse("reservation_screen", args=[reservation.pk])
+        response = self.client.get(screen)
+        self.assertContains(response, 'name="check_in" form="room-options-form"')
+        data = {
+            "return_screen": "1", "signature": response.context["room_options_signature"],
+            "room_plan_id": [plan.pk], "assigned_room_id": [reservation.room_id],
+            "board": ["BB"], "credit_type": ["standard"], "payment_type": ["self_payment"],
+            "check_in": [day.isoformat()], "check_out": [(day + timedelta(days=3)).isoformat()],
+            "room_price": ["175"], "room_currency": ["TRY"],
+        }
+        self.assertRedirects(self.client.post(reverse("reservation_room_options", args=[reservation.pk]), data), screen + "?tab=rooms")
+        plan.refresh_from_db()
+        reservation.refresh_from_db()
+        self.assertEqual(plan.effective_check_out, day + timedelta(days=3))
+        self.assertEqual(plan.effective_board, "BB")
+        self.assertEqual(reservation.room_type_plans.get().price, Decimal("175"))
 
     def test_room_nightly_draft_saves_with_date_and_board_changes_without_a_prior_save(self):
         day = self.business_date
@@ -4228,6 +4363,44 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(second_room.effective_board, "BB")
         self.assertEqual(reservation.check_out, day + timedelta(days=4))
 
+    def test_adding_a_room_adds_blank_guest_rows_for_each_room(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            room=None, room_count=1, guest_count=2,
+            check_in=day, check_out=day + timedelta(days=2),
+        )
+        type_plan = ReservationRoomTypePlan.objects.create(
+            reservation=reservation, position=1, room_type=reservation.room_type,
+            room_count=1, guest_count=2, price=reservation.price, currency=reservation.currency,
+        )
+        response = self.client.post(reverse("reservation_edit", args=[reservation.pk]), {
+            "guest_first_name": "Ada", "guest_last_name": "Yilmaz", "room": "",
+            "room_type": reservation.room_type, "room_count": "2", "guest_count": "2",
+            "children_count": "0", "price": str(reservation.price), "currency": "TRY",
+            "check_in": day.isoformat(), "check_out": (day + timedelta(days=2)).isoformat(),
+            "check_in_time": "12:00", "check_out_time": "12:00", "board": "RO",
+            "payment_type": "self_payment", "source": "individual", "credit_type": "standard",
+            "booking_status": "guaranteed",
+            "room_type_plan_id": [str(type_plan.pk)],
+            "room_type_plan_room_type": [reservation.room_type],
+            "room_type_plan_room_count": ["2"], "room_type_plan_guest_count": ["2"],
+            "room_type_plan_price": [str(reservation.price)], "room_type_plan_currency": ["TRY"],
+            "new_room_position": ["2"],
+            "new_room_check_in": [day.isoformat()],
+            "new_room_check_out": [(day + timedelta(days=2)).isoformat()],
+            "new_room_board": ["RO"], "new_room_credit_type": ["standard"],
+            "new_room_payment_type": ["self_payment"], "new_room_price": [str(reservation.price)],
+            "new_room_currency": ["TRY"], "new_room_assigned_room_id": [""],
+        })
+        self.assertRedirects(response, reverse("reservation_screen", args=[reservation.pk]))
+        plans = list(reservation.room_plans.order_by("position"))
+        self.assertEqual([plan.planned_guest_count for plan in plans], [1, 1])
+        page = self.client.get(f'{reverse("reservation_screen", args=[reservation.pk])}?tab=customers')
+        self.assertEqual([len(section["rows"]) for section in page.context["room_plan_sections"]], [1, 1])
+        self.assertContains(page, 'data-reservation-tab="customers"')
+        self.assertNotContains(page, 'data-reservation-tab="customers" disabled')
+        self.assertEqual(page.content.decode().count("data-guest-edit-row"), 2)
+
     def test_new_reservation_room_rows_keep_independent_prices_dates_and_blank_rooms(self):
         day = self.business_date
         data = {
@@ -4264,6 +4437,13 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Yeni odaların tarih, fiyat ve pansiyon bilgilerini kontrol edin.")
         self.assertEqual(Reservation.objects.count(), count)
         data["new_room_price"] = ["120", "150"]
+        data["room"] = str(self.room.pk)
+        data["new_room_assigned_room_id"] = ["", str(self.room.pk)]
+        response = self.client.post(reverse("reservation_create"), data)
+        self.assertContains(response, "Her oda satırı için farklı ve geçerli bir oda seçin.")
+        self.assertEqual(Reservation.objects.count(), count)
+        data["room"] = ""
+        data["new_room_assigned_room_id"] = ["", ""]
         response = self.client.post(reverse("reservation_create"), data)
         self.assertEqual(response.status_code, 302)
         reservation = Reservation.objects.latest("pk")
@@ -4293,6 +4473,7 @@ class ReservationWorkflowTests(TestCase):
             "new_room_payment_type": ["self_payment"], "new_room_price": ["150"],
             "new_room_currency": ["TRY"],
             "new_room_daily_rates": [""],
+            "new_room_assigned_room_id": [str(self.room.pk)],
         })
         response = self.client.post(reverse("reservation_edit", args=[reservation.pk]), data)
         self.assertRedirects(response, reverse("reservation_screen", args=[reservation.pk]))
@@ -4301,7 +4482,8 @@ class ReservationWorkflowTests(TestCase):
         third = reservation.room_plans.get(position=3)
         self.assertEqual((first.planned_guest_count, second.planned_guest_count, third.planned_guest_count), (2, 1, 1))
         self.assertEqual((first.room_type_plan.price, second.room_type_plan.price, third.room_type_plan.price), (Decimal("120"), Decimal("150"), Decimal("150")))
-        self.assertIsNone(third.room_id)
+        self.assertEqual(third.room_id, self.room.pk)
+        self.assertEqual(reservation.room_plans.filter(room=self.room).count(), 1)
 
     def test_room_type_plan_daily_rates_save_currency_and_complimentary_nights(self):
         day = self.business_date
@@ -4781,6 +4963,8 @@ class ReservationWorkflowTests(TestCase):
     def test_reservation_screen_renders_room_picker_controls(self):
         response = self.client.get(reverse("reservation_create"))
         self.assertContains(response, 'data-reservation-tab="rooms"')
+        self.assertContains(response, 'data-reservation-tab="price-control"')
+        self.assertNotContains(response, 'data-reservation-tab="price-control" disabled')
         self.assertContains(response, 'data-room-total')
         self.assertContains(response, "hotel/reservation_total.js")
         self.assertContains(response, 'type="number" min="1" step="1" value="1" data-stay-days')

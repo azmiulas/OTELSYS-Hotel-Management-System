@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-function setup({savedCount = 0, withTotal = false} = {}) {
+function setup({savedCount = 0, withTotal = false, withSummary = false} = {}) {
   const control = (value, tagName = "INPUT") => ({
     value, defaultValue: value, tagName, dataset: {}, handlers: {},
     options: ["TRY", "EUR", "USD", "RO", "BB", "standard", "self_payment"].map((value) =>
@@ -74,7 +74,9 @@ function setup({savedCount = 0, withTotal = false} = {}) {
       fields.daily_rates = control("");
       const row = {
         dataset: {}, fields,
-        querySelector: (selector) => selector === "[data-room-daily-rates]" ? fields.daily_rates
+        roomDisplay: {textContent: ""},
+        querySelector: (selector) => selector === "[data-room-number-display]" ? row.roomDisplay
+          : selector === "[data-room-daily-rates]" ? fields.daily_rates
           : fields[selector.match(/="new_room_([^"]+)"/)?.[1]],
         querySelectorAll: (selector) => selector === "[data-preview-value]" ? cells
           : Object.values(fields).filter((field) => field.dataset.previewField),
@@ -90,6 +92,14 @@ function setup({savedCount = 0, withTotal = false} = {}) {
   const notice = {};
   const total = {textContent: ""};
   const footer = {querySelector: () => total};
+  const summaryBody = {children: [], replaceChildren(...children) { this.children = children; }};
+  const summaryTotals = [{}, {}];
+  const incomplete = {};
+  const summary = {
+    dataset: {emptyLabel: "No prices"},
+    querySelector: () => summaryBody,
+    querySelectorAll: () => summaryTotals,
+  };
   const elements = Object.fromEntries(Object.entries({
     room_type: "ECO", room_count: "1", guest_count: "1", price: "100", currency: "TRY",
     check_in: "2026-12-10", check_out: "2026-12-12", board: "BB",
@@ -103,18 +113,27 @@ function setup({savedCount = 0, withTotal = false} = {}) {
       "[data-room-assignment-preview]": template,
       "[data-room-preview-notice]": notice,
       "[data-room-total-footer]": withTotal ? footer : null,
+      "[data-daily-price-summary]": withSummary ? summary : null,
+      "[data-price-control-incomplete]": incomplete,
     })[selector],
     querySelectorAll: (selector) => selector === "[data-room-stay]" ? savedRows
       : selector === "[data-room-preview]" ? previews : [],
   };
-  const document = {documentElement: {lang: "en-US"}, querySelector: (selector) =>
-    selector === "[data-reservation-form]" ? form : null};
+  const document = {
+    documentElement: {lang: "en-US"},
+    querySelector: (selector) => selector === "[data-reservation-form]" ? form : null,
+    createElement: () => ({
+      dataset: {}, children: [], append(child) { this.children.push(child); },
+    }),
+  };
   vm.runInNewContext(
     fs.readFileSync(path.join(__dirname, "../static/hotel/reservation_rate_plans.js"), "utf8"),
     {document, Event: class { constructor(type) { this.type = type; } }},
   );
   return {plans, previews, notice, savedRows, firstGuestCell, elements, makePlan, total,
+    summaryBody, summaryTotals, incomplete,
     roomInput: () => body.handlers.input(),
+    roomChange: () => body.handlers.change(),
     update: () => handlers.input()};
 }
 
@@ -259,4 +278,69 @@ test("increasing an earlier room type preserves later room drafts and their own 
   assert.equal(laterRoom.value("room_type"), "STD");
   assert.equal(JSON.parse(laterRoom.fields.daily_rates.value).rates[0].amount, "150");
   assert.equal(page.total.textContent, "910.00 TRY");
+});
+
+test("price control immediately reflects new rooms, assignments, dates, prices and currencies", () => {
+  const page = setup({withSummary: true});
+  const rendered = () => page.summaryBody.children.map((row) => row.children.map((cell) => cell.textContent));
+  assert.deepEqual(rendered().map((row) => [...row]), [
+    ["ECO", "", "10.12.2026", "100.00", "TL", "100.00"],
+    ["", "", "11.12.2026", "100.00", "TL", "100.00"],
+  ]);
+  page.plans.push(page.makePlan("STD", "1", "1"));
+  page.update();
+  const second = page.previews[1];
+  second.roomDisplay.textContent = "102";
+  second.fields.check_out.value = "2026-12-13";
+  second.fields.price.value = "150";
+  second.fields.currency.value = "EUR";
+  page.roomChange();
+  assert.deepEqual(rendered().map((row) => [...row]).slice(2), [
+    ["STD", "102", "10.12.2026", "150.00", "EUR", "150.00"],
+    ["", "", "11.12.2026", "150.00", "EUR", "150.00"],
+    ["", "", "12.12.2026", "150.00", "EUR", "150.00"],
+  ]);
+  assert.equal(page.summaryTotals[0].textContent, "450.00 EUR · 200.00 TL");
+  assert.equal(page.summaryTotals[1].textContent, page.summaryTotals[0].textContent);
+  assert.equal(page.incomplete.hidden, true);
+  page.plans.pop();
+  page.update();
+  assert.equal(rendered().length, 2);
+});
+
+test("price control shows nightly drafts and suppresses incomplete totals", () => {
+  const page = setup({withSummary: true});
+  const room = page.previews[0];
+  room.fields.daily_rates.value = JSON.stringify({
+    enabled: true, channel_room_type: "ECO", rates: [
+      {service_date: "2026-12-10", currency: "TRY", amount: "120", is_free: false},
+      {service_date: "2026-12-11", currency: "EUR", amount: "140", is_free: false},
+    ],
+  });
+  page.roomInput();
+  assert.equal(page.summaryBody.children[0].children[3].textContent, "120.00");
+  assert.equal(page.summaryTotals[0].textContent, "140.00 EUR · 120.00 TL");
+  room.fields.check_out.value = "2026-12-13";
+  page.roomInput();
+  assert.equal(page.summaryBody.children[2].children[3].textContent, "—");
+  assert.equal(page.summaryTotals[0].textContent, "—");
+  assert.equal(page.summaryTotals[1].textContent, "—");
+  assert.equal(page.incomplete.hidden, false);
+});
+
+test("price control reflects saved rates and invalid room edits independently", () => {
+  const page = setup({savedCount: 2, withSummary: true});
+  page.plans[0].fields.room_count.value = "2";
+  page.plans[0].dataset.dailyRateEnabled = "true";
+  page.plans[0].dataset.dailyRates = JSON.stringify({
+    "2026-12-10": {amount: "120", currency: "TRY"},
+    "2026-12-11": {amount: "130", currency: "TRY"},
+  });
+  page.update();
+  assert.equal(page.summaryTotals[0].textContent, "500.00 TL");
+  page.savedRows[1].fields.room_price.value = "";
+  page.roomInput();
+  assert.equal(page.summaryBody.children[2].children[3].textContent, "—");
+  assert.equal(page.summaryTotals[0].textContent, "—");
+  assert.equal(page.summaryBody.children[0].children[3].textContent, "120.00");
 });

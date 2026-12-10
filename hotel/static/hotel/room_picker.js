@@ -5,8 +5,7 @@ const reservationForm = document.querySelector("[data-reservation-form]");
 if (roomPicker && reservationForm) {
   const roomField = reservationForm.elements.room;
   const roomCell = reservationForm.querySelector("[data-room-picker-cell]");
-  const roomNumberDisplay = roomCell.querySelector("[data-room-number-display]");
-  const openButton = roomCell.querySelector("[data-room-picker-open]");
+  const roomRows = reservationForm.querySelector("[data-room-assignment-rows]");
   const checkIn = reservationForm.elements.check_in;
   const checkOut = reservationForm.elements.check_out;
   const roomType = reservationForm.elements.room_type;
@@ -14,8 +13,10 @@ if (roomPicker && reservationForm) {
   const status = roomPicker.querySelector("[data-room-search-status]");
   let selectedRoom = null;
   let showAllRooms = false;
+  let activeCell = roomCell;
 
-  const openRoomSearch = () => {
+  const openRoomSearch = (cell) => {
+    activeCell = cell;
     selectedRoom = null;
     showAllRooms = false;
     roomPicker.showModal();
@@ -23,9 +24,11 @@ if (roomPicker && reservationForm) {
   };
 
   const selectRoom = (room) => {
-    roomField.value = room.id;
-    roomCell.dataset.roomNumber = room.number;
-    roomNumberDisplay.textContent = room.number;
+    const field = activeCell.querySelector("[data-room-picker-value]") || roomField;
+    field.value = room.id;
+    activeCell.dataset.roomNumber = room.number;
+    activeCell.querySelector("[data-room-number-display]").textContent = room.number;
+    field.dispatchEvent(new Event("change", {bubbles: true}));
     roomPicker.close();
   };
 
@@ -52,21 +55,25 @@ if (roomPicker && reservationForm) {
   const loadRooms = async () => {
     results.replaceChildren();
     status.textContent = roomPicker.dataset.loadingMessage;
-    if (!checkIn.value || !checkOut.value) {
+    const row = activeCell.closest("tr");
+    const rowCheckIn = row.querySelector('[name="new_room_check_in"]') || checkIn;
+    const rowCheckOut = row.querySelector('[name="new_room_check_out"]') || checkOut;
+    const rowType = row.querySelector('[data-preview-value="room_type"]')?.textContent || roomType.value;
+    if (!rowCheckIn.value || !rowCheckOut.value) {
       status.textContent = roomPicker.dataset.errorMessage;
       return;
     }
 
     const url = new URL(roomPicker.dataset.searchUrl, window.location.href);
-    url.searchParams.set("check_in", checkIn.value);
-    url.searchParams.set("check_out", checkOut.value);
+    url.searchParams.set("check_in", rowCheckIn.value);
+    url.searchParams.set("check_out", rowCheckOut.value);
     if (roomPicker.dataset.reservationId) {
       url.searchParams.set("reservation", roomPicker.dataset.reservationId);
     }
     if (showAllRooms) {
       url.searchParams.set("all", "1");
     } else {
-      url.searchParams.set("room_type", roomType.value);
+      url.searchParams.set("room_type", rowType);
     }
 
     try {
@@ -132,23 +139,47 @@ if (roomPicker && reservationForm) {
     reservationForm.querySelector(`[data-reservation-tab="${reservationForm.dataset.initialTab}"]:not(:disabled)`)?.click();
   }
 
-  roomCell.addEventListener("click", (event) => {
-    if (event.target !== openButton && openButton.hidden && !openButton.disabled) {
-      openButton.hidden = false;
+  roomRows.querySelector("tr:not([hidden])")?.classList.add("is-selected");
+  roomRows.addEventListener("click", (event) => {
+    const row = event.target.closest("tr");
+    if (!row || !roomRows.contains(row)) return;
+    roomRows.querySelector("tr.is-selected")?.classList.remove("is-selected");
+    row.classList.add("is-selected");
+    row.querySelector('input[type="date"]:not(:disabled)')?.focus();
+    const cell = event.target.closest("[data-room-picker-cell]");
+    if (!cell) return;
+    const button = cell.querySelector("[data-room-picker-open]");
+    if (event.target === button && !button.disabled) {
+      openRoomSearch(cell);
+    } else if (button && !button.disabled) {
+      button.hidden = false;
     }
   });
-  roomCell.addEventListener("dblclick", (event) => {
-    if (event.target !== openButton && openButton.hidden && !openButton.disabled) {
-      openButton.hidden = false;
+  for (const field of reservationForm.querySelectorAll("[data-single-room-field], [data-single-room-date]")) {
+    const name = field.dataset.singleRoomField || field.dataset.singleRoomDate;
+    const source = reservationForm.elements[name];
+    if (!source) continue;
+    if (field.tagName === "SELECT" && source.tagName === "SELECT") {
+      field.replaceChildren(...[...source.options].map((option) => option.cloneNode(true)));
     }
-  });
-  openButton.addEventListener("dblclick", openRoomSearch);
-  openButton.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      openRoomSearch();
-    }
-  });
+    const sync = () => { field.value = source.value; };
+    sync();
+    source.addEventListener("change", sync);
+    field.disabled = source.disabled;
+    const applyValue = () => {
+      source.value = field.value;
+      source.dispatchEvent(new Event("change", { bubbles: true }));
+      if (name === "price" || name === "currency") {
+        const planField = reservationForm.querySelector(`[data-room-type-plan-field="${name}"]`);
+        if (planField) {
+          planField.value = field.value;
+          planField.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+    };
+    field.addEventListener("change", applyValue);
+    if (name === "price") field.addEventListener("input", applyValue);
+  }
   roomPicker.querySelector("[data-room-search-all]").addEventListener("click", () => {
     showAllRooms = true;
     selectedRoom = null;

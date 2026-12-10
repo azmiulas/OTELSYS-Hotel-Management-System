@@ -121,6 +121,22 @@
 .room-assignment-table { width: 100%; border-collapse: collapse; background: #fff; font-size: 10px; white-space: nowrap; }
 .room-assignment-table th, .room-assignment-table td { min-width: 34px; height: 22px; padding: 2px 5px; border: 1px solid #8da4c4; text-align: left; }
 .room-assignment-table th { background: #e1e5ed; font-size: 9px; letter-spacing: normal; }
+.daily-price-summary { table-layout: fixed; }
+.daily-price-summary th:nth-child(1) { width: 18%; }
+.daily-price-summary th:nth-child(2) { width: 16%; }
+.daily-price-summary th:nth-child(3) { width: 25%; }
+.daily-price-summary th:nth-child(4), .daily-price-summary th:nth-child(6) { width: 16%; }
+.daily-price-summary th:nth-child(5) { width: 9%; }
+.daily-price-summary td:nth-child(4), .daily-price-summary td:nth-child(6),
+.daily-price-summary tfoot td { text-align: right; }
+.daily-price-summary tfoot th, .daily-price-summary tfoot td { border-top: 2px solid #7189a7; background: #e1e5ed; font-weight: bold; }
+.daily-price-summary-wrap { max-height: 100%; }
+[data-price-control-incomplete] { margin: 4px 0; color: #9c1320; }
+.reservation-rooms-panel [data-room-assignment-rows] tr.is-selected { background: #4781b5; color: #fff; }
+.reservation-rooms-panel [data-room-assignment-rows] input[type="date"] { box-sizing: border-box; width: 120px; min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; }
+.reservation-rooms-panel [data-room-assignment-rows] input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
+.reservation-rooms-panel [data-room-assignment-rows] input[type="date"]:focus::-webkit-calendar-picker-indicator { background-color: #ffe500; }
+.reservation-rooms-panel [data-room-assignment-rows] input[type="date"]:focus-visible { outline: 1px solid #ffe500; outline-offset: -1px; }
 .room-assignment-picker-cell { position: relative; min-width: 48px !important; padding-right: 26px !important; cursor: pointer; }
 .room-assignment-picker-cell button, .room-search-toolbar button { min-width: 32px; border: 1px solid #879bb7; background: linear-gradient(#f6f7fa, #c2cadd); color: #111; font: bold 12px Arial, sans-serif; cursor: pointer; }
 .room-assignment-picker-cell button { position: absolute; top: 1px; right: 1px; width: 21px; min-width: 21px; height: 18px; padding: 0; }

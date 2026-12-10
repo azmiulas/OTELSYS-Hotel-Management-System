@@ -15,7 +15,7 @@ from django.core import signing
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, F, Q, Sum
+from django.db.models import Count, F, Max, Q, Sum
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -206,19 +206,20 @@ def _isolate_room_rate_plan(reservation, room_plan, room_plans, mapping):
 
 
 def _room_options_context(reservation):
-    if reservation.room_count < 2:
-        return {}
     plans = list(
         reservation.room_plans.select_related("room", "reservation", "room_type_plan").order_by("position")
     )
     type_plans = list(reservation.room_type_plans.order_by("position"))
     mapping = _room_rate_mapping(plans, type_plans)
+    if reservation.room_count == 1 and not mapping:
+        return _room_daily_price_rows(reservation)
     rooms = list(Room.objects.order_by("number"))
     for plan in plans:
         plan.display_type_plan = mapping.get(plan.pk) or plan.room_type_plan
         requested_type = plan.display_type_plan.room_type if plan.display_type_plan else reservation.room_type
         plan.assignment_rooms = [room for room in rooms if room.room_type.upper() == requested_type.upper()]
     return {
+        **_room_daily_price_rows(reservation),
         "room_option_plans": plans,
         "room_prices_editable": bool(mapping),
         "room_option_board_choices": sorted(
@@ -232,6 +233,78 @@ def _room_options_context(reservation):
         "room_options_signature": signing.dumps(
             _room_options_snapshot(reservation, plans), salt="hotel.room-options",
         ),
+    }
+
+
+def _room_daily_price_rows(reservation):
+    plans = list(
+        reservation.room_plans.select_related("room", "room_type_plan")
+        .order_by("position")
+    )
+    type_plans = list(
+        reservation.room_type_plans.prefetch_related("nightly_rates").order_by("position")
+    )
+    mapping = _room_rate_mapping(plans, type_plans)
+    legacy_rates = {
+        rate.service_date: rate
+        for rate in reservation.nightly_rates.filter(room_type_plan__isnull=True)
+    }
+    currency_labels = dict(CURRENCY_CHOICES)
+    rows = []
+    totals = defaultdict(Decimal)
+    incomplete = False
+    for room_plan in plans:
+        source = mapping.get(room_plan.pk) or room_plan.room_type_plan
+        rates = {
+            rate.service_date: rate for rate in source.nightly_rates.all()
+        } if source else legacy_rates
+        start, end = room_plan.effective_check_in, room_plan.effective_check_out
+        if not start or not end or end <= start:
+            continue
+        for offset in range((end - start).days):
+            service_date = start + timedelta(days=offset)
+            rate = rates.get(service_date)
+            missing_daily_rate = bool(
+                source and source.daily_rate_enabled and rate is None
+            )
+            amount = (
+                rate.amount if rate else
+                None if missing_daily_rate else
+                source.price if source else reservation.price
+            )
+            currency = (
+                (rate.currency or (source.currency if source else reservation.currency))
+                if rate else source.currency if source else reservation.currency
+            )
+            if amount is None:
+                incomplete = True
+            else:
+                totals[currency] += amount
+            rows.append({
+                "room_plan_id": room_plan.pk,
+                "position": room_plan.position,
+                "first_in_room": offset == 0,
+                "room_type": (
+                    room_plan.room.room_type if room_plan.room
+                    else source.room_type if source else reservation.room_type
+                ),
+                "room_number": room_plan.room.number if room_plan.room else "",
+                "service_date": service_date,
+                "amount": amount,
+                "currency": currency_labels.get(currency, currency),
+            })
+    total_rows = [
+        {"amount": amount, "currency": currency_labels.get(currency, currency)}
+        for currency, amount in sorted(totals.items())
+    ] if rows and not incomplete else []
+    return {
+        "room_daily_price_rows": rows,
+        "room_daily_price_totals": total_rows,
+        "room_daily_prices_incomplete": incomplete,
+        "legacy_daily_rates": {
+            day.isoformat(): {"amount": str(rate.amount), "currency": rate.currency or reservation.currency}
+            for day, rate in legacy_rates.items()
+        } if not type_plans else {},
     }
 
 
@@ -321,8 +394,13 @@ def _new_room_values(data):
     positions = data.getlist("new_room_position")
     values = {name: data.getlist(f"new_room_{name}") for name in _NEW_ROOM_FIELDS}
     nightly = data.getlist("new_room_daily_rates")
+    assigned = data.getlist("new_room_assigned_room_id")
+    valid_ids = [value for value in assigned if value.isascii() and value.isdecimal() and len(value) <= 18]
+    room_numbers = {str(room.pk): room.number for room in Room.objects.filter(pk__in=valid_ids)}
     return [
-        {"position": position, "daily_rates": nightly[index] if index < len(nightly) else "", **{
+        {"position": position, "daily_rates": nightly[index] if index < len(nightly) else "",
+         "assigned_room_id": assigned[index] if index < len(assigned) else "",
+         "assigned_room_number": room_numbers.get(assigned[index], "") if index < len(assigned) else "", **{
             name: items[index] if index < len(items) else ""
             for name, items in values.items()
         }}
@@ -341,6 +419,8 @@ def _parse_new_room_rows(data, type_rows, existing_count, business_date):
     if values[0] != expected or any(len(items) != len(expected) for items in values):
         return [], _("Yeni oda satırları oda adediyle eşleşmiyor; sayfayı yenileyin.")
     if "new_room_daily_rates" in data and len(data.getlist("new_room_daily_rates")) != len(expected):
+        return [], _("Yeni oda satırları oda adediyle eşleşmiyor; sayfayı yenileyin.")
+    if "new_room_assigned_room_id" in data and len(data.getlist("new_room_assigned_room_id")) != len(expected):
         return [], _("Yeni oda satırları oda adediyle eşleşmiyor; sayfayı yenileyin.")
     parsed = []
     for row in _new_room_values(data):
@@ -385,6 +465,24 @@ def _save_new_room_rows(reservation, rows):
         for row in rows
     ):
         return _("Yeni oda satırlarının fiyat eşleştirmesi değişti; sayfayı yenileyin.")
+    selected_ids = [row["assigned_room_id"] for row in rows if row["assigned_room_id"]]
+    if any(not value.isascii() or not value.isdecimal() or len(value) > 18 for value in selected_ids):
+        return _("Her oda satırı için farklı ve geçerli bir oda seçin.")
+    selected = {
+        str(room.pk): room for room in Room.objects.select_for_update().filter(pk__in=selected_ids)
+    }
+    used_ids = {str(plan.room_id) for plan in plans if plan.room_id}
+    for row in rows:
+        selected_id = row["assigned_room_id"]
+        if not selected_id:
+            continue
+        plan = by_position[row["position"]]
+        room = selected.get(selected_id)
+        if (not room or selected_id in used_ids or plan.room_id
+                or room.room_type.upper() != mapping[plan.pk].room_type.upper()):
+            return _("Her oda satırı için farklı ve geçerli bir oda seçin.")
+        used_ids.add(selected_id)
+        plan.room = room
     for row in rows:
         plan = by_position[row["position"]]
         error = _room_rate_split_error(plan, plans, mapping)
@@ -418,11 +516,18 @@ def _save_new_room_rows(reservation, rows):
         if row["daily_rates"] is not None:
             _save_room_daily_rates(reservation, plan, plans, mapping, row["daily_rates"])
     ReservationRoomPlan.objects.bulk_update(
-        plans, ["check_in", "check_out", "board", "credit_type", "payment_type"],
+        plans, ["room", "check_in", "check_out", "board", "credit_type", "payment_type"],
     )
     reservation.check_in = min(plan.effective_check_in for plan in plans)
     reservation.check_out = max(plan.effective_check_out for plan in plans)
-    reservation.save(update_fields=["check_in", "check_out"])
+    if reservation.room_id is None:
+        reservation.room_id = next((plan.room_id for plan in plans if plan.room_id), None)
+    reservation.save(update_fields=["room", "check_in", "check_out"])
+    for plan in plans:
+        if plan.room_id and plan.room_id != reservation.room_id:
+            ReservationAdditionalRoom.objects.get_or_create(reservation=reservation, room=plan.room)
+        if plan.room_id:
+            Guest.objects.filter(reservation=reservation, room_plan=plan).update(room_id=plan.room_id)
     return None
 
 
@@ -619,13 +724,26 @@ def _save_room_type_plans(reservation, rows):
             ]
             newcomers = [plan for plan in group if plan not in retained]
             guest_count = source.guest_count
-            if (
-                retained and newcomers
-                and all(plan.planned_guest_count is not None for plan in retained)
-                and sum(plan.planned_guest_count for plan in retained) <= guest_count
-            ):
-                guest_count -= sum(plan.planned_guest_count for plan in retained)
-                group = newcomers
+            if retained and newcomers:
+                minimum_counts = [
+                    max(
+                        plan.guests.count(),
+                        plan.guest_drafts.aggregate(slot=Max("slot_number"))["slot"] or 0,
+                    )
+                    for plan in group
+                ]
+                if sum(minimum_counts) <= guest_count:
+                    allocations = minimum_counts
+                    while sum(allocations) < guest_count:
+                        index = min(range(len(allocations)), key=allocations.__getitem__)
+                        allocations[index] += 1
+                    for plan, count in zip(group, allocations):
+                        plan.planned_guest_count = count
+                    group = []
+                else:
+                    for plan in newcomers:
+                        plan.planned_guest_count = 0
+                    group = []
             if group:
                 quotient, remainder = divmod(guest_count, len(group))
                 for index, plan in enumerate(group):
@@ -2385,7 +2503,6 @@ def reservation_room_options(request, pk):
         allowed_payments = {"", *Reservation.PaymentType.values}
         if (
             reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
-            or reservation.room_count < 2
             or len(plans) != reservation.room_count
             or snapshot != _room_options_snapshot(reservation, plans)
             or ids != [str(plan.pk) for plan in plans]

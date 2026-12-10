@@ -36,6 +36,11 @@
     const priceField = form.elements.price;
     const currencyField = form.elements.currency;
     const restoredNewRows = JSON.parse(document.querySelector("#new-room-values")?.textContent || "[]");
+    const legacyRates = JSON.parse(document.querySelector("#legacy-daily-rates")?.textContent || "{}") || {};
+    const summary = form.querySelector("[data-daily-price-summary]");
+    const initialPlan = planList.querySelectorAll("[data-room-type-plan-row]")[0];
+    const legacyPrice = initialPlan?.querySelector('[data-room-type-plan-field="price"]').value;
+    const legacyCurrency = initialPlan?.querySelector('[data-room-type-plan-field="currency"]').value;
     let previewKey = 0;
 
     const rows = () => [...planList.querySelectorAll("[data-room-type-plan-row]")];
@@ -95,6 +100,12 @@
           }
           const initializing = isNew || row.dataset.initialized !== "true";
           const restored = initializing ? restoredNewRows.find((item) => item.position === key) : null;
+          if (initializing && restored?.assigned_room_id) {
+            const pickerValue = row.querySelector("[data-room-picker-value]");
+            const display = row.querySelector("[data-room-number-display]");
+            if (pickerValue) pickerValue.value = restored.assigned_room_id;
+            if (display && restored.assigned_room_number) display.textContent = restored.assigned_room_number;
+          }
           const nightly = row.querySelector("[data-room-daily-rates]");
           if (initializing && nightly) nightly.value = restored?.daily_rates || "";
           row.dataset.initialized = "true";
@@ -157,19 +168,24 @@
     };
 
     const updateTotal = () => {
-      if (!footer) return;
       const start = Date.parse(`${form.elements.check_in.value}T00:00:00Z`);
       const end = Date.parse(`${form.elements.check_out.value}T00:00:00Z`);
       const roomStays = [...form.querySelectorAll("[data-room-stay]")];
       const roomPreviews = [...form.querySelectorAll("[data-room-preview]")];
       let incomplete = false;
       const totals = new Map();
+      const dailyRows = [];
       for (const [planIndex, row] of rows().entries()) {
         const roomCount = Number(row.querySelector('[data-room-type-plan-field="room_count"]').value);
-        const basePrice = Number(row.querySelector('[data-room-type-plan-field="price"]').value);
+        const priceValue = row.querySelector('[data-room-type-plan-field="price"]').value;
+        const basePrice = priceValue === "" ? NaN : Number(priceValue);
         const currency = row.querySelector('[data-room-type-plan-field="currency"]').value;
         if (!Number.isInteger(roomCount) || roomCount < 1 ||
-            !Number.isFinite(basePrice) || basePrice < 0 || !currency) continue;
+            !Number.isFinite(basePrice) || basePrice < 0 || !currency) {
+          incomplete = true;
+          continue;
+        }
+        const roomType = row.querySelector('[data-room-type-plan-field="room_type"]').value;
         const matchingRooms = roomStays.filter((stay) => stay.dataset.typePlanId === row.dataset.planId);
         const matchingPreviews = roomPreviews.filter((stay) => stay.dataset.sourceKey === row.dataset.previewKey);
         if (roomStays.length && !row.dataset.planId && matchingRooms.length) {
@@ -180,21 +196,25 @@
           const price = stay.querySelector('[name="room_price"]');
           const roomCurrency = stay.querySelector('[name="room_currency"]');
           const changed = price && roomCurrency && (
-            Number(price.value) !== Number(stay.dataset.savedPrice)
+            price.value === "" || Number(price.value) !== Number(stay.dataset.savedPrice)
             || roomCurrency.value !== stay.dataset.savedCurrency
           );
           return {
             start: Date.parse(`${stay.querySelector('[name="check_in"]').value}T00:00:00Z`),
             end: Date.parse(`${stay.querySelector('[name="check_out"]').value}T00:00:00Z`),
             count: 1,
-            price: changed ? Number(price.value) : basePrice,
+            price: changed ? (price.value === "" ? NaN : Number(price.value)) : basePrice,
             currency: changed ? roomCurrency.value : currency,
             fixedPrice: changed,
             draft: roomRateDraft(stay),
+            roomType: stay.dataset.roomType || roomType,
+            roomNumber: stay.querySelector('[name="assigned_room_id"]')?.selectedOptions?.[0]?.textContent
+              || stay.dataset.roomNumber || "",
           };
         });
         for (const preview of matchingPreviews) {
-          const price = Number(preview.querySelector('[name="new_room_price"]').value);
+          const value = preview.querySelector('[name="new_room_price"]').value;
+          const price = value === "" ? NaN : Number(value);
           const roomCurrency = preview.querySelector('[name="new_room_currency"]').value;
           stays.push({
             start: Date.parse(`${preview.querySelector('[name="new_room_check_in"]').value}T00:00:00Z`),
@@ -202,12 +222,17 @@
             count: 1, price, currency: roomCurrency,
             fixedPrice: price !== basePrice || roomCurrency !== currency,
             draft: roomRateDraft(preview),
+            roomType,
+            roomNumber: preview.querySelector("[data-room-number-display]")?.textContent || "",
           });
         }
         if (!roomStays.length && planIndex === 0 && !roomPreviews.some((preview) =>
           preview.dataset.position === "1"
         )) {
-          stays.unshift({start, end, count: 1, price: basePrice, currency});
+          stays.unshift({
+            start, end, count: 1, price: basePrice, currency, roomType,
+            roomNumber: form.querySelector("[data-room-number-display]")?.textContent || "",
+          });
         }
         if (stays.length !== roomCount) {
           incomplete = true;
@@ -219,18 +244,10 @@
             incomplete = true;
             continue;
           }
-          if (!Number.isFinite(stay.price) || stay.price < 0 || !stay.currency) {
-            incomplete = true;
-            continue;
-          }
-          if (stay.draft?.invalid) {
-            incomplete = true;
-            continue;
-          }
           const dailyEnabled = stay.draft ? stay.draft.enabled
             : row.dataset.dailyRateEnabled === "true" && !stay.fixedPrice;
-          if (dailyEnabled) {
-            let rates;
+          let rates = {};
+          if (dailyEnabled || (!stay.draft && !stay.fixedPrice && row.dataset.planId)) {
             if (stay.draft) {
               rates = Object.fromEntries(stay.draft.rates.map((rate) => [rate.service_date, rate]));
             } else {
@@ -240,40 +257,68 @@
                 rates = {};
               }
             }
-            const nightlyDates = [];
-            for (let timestamp = stay.start; timestamp < stay.end; timestamp += 86400000) {
-              nightlyDates.push(new Date(timestamp).toISOString().slice(0, 10));
-            }
-            if ((!stay.draft || stay.draft.rates.length === nights)
-                && nightlyDates.every((serviceDate) => rates[serviceDate])) {
-              for (const serviceDate of nightlyDates) {
-                const rate = rates[serviceDate];
-                const rateCurrency = rate.currency || currency;
-                if (!Number.isFinite(Number(rate.amount)) || Number(rate.amount) < 0) {
-                  incomplete = true;
-                  continue;
-                }
-                totals.set(rateCurrency, (totals.get(rateCurrency) || 0) +
-                  Number(rate.amount) * stay.count);
-              }
-              continue;
-            }
-            if (roomStays.length || roomPreviews.length) {
-              incomplete = true;
-              continue;
-            }
+          } else if (!row.dataset.planId && planIndex === 0 && !stay.draft && !stay.fixedPrice
+              && priceValue === legacyPrice && currency === legacyCurrency) {
+            rates = legacyRates;
           }
-          totals.set(stay.currency, (totals.get(stay.currency) || 0) + stay.price * nights * stay.count);
+          for (let offset = 0; offset < nights; offset += 1) {
+            const serviceDate = new Date(stay.start + offset * 86400000).toISOString().slice(0, 10);
+            const rate = rates[serviceDate];
+            const raw = rate ? rate.amount : dailyEnabled ? null : stay.price;
+            const amount = raw === null || raw === "" ? NaN : Number(raw);
+            const rateCurrency = rate?.currency || stay.currency;
+            const valid = !stay.draft?.invalid && Number.isFinite(amount) && amount >= 0 && rateCurrency;
+            if (!valid) incomplete = true;
+            else totals.set(rateCurrency, (totals.get(rateCurrency) || 0) + amount * stay.count);
+            dailyRows.push({
+              roomType: offset === 0 ? stay.roomType : "",
+              roomNumber: offset === 0 ? stay.roomNumber : "",
+              serviceDate, amount: valid ? amount : null, currency: valid ? rateCurrency : "",
+            });
+          }
         }
       }
       if (roomStays.some((stay) => !rows().some((row) => row.dataset.planId === stay.dataset.typePlanId))) {
         incomplete = true;
       }
-      footer.querySelector("[data-room-total]").textContent = incomplete ? "—" : [...totals].map(([currency, amount]) =>
+      const formatAmount = (amount) => new Intl.NumberFormat(document.documentElement.lang || "tr-TR", {
+        minimumFractionDigits: 2, maximumFractionDigits: 2,
+      }).format(amount);
+      const totalText = incomplete || !totals.size ? "—" : [...totals].sort(([a], [b]) => a.localeCompare(b))
+        .map(([currency, amount]) => `${formatAmount(amount)} ${currency === "TRY" ? "TL" : currency}`).join(" · ");
+      if (footer) footer.querySelector("[data-room-total]").textContent = incomplete ? "—" : [...totals].map(([currency, amount]) =>
         `${new Intl.NumberFormat(document.documentElement.lang || "tr-TR", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         }).format(amount)} ${currency}`).join(" · ");
+      if (summary) {
+        const body = summary.querySelector("[data-daily-price-body]");
+        const rendered = dailyRows.map((entry) => {
+          const tr = document.createElement("tr");
+          tr.dataset.dailyPriceRow = "";
+          tr.dataset.serviceDate = entry.serviceDate;
+          const date = entry.serviceDate.split("-").reverse().join(".");
+          const amount = entry.amount === null ? "—" : formatAmount(entry.amount);
+          for (const value of [entry.roomType, entry.roomNumber, date, amount,
+            entry.currency === "TRY" ? "TL" : entry.currency, amount]) {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.append(td);
+          }
+          return tr;
+        });
+        if (!rendered.length) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 6;
+          td.textContent = summary.dataset.emptyLabel;
+          tr.append(td);
+          rendered.push(tr);
+        }
+        body.replaceChildren(...rendered);
+        for (const cell of summary.querySelectorAll("[data-daily-price-total]")) cell.textContent = totalText;
+        form.querySelector("[data-price-control-incomplete]").hidden = !incomplete;
+      }
     };
 
     planList.addEventListener("input", updateRows);
