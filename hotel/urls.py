@@ -14,6 +14,7 @@ urlpatterns = [
     path("night-audit/", views.night_audit, name="night_audit"),
     path("exchange-rates/tcmb/", views.tcmb_rates, name="tcmb_rates"),
     path("reservations/", views.reservation_list, name="reservation_list"),
+    path("reservations/day/<str:day>/", views.reservation_day_list, name="reservation_day_list"),
     path("reservations/plan/", views.reservation_plan, name="reservation_plan"),
     path("reservations/room-search/", views.reservation_room_search, name="reservation_room_search"),
     path("reservations/status-search/", views.reservation_search_popup, name="reservation_search_popup"),
