@@ -1,7 +1,9 @@
 {% extends "hotel/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}Rezervasyonlar · OTELSYS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_list.css' %}">{% endblock %}
 {% block content %}
+<div class="page reservation-list-page">
 <div class="page-heading">
   <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Rezervasyonlar" %}</h1><p class="muted">{% translate "Tüm konaklama kayıtları" %}</p></div>
   <a class="button primary" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "+ Yeni rezervasyon" %}</a>
@@ -23,5 +25,6 @@
       {% endfor %}
     </tbody>
   </table>
+</div>
 </div>
 {% endblock %}
