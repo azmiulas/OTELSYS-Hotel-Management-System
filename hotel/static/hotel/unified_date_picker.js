@@ -116,7 +116,12 @@
 
   function close() {
     if (popup) popup.hidden = true;
-    if (activeInput) activeInput.removeAttribute("aria-expanded");
+    const previousInput = activeInput;
+    if (previousInput) {
+      previousInput.removeAttribute("aria-expanded");
+      // Release focus from the date field when the user clicks another control.
+      previousInput.blur();
+    }
     activeInput = null;
   }
 
