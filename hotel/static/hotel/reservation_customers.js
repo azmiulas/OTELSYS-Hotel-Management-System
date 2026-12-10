@@ -84,7 +84,8 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
   if (!config) return;
   const fallbackTable = config.querySelector("table");
   const existingTable = [...form.querySelectorAll(".reservation-customer-table")]
-    .find((item) => !item.closest("[data-new-guest-table]"));
+    .find((item) => !item.closest("[data-new-guest-table]")
+      && item.querySelector("[data-customer-room-position]"));
   const targetTable = existingTable || fallbackTable;
   const body = targetTable?.querySelector("tbody");
   if (!body) return;
