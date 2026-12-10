@@ -24,10 +24,12 @@ if (roomPicker && reservationForm) {
   };
 
   const selectRoom = (room) => {
-    const field = activeCell.querySelector("[data-room-picker-value]") || roomField;
+    const field = activeCell.querySelector("[data-room-picker-value]")
+      || activeCell.querySelector('[name="assigned_room_id"]') || roomField;
     field.value = room.id;
     activeCell.dataset.roomNumber = room.number;
-    activeCell.querySelector("[data-room-number-display]").textContent = room.number;
+    const display = activeCell.querySelector("[data-room-number-display]");
+    if (display) display.textContent = room.number;
     field.dispatchEvent(new Event("change", {bubbles: true}));
     roomPicker.close();
   };
