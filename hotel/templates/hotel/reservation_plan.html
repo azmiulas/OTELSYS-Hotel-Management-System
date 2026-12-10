@@ -97,16 +97,20 @@
           <td>{{ day.early_booking_remaining|default_if_none:"" }}</td><td>{{ day.ooo|default_if_none:"" }}</td><td>{{ day.oos|default_if_none:"" }}</td>
         </tr>
       {% empty %}<tr><td colspan="18">{% translate "Geçerli bir tarih aralığı seçin." %}</td></tr>{% endfor %}</tbody>
-      {% if dates %}<tfoot><tr class="plan-total-row">
-        <th>{% translate "Toplam" %}</th><td></td>
+    </table>
+  </div>
+  {% if dates %}<div class="plan-total-wrap" aria-label="{% translate 'Genel toplam' %}">
+    <table class="plan-table plan-total-table">
+      <tfoot><tr class="plan-total-row">
+        <th></th><td></td>
         <td>{{ totals.capacity }}</td><td>{{ totals.occupied }}</td><td>{{ totals.free }}</td>
         <td>{{ totals.occupancy_percent|floatformat:2 }}</td>
         <td>{{ totals.guaranteed }}</td><td>{{ totals.optional }}</td><td>{{ totals.waitlist }}</td><td>{{ totals.quota }}</td>
         <td></td><td></td><td>{{ totals.arrivals }}</td><td>{{ totals.departures }}</td><td>{{ totals.people }}</td>
         <td></td><td></td><td></td>
-      </tr></tfoot>{% endif %}
+      </tr></tfoot>
     </table>
-  </div>
+  </div>{% endif %}
 </section>
 <script src="{% static 'hotel/reservation_plan_pickers.js' %}" defer></script>
 {% endblock %}
