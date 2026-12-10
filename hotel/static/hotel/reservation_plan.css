@@ -178,3 +178,11 @@ body.reservation-plan-view .plan-total-table tfoot td:not(:empty) {
 body.reservation-plan-view .plan-total-table tfoot th {
   text-align: left;
 }
+
+/* The selected forecast date row behaves like a desktop grid selection. */
+body.reservation-plan-view .plan-table tbody tr:first-child:not(.is-selected) { background: inherit; color: #000; }
+body.reservation-plan-view .plan-table tbody tr:first-child:not(.is-selected) th,
+body.reservation-plan-view .plan-table tbody tr:first-child:not(.is-selected) td { color: #000; }
+body.reservation-plan-view .plan-table tbody tr.is-selected,
+body.reservation-plan-view .plan-table tbody tr.is-selected th,
+body.reservation-plan-view .plan-table tbody tr.is-selected td { background: #356fc0 !important; color: #fff !important; }
