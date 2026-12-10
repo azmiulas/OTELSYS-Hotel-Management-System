@@ -2399,13 +2399,18 @@ def reservation_plan(request):
 
 
 @login_required
+@login_required
+@require_GET
 def reservation_day_list(request, day):
     try:
         selected_day = date.fromisoformat(day)
     except ValueError:
         raise Http404
 
-    reservations = Reservation.objects.filter(check_in=selected_day).select_related(
+    reservations = Reservation.objects.filter(
+        check_in__lte=selected_day,
+        check_out__gt=selected_day,
+    ).select_related(
         "room",
     ).prefetch_related(
         "additional_room_assignments__room",
