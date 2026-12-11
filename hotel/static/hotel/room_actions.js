@@ -1,4 +1,4 @@
-const roomMenus = document.querySelectorAll(".room-actions");
+const roomMenus = () => document.querySelectorAll(".room-actions");
 const roomSelectionStatus = document.querySelector("[data-room-selection-status]");
 const roomBlockDialog = document.querySelector("[data-room-block-dialog]");
 const roomBlockForm = roomBlockDialog?.querySelector("[data-room-block-form]");
@@ -127,7 +127,7 @@ function showRoomInfo(room) {
 }
 
 window.addEventListener("resize", () => {
-  roomMenus.forEach((menu) => {
+  roomMenus().forEach((menu) => {
     if (menu.open) {
       positionMenu(menu);
       positionStatusSubmenu(menu.querySelector("[data-room-status-submenu]"));
@@ -135,7 +135,7 @@ window.addEventListener("resize", () => {
   });
 });
 window.addEventListener("scroll", () => {
-  roomMenus.forEach((menu) => {
+  roomMenus().forEach((menu) => {
     if (menu.open) {
       positionMenu(menu);
       positionStatusSubmenu(menu.querySelector("[data-room-status-submenu]"));
@@ -143,7 +143,8 @@ window.addEventListener("scroll", () => {
   });
 });
 
-document.querySelectorAll(".room-card-wrap").forEach((room) => {
+function initializeRoomCards(root = document) {
+  root.querySelectorAll(".room-card-wrap").forEach((room) => {
   const card = room.querySelector(".room-card");
   const info = room.querySelector(".room-info");
   const menu = room.querySelector(".room-actions");
@@ -152,7 +153,7 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
   let touchClick = false;
 
   function openMenu() {
-    roomMenus.forEach((other) => {
+    roomMenus().forEach((other) => {
       if (other !== menu) {
         other.open = false;
         const otherInfo = other.closest(".room-card-wrap").querySelector(".room-info");
@@ -244,14 +245,18 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
       menu.querySelector(".room-actions-menu a")?.focus();
     }
   });
-});
+  });
+}
+
+initializeRoomCards();
+document.addEventListener("rooms:updated", (event) => initializeRoomCards(event.detail || document));
 
 document.addEventListener("click", (event) => {
   if (lastTouchCard && !lastTouchCard.contains(event.target)) {
     clearTimeout(touchTapTimer);
     lastTouchCard = null;
   }
-  roomMenus.forEach((menu) => {
+  roomMenus().forEach((menu) => {
     if (!menu.contains(event.target)) {
       menu.open = false;
       if (!menu.closest(".room-card-wrap").contains(event.target)) {
@@ -268,7 +273,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     clearTimeout(touchTapTimer);
     lastTouchCard = null;
-    roomMenus.forEach((menu) => {
+    roomMenus().forEach((menu) => {
       if (menu.open) {
         menu.open = false;
         const submenu = menu.querySelector("[data-room-status-submenu]");
