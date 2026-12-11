@@ -82,12 +82,24 @@
     }
   }));
   search.addEventListener("input", applyFilter);
-  panel.querySelector("[data-clear-filters]").addEventListener("click", () => {
-    selected = "all";
-    search.value = "";
-    applyFilter();
-  });
   panel.querySelector("[data-refresh-rooms]").addEventListener("click", () => window.location.reload());
+  const statistics = document.querySelector("[data-room-statistics]");
+  const statisticsOpen = panel.querySelector("[data-statistics-open]");
+  const statisticsClose = [...statistics.querySelectorAll("[data-statistics-close]")];
+  const countValue = (key) => panel.querySelector('[data-count="' + key + '"]')?.textContent.trim() || "0";
+  const updateStatistics = () => {
+    const values = {
+      all: countValue("all"), occupied: countValue("occupied"), vacant: countValue("vacant"),
+      guests: countValue("guests"), arrivals: countValue("arrivals"), blocked: countValue("blocked"),
+      departing: countValue("departing"), departed: countValue("departed"),
+      net: String(Number(countValue("arrivals")) + Number(countValue("staying"))),
+      occupancy: (Number(countValue("all")) ? (100 * Number(countValue("occupied")) / Number(countValue("all"))).toFixed(2).replace(".", ",") : "0,00") + "%",
+    };
+    statistics.querySelectorAll("[data-stat]").forEach((node) => { node.textContent = values[node.dataset.stat] ?? "0"; });
+  };
+  statisticsOpen.addEventListener("click", () => { updateStatistics(); statistics.showModal(); });
+  statisticsClose.forEach((button) => button.addEventListener("click", () => statistics.close()));
+  statistics.addEventListener("click", (event) => { if (event.target === statistics) statistics.close(); });
   document.addEventListener("housekeeping:updated", (event) => {
     for (const room of event.detail) {
       const card = cards.find((item) => item.dataset.roomId === String(room.id));
