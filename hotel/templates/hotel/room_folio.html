@@ -1,6 +1,11 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% translate "Misafir Kartı" %} · {{ reservation.reservation_id }} · OTELSYS
+
+
+{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}"><script src="{% static 'hotel/room_folio.js' %}" defer></script>{% endblock %}
+{% block content %}
 <dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
   <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
     {% csrf_token %}
@@ -31,9 +36,6 @@
   </form>
 </dialog>
 
-{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}"><script src="{% static 'hotel/room_folio.js' %}" defer></script>{% endblock %}
-{% block content %}
 {% translate "Oda ödemesi" as room_payment_label %}
 <section class="folio" aria-label="{% translate 'Misafir kartı' %}">
   <div class="folio-title"><strong>{% translate "Misafir Kartı · Folyo Detay Ekranı" %}</strong><span>{% translate "Rezervasyon #" %}{{ reservation.reservation_id }} · {% if selected_plan %}{{ selected_plan.effective_status }}{% else %}{{ reservation.get_status_display }}{% endif %}{% if reservation.no_show %} · No-show{% endif %}</span></div>
