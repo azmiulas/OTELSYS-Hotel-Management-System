@@ -25,7 +25,10 @@ button:disabled { cursor: default; color: #999; }
 .customer-field.required > label { color: #f00; }
 .customer-field input:not([type=checkbox]), .customer-field select, .customer-field textarea { display: block; width: 100%; max-width: 194px; min-height: 18px; padding: 0 3px; border: 1px solid #888; border-radius: 0; background: #fff; }
 .customer-field input[type=checkbox] { margin: 2px 0; }
-.customer-field input:not([type=checkbox]):not([readonly]):focus, .customer-field select:focus, .customer-field textarea:focus, .customer-table th input:focus { background: #ffffc0; }
+.customer-field input:not([type=checkbox]):not([readonly]):focus, .customer-field textarea:focus, .customer-table th input:focus { background: #ffffc0; }
+.customer-field select:focus { background: #fff; }
+.customer-field select option:checked { background: #ffff80; color: #000; }
+.customer-field select option:hover { background: #ffff80; color: #000; }
 .customer-field textarea { height: 54px; resize: vertical; }
 .customer-entry #id_credit_type, .customer-entry #id_document_type { max-width: 151px; }
 .customer-entry #id_document_number, .customer-entry #id_language, .customer-entry #id_title,
