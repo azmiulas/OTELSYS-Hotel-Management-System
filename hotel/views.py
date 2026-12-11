@@ -3683,6 +3683,18 @@ def _reservation_customer_context(reservation):
 @require_http_methods(["GET", "POST"])
 def reservation_screen(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    # Quick Walk-in reservations open directly in the editable reservation form.
+    # This keeps the reservation fields usable instead of rendering the read-only screen.
+    if (
+        reservation.source == Reservation.Source.WALK_IN
+        and reservation.guest_last_name.strip().upper() == "WALKIN"
+        and reservation.status in (
+            Reservation.Status.RESERVED,
+            Reservation.Status.CHECKED_IN,
+            Reservation.Status.CANCELLED,
+        )
+    ):
+        return redirect("reservation_edit", pk=pk)
     if request.method == "POST":
         if request.POST.get("action") == "assign_guest_room_plans":
             error = None
