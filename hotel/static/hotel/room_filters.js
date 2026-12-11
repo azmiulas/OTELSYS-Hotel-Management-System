@@ -1,5 +1,6 @@
 (() => {
   const panel = document.querySelector("[data-room-filters]");
+  panel.querySelector("[data-refresh-rooms]").addEventListener("click", () => window.location.reload());
   const toggle = document.querySelector("[data-filters-toggle]");
   const search = panel.querySelector("[data-room-search]");
   const buttons = [...panel.querySelectorAll("[data-filter]")];
