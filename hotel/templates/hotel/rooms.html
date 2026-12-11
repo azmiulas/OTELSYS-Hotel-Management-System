@@ -17,7 +17,7 @@
 <p class="field-error" data-status-sync-error data-message="{% translate 'Oda durumları güncellenemedi; bağlantınızı kontrol edin veya sayfayı yenileyin.' %}" role="status" hidden></p>
 <span class="room-selection-status" data-room-selection-status role="status" aria-live="polite" data-message="{% translate '{number} numaralı oda seçildi.' %}"></span>
 <div class="room-plan">
-<section class="room-grid" aria-label="{% translate 'Oda durumları' %}" data-housekeeping-sync="{% url 'housekeeping_statuses' %}">
+<section class="room-grid" aria-label="{% translate 'Oda durumları' %}" data-housekeeping-sync="{% url 'housekeeping_statuses' %}" data-room-dashboard-sync="{% url 'room_dashboard_sync' %}">
   {% for item in room_cards %}
   <div class="room-card-wrap" data-room-id="{{ item.room.pk }}" data-status="{{ item.room.housekeeping_status }}" data-occupied="{% if item.occupied %}1{% else %}0{% endif %}" data-reserved="{% if item.reserved %}1{% else %}0{% endif %}" data-arrival="{% if item.has_arrival %}1{% else %}0{% endif %}" data-arrived="{% if item.arrived %}1{% else %}0{% endif %}" data-departing="{% if item.departing %}1{% else %}0{% endif %}" data-guests="{{ item.guest_count }}" data-children="{{ item.children_count }}">
     <a {% if item.reservation %}target="_blank" rel="noopener"{% else %}data-reservation-modal{% endif %} class="room-card {% if item.occupied %}occupied{% elif item.reserved %}reserved{% else %}free{% endif %}{% if item.room.housekeeping_status == 'dnd' %} dnd{% elif item.room.housekeeping_status == 'dirty' %} dirty{% endif %}{% if item.departing %} departing{% endif %}"
@@ -145,7 +145,7 @@
     <button type="button" data-reservation-search-tab="departed">{% translate "Gidenler" %}<strong data-count="departed">{{ room_counts.departed }}</strong></button>
     <button type="button" data-reservation-search-tab="staying">{% translate "Kalanlar" %}<strong data-count="staying">{{ room_counts.staying }}</strong></button>
   </div>
-  <div class="room-filter-actions room-filter-actions-reference"><button type="button" data-refresh-rooms>{% translate "Yenile" %}</button><button type="button" data-statistics-open>{% translate "İstatistik" %}</button></div>
+  <div class="room-filter-actions room-filter-actions-reference"><button type="button" data-statistics-open>{% translate "İstatistik" %}</button></div>
 </aside>
 </div>
 <dialog class="room-statistics-dialog" data-room-statistics aria-labelledby="room-statistics-title">
