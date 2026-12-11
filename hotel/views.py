@@ -1283,3 +1283,53 @@ def check_out(request, pk):
             room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
             messages.success(request, _("Check-out tamamlandı."))
     return redirect("reservation_detail", pk=pk)
+
+
+
+@login_required
+@require_POST
+def room_transfer(request, pk):
+    """Move the active reservation from one room card to another."""
+    target_id = request.POST.get("target_room_id", "")
+    if not target_id.isascii() or not target_id.isdigit() or len(target_id) > 18:
+        return JsonResponse({"success": False, "error": _("Hedef oda seçimi geçersiz.")}, status=400)
+
+    with transaction.atomic():
+        reservation = get_object_or_404(
+            Reservation.objects.select_for_update().select_related("room"), pk=pk
+        )
+        if reservation.room_id is None or reservation.status not in (
+            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN
+        ):
+            return JsonResponse(
+                {"success": False, "error": _("Yalnızca aktif rezervasyonlar başka odaya taşınabilir.")},
+                status=400,
+            )
+        source = Room.objects.select_for_update().get(pk=reservation.room_id)
+        target = Room.objects.select_for_update().filter(pk=int(target_id)).first()
+        if target is None:
+            return JsonResponse({"success": False, "error": _("Hedef oda bulunamadı.")}, status=404)
+        if target.pk == source.pk:
+            return JsonResponse({"success": False, "error": _("Kaynak ve hedef oda aynı.")}, status=400)
+        if not room_available_for_stay(
+            target, reservation.check_in, reservation.check_out,
+            ignore_reservation_id=reservation.pk,
+        ):
+            return JsonResponse(
+                {"success": False, "error": _("Hedef oda, rezervasyonun tüm konaklama tarihleri için müsait değil.")},
+                status=409,
+            )
+
+        reservation.room = target
+        reservation.save(update_fields=["room"])
+        if reservation.status == Reservation.Status.CHECKED_IN:
+            source.housekeeping_status = Room.HousekeepingStatus.DIRTY
+            source.housekeeping_updated_at = timezone.now()
+            source.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+
+    return JsonResponse({
+        "success": True,
+        "source_room": source.number,
+        "target_room": target.number,
+        "message": _("Oda transferi tamamlandı."),
+    })
