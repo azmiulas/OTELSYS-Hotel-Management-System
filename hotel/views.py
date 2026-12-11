@@ -635,6 +635,7 @@ def reservation_screen(request, pk):
                 Room.objects.select_for_update().get(pk=reservation.room_id)
             form = ReservationEntryForm(request.POST, instance=reservation, business_date=business_date)
             form.fields["check_in"].disabled = True
+            form.fields["booking_status"].disabled = True
             status_form = ReservationStatusForm(request.POST)
             if form.is_valid() and status_form.is_valid():
                 reservation = form.save(commit=False)
@@ -659,6 +660,7 @@ def reservation_screen(request, pk):
         form = ReservationEntryForm(instance=reservation, business_date=business_date)
     # Arrival DATE alone is locked. Both clock fields and all other top fields remain editable.
     form.fields["check_in"].disabled = True
+    form.fields["booking_status"].disabled = True
     form.initial["check_in"] = reservation.check_in
     return render(request, "hotel/reservation_form.html", {"form": form, "reservation": reservation, "status_form": status_form})
 
