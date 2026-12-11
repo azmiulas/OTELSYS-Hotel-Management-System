@@ -10,7 +10,7 @@
 </head>
 <body{% if request.GET.popup == '1' %} class="customer-popup"{% endif %}>
 <main class="customer-window customer-entry">
-  <header class="window-title">{% translate "Müşteri Ekranı" %}</header>
+  <header class="window-title"><span aria-hidden="true">♙</span> {% translate "Müşteri Ekranı" %}{% if request.GET.popup == '1' %}<button type="button" class="customer-window-close" data-customer-popup-close aria-label="{% translate 'Kapat' %}">×</button>{% endif %}</header>
   <div class="customer-toolbar">
     <button type="button" disabled><span aria-hidden="true">▤</span> {% translate "Yeni" %}</button>
     <button type="submit" form="customer-form"><span aria-hidden="true">▣</span> {% translate "Kaydet" %}</button>
@@ -19,7 +19,7 @@
     <button type="button" disabled><span aria-hidden="true">⌕</span> Log</button>
     <button type="button" disabled><span aria-hidden="true">▤</span> {% translate "Not" %}</button>
     <button type="button" disabled><span aria-hidden="true">⟳</span> {% translate "Yenile" %}</button>
-    <a href="{% if reservation %}{% url 'room_folio' reservation.pk %}{% else %}{% url 'customer_search' %}{% endif %}"><span aria-hidden="true">×</span> {% translate "Kapat" %}</a>
+    {% if request.GET.popup == '1' %}<button type="button" data-customer-popup-close><span aria-hidden="true">×</span> {% translate "Kapat" %}</button>{% else %}<a href="{% if reservation %}{% url 'room_folio' reservation.pk %}{% else %}{% url 'customer_search' %}{% endif %}"><span aria-hidden="true">×</span> {% translate "Kapat" %}</a>{% endif %}
   </div>
   <div class="customer-tabs">
     <strong>{% translate "Müşteri Bilgileri" %}</strong>
