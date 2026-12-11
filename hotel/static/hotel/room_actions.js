@@ -111,10 +111,24 @@ function positionMenu(menu) {
   const wrap = menu._roomWrap || menu.closest(".room-card-wrap");
   if (!panel || !wrap) return;
   const room = wrap.getBoundingClientRect();
+  const gap = 8;
+  const margin = 8;
   panel.style.position = "fixed";
   const box = panel.getBoundingClientRect();
-  panel.style.left = `${Math.max(8, Math.min(room.right, window.innerWidth - box.width - 8))}px`;
-  panel.style.top = `${Math.max(8, Math.min(room.top, window.innerHeight - box.height - 8))}px`;
+  const leftSpace = room.left - gap - margin;
+  const rightSpace = window.innerWidth - room.right - gap - margin;
+
+  // Place the menu outside the room card: right-side rooms open left,
+  // left-side rooms open right; central rooms use whichever side has more room.
+  const openRight = rightSpace >= leftSpace;
+  const preferredLeft = openRight
+    ? room.right + gap
+    : room.left - box.width - gap;
+  const left = Math.max(margin, Math.min(preferredLeft, window.innerWidth - box.width - margin));
+  const top = Math.max(margin, Math.min(room.top, window.innerHeight - box.height - margin));
+
+  panel.style.left = `${left}px`;
+  panel.style.top = `${top}px`;
 }
 
 function showRoomInfo(room) {
