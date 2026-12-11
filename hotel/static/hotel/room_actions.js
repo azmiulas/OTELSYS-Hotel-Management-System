@@ -1,4 +1,35 @@
 const roomMenus = () => document.querySelectorAll(".room-actions");
+const menuPanel = menu => menu?._floatingPanel || menu?.querySelector(".room-actions-menu");
+function portalRoomMenu(menu) {
+  const panel = menuPanel(menu);
+  if (!panel || menu._menuPlaceholder) return panel;
+  menu._menuPlaceholder = document.createComment("room actions menu");
+  panel.before(menu._menuPlaceholder);
+  document.body.append(panel);
+  panel.classList.add("room-actions-floating");
+  return panel;
+}
+function restoreRoomMenu(menu) {
+  const panel = menuPanel(menu);
+  if (!panel) return;
+  if (menu._menuPlaceholder?.parentNode) menu._menuPlaceholder.replaceWith(panel);
+  panel.classList.remove("room-actions-floating");
+  panel.style.removeProperty("position");
+  panel.style.removeProperty("left");
+  panel.style.removeProperty("top");
+  panel.style.removeProperty("width");
+  panel.style.removeProperty("max-width");
+  panel.style.removeProperty("max-height");
+  menu._menuPlaceholder = null;
+  menu._floatingPanel = null;
+}
+function closeRoomMenu(menu) {
+  if (!menu) return;
+  menu.open = false;
+  const submenu = menuPanel(menu)?.querySelector("[data-room-status-submenu]");
+  if (submenu) submenu.open = false;
+  restoreRoomMenu(menu);
+}
 const roomSelectionStatus = document.querySelector("[data-room-selection-status]");
 const roomBlockDialog = document.querySelector("[data-room-block-dialog]");
 const roomBlockForm = roomBlockDialog?.querySelector("[data-room-block-form]");
@@ -25,7 +56,8 @@ if (roomBlockDialog) {
       : null;
     if (!button) return;
     event.preventDefault();
-    button.closest(".room-actions").open = false;
+    const ownerMenu = [...roomMenus()].find(menu => menuPanel(menu)?.contains(button));
+    if (ownerMenu) closeRoomMenu(ownerMenu);
     roomBlockForm.dataset.blockUrl = button.dataset.blockUrl;
     roomBlockError.hidden = true;
     roomBlockDialog.showModal();
@@ -99,8 +131,9 @@ function positionStatusSubmenu(submenu) {
 }
 
 function positionMenu(menu) {
-  const panel = menu.querySelector(".room-actions-menu");
-  const wrap = menu.closest(".room-card-wrap");
+  const panel = menuPanel(menu);
+  const wrap = menu._roomWrap || menu.closest(".room-card-wrap");
+  if (!panel || !wrap) return;
   const room = wrap.getBoundingClientRect();
   const gap = 8;
   const margin = 8;
@@ -108,15 +141,12 @@ function positionMenu(menu) {
   // Keep the room card completely visible: the menu must open beside it,
   // never fall back on top of the room when the preferred side is narrow.
   panel.style.position = "fixed";
-  panel.style.maxHeight = "none";
-  panel.style.overflow = "hidden";
+  panel.style.maxHeight = "min(68dvh, 620px)";
+  panel.style.overflowY = "auto";
+  panel.style.overscrollBehavior = "contain";
   panel.style.setProperty("--room-menu-scale", "1");
 
-  const rightSpace = Math.max(0, window.innerWidth - room.right - gap - margin);
-  const leftSpace = Math.max(0, room.left - gap - margin);
-  const openRight = rightSpace >= leftSpace;
-  const sideSpace = openRight ? rightSpace : leftSpace;
-  const menuWidth = Math.max(1, Math.min(260, sideSpace));
+  const menuWidth = Math.min(280, window.innerWidth - margin * 2);
   panel.style.width = `${menuWidth}px`;
   panel.style.maxWidth = `${menuWidth}px`;
 
@@ -125,13 +155,27 @@ function positionMenu(menu) {
   const scale = Math.min(1, availableHeight / naturalHeight);
   panel.style.setProperty("--room-menu-scale", String(scale));
   const box = panel.getBoundingClientRect();
-  const left = openRight ? room.right + gap : room.left - box.width - gap;
-  panel.style.left = `${Math.max(margin, Math.min(left, window.innerWidth - box.width - margin))}px`;
-  const top = room.top + box.height + margin <= window.innerHeight
-    ? room.top
-    : room.bottom - box.height >= margin
-      ? room.bottom - box.height
-      : Math.max(margin, Math.min(room.top, window.innerHeight - box.height - margin));
+  const isMobile = window.matchMedia("(max-width: 760px)").matches;
+  let left;
+  let top;
+  if (isMobile) {
+    // A detached floating panel sits in a clear viewport zone; it never
+    // participates in the room grid or changes the selected room card.
+    left = Math.max(margin, window.innerWidth - box.width - margin);
+    const roomIsLower = room.top + room.height / 2 > window.innerHeight / 2;
+    const preferredTop = roomIsLower
+      ? Math.min(180, window.innerHeight - box.height - margin)
+      : window.innerHeight - box.height - margin;
+    top = Math.max(margin, Math.min(preferredTop, window.innerHeight - box.height - margin));
+  } else {
+    const rightSpace = window.innerWidth - room.right - gap - margin;
+    const leftSpace = room.left - gap - margin;
+    left = rightSpace >= box.width || rightSpace >= leftSpace
+      ? Math.min(room.right + gap, window.innerWidth - box.width - margin)
+      : Math.max(margin, room.left - box.width - gap);
+    top = Math.max(margin, Math.min(room.top, window.innerHeight - box.height - margin));
+  }
+  panel.style.left = `${left}px`;
   panel.style.top = `${top}px`;
 }
 
@@ -172,7 +216,7 @@ window.addEventListener("resize", () => {
   roomMenus().forEach((menu) => {
     if (menu.open) {
       positionMenu(menu);
-      positionStatusSubmenu(menu.querySelector("[data-room-status-submenu]"));
+      positionStatusSubmenu(menuPanel(menu)?.querySelector("[data-room-status-submenu]"));
     }
   });
 });
@@ -194,17 +238,20 @@ function initializeRoomCards(root = document) {
   const statusSubmenu = room.querySelector("[data-room-status-submenu]");
   let touchClick = false;
 
+  menu._roomWrap = room;
   function openMenu() {
     roomMenus().forEach((other) => {
       if (other !== menu) {
-        other.open = false;
-        const otherInfo = other.closest(".room-card-wrap").querySelector(".room-info");
+        closeRoomMenu(other);
+        const otherWrap = other._roomWrap || other.closest(".room-card-wrap");
+        const otherInfo = otherWrap?.querySelector(".room-info");
         if (otherInfo) otherInfo.hidden = true;
       }
     });
     document.querySelectorAll("[data-room-status-submenu]").forEach((submenu) => { submenu.open = false; });
     if (info) info.hidden = true;
     menu.open = true;
+    portalRoomMenu(menu);
     positionMenu(menu);
   }
 
@@ -214,7 +261,7 @@ function initializeRoomCards(root = document) {
     lastTouchCard = null;
     selectRoom(card);
     if (menu.open) {
-      menu.open = false;
+      closeRoomMenu(menu);
       if (statusSubmenu) statusSubmenu.open = false;
     } else {
       openMenu();
@@ -249,7 +296,7 @@ function initializeRoomCards(root = document) {
     if (event.detail === 0 || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     selectRoom(card);
-    menu.open = false;
+    closeRoomMenu(menu);
     if (touchClick) {
       const now = Date.now();
       clearTimeout(touchTapTimer);
@@ -299,14 +346,14 @@ document.addEventListener("click", (event) => {
     lastTouchCard = null;
   }
   roomMenus().forEach((menu) => {
-    if (!menu.contains(event.target)) {
-      menu.open = false;
-      if (!menu.closest(".room-card-wrap").contains(event.target)) {
-        const info = menu.closest(".room-card-wrap").querySelector(".room-info");
+    const panel = menuPanel(menu);
+    if (!menu.contains(event.target) && !panel?.contains(event.target)) {
+      const wrap = menu._roomWrap || menu.closest(".room-card-wrap");
+      closeRoomMenu(menu);
+      if (!wrap?.contains(event.target)) {
+        const info = wrap?.querySelector(".room-info");
         if (info) info.hidden = true;
       }
-      const submenu = menu.querySelector("[data-room-status-submenu]");
-      if (submenu) submenu.open = false;
     }
   });
 });
@@ -317,11 +364,9 @@ document.addEventListener("keydown", (event) => {
     lastTouchCard = null;
     roomMenus().forEach((menu) => {
       if (menu.open) {
-        menu.open = false;
-        const submenu = menu.querySelector("[data-room-status-submenu]");
-        if (submenu) submenu.open = false;
+        closeRoomMenu(menu);
         const trigger = menu.querySelector("summary");
-        const card = menu.closest(".room-card-wrap").querySelector(".room-card");
+        const card = (menu._roomWrap || menu.closest(".room-card-wrap"))?.querySelector(".room-card");
         (trigger.getClientRects().length ? trigger : card).focus();
       }
     });
