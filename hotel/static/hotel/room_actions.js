@@ -6,6 +6,7 @@ function portalRoomMenu(menu) {
   menu._menuPlaceholder = document.createComment("room actions menu");
   panel.before(menu._menuPlaceholder);
   document.body.append(panel);
+  menu._floatingPanel = panel;
   panel.classList.add("room-actions-floating");
   return panel;
 }
@@ -331,7 +332,7 @@ function initializeRoomCards(root = document) {
     if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
       event.preventDefault();
       openMenu();
-      menu.querySelector(".room-actions-menu a")?.focus();
+      menuPanel(menu)?.querySelector("a, button")?.focus();
     }
   });
   });
