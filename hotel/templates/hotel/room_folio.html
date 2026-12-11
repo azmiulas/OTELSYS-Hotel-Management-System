@@ -20,7 +20,7 @@
         {% if not check_in_cancel_error %}
         <form method="post" action="{% url 'cancel_room_check_in' reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<button type="submit">{% translate "Oda Checkin İptal" %}</button></form>
         {% else %}<button type="button" disabled title="{{ check_in_cancel_error }}">{% translate "Oda Checkin İptal" %}</button>{% endif %}
-        {% if reservation.status == "Check-in" and guest_page.paginator.count > 1 %}
+        {% if reservation.status == "Check-in" and guest_record_count > 1 %}
         <form id="guest-check-in-cancel-form" method="post" action="{% url 'cancel_guest_check_in' reservation.pk %}">{% csrf_token %}</form>
         <button type="submit" form="guest-check-in-cancel-form" data-confirm="{% translate 'Seçilen misafirin check-in kaydı iptal edilsin mi?' %}" onclick="return confirm(this.dataset.confirm)">{% translate "Kişi Checkin İptal" %}</button>
         {% else %}<button type="button" disabled title="{% translate 'En az iki kayıtlı misafir gerekir' %}">{% translate "Kişi Checkin İptal" %}</button>{% endif %}
@@ -37,15 +37,12 @@
       <table class="folio-table guest-table">
         <thead><tr><th>{% translate "Ad" %}</th><th>{% translate "Soyad" %}</th><th>Checkin</th><th>Checkout</th><th>{% translate "Bakiye" %}</th><th>{% translate "Vücut Isısı" %}</th></tr></thead>
         <tbody>
-          {% for guest in guest_page %}<tr><td>{% if reservation.status == "Check-in" and guest_page.paginator.count > 1 %}<input class="guest-cancel-select" type="radio" name="guest_id" value="{{ guest.pk }}" form="guest-check-in-cancel-form" required aria-label="{% blocktranslate with first=guest.first_name last=guest.last_name %}Check-in iptali için {{ first }} {{ last }} kişisini seç{% endblocktranslate %}">{% endif %}{{ guest.first_name }}</td><td>{{ guest.last_name }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>—</td><td>—</td></tr>
-          {% empty %}<tr><td colspan="6" class="empty-row">{% translate "Henüz misafir kaydı yok · Rezervasyon sahibi:" %} {{ reservation.guest_name }}</td></tr>{% endfor %}
+          {% for guest in guest_rows %}<tr><td>{% if reservation.status == "Check-in" and guest_record_count > 1 and guest.pk %}<input class="guest-cancel-select" type="radio" name="guest_id" value="{{ guest.pk }}" form="guest-check-in-cancel-form" required aria-label="{% blocktranslate with first=guest.first_name last=guest.last_name %}Check-in iptali için {{ first }} {{ last }} kişisini seç{% endblocktranslate %}">{% endif %}{{ guest.first_name }}</td><td>{{ guest.last_name }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>—</td><td>—</td></tr>
+          {% empty %}<tr><td colspan="6" class="empty-row">{% translate "Misafir satırı bulunamadı." %}</td></tr>{% endfor %}
         </tbody>
       </table>
       <div class="folio-pagination">
-        <span>{{ guest_page.paginator.count }} {% translate "misafir kaydı" %}</span>
-        {% if guest_page.has_previous %}<a href="?guests={{ guest_page.previous_page_number }}&amp;movements={{ movement_page.number }}">{% translate "‹ Önceki" %}</a>{% endif %}
-        {% if guest_page.paginator.num_pages > 1 %}<span>{{ guest_page.number }} / {{ guest_page.paginator.num_pages }}</span>{% endif %}
-        {% if guest_page.has_next %}<a href="?guests={{ guest_page.next_page_number }}&amp;movements={{ movement_page.number }}">{% translate "Sonraki ›" %}</a>{% endif %}
+        <span>{{ guest_record_count }} {% translate "kayıtlı misafir" %} · {{ guest_rows|length }} {% translate "kişi satırı" %}</span>
       </div>
     </section>
     <aside class="folio-details" aria-label="{% translate 'Rezervasyon bilgileri' %}">
