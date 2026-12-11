@@ -43,7 +43,7 @@
           <td class="transfer-cell{% if cell.is_locked %} is-locked{% elif cell.reservation %}{% if cell.status == 'Check-in' %} is-occupied{% else %} is-reserved{% endif %}{% endif %}{% if cell.is_source %} is-source-cell{% endif %}{% if cell.is_stay_date %} is-stay-date{% endif %}"
               data-transfer-cell data-room-id="{{ row.room.pk }}" data-date="{{ cell.date|date:'Y-m-d' }}"
               data-occupied="{% if cell.reservation %}true{% else %}false{% endif %}"
-              data-locked="{% if cell.is_locked %}true{% else %}false{% endif %}"
+              data-locked="{% if cell.is_locked %}true{% else %}false{% endif %}" data-stay-date="{% if cell.is_stay_date %}true{% else %}false{% endif %}"
               aria-label="{{ row.room.number }} · {{ cell.date|date:'d.m.Y' }}">
             {% if cell.reservation %}
               <span title="{{ cell.reservation.guest_name }} · {{ cell.reservation.reservation_id }}">{% if cell.reservation.room_count > 1 %}({{ cell.reservation.guest_count }}){% endif %}{{ cell.reservation.guest_name|truncatechars:18 }} |{{ cell.reservation.reservation_id }}</span>
