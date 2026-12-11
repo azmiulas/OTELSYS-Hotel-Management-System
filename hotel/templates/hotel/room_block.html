@@ -167,6 +167,14 @@
   <input type="hidden" name="target_room">
   <input type="hidden" name="target_date">
 </form>
+<dialog class="block-confirmation" data-move-date-confirmation aria-labelledby="move-date-confirm-title" aria-describedby="move-date-confirm-message">
+  <div class="block-confirm-title" id="move-date-confirm-title" data-drag-handle>{% translate "Onay Ekranı" %}</div>
+  <div class="block-confirm-message" id="move-date-confirm-message" data-move-date-message>{% translate "Oda değişikliği için onay gerekiyor." %}</div>
+  <div class="block-confirm-buttons">
+    <button type="button" data-move-date-yes>{% translate "✔ Evet" %}</button>
+    <button type="button" data-move-date-no autofocus>{% translate "✖ Hayır" %}</button>
+  </div>
+</dialog>
 {% if block_confirmation %}
 <dialog class="block-confirmation" data-block-confirmation aria-labelledby="block-confirm-title" aria-describedby="block-confirm-message" open>
   <div class="block-confirm-title" id="block-confirm-title" data-drag-handle>{% translate "Onay Ekranı" %}</div>
