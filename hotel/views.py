@@ -1482,6 +1482,21 @@ def room_transfer(request, pk):
                     except signing.BadSignature:
                         confirmed = False
                 if target.room_type != source.room_type and not confirmed:
+                    if request.POST.get("return_to") == "rooms":
+                        messages.error(
+                            request,
+                            _(
+                                "Oda tipi uyuşmuyor: %(source)s numaralı odanın tipi "
+                                "%(source_type)s; %(target)s numaralı hedef odanın tipi "
+                                "%(target_type)s. Transfer yapılmadı."
+                            ) % {
+                                "source": source.number,
+                                "source_type": source.room_type,
+                                "target": target.number,
+                                "target_type": target.room_type,
+                            },
+                        )
+                        return redirect("rooms")
                     transfer_confirmation = {
                         "token": signing.dumps(confirmation_data, salt="room-transfer-type"),
                         "target": target.pk,
