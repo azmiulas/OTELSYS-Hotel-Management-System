@@ -32,3 +32,5 @@ body.room-transfer-view .topbar, body.room-transfer-view .workspace-navigation, 
 .transfer-calendar tr.is-target-room td:nth-child(-n+2) { background:#f6bd73; }
 .transfer-selection-status { display:flex; align-items:center; padding:0 8px; border-top:1px solid #7b8ca5; background:#e4e4e9; color:#333; }
 .transfer-screen .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+.transfer-calendar td.is-selected { outline:2px solid #1c3d79; outline-offset:-2px; background:#8fc5ff !important; }
