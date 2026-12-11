@@ -10,12 +10,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const panels = ["rooms", "customers"].map((name) =>
     form.querySelector('[data-reservation-panel="' + name + '"]')
   ).filter(Boolean);
+  const formFields = [...form.querySelectorAll("input, select, textarea")];
   const roomControls = roomTypeList
     ? [...roomTypeList.querySelectorAll("input, select, textarea, button")]
     : [];
 
-  roomControls.forEach((control) => {
+  formFields.forEach((control) => {
     control.dataset.cancelWasRequired = control.required ? "1" : "0";
+  });
+  roomControls.forEach((control) => {
     control.dataset.cancelWasDisabled = control.disabled ? "1" : "0";
   });
 
@@ -34,9 +37,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     if (roomTypeList) roomTypeList.hidden = cancelled;
 
+    formFields.forEach((control) => {
+      const isStatus = control === status;
+      control.required = !cancelled && !isStatus && control.dataset.cancelWasRequired === "1";
+    });
     roomControls.forEach((control) => {
       control.disabled = cancelled || control.dataset.cancelWasDisabled === "1";
-      control.required = !cancelled && control.dataset.cancelWasRequired === "1";
     });
   };
 
