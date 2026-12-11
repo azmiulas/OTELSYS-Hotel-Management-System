@@ -12,6 +12,34 @@ const openLink = contextMenu?.querySelector("[data-open-reservation]");
 const otherDialog = document.querySelector("[data-transfer-other-dialog]");
 let contextCell = null;
 
+
+const transferForm = document.querySelector("#room-transfer-form");
+const transferConfirmDialog = document.querySelector("[data-transfer-confirm-dialog]");
+const confirmTransferButton = transferConfirmDialog?.querySelector("[data-confirm-transfer]");
+const cancelTransferButton = transferConfirmDialog?.querySelector("[data-cancel-transfer]");
+let transferConfirmed = false;
+
+// Her gönderim yolunda (buton, çift tıklama veya Enter) transfer öncesi onay zorunludur.
+transferForm?.addEventListener("submit", event => {
+  if (transferConfirmed) {
+    transferConfirmed = false;
+    return;
+  }
+  event.preventDefault();
+  if (!targetInput?.value) return;
+  transferConfirmDialog?.showModal();
+});
+confirmTransferButton?.addEventListener("click", () => {
+  if (!transferForm || !targetInput?.value) {
+    transferConfirmDialog?.close();
+    return;
+  }
+  transferConfirmed = true;
+  transferConfirmDialog.close();
+  HTMLFormElement.prototype.submit.call(transferForm);
+});
+cancelTransferButton?.addEventListener("click", () => transferConfirmDialog?.close());
+
 const submitToolbar = () => toolbar?.requestSubmit();
 dateInput?.addEventListener("change", submitToolbar);
 endDateInput?.addEventListener("change", submitToolbar);

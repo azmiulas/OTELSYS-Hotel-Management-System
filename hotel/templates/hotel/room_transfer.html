@@ -77,6 +77,15 @@
     <input type="hidden" name="end_date" value="{{ end_date|date:'Y-m-d' }}">
   </form>
 </section>
+
+<dialog class="transfer-confirm-dialog" data-transfer-confirm-dialog aria-labelledby="transfer-confirm-dialog-title">
+  <div class="transfer-confirm-dialog-title" id="transfer-confirm-dialog-title">Onay Ekranı</div>
+  <div class="transfer-confirm-dialog-message">Oda transfer edilecektir. Onaylıyor musunuz?</div>
+  <div class="transfer-confirm-dialog-actions">
+    <button type="button" data-confirm-transfer>✓　Evet</button>
+    <button type="button" data-cancel-transfer>✖　Hayır</button>
+  </div>
+</dialog>
 <div class="transfer-context-menu" data-transfer-context-menu role="menu" hidden>
   <a role="menuitem" data-create-reservation href="{% url 'reservation_create' %}">{% translate "Rezervasyon" %}</a>
   <a role="menuitem" data-open-reservation href="#" hidden>{% translate "Rezervasyonu Aç" %}</a>
