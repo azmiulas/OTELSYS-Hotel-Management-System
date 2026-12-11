@@ -3448,16 +3448,19 @@ def reservation_screen(request, pk):
                 lock_business_day()
                 reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
                 selected = status_form.cleaned_data["booking_status"]
-                if reservation.status != Reservation.Status.RESERVED:
-                    status_form.add_error("booking_status", _("Yalnızca bekleyen rezervasyonların durumu değiştirilebilir."))
+                if reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CANCELLED):
+                    status_form.add_error("booking_status", _("Yalnızca bekleyen veya iptal edilmiş rezervasyonların durumu değiştirilebilir."))
                 elif selected == Reservation.BookingStatus.CANCELLED and reservation.payments.exists():
                     status_form.add_error("booking_status", _("Ödemesi bulunan rezervasyon iptal edilemez."))
                 elif selected == Reservation.BookingStatus.CANCELLED and reservation.room_plans.filter(status__isnull=False).exists():
                     status_form.add_error("booking_status", _("Oda bazlı giriş veya çıkışı bulunan rezervasyon topluca iptal edilemez."))
                 else:
                     reservation.booking_status = selected
-                    if selected == Reservation.BookingStatus.CANCELLED:
-                        reservation.status = Reservation.Status.CANCELLED
+                    reservation.status = (
+                        Reservation.Status.CANCELLED
+                        if selected == Reservation.BookingStatus.CANCELLED
+                        else Reservation.Status.RESERVED
+                    )
                     reservation.save(update_fields=["booking_status", "status"])
                     messages.success(request, _("Rezervasyon durumu kaydedildi."))
                     return redirect("reservation_screen", pk=pk)
@@ -3472,10 +3475,14 @@ def reservation_screen(request, pk):
     if reservation.status != Reservation.Status.RESERVED:
         for field in form.fields.values():
             field.disabled = True
-    if reservation.status != Reservation.Status.RESERVED:
+    if reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CANCELLED):
         status_form.fields["booking_status"].disabled = True
     return render(request, "hotel/reservation_form.html", {
         "form": form, "reservation": reservation, "status_form": status_form,
+        "booking_cancelled": (
+            reservation.status == Reservation.Status.CANCELLED
+            or reservation.booking_status == Reservation.BookingStatus.CANCELLED
+        ),
         **_reservation_customer_context(reservation),
         "room_type_plan_rows": _room_type_plan_context(reservation),
         "room_type_choices": _reservation_room_type_choices(),
