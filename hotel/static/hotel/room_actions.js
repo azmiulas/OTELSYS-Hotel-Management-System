@@ -16,13 +16,12 @@ let lastTouchTime = 0;
 let touchTapTimer = null;
 
 // Oda durum ekranında sağ tuşla oda transferi.
-// Yalnızca check-in yapılmış kaynak odalarda başlar; normal sağ tık menüleri korunur.
+// Native HTML link sürüklemesini engelle; sağ fare hareketini mouse olaylarıyla izle.
 const roomTransferDropForm = document.querySelector("[data-room-transfer-drop-form]");
 const roomTransferSourceInput = roomTransferDropForm?.querySelector('input[name="source_room"]');
 const roomTransferTargetInput = roomTransferDropForm?.querySelector('input[name="target_room"]');
 let roomDragPending = false;
 let roomDragActive = false;
-let roomDragPointerId = null;
 let roomDragStart = null;
 let roomDragSource = null;
 let roomDragTarget = null;
@@ -34,22 +33,27 @@ function clearRoomDragPreview() {
   roomDragTarget = null;
 }
 
-document.addEventListener("pointerdown", event => {
-  if (event.pointerType !== "mouse" || event.button !== 2 || !roomTransferDropForm) return;
+document.addEventListener("dragstart", event => {
+  const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
+  if (card && roomTransferDropForm) event.preventDefault();
+}, true);
+
+document.addEventListener("mousedown", event => {
+  if (event.button !== 2 || !roomTransferDropForm) return;
   const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
   const source = card?.closest(".room-card-wrap");
   if (!source?.dataset.transferUrl) return;
   roomDragPending = true;
   roomDragActive = false;
-  roomDragPointerId = event.pointerId;
   roomDragStart = {x: event.clientX, y: event.clientY};
   roomDragSource = source;
 }, true);
 
-document.addEventListener("pointermove", event => {
-  if (!roomDragPending || event.pointerId !== roomDragPointerId || !roomDragStart) return;
+document.addEventListener("mousemove", event => {
+  if (!roomDragPending && !roomDragActive) return;
+  if (!(event.buttons & 2)) return;
   if (!roomDragActive) {
-    if (Math.hypot(event.clientX - roomDragStart.x, event.clientY - roomDragStart.y) < 8) return;
+    if (!roomDragStart || Math.hypot(event.clientX - roomDragStart.x, event.clientY - roomDragStart.y) < 8) return;
     roomDragActive = true;
     roomDragPending = false;
     roomDragSource?.classList.add("is-room-transfer-dragging");
@@ -66,16 +70,14 @@ document.addEventListener("pointermove", event => {
   }
 }, {capture: true, passive: false});
 
-document.addEventListener("pointerup", event => {
-  if (event.pointerId !== roomDragPointerId) return;
+document.addEventListener("mouseup", event => {
+  if (event.button !== 2 || (!roomDragPending && !roomDragActive)) return;
   if (roomDragPending && !roomDragActive) {
     roomDragPending = false;
-    roomDragPointerId = null;
     roomDragStart = null;
     roomDragSource = null;
     return; // Normal sağ tık; mevcut oda menüsü açılabilir.
   }
-  if (!roomDragActive) return;
 
   event.preventDefault();
   const hit = document.elementFromPoint(event.clientX, event.clientY);
@@ -85,7 +87,6 @@ document.addEventListener("pointerup", event => {
 
   roomDragPending = false;
   roomDragActive = false;
-  roomDragPointerId = null;
   roomDragStart = null;
   source?.classList.remove("is-room-transfer-dragging");
   clearRoomDragPreview();
@@ -98,25 +99,12 @@ document.addEventListener("pointerup", event => {
     return;
   }
 
-  // Hedefin müsaitliği, oda tipi, tarih aralığı ve kilit kontrolleri sunucudaki
-  // mevcut room_transfer akışında yapılır; aynı onay pencereleri ve uyarılar korunur.
   roomTransferDropForm.action = source.dataset.transferUrl;
   roomTransferSourceInput.value = source.dataset.roomId;
   roomTransferTargetInput.value = target.dataset.roomId;
   roomDragSource = null;
   roomTransferDropForm.requestSubmit();
-}, {capture: true});
-
-document.addEventListener("pointercancel", event => {
-  if (event.pointerId !== roomDragPointerId) return;
-  roomDragPending = false;
-  roomDragActive = false;
-  roomDragPointerId = null;
-  roomDragStart = null;
-  roomDragSource?.classList.remove("is-room-transfer-dragging");
-  roomDragSource = null;
-  clearRoomDragPreview();
-}, {capture: true});
+}, true);
 
 document.addEventListener("contextmenu", event => {
   if (!suppressRoomContextMenu && !roomDragActive) return;
