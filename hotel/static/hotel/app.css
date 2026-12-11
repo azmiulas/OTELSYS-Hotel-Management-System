@@ -731,3 +731,15 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+
+/* Compact room information tooltip: position beside the card, never over it. */
+.rooms-page .room-info {
+  width: max-content;
+  max-width: min(220px, calc(100vw - 16px));
+  padding: 7px 9px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.rooms-page .room-info strong { margin-bottom: 3px; }
+.rooms-page .room-info-guest-list { gap: 1px; }
