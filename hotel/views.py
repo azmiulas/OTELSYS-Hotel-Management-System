@@ -1490,10 +1490,11 @@ def room_transfer(request, pk):
                         "source_type": source.room_type,
                     }
                 else:
-                    if current_plan:
-                        current_plan.room = target
-                        current_plan.save(update_fields=["room"])
-                    elif locked_reservation.room_id == source.pk:
+                    assignment = None
+                    if locked_reservation.room_id == source.pk:
+                        # The main reservation room is the source of truth for
+                        # assigned_rooms and the room-status calendar. Keep it
+                        # synchronized with the per-room stay plan.
                         locked_reservation.room = target
                         locked_reservation.save(update_fields=["room"])
                     else:
@@ -1503,7 +1504,17 @@ def room_transfer(request, pk):
                         else:
                             assignment.room = target
                             assignment.save(update_fields=["room"])
+
+                    if error is None and current_plan:
+                        current_plan.room = target
+                        current_plan.save(update_fields=["room"])
+
                     if error is None:
+                        # A successful transfer releases the old physical room.
+                        # Housekeeping state must not block sale availability.
+                        source.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                        source.housekeeping_updated_at = timezone.now()
+                        source.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
                         messages.success(
                             request,
                             _("Oda %(source)s → %(target)s olarak transfer edildi. Mevcut konaklama fiyatı korundu.") % {
