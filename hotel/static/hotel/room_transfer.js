@@ -72,6 +72,15 @@ document.querySelectorAll("[data-transfer-room-row]").forEach(row => {
     if (event.target.closest("button, a, input, select, form")) return;
     selectTargetRow(row);
   });
+
+  // Satırın herhangi bir noktasına çift tıklanınca uygun hedef oda doğrudan transfer edilir.
+  row.addEventListener("dblclick", event => {
+    if (event.target.closest("button, a, input, select, form")) return;
+    selectTargetRow(row);
+    if (!transferButton?.disabled) {
+      document.querySelector("#room-transfer-form")?.requestSubmit();
+    }
+  });
 });
 // Tip, Oda ve Kişi hücreleri klavyeyle de seçilebilir.
 document.querySelectorAll(".transfer-room-type, .transfer-room-number, .transfer-person-count").forEach(labelCell => {
