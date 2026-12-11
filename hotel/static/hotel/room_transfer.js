@@ -41,6 +41,20 @@ const clearTarget = () => {
   if (targetInput) targetInput.value = "";
   if (transferButton) transferButton.disabled = true;
 };
+// Tip ve Oda sütunları da satır seçimini tarih hücreleriyle aynı şekilde yapar.
+document.querySelectorAll(".transfer-room-type, .transfer-room-number").forEach(labelCell => {
+  labelCell.addEventListener("click", () => {
+    selectRow(labelCell.closest("[data-transfer-room-row]"));
+    contextMenu.hidden = true;
+  });
+  labelCell.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      selectRow(labelCell.closest("[data-transfer-room-row]"));
+      contextMenu.hidden = true;
+    }
+  });
+});
 document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
   cell.addEventListener("click", () => {
     const row = cell.closest("[data-transfer-room-row]");
