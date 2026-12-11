@@ -819,3 +819,16 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
     padding: 10px 11px;
   }
 }
+
+
+/* Room action menu must never scroll internally; page swipe dismisses it. */
+.room-actions-floating {
+  max-height: none !important;
+  overflow: hidden !important;
+  overscroll-behavior: auto !important;
+  touch-action: pan-y;
+}
+.room-actions-floating .room-status-submenu [data-room-status-options] {
+  max-height: none !important;
+  overflow: hidden !important;
+}
