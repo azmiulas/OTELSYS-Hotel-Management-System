@@ -18,16 +18,20 @@ if (roomBlockDialog) {
   roomBlockDialog.querySelector("[data-room-block-cancel]").addEventListener("click", () => {
     roomBlockDialog.close();
   });
-  document.querySelectorAll("[data-room-block-launch]").forEach(button => {
-    button.addEventListener("click", () => {
-      button.closest(".room-actions").open = false;
-      roomBlockForm.dataset.blockUrl = button.dataset.blockUrl;
-      roomBlockError.hidden = true;
-      roomBlockDialog.showModal();
-      const nights = roomBlockForm.querySelector("[data-room-block-nights]");
-      nights.focus();
-      nights.select();
-    });
+  // Delegate this action so it also works after the room grid is refreshed.
+  document.addEventListener("click", event => {
+    const button = event.target instanceof Element
+      ? event.target.closest("[data-room-block-launch]")
+      : null;
+    if (!button) return;
+    event.preventDefault();
+    button.closest(".room-actions").open = false;
+    roomBlockForm.dataset.blockUrl = button.dataset.blockUrl;
+    roomBlockError.hidden = true;
+    roomBlockDialog.showModal();
+    const nights = roomBlockForm.querySelector("[data-room-block-nights]");
+    nights.focus();
+    nights.select();
   });
   roomBlockForm.addEventListener("submit", async event => {
     event.preventDefault();
