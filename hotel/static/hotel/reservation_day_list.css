@@ -32,3 +32,16 @@ body.reservation-day-view .page.reservation-day-main { width:100%; max-width:non
 .reservation-day-table .c-source { width:70px; }
 .reservation-day-table .c-created,.reservation-day-table .c-updated { width:145px; }
 @media(max-width:760px){.reservation-day-table{min-width:1450px;}}
+
+/* Desktop-grid row selector and selected-row highlight. */
+.reservation-day-table tbody tr[data-reservation-url] { cursor:default; }
+.reservation-day-table tbody tr[data-reservation-url] td:first-child { position:relative; padding-left:13px; }
+.reservation-day-table tbody tr[data-reservation-url].is-selected td { background:#668bd9 !important; color:#fff; }
+.reservation-day-table tbody tr[data-reservation-url].is-selected td:first-child::before {
+  content:"▶";
+  position:absolute;
+  left:2px;
+  top:1px;
+  color:#111;
+  font:8px Arial,sans-serif;
+}
