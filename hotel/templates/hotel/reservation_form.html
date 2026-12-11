@@ -3,7 +3,7 @@
 {% block title %}{% if reservation %}{% translate "Rezervasyon" %} {{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %} · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}">{% endblock %}
 {% block content %}
-<form method="post" class="reservation-entry" data-reservation-form{% if reservation and reservation.status == "Iptal" or reservation and reservation.booking_status == "cancelled" %} data-booking-cancelled="true"{% endif %}{% if request.GET.tab == "customers" %} data-initial-tab="customers"{% elif request.GET.tab == "rooms" %} data-initial-tab="rooms"{% endif %}>
+<form method="post" class="reservation-entry" data-reservation-form{% if reservation and reservation.status == "Iptal" or reservation and reservation.booking_status == "cancelled" or form.data.booking_status == "cancelled" %} data-booking-cancelled="true"{% endif %}{% if request.GET.tab == "customers" %} data-initial-tab="customers"{% elif request.GET.tab == "rooms" %} data-initial-tab="rooms"{% endif %}>
   {% csrf_token %}
   <div class="reservation-title"><strong>{% translate "REZERVASYON EKRANI" %}</strong><span>{% if reservation %}{% translate "Rezervasyon #" %}{{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %}</span>
     <div class="reservation-window-controls"><button type="button" data-window-minimize aria-label="{% translate 'Küçült' %}" title="{% translate 'Küçült' %}">−</button><button type="button" data-window-maximize aria-label="{% translate 'Büyüt veya eski boyuta getir' %}" title="{% translate 'Büyüt veya eski boyuta getir' %}">□</button><a href="{% if reservation %}{% url 'reservation_detail' reservation.pk %}{% else %}{% url 'reservation_list' %}{% endif %}"{% if modal %} data-reservation-close{% endif %} aria-label="{% translate 'Kapat' %}" title="{% translate 'Kapat' %}">×</a></div>
@@ -445,6 +445,7 @@
 </dialog>
 <script src="{% static 'hotel/room_picker.js' %}" defer></script>
 <script src="{% static 'hotel/reservation_total.js' %}" defer></script>
+<script src="{% static 'hotel/reservation_cancellation.js' %}" defer></script>
 <script src="{% static 'hotel/stay_duration.js' %}" defer></script>
 <script src="{% static 'hotel/reservation_rate_plans.js' %}" defer></script>
 <script src="{% static 'hotel/reservation_customers.js' %}" defer></script>
