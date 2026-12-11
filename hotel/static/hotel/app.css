@@ -745,3 +745,14 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
 .rooms-page .room-info-guest-list { gap: 1px; }
 
 
+
+
+/* Oda durumu ekranında sağ tuşla transfer sürükleme göstergeleri. */
+.room-card-wrap.is-room-transfer-dragging { opacity: .62; }
+.room-card-wrap.is-transfer-drop-target .room-card {
+  outline: 3px solid #1769c2;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #1769c233;
+}
+.room-card-wrap[data-transfer-url] .room-card { cursor: grab; }
+.room-card-wrap.is-room-transfer-dragging .room-card { cursor: grabbing; }
