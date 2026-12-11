@@ -82,3 +82,9 @@ table { border-collapse: collapse; }
   .customer-flags { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
   .customer-toolbar { overflow-x: auto; white-space: nowrap; }
 }
+
+
+body.customer-popup { height:100%; min-height:0; overflow:auto; background:#b0c4de; }
+.customer-popup .customer-entry { width:100%; min-height:0; height:100%; }
+.customer-popup .window-title { display:none; }
+.customer-popup .customer-columns { min-height:calc(100vh - 64px); }
