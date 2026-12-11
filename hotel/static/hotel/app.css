@@ -510,3 +510,17 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
   .room-filter-list { grid-template-rows: repeat(21, minmax(0, 1fr)); }
   .room-filter-list button { min-height: 0; }
 }
+
+
+/* Fit room right-click menus to the viewport without an inner scrollbar. */
+.room-actions-menu {
+  max-height: none;
+  overflow: hidden;
+  font-size: calc(clamp(8px, 1.5vh, 11px) * var(--room-menu-scale, 1));
+}
+.room-actions-menu a,
+.room-actions-menu button,
+.room-status-submenu summary {
+  padding-top: calc(clamp(1px, .4vh, 2.5px) * var(--room-menu-scale, 1));
+  padding-bottom: calc(clamp(1px, .4vh, 2.5px) * var(--room-menu-scale, 1));
+}
