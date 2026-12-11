@@ -3961,6 +3961,20 @@ def room_folio(request, pk):
         if selected_plan.room_id:
             guest_filter |= Q(room_plan__isnull=True, room_id=selected_plan.room_id)
         guest_queryset = guest_queryset.filter(guest_filter)
+    saved_guests = list(guest_queryset)
+    guest_rows = list(saved_guests)
+    if not guest_rows and not scope_active:
+        owner_name = reservation.guest_name.strip()
+        if owner_name and owner_name.casefold() != "oda blokaj":
+            guest_rows.append({
+                "pk": None,
+                "first_name": reservation.guest_first_name,
+                "last_name": reservation.guest_last_name,
+            })
+    guest_rows.extend(
+        {"pk": None, "first_name": "", "last_name": ""}
+        for _ in range(max(0, reservation.guest_count - len(guest_rows)))
+    )
     business_date = current_business_day().date
     price_form = FolioManualPriceForm(initial={
         "price": reservation.price if reservation.price > 0 else None,
@@ -4080,7 +4094,9 @@ def room_folio(request, pk):
             "folio=shared&" if shared_folio else ""
         ),
         "has_prepayment": bool(payments),
-        "guest_page": Paginator(guest_queryset, 3).get_page(request.GET.get("guests")),
+        "guest_rows": guest_rows,
+        "guest_record_count": len(saved_guests),
+        "guest_page": Paginator(saved_guests, 3).get_page(request.GET.get("guests")),
         "movement_page": Paginator(movements, 13).get_page(request.GET.get("movements")),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
         "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
