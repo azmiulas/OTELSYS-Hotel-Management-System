@@ -127,9 +127,30 @@ function showRoomInfo(room) {
   if (!info) return;
   const card = room.querySelector(".room-card").getBoundingClientRect();
   info.hidden = false;
+
+  // Measure the compact panel, then place it away from the room card.
   const box = info.getBoundingClientRect();
-  info.style.left = `${Math.max(8, Math.min(card.right + 4, window.innerWidth - box.width - 8))}px`;
-  info.style.top = `${Math.max(8, Math.min(card.top, window.innerHeight - box.height - 8))}px`;
+  const gap = 8;
+  const margin = 8;
+  const placeLeft = card.left + card.width / 2 > window.innerWidth / 2;
+  const placeAbove = card.top + card.height / 2 > window.innerHeight / 2;
+
+  const preferredLeft = placeLeft ? card.left - box.width - gap : card.right + gap;
+  const alternateLeft = placeLeft ? card.right + gap : card.left - box.width - gap;
+  const preferredTop = placeAbove ? card.top - box.height - gap : card.bottom + gap;
+  const alternateTop = placeAbove ? card.bottom + gap : card.top - box.height - gap;
+
+  const fitsHorizontally = (left) => left >= margin && left + box.width <= window.innerWidth - margin;
+  const fitsVertically = (top) => top >= margin && top + box.height <= window.innerHeight - margin;
+  const left = fitsHorizontally(preferredLeft) ? preferredLeft
+    : fitsHorizontally(alternateLeft) ? alternateLeft
+    : Math.max(margin, Math.min(preferredLeft, window.innerWidth - box.width - margin));
+  const top = fitsVertically(preferredTop) ? preferredTop
+    : fitsVertically(alternateTop) ? alternateTop
+    : Math.max(margin, Math.min(preferredTop, window.innerHeight - box.height - margin));
+
+  info.style.left = `${left}px`;
+  info.style.top = `${top}px`;
 }
 
 window.addEventListener("resize", () => {
