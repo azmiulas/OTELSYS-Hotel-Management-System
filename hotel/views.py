@@ -1311,6 +1311,29 @@ def room_transfer(request, pk):
             return JsonResponse({"success": False, "error": _("Hedef oda bulunamadı.")}, status=404)
         if target.pk == source.pk:
             return JsonResponse({"success": False, "error": _("Kaynak ve hedef oda aynı.")}, status=400)
+
+        # Oda tipi uyuşmazlığını ana Odalar ekranında JSON uyarısı olarak göster.
+        # Bu kontrol, uygunluk kontrolünden önce yapılır; Blokaj ekranına yönlendirme olmaz.
+        reservation_room_type = (reservation.room_type or "").strip()
+        target_room_type = (target.room_type or "").strip()
+        if reservation_room_type.casefold() != target_room_type.casefold():
+            return JsonResponse(
+                {
+                    "success": False,
+                    "error": _(
+                        "Oda tipi uyuşmuyor: %(source)s numaralı odanın rezervasyon tipi "
+                        "%(expected)s; %(target)s numaralı hedef odanın tipi %(actual)s. "
+                        "Transfer yapılmadı."
+                    ) % {
+                        "source": source.number,
+                        "expected": reservation_room_type,
+                        "target": target.number,
+                        "actual": target_room_type,
+                    },
+                },
+                status=409,
+            )
+
         if not room_available_for_stay(
             target, reservation.check_in, reservation.check_out,
             ignore_reservation_id=reservation.pk,
