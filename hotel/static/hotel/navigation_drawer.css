@@ -48,3 +48,28 @@
   body.drawer-opened { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .workspace-navigation { transition: none; } }
+
+
+/* Keep the mobile drawer above the room-plan scrolling page. */
+@media (max-width: 760px) {
+  body.rooms-view .workspace-navigation {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 1000;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    visibility: hidden;
+    transform: translateX(-100%);
+  }
+  body.rooms-view .workspace-navigation.drawer-visible {
+    visibility: visible;
+    transform: translateX(0);
+  }
+  body.rooms-view .drawer-backdrop:not([hidden]) {
+    position: fixed;
+    z-index: 999;
+    inset: 0;
+  }
+}
