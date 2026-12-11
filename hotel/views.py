@@ -627,59 +627,28 @@ def reservation_create(request):
 def reservation_screen(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
     business_date = current_business_day().date
-
     if request.method == "POST":
         with transaction.atomic():
             lock_business_day()
-            reservation = get_object_or_404(
-                Reservation.objects.select_for_update().select_related("room"), pk=pk
-            )
+            reservation = get_object_or_404(Reservation.objects.select_for_update().select_related("room"), pk=pk)
             if reservation.room_id:
                 Room.objects.select_for_update().get(pk=reservation.room_id)
-
-            form = ReservationEntryForm(
-                request.POST, instance=reservation, business_date=business_date
-            )
-            editable_fields = {"check_in", "check_out"}
-            if reservation.status == Reservation.Status.CHECKED_IN:
-                editable_fields = {"check_out"}
-            for name, field in form.fields.items():
-                field.disabled = name not in editable_fields
-            form.fields["booking_status"].disabled = True
-            form.fields["check_in_time"].disabled = True
-            form.fields["check_out_time"].disabled = True
-            form.initial["check_in_time"] = time(14, 0)
-            form.initial["check_out_time"] = time(12, 0)
+            form = ReservationEntryForm(request.POST, instance=reservation, business_date=business_date)
+            form.fields["check_in"].disabled = True
             status_form = ReservationStatusForm(request.POST)
-            editable_status = reservation.status == Reservation.Status.RESERVED
-            if not editable_status:
-                status_form.fields["booking_status"].disabled = True
-
-            if reservation.status not in (
-                Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN
-            ):
-                form.add_error(None, _("Bu rezervasyonun tarihleri artık değiştirilemez."))
-            elif form.is_valid() and (not editable_status or status_form.is_valid()):
+            if form.is_valid() and status_form.is_valid():
                 reservation = form.save(commit=False)
-                # Hotel policy: fixed arrival/departure clock times.
-                reservation.check_in_time = time(14, 0)
-                reservation.check_out_time = time(12, 0)
-                if editable_status:
-                    selected = status_form.cleaned_data["booking_status"]
-                    if selected == Reservation.BookingStatus.CANCELLED and reservation.payments.exists():
-                        status_form.add_error(
-                            "booking_status",
-                            _("Ödemesi bulunan rezervasyon iptal edilemez."),
-                        )
-                    else:
-                        reservation.booking_status = selected
-                        if selected == Reservation.BookingStatus.CANCELLED:
-                            reservation.status = Reservation.Status.CANCELLED
-                if not status_form.errors:
+                reservation.check_in = form.initial.get("check_in", reservation.check_in)
+                selected = status_form.cleaned_data["booking_status"]
+                if selected == Reservation.BookingStatus.CANCELLED and reservation.payments.exists():
+                    status_form.add_error("booking_status", _("Ödemesi bulunan rezervasyon iptal edilemez."))
+                else:
+                    reservation.booking_status = selected
+                    if selected == Reservation.BookingStatus.CANCELLED:
+                        reservation.status = Reservation.Status.CANCELLED
                     reservation.save()
-                    messages.success(request, _("Rezervasyon tarihleri kaydedildi."))
+                    messages.success(request, _("Rezervasyon bilgileri kaydedildi."))
                     return redirect("reservation_screen", pk=pk)
-
     else:
         initial_status = reservation.booking_status
         if reservation.status == Reservation.Status.CANCELLED:
@@ -687,26 +656,11 @@ def reservation_screen(request, pk):
         status_form = ReservationStatusForm(initial={"booking_status": initial_status})
         if not initial_status:
             status_form.fields["booking_status"].choices = [("", "—"), *Reservation.BookingStatus.choices]
-        form = ReservationEntryForm(
-            instance=reservation, business_date=business_date
-        )
-
-    # Only dates can be edited here. A checked-in guest's actual arrival date
-    # is immutable; the planned departure date remains editable.
-    editable_fields = {"check_in", "check_out"}
-    if reservation.status == Reservation.Status.CHECKED_IN:
-        editable_fields = {"check_out"}
-    for name, field in form.fields.items():
-        field.disabled = name not in editable_fields
-    for name, fixed_time in (("check_in_time", time(14, 0)), ("check_out_time", time(12, 0))):
-        form.fields[name].disabled = True
-        form.initial[name] = fixed_time
-    if reservation.status != Reservation.Status.RESERVED:
-        status_form.fields["booking_status"].disabled = True
-
-    return render(request, "hotel/reservation_form.html", {
-        "form": form, "reservation": reservation, "status_form": status_form,
-    })
+        form = ReservationEntryForm(instance=reservation, business_date=business_date)
+    # Arrival DATE alone is locked. Both clock fields and all other top fields remain editable.
+    form.fields["check_in"].disabled = True
+    form.initial["check_in"] = reservation.check_in
+    return render(request, "hotel/reservation_form.html", {"form": form, "reservation": reservation, "status_form": status_form})
 
 @login_required
 def reservation_detail(request, pk):
