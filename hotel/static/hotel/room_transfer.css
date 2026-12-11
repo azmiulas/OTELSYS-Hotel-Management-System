@@ -183,3 +183,9 @@ body[data-transfer-palette="2"] .transfer-calendar td.is-locked { background:#4b
   cursor:pointer;
 }
 .transfer-confirm-dialog-actions button:focus { outline:2px solid #4b83bd; }
+
+/* Sağ tuşla sürükle-bırak transfer hedefi ve kaynak oda göstergesi. */
+.transfer-calendar tbody tr.is-source-room { cursor: grab; }
+.transfer-calendar tbody tr.is-right-dragging { cursor: grabbing; opacity: .78; }
+.transfer-calendar tbody tr.is-drag-target td:nth-child(-n+3) { background: #fff0b8 !important; color: #111 !important; box-shadow: inset 0 0 0 2px #245b9b; }
+.transfer-drag-source-label { display: block; margin-top: 2px; padding: 2px 3px; border: 1px solid #1c4d93; background: #fff4c7; color: #111; font: bold 11px Tahoma, Arial, sans-serif; white-space: nowrap; }
