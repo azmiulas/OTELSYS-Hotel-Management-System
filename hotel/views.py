@@ -1431,6 +1431,7 @@ def room_transfer(request, pk):
             + ("&simple=1" if simple else "")
             + ("&show_price=1" if show_price else "")
             + (f"&room_type={selected_room_type}" if selected_room_type else "")
+            + (f"&end_date={range_end.isoformat()}" if range_end else "")
         )
 
     if request.method == "POST" and request.POST.get("target_room"):
