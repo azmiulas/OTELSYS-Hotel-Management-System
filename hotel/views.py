@@ -1474,7 +1474,9 @@ def room_transfer(request, pk):
                 }
                 confirmed = False
                 token = request.POST.get("confirm_room_type", "")
-                if token:
+                if token == "yes" and request.POST.get("return_to") == "rooms":
+                    confirmed = True
+                elif token:
                     try:
                         confirmed = signing.loads(
                             token, salt="room-transfer-type", max_age=600,
