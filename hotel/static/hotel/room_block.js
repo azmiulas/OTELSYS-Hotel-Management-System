@@ -241,6 +241,7 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     event.dataTransfer.setData("text/plain", JSON.stringify({
       reservation: cell.dataset.reservation, sourceRoom: cell.dataset.room,
       checkIn: cell.dataset.checkIn, checkOut: cell.dataset.checkOut,
+      sourceDate: cell.dataset.date,
     }));
     event.dataTransfer.effectAllowed = "move";
   });
@@ -264,13 +265,14 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     moveForm.elements.source_room.value = source.sourceRoom;
     moveForm.elements.target_room.value = cell.dataset.room;
     moveForm.elements.target_date.value = cell.dataset.date;
-    const dateConfirmation = document.querySelector("[data-move-date-confirmation]");
-    if (!dateConfirmation) {
-      if (window.confirm("Rezervasyonun oda ataması " + cell.dataset.date + " tarihi için değiştirilecek. Devam etmek istiyor musunuz?")) {
-        moveForm.requestSubmit();
-      }
+    // Aynı tarih sütunundaki oda değişikliği doğrudan yapılır.
+    // Yalnızca farklı bir tarihe (ör. 10'undan 11'ine) bırakılırsa onay sorulur.
+    if (source.sourceDate === cell.dataset.date) {
+      moveForm.requestSubmit();
       return;
     }
+    const dateConfirmation = document.querySelector("[data-move-date-confirmation]");
+    if (!dateConfirmation) return;
     const message = dateConfirmation.querySelector("[data-move-date-message]");
     message.textContent = "Oda değişikliği " + cell.dataset.date.split("-").reverse().join(".") + " tarihi için yapılacak. Gerçekten oda değiştirilsin mi?";
     dateConfirmation.showModal();
