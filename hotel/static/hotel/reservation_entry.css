@@ -224,3 +224,19 @@
   opacity: .55;
   filter: grayscale(.35);
 }
+
+/* Cancelled reservation: room and guest tabs stay visibly locked in red. */
+.reservation-entry[data-booking-cancelled="true"] .reservation-tabs button:disabled,
+.reservation-entry .reservation-tabs button:disabled[aria-disabled="true"] {
+  background: #f00000 !important;
+  border: 1px solid #a90000 !important;
+  color: #fff !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+}
+.reservation-entry[data-booking-cancelled="true"] [data-reservation-panel="rooms"],
+.reservation-entry[data-booking-cancelled="true"] [data-reservation-panel="customers"] {
+  background: #f00000 !important;
+  opacity: .72;
+  pointer-events: none;
+}
