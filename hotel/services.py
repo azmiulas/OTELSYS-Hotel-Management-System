@@ -11,10 +11,8 @@ def check_in_cancellation_error(reservation, today):
         return _("Check-in işlem tarihi bilinmediği için iptal yapılamaz.")
     if reservation.checked_in_on != today:
         return _("Check-in yalnızca giriş yapılan gün iptal edilebilir.")
-    if reservation.payments.all():
+    if reservation.payments.exists():
         return _("Ödemesi bulunan rezervasyonun check-in işlemi iptal edilemez.")
-    if reservation.manual_postings.exists():
-        return _("Posting hareketi bulunan rezervasyonun check-in işlemi iptal edilemez.")
     return ""
 
 
