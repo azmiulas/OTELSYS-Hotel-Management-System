@@ -154,15 +154,20 @@ function positionMenu(menu) {
   let left;
   let top;
   if (isMobile) {
-    // Use the free strip above or below the selected card. The panel is
-    // detached from the grid and ends before the room card begins.
-    const roomIsLower = room.top + room.height / 2 > window.innerHeight / 2;
-    top = roomIsLower ? 180 : room.bottom + gap;
-    const freeHeight = roomIsLower
-      ? room.top - top - gap
-      : window.innerHeight - top - margin;
-    panel.style.maxHeight = `${Math.max(112, Math.min(freeHeight, window.innerHeight * 0.68))}px`;
-    left = Math.max(margin, window.innerWidth - menuWidth - margin);
+    // Open in the free horizontal lane beside the selected room, never
+    // over the selected card and without changing the room-grid layout.
+    const rightSpace = window.innerWidth - room.right - gap - margin;
+    const leftSpace = room.left - gap - margin;
+    const openRight = rightSpace >= leftSpace;
+    const sideSpace = Math.max(rightSpace, leftSpace);
+    const floatingWidth = Math.min(260, Math.max(160, sideSpace));
+    panel.style.width = `${floatingWidth}px`;
+    panel.style.maxWidth = `${floatingWidth}px`;
+    panel.style.maxHeight = "min(68dvh, 620px)";
+    left = openRight
+      ? Math.max(margin, Math.min(room.right + gap, window.innerWidth - floatingWidth - margin))
+      : Math.max(margin, room.left - floatingWidth - gap);
+    top = Math.max(margin, Math.min(room.top, window.innerHeight - 140));
   } else {
     panel.style.maxHeight = "min(68dvh, 620px)";
     const rightSpace = window.innerWidth - room.right - gap - margin;
