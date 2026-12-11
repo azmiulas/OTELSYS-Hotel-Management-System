@@ -240,3 +240,8 @@
   opacity: .72;
   pointer-events: none;
 }
+
+/* İptal seçildiğinde fiyat ve oda tipi giriş alanını gösterme. */
+.reservation-entry[data-booking-cancelled="true"] [data-reservation-panel="room-type"] [data-room-type-plan-list] {
+  display: none !important;
+}
