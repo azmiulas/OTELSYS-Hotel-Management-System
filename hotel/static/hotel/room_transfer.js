@@ -50,6 +50,7 @@ let rightDragActive = false;
 let rightDragTarget = null;
 let rightDragPointerId = null;
 let dragSourceLabel = null;
+let suppressNextContextMenu = false;
 
 function clearRightDragPreview() {
   document.querySelectorAll(".transfer-calendar tr.is-drag-target").forEach(row => row.classList.remove("is-drag-target"));
@@ -102,6 +103,8 @@ if (sourceRoomRow && transferForm && targetInput) {
       return;
     }
     selectTargetRow(target);
+    suppressNextContextMenu = true;
+    window.setTimeout(() => { suppressNextContextMenu = false; }, 500);
     clearRightDragPreview();
     // Mevcut son onay penceresi ve sunucu tarafındaki tüm transfer kontrolleri aynen çalışır.
     if (!transferButton?.disabled) transferForm.requestSubmit();
@@ -114,7 +117,10 @@ if (sourceRoomRow && transferForm && targetInput) {
     clearRightDragPreview();
   }, {capture: true});
   document.addEventListener("contextmenu", event => {
-    if (rightDragActive || sourceRoomRow.classList.contains("is-right-dragging")) event.preventDefault();
+    if (suppressNextContextMenu || rightDragActive || sourceRoomRow.classList.contains("is-right-dragging")) {
+      event.preventDefault();
+      suppressNextContextMenu = false;
+    }
   }, {capture: true});
 }
 
