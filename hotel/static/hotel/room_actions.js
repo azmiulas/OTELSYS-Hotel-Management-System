@@ -19,12 +19,18 @@ let touchTapTimer = null;
 const roomTransferDropForm = document.querySelector("[data-room-transfer-drop-form]");
 const roomTransferSourceInput = roomTransferDropForm?.querySelector('input[name="source_room"]');
 const roomTransferTargetInput = roomTransferDropForm?.querySelector('input[name="target_room"]');
+const roomTransferTypeConfirmInput = roomTransferDropForm?.querySelector('input[name="confirm_room_type"]');
+const roomTransferTypeDialog = document.querySelector("[data-room-transfer-type-dialog]");
+const roomTransferTypeMessage = roomTransferTypeDialog?.querySelector("[data-room-transfer-type-message]");
+const roomTransferTypeYes = roomTransferTypeDialog?.querySelector("[data-room-transfer-type-yes]");
+const roomTransferTypeNo = roomTransferTypeDialog?.querySelector("[data-room-transfer-type-no]");
 let roomDragPending = false;
 let roomDragActive = false;
 let roomDragStart = null;
 let roomDragSource = null;
 let roomDragTarget = null;
 let roomDragLabel = null;
+let pendingRoomTransfer = null;
 
 document.addEventListener("dragstart", event => {
   const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
@@ -38,6 +44,26 @@ function clearRoomDragPreview() {
   roomDragLabel = null;
   roomDragTarget = null;
 }
+
+function submitRoomTransfer(source, target, confirmDifferentType = false) {
+  roomTransferDropForm.action = source.dataset.transferUrl;
+  roomTransferSourceInput.value = source.dataset.roomId;
+  roomTransferTargetInput.value = target.dataset.roomId;
+  roomTransferTypeConfirmInput.value = confirmDifferentType ? "yes" : "";
+  roomTransferDropForm.requestSubmit();
+}
+
+roomTransferTypeYes?.addEventListener("click", () => {
+  if (!pendingRoomTransfer) return;
+  const {source, target} = pendingRoomTransfer;
+  pendingRoomTransfer = null;
+  roomTransferTypeDialog.close();
+  submitRoomTransfer(source, target, true);
+});
+roomTransferTypeNo?.addEventListener("click", () => {
+  pendingRoomTransfer = null;
+  roomTransferTypeDialog.close();
+});
 
 document.addEventListener("mousedown", event => {
   if (event.button !== 0 || !roomTransferDropForm) return;
@@ -82,44 +108,38 @@ document.addEventListener("mouseup", event => {
     roomDragPending = false;
     roomDragStart = null;
     roomDragSource = null;
-    return; // Normal sağ tık; mevcut oda menüsü açılabilir.
+    return;
   }
 
   const hit = document.elementFromPoint(event.clientX, event.clientY);
   const releasedTarget = hit instanceof Element ? hit.closest(".room-card-wrap") : null;
   const source = roomDragSource;
   const target = releasedTarget && releasedTarget !== source ? releasedTarget : roomDragTarget;
-  const sourceNumber = source?.dataset.roomNumber || "";
-  const targetNumber = target?.dataset.roomNumber || "";
 
   roomDragPending = false;
   roomDragActive = false;
   roomDragStart = null;
   source?.classList.remove("is-room-transfer-dragging");
   clearRoomDragPreview();
-
-  if (!source || !target || target === source) {
-    roomDragSource = null;
-    return;
-  }
-
-  // Sürüklerken hedef kartın üzerinde kaynak oda numarası görünür.
-  // Bırakınca transfer onayı gelir; onaylanırsa mevcut sunucu kontrolleri çalışır.
-  const accepted = window.confirm(
-    "Oda transfer edilecektir. Onaylıyor musunuz?"
-  );
-  if (!accepted) {
-    roomDragSource = null;
-    return;
-  }
-
-  roomTransferDropForm.action = source.dataset.transferUrl;
-  roomTransferSourceInput.value = source.dataset.roomId;
-  roomTransferTargetInput.value = target.dataset.roomId;
   roomDragSource = null;
-  roomTransferDropForm.requestSubmit();
-}, true);
 
+  if (!source || !target || target === source) return;
+
+  const sourceType = (source.dataset.roomType || "").trim();
+  const targetType = (target.dataset.roomType || "").trim();
+  if (sourceType.toLocaleLowerCase("tr") !== targetType.toLocaleLowerCase("tr")) {
+    pendingRoomTransfer = {source, target};
+    roomTransferTypeMessage.textContent =
+      source.dataset.roomNumber + " numaralı oda (" + sourceType + ") ile " +
+      target.dataset.roomNumber + " numaralı oda (" + targetType + ") farklı oda tipinde.";
+    roomTransferTypeDialog.showModal();
+    roomTransferTypeNo?.focus();
+    return;
+  }
+
+  if (!window.confirm("Oda transfer edilecektir. Onaylıyor musunuz?")) return;
+  submitRoomTransfer(source, target, false);
+}, true);
 
 if (roomBlockDialog) {
   let roomBlockSubmitting = false;
