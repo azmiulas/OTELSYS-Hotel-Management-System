@@ -125,3 +125,22 @@ body[data-transfer-palette="2"] .transfer-calendar td.is-locked { background:#4b
   outline:2px solid #173d70;
   outline-offset:-2px;
 }
+
+/* Reservation and room-block cells use two green tones, matching the desktop status grid. */
+.transfer-calendar tbody td.is-occupied {
+  background:#00c91b !important;
+  color:#080808 !important;
+}
+.transfer-calendar tbody td.is-reserved {
+  background:#8fe69b !important;
+  color:#080808 !important;
+}
+.transfer-calendar tbody td.is-locked {
+  background:#7a7a7a !important;
+  color:#fff !important;
+}
+/* The selected row remains blue, as in the desktop grid. */
+.transfer-calendar tbody tr.is-row-selected td {
+  background:#48a4e8 !important;
+  color:#071b36 !important;
+}
