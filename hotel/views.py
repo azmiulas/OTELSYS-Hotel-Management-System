@@ -1727,11 +1727,13 @@ def room_block(request):
         reservation_value = request.POST.get("reservation", "")
         source_value = request.POST.get("source_room", "")
         target_value = request.POST.get("target_room", "")
+        source_date_value = request.POST.get("source_date", "")
         target_date_value = request.POST.get("target_date", "")
         try:
+            source_date = date.fromisoformat(source_date_value)
             target_date = date.fromisoformat(target_date_value)
         except ValueError:
-            target_date = None
+            source_date = target_date = None
         reservation_id = int(reservation_value) if reservation_value.isascii() and reservation_value.isdecimal() and len(reservation_value) <= 18 else None
         source_id = int(source_value) if source_value.isascii() and source_value.isdecimal() and len(source_value) <= 18 else None
         target_id = int(target_value) if target_value.isascii() and target_value.isdecimal() and len(target_value) <= 18 else None
@@ -1744,47 +1746,71 @@ def room_block(request):
             source_plan = (
                 reservation.room_plans.filter(room=source).first() if reservation and source else None
             )
-            if not all((reservation, source, target)) or source == target:
-                error = _("Geçerli bir oda değişikliği seçin.")
-            elif target_date is None or not reservation.check_in <= target_date < reservation.check_out:
-                error = _("Oda değişikliği için konaklama tarihleri içinde bir gün seçin.")
+            if not all((reservation, source, target)) or source_date is None or target_date is None:
+                error = _("Geçerli bir oda ve tarih seçin.")
             elif reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
-                error = _("Yalnızca aktif rezervasyonların odası değiştirilebilir.")
+                error = _("Yalnızca aktif rezervasyonların oda ve tarihleri değiştirilebilir.")
             elif source not in reservation.assigned_rooms:
                 error = _("Rezervasyonun oda ataması değişmiş; sayfayı yenileyin.")
             elif source_plan and (
                 source_plan.effective_status == Reservation.Status.CHECKED_OUT
-                or not source_plan.effective_check_in <= target_date < source_plan.effective_check_out
+                or not source_plan.effective_check_in <= source_date < source_plan.effective_check_out
             ):
-                error = _("Bu oda belirtilen tarihte değiştirilemez.")
-            elif RoomDateLock.objects.filter(
-                reservation=reservation, room=source,
-            ).exists():
-                error = _("Kilidi açılmadan bu rezervasyonun odası değiştirilemez.")
-            elif not room_available_for_stay(
-                target,
-                source_plan.effective_check_in if source_plan else reservation.check_in,
-                source_plan.effective_check_out if source_plan else reservation.check_out,
-                ignore_reservation_id=reservation.pk,
-            ):
-                error = _("Hedef oda konaklamanın tamamında müsait değil.")
+                error = _("Sürüklenen oda hücresi artık geçerli değil.")
+            elif not source_plan and not reservation.check_in <= source_date < reservation.check_out:
+                error = _("Sürüklenen rezervasyon hücresi artık geçerli değil.")
+            elif RoomDateLock.objects.filter(reservation=reservation, room=source).exists():
+                error = _("Kilidi açılmadan bu rezervasyonun oda veya tarihi değiştirilemez.")
             else:
-                if reservation.room_id == source.pk:
-                    reservation.room = target
-                    reservation.save(update_fields=["room"])
+                delta = target_date - source_date
+                old_start = source_plan.effective_check_in if source_plan else reservation.check_in
+                old_end = source_plan.effective_check_out if source_plan else reservation.check_out
+                new_start = old_start + delta
+                new_end = old_end + delta
+                if new_start >= new_end:
+                    error = _("Yeni giriş ve çıkış tarihleri geçerli değil.")
+                elif not room_available_for_stay(
+                    target, new_start, new_end, ignore_reservation_id=reservation.pk,
+                ):
+                    error = _("Hedef oda yeni konaklama tarihleri boyunca müsait değil.")
                 else:
-                    assignment = reservation.additional_room_assignments.filter(room=source).first()
-                    if assignment is None:
-                        error = _("Rezervasyonun oda ataması değişmiş; sayfayı yenileyin.")
-                    else:
-                        assignment.room = target
-                        assignment.save(update_fields=["room"])
-                if error is None:
-                    if reservation.status == Reservation.Status.CHECKED_IN:
-                        source.housekeeping_status = Room.HousekeepingStatus.DIRTY
-                        source.housekeeping_updated_at = timezone.now()
-                        source.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
-                    messages.success(request, _("Oda değişikliği tamamlandı."))
+                    if source != target:
+                        if reservation.room_id == source.pk:
+                            reservation.room = target
+                            reservation.save(update_fields=["room"])
+                        else:
+                            assignment = reservation.additional_room_assignments.filter(room=source).first()
+                            if assignment is None:
+                                error = _("Rezervasyonun oda ataması değişmiş; sayfayı yenileyin.")
+                            else:
+                                assignment.room = target
+                                assignment.save(update_fields=["room"])
+                    if error is None and delta:
+                        if source_plan:
+                            if source_plan.check_in is not None:
+                                source_plan.check_in = source_plan.check_in + delta
+                            if source_plan.check_out is not None:
+                                source_plan.check_out = source_plan.check_out + delta
+                            source_plan.room = target
+                            source_plan.save(update_fields=["check_in", "check_out", "room"])
+                        reservation.check_in = reservation.check_in + delta
+                        reservation.check_out = reservation.check_out + delta
+                        reservation.save(update_fields=["check_in", "check_out"])
+                        for nightly_rate in reservation.nightly_rates.all():
+                            nightly_rate.service_date = nightly_rate.service_date + delta
+                            nightly_rate.save(update_fields=["service_date"])
+                    elif error is None and source_plan and source != target:
+                        source_plan.room = target
+                        source_plan.save(update_fields=["room"])
+                    if error is None:
+                        if source != target and reservation.status == Reservation.Status.CHECKED_IN:
+                            source.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                            source.housekeeping_updated_at = timezone.now()
+                            source.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+                        if delta:
+                            messages.success(request, _("Rezervasyon tarihleri güncellendi."))
+                        if source != target:
+                            messages.success(request, _("Oda transferi tamamlandı."))
         if error:
             messages.error(request, error)
         monthly_query = "&monthly=1" if monthly else ""
