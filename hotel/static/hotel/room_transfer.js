@@ -47,6 +47,8 @@ const sourceRoomRow = [...document.querySelectorAll("[data-transfer-room-row]")]
 );
 const sourceRoomNumber = sourceRoomRow?.dataset.roomNumber || "";
 let rightDragActive = false;
+let rightDragPending = false;
+let rightDragStart = null;
 let rightDragTarget = null;
 let rightDragPointerId = null;
 let dragSourceLabel = null;
@@ -78,23 +80,41 @@ if (sourceRoomRow && transferForm && targetInput) {
   sourceRoomRow.classList.add("is-source-room");
   sourceRoomRow.addEventListener("pointerdown", event => {
     if (event.pointerType !== "mouse" || event.button !== 2) return;
-    event.preventDefault();
-    rightDragActive = true;
+    // Sağ tık menüsünü bozmamak için hareket eşiği aşılana kadar sürüklemeyi başlatma.
+    rightDragPending = true;
+    rightDragStart = {x: event.clientX, y: event.clientY};
     rightDragPointerId = event.pointerId;
-    clearRightDragPreview();
-    sourceRoomRow.classList.add("is-right-dragging");
   });
   document.addEventListener("pointermove", event => {
-    if (!rightDragActive || event.pointerId !== rightDragPointerId) return;
+    if (event.pointerId !== rightDragPointerId) return;
+    if (rightDragPending && rightDragStart) {
+      const distance = Math.hypot(event.clientX - rightDragStart.x, event.clientY - rightDragStart.y);
+      if (distance < 7) return;
+      rightDragPending = false;
+      rightDragActive = true;
+      sourceRoomRow.classList.add("is-right-dragging");
+      clearRightDragPreview();
+    }
+    if (!rightDragActive) return;
     event.preventDefault();
     const row = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-transfer-room-row]");
     showRightDragTarget(row);
   }, {capture: true});
   document.addEventListener("pointerup", event => {
-    if (!rightDragActive || event.pointerId !== rightDragPointerId) return;
+    if (event.pointerId !== rightDragPointerId) return;
+    if (rightDragPending && !rightDragActive) {
+      // Hareket eşiği aşılmadı: normal sağ tık, mevcut bağlam menüsü aynen açılır.
+      rightDragPending = false;
+      rightDragStart = null;
+      rightDragPointerId = null;
+      return;
+    }
+    if (!rightDragActive) return;
     event.preventDefault();
     const target = rightDragTarget;
     rightDragActive = false;
+    rightDragPending = false;
+    rightDragStart = null;
     rightDragPointerId = null;
     sourceRoomRow.classList.remove("is-right-dragging");
     if (!target || target.dataset.available !== "true") {
@@ -110,8 +130,10 @@ if (sourceRoomRow && transferForm && targetInput) {
     if (!transferButton?.disabled) transferForm.requestSubmit();
   }, {capture: true});
   document.addEventListener("pointercancel", event => {
-    if (!rightDragActive || event.pointerId !== rightDragPointerId) return;
+    if (event.pointerId !== rightDragPointerId) return;
     rightDragActive = false;
+    rightDragPending = false;
+    rightDragStart = null;
     rightDragPointerId = null;
     sourceRoomRow.classList.remove("is-right-dragging");
     clearRightDragPreview();
