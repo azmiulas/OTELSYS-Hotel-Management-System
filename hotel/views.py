@@ -1344,6 +1344,91 @@ def reservation_search_popup(request):
 
 
 @login_required
+@require_GET
+def room_transfer(request, pk):
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related(
+            "room_plans__room", "additional_room_assignments__room",
+        ),
+        pk=pk,
+        status=Reservation.Status.CHECKED_IN,
+    )
+    source_value = request.GET.get("source_room", "")
+    source_id = int(source_value) if source_value.isascii() and source_value.isdecimal() and len(source_value) <= 18 else None
+    source_room = next((room for room in reservation.assigned_rooms if room.pk == source_id), None)
+    if source_room is None:
+        raise Http404(_("Bu rezervasyona ait oda bulunamadı."))
+    source_plan = reservation.room_plans.filter(room=source_room).first()
+    stay_start = source_plan.effective_check_in if source_plan else reservation.check_in
+    stay_end = source_plan.effective_check_out if source_plan else reservation.check_out
+
+    business_date = current_business_day().date
+    date_form = RoomBlockDateForm(
+        request.GET if "date" in request.GET else None,
+        initial={"date": business_date},
+    )
+    selected_date = date_form.cleaned_data["date"] if date_form.is_valid() else business_date
+    visible_dates = [selected_date + timedelta(days=offset) for offset in range(8)]
+
+    active_reservations = list(
+        Reservation.objects.filter(
+            status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
+            check_in__lt=visible_dates[-1] + timedelta(days=1),
+            check_out__gt=visible_dates[0],
+        ).select_related("room").prefetch_related(
+            "additional_room_assignments__room", "room_plans__room",
+        ).distinct()
+    )
+    occupancy = {}
+    for booking in active_reservations:
+        for assigned_room in booking.assigned_rooms:
+            plan = next((item for item in booking.room_plans.all() if item.room_id == assigned_room.pk), None)
+            start = plan.effective_check_in if plan else booking.check_in
+            end = plan.effective_check_out if plan else booking.check_out
+            status = plan.effective_status if plan else booking.status
+            for visible_date in visible_dates:
+                if start <= visible_date < end and status in (
+                    Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                ):
+                    occupancy.setdefault((assigned_room.pk, visible_date), {
+                        "reservation": booking,
+                        "status": status,
+                    })
+
+    locked_cells = set(RoomDateLock.objects.filter(
+        date__gte=visible_dates[0], date__lte=visible_dates[-1],
+    ).values_list("room_id", "date"))
+    room_rows = []
+    for room in Room.objects.order_by("room_type", "number"):
+        cells = []
+        for visible_date in visible_dates:
+            occupied = occupancy.get((room.pk, visible_date))
+            cells.append({
+                "date": visible_date,
+                "reservation": occupied["reservation"] if occupied else None,
+                "status": occupied["status"] if occupied else None,
+                "is_locked": (room.pk, visible_date) in locked_cells,
+                "is_source": room.pk == source_room.pk,
+                "is_stay_date": stay_start <= visible_date < stay_end,
+            })
+        room_rows.append({"room": room, "cells": cells})
+
+    return render(request, "hotel/room_transfer.html", {
+        "reservation": reservation,
+        "source_room": source_room,
+        "source_plan": source_plan,
+        "stay_start": stay_start,
+        "stay_end": stay_end,
+        "date_form": date_form,
+        "selected_date": selected_date,
+        "previous_date": selected_date - timedelta(days=1),
+        "next_date": selected_date + timedelta(days=1),
+        "visible_dates": visible_dates,
+        "room_rows": room_rows,
+    })
+
+
+@login_required
 @require_http_methods(["GET", "POST"])
 def room_block(request):
     business_date = current_business_day().date
