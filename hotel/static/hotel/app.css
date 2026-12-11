@@ -756,3 +756,28 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
 }
 .room-card-wrap[data-transfer-url] .room-card { cursor: grab; }
 .room-card-wrap.is-room-transfer-dragging .room-card { cursor: grabbing; }
+
+
+/* Sağ tuşla oda transferinde hedef kart üzerinde kaynak oda numarası. */
+.room-card-wrap.is-transfer-drop-target .room-card {
+  outline: 3px solid #1769c2;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #1769c233;
+}
+.room-transfer-drag-label {
+  position: absolute;
+  z-index: 50;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 12px);
+  padding: 6px 10px;
+  border: 1px solid #1769c2;
+  border-radius: 4px;
+  background: #fff;
+  color: #172033;
+  font: 700 12px/1.2 Arial, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px #17203344;
+}
