@@ -378,6 +378,10 @@ class ReservationForm(forms.ModelForm):
         cleaned_data = super().clean()
         check_in = cleaned_data.get("check_in")
         check_out = cleaned_data.get("check_out")
+        stay_days = cleaned_data.get("stay_days")
+        if check_in and stay_days:
+            check_out = check_in + timedelta(days=stay_days)
+            cleaned_data["check_out"] = check_out
         room = cleaned_data.get("room")
         room_count = cleaned_data.get("room_count")
 
@@ -487,6 +491,7 @@ class ReservationForm(forms.ModelForm):
 
 
 class ReservationEntryForm(ReservationForm):
+    stay_days = forms.IntegerField(label=_("Kaç Gün"), min_value=1, max_value=365, required=True, widget=forms.NumberInput(attrs={"min": "1", "max": "365", "step": "1", "data-stay-days": "1"}))
     commission_type = forms.ChoiceField(
         label=_("Komisyon Tip"), required=False,
         choices=[("", "")] + [(str(value), f"%{value}") for value in (10, 15, 20, 25, 30, 5)],
@@ -592,9 +597,8 @@ class ReservationEntryForm(ReservationForm):
             ("check_in_time", time(12, 0)),
             ("check_out_time", time(14, 0)),
         ):
-            self.fields[field].required = True
+            self.fields[field].required = False
             self.fields[field].initial = default_time
-            self.fields[field].disabled = True
             if self.instance.pk and not getattr(self.instance, field):
                 self.initial[field] = default_time
         if not self.instance.board:
@@ -610,6 +614,10 @@ class ReservationEntryForm(ReservationForm):
             self.fields["booking_status"].choices = [("", "—"), *self.fields["booking_status"].choices]
             if self.instance.status == Reservation.Status.CANCELLED:
                 self.initial["booking_status"] = Reservation.BookingStatus.CANCELLED
+        if self.instance.pk:
+            self.fields["stay_days"].initial = max(1, (self.instance.check_out - self.instance.check_in).days)
+        else:
+            self.fields["stay_days"].initial = 1
         if not self.is_bound and not self.instance.pk:
             self.fields["guest_first_name"].widget.attrs["autofocus"] = True
             self.fields["check_in"].initial = self.business_date
