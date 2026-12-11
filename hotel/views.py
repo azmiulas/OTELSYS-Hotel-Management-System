@@ -1363,14 +1363,77 @@ def room_transfer(request, pk):
     stay_end = source_plan.effective_check_out if source_plan else reservation.check_out
 
     business_date = current_business_day().date
-    date_form = RoomBlockDateForm(
-        request.GET if "date" in request.GET else None,
-        initial={"date": business_date},
+    date_data = request.POST if request.method == "POST" and "date" in request.POST else (
+        request.GET if "date" in request.GET else None
     )
+    date_form = RoomBlockDateForm(date_data, initial={"date": business_date})
     selected_date = date_form.cleaned_data["date"] if date_form.is_valid() else business_date
-    visible_dates = [selected_date + timedelta(days=offset) for offset in range(8)]
+    monthly = request.GET.get("monthly") == "1" or request.POST.get("monthly") == "1"
+    long_date = request.GET.get("long_date") == "1" or request.POST.get("long_date") == "1"
+    simple = request.GET.get("simple") == "1" or request.POST.get("simple") == "1"
+    show_price = request.GET.get("show_price") == "1" or request.POST.get("show_price") == "1"
+    selected_room_type = request.GET.get("room_type", request.POST.get("room_type", ""))
+    requested_end = request.GET.get("end_date", request.POST.get("end_date", ""))
+    try:
+        range_end = date.fromisoformat(requested_end) if requested_end else None
+    except ValueError:
+        range_end = None
+    day_count = 30 if monthly or long_date else (
+        min(31, max(1, (range_end - selected_date).days + 1))
+        if range_end and range_end >= selected_date else 8
+    )
+    visible_dates = [selected_date + timedelta(days=offset) for offset in range(day_count)]
     transfer_confirmation = None
-    if request.method == "POST":
+    if request.method == "POST" and request.POST.get("action") in ("lock_room", "unlock_room"):
+        room_value = request.POST.get("room", "")
+        reservation_value = request.POST.get("reservation", "")
+        date_value = request.POST.get("stay_date", "")
+        room_id = int(room_value) if room_value.isascii() and room_value.isdecimal() and len(room_value) <= 18 else None
+        reservation_id = int(reservation_value) if reservation_value.isascii() and reservation_value.isdecimal() and len(reservation_value) <= 18 else None
+        try:
+            lock_date = date.fromisoformat(date_value)
+        except ValueError:
+            lock_date = None
+        with transaction.atomic():
+            Room.objects.select_for_update().order_by("pk").first()
+            locked_room = Room.objects.select_for_update().filter(pk=room_id).first()
+            locked_booking = Reservation.objects.select_for_update().filter(pk=reservation_id).first()
+            if not locked_room or not locked_booking or not lock_date:
+                messages.error(request, _("Geçerli bir oda ve tarih seçin."))
+            elif not selected_date <= lock_date <= visible_dates[-1]:
+                messages.error(request, _("Tarih görüntülenen takvim aralığında değil."))
+            elif locked_room not in locked_booking.assigned_rooms or locked_booking.status not in (
+                Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+            ):
+                messages.error(request, _("Yalnızca aktif rezervasyona atanmış oda kilitlenebilir."))
+            elif request.POST["action"] == "lock_room":
+                plan = locked_booking.room_plans.filter(room=locked_room).first()
+                if plan and not _room_plan_occupies(plan, lock_date):
+                    messages.error(request, _("Bu oda seçilen tarihte konaklama kapsamında değil."))
+                elif not (locked_booking.check_in <= lock_date < locked_booking.check_out):
+                    messages.error(request, _("Bu oda seçilen tarihte konaklama kapsamında değil."))
+                else:
+                    RoomDateLock.objects.get_or_create(room=locked_room, reservation=locked_booking, date=lock_date)
+                    messages.success(request, _("Rezervasyon hücresi kilitlendi."))
+            else:
+                deleted = RoomDateLock.objects.filter(
+                    room=locked_room, reservation=locked_booking, date=lock_date,
+                ).delete()[0]
+                if deleted:
+                    messages.success(request, _("Rezervasyon hücresinin kilidi açıldı."))
+                else:
+                    messages.error(request, _("Bu tarih için oda kilidi bulunamadı."))
+        return redirect(
+            f"{reverse('room_transfer', args=[reservation.pk])}?source_room={source_room.pk}"
+            f"&date={selected_date.isoformat()}"
+            + ("&monthly=1" if monthly else "")
+            + ("&long_date=1" if long_date else "")
+            + ("&simple=1" if simple else "")
+            + ("&show_price=1" if show_price else "")
+            + (f"&room_type={selected_room_type}" if selected_room_type else "")
+        )
+
+    if request.method == "POST" and request.POST.get("target_room"):
         target_value = request.POST.get("target_room", "")
         target_id = int(target_value) if target_value.isascii() and target_value.isdecimal() and len(target_value) <= 18 else None
         error = None
@@ -1502,11 +1565,14 @@ def room_transfer(request, pk):
             for option in availability["options"]
             for number in option["room_numbers"]
         }
+    room_types = sorted({room.room_type for room in rooms})
     for room in rooms:
         can_transfer_to_room = (
             room.pk not in assigned_room_ids
             and room.number in available_room_numbers
         )
+        if selected_room_type and room.room_type != selected_room_type:
+            continue
         cells = []
         for visible_date in visible_dates:
             occupied = occupancy.get((room.pk, visible_date))
@@ -1517,6 +1583,10 @@ def room_transfer(request, pk):
                 "is_locked": (room.pk, visible_date) in locked_cells,
                 "is_source": room.pk == source_room.pk,
                 "is_stay_date": stay_start <= visible_date < stay_end,
+                "price": occupied["reservation"].price if occupied else None,
+                "currency": occupied["reservation"].currency if occupied else "",
+                "guest_name": occupied["reservation"].guest_name if occupied else "",
+                "reservation_id": occupied["reservation"].pk if occupied else None,
             })
         room_rows.append({"room": room, "cells": cells, "can_transfer": can_transfer_to_room})
 
@@ -1533,6 +1603,13 @@ def room_transfer(request, pk):
         "visible_dates": visible_dates,
         "room_rows": room_rows,
         "transfer_confirmation": transfer_confirmation,
+        "monthly": monthly,
+        "long_date": long_date,
+        "simple": simple,
+        "show_price": show_price,
+        "selected_room_type": selected_room_type,
+        "room_type_choices": room_types,
+        "end_date": visible_dates[-1],
     })
 
 
