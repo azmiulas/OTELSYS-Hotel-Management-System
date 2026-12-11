@@ -49,9 +49,7 @@ if (roomBlockDialog) {
       if (!response.ok) throw new Error(payload.error || `Check-in failed: ${response.status}`);
       roomBlockSubmitting = false;
       roomBlockDialog.close();
-      const editLink = document.createElement("a");
-      editLink.href = payload.edit_url;
-      window.openReservationDialog(editLink);
+      window.location.reload();
     } catch (error) {
       roomBlockError.textContent = error.message;
       roomBlockError.hidden = false;
