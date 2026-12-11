@@ -245,3 +245,19 @@
 .reservation-entry[data-booking-cancelled="true"] [data-reservation-panel="room-type"] [data-room-type-plan-list] {
   display: none !important;
 }
+
+/* Cancellation mode: hide price/room-plan inputs and lock room/guest tabs. */
+.reservation-entry[data-booking-cancelled] .reservation-tabs [data-reservation-tab="rooms"],
+.reservation-entry[data-booking-cancelled] .reservation-tabs [data-reservation-tab="customers"] {
+  background:#f00000 !important;
+  border-color:#a90000 !important;
+  color:#fff !important;
+  opacity:1 !important;
+  cursor:not-allowed !important;
+}
+.reservation-entry[data-booking-cancelled] [data-reservation-panel="rooms"],
+.reservation-entry[data-booking-cancelled] [data-reservation-panel="customers"] {
+  background:#f00000 !important;
+  pointer-events:none !important;
+}
+.reservation-entry[data-booking-cancelled] [data-room-type-plan-list] { display:none !important; }
