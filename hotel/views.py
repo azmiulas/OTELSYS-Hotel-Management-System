@@ -47,8 +47,8 @@ from .night_audit import (
 )
 from .services import check_in_cancellation_error, room_reservation_for_today
 from .room_inventory import (
-    _room_plan_occupies, availability_options, free_rooms_for_stay, room_available_for_stay,
-    tariff_schedule,
+    ROOM_TYPE_RANKS, _room_plan_occupies, availability_options, free_rooms_for_stay,
+    room_available_for_stay, tariff_schedule,
 )
 from .online_rates import OnlineRateUnavailable, search_online_hotel_rates
 from .registration_card_pdf import UnsupportedCardText, registration_card_pdf
@@ -1483,18 +1483,29 @@ def room_transfer(request, pk):
     ).values_list("room_id", "date"))
     room_rows = []
     assigned_room_ids = {assigned.pk for assigned in reservation.assigned_rooms}
-    available_room_ids_by_type = {}
-    for room_type in Room.objects.values_list("room_type", flat=True).distinct():
-        available_room_ids_by_type[room_type] = {
-            available.pk for available in free_rooms_for_stay(
-                room_type, stay_start, stay_end,
-                ignore_reservation_id=reservation.pk,
-            )
+    rooms = list(Room.objects.order_by("room_type", "number"))
+    room_types = {room.room_type for room in rooms}
+    base_room_type = min(
+        room_types,
+        key=lambda value: (ROOM_TYPE_RANKS.get(value.upper(), 0), value),
+        default=None,
+    )
+    available_room_numbers = set()
+    if base_room_type:
+        availability = availability_options(
+            base_room_type, stay_start, stay_end,
+            ignore_reservation_id=reservation.pk,
+            include_tariffs=False,
+        )
+        available_room_numbers = {
+            number
+            for option in availability["options"]
+            for number in option["room_numbers"]
         }
-    for room in Room.objects.order_by("room_type", "number"):
+    for room in rooms:
         can_transfer_to_room = (
             room.pk not in assigned_room_ids
-            and room.pk in available_room_ids_by_type.get(room.room_type, set())
+            and room.number in available_room_numbers
         )
         cells = []
         for visible_date in visible_dates:
