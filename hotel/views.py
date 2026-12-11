@@ -4956,6 +4956,7 @@ def customer_photo(request, pk):
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@xframe_options_sameorigin
 def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_id=None):
     reservation = get_object_or_404(Reservation, pk=pk) if pk is not None else None
     guest = get_object_or_404(Guest.objects.select_related("customer"), pk=guest_pk, reservation=reservation) if guest_pk is not None else None
@@ -5122,6 +5123,8 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                 locked_guest.full_clean()
                 locked_guest.save()
                 messages.success(request, _("Misafir bilgileri kaydedildi."))
+                if request.GET.get("popup") == "1":
+                    return HttpResponse("<!doctype html><script>parent.postMessage('otelsys-customer-saved', location.origin);</script>")
                 return redirect("room_folio", pk=pk)
             if customer and Guest.objects.filter(reservation=reservation, customer=customer).exists() and slot_number is None:
                 form.add_error(None, _("Bu misafir bu konaklamaya zaten eklenmiş."))
@@ -5142,6 +5145,8 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                 if room_plan and slot_number is not None:
                     room_plan.guest_drafts.filter(slot_number=slot_number).delete()
                 messages.success(request, _("Misafir bilgileri kaydedildi."))
+                if request.GET.get("popup") == "1":
+                    return HttpResponse("<!doctype html><script>parent.postMessage('otelsys-customer-saved', location.origin);</script>")
                 if slot_number is not None:
                     return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
                 return redirect("room_folio", pk=pk)
