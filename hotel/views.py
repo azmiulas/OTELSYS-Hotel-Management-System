@@ -2939,7 +2939,11 @@ def reservation_edit(request, pk):
     guest_drafts, guest_draft_error = _new_guest_drafts(post_data)
     room_type_rows = None
     room_type_error = None
-    if post_data is not None and post_data.get("action") != "save_daily_rates":
+    cancelling_reservation = (
+        post_data is not None
+        and post_data.get("booking_status") == Reservation.BookingStatus.CANCELLED
+    )
+    if post_data is not None and post_data.get("action") != "save_daily_rates" and not cancelling_reservation:
         room_type_rows, room_type_error = _parse_room_type_plan_rows(
             post_data, reservation=reservation,
         )
@@ -3123,21 +3127,27 @@ def reservation_edit(request, pk):
                     ):
                         form.add_error("booking_status", _("Oda bazlı giriş veya çıkışı bulunan rezervasyon topluca iptal edilemez."))
                 if form.is_valid():
-                    new_room_rows, new_room_error = _parse_new_room_rows(
-                        post_data, room_type_rows, locked_room_count, day.date,
-                    )
-                    if new_room_error:
-                        form.add_error(None, new_room_error)
+                    if form.cleaned_data["booking_status"] == Reservation.BookingStatus.CANCELLED:
+                        new_room_rows, new_room_error = [], None
+                    else:
+                        new_room_rows, new_room_error = _parse_new_room_rows(
+                            post_data, room_type_rows, locked_room_count, day.date,
+                        )
+                        if new_room_error:
+                            form.add_error(None, new_room_error)
                 if form.is_valid():
                     updated = form.save(commit=False)
-                    if requested_currency != locked_currency:
-                        updated.exchange_rate, updated.exchange_rate_date = rate, rate_date
                     if updated.booking_status == Reservation.BookingStatus.CANCELLED:
+                        if not post_data.get("price", "").strip():
+                            updated.price = locked.price
                         updated.status = Reservation.Status.CANCELLED
                     elif locked_status == Reservation.Status.CANCELLED:
                         updated.status = Reservation.Status.RESERVED
+                    if requested_currency != locked_currency:
+                        updated.exchange_rate, updated.exchange_rate_date = rate, rate_date
                     updated.save()
-                    _save_room_type_plans(updated, room_type_rows)
+                    if updated.booking_status != Reservation.BookingStatus.CANCELLED:
+                        _save_room_type_plans(updated, room_type_rows)
                     new_room_error = _save_new_room_rows(updated, new_room_rows)
                     if not new_room_error:
                         new_room_error = _save_new_guest_drafts(updated, guest_drafts)
