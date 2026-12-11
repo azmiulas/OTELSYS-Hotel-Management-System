@@ -264,7 +264,17 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     moveForm.elements.source_room.value = source.sourceRoom;
     moveForm.elements.target_room.value = cell.dataset.room;
     moveForm.elements.target_date.value = cell.dataset.date;
-    moveForm.requestSubmit();
+    const dateConfirmation = document.querySelector("[data-move-date-confirmation]");
+    if (!dateConfirmation) {
+      if (window.confirm("Rezervasyonun oda ataması " + cell.dataset.date + " tarihi için değiştirilecek. Devam etmek istiyor musunuz?")) {
+        moveForm.requestSubmit();
+      }
+      return;
+    }
+    const message = dateConfirmation.querySelector("[data-move-date-message]");
+    message.textContent = "Oda değişikliği " + cell.dataset.date.split("-").reverse().join(".") + " tarihi için yapılacak. Gerçekten oda değiştirilsin mi?";
+    dateConfirmation.showModal();
+    dateConfirmation.querySelector("[data-move-date-no]")?.focus();
   });
 });
 document.addEventListener("click", event => {
@@ -301,4 +311,13 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     window.location.href = document.querySelector(".block-shortcuts a.active").href;
   }
+});
+
+const moveDateConfirmation = document.querySelector("[data-move-date-confirmation]");
+moveDateConfirmation?.querySelector("[data-move-date-yes]")?.addEventListener("click", () => {
+  moveDateConfirmation.close();
+  moveForm.requestSubmit();
+});
+moveDateConfirmation?.querySelector("[data-move-date-no]")?.addEventListener("click", () => {
+  moveDateConfirmation.close();
 });
