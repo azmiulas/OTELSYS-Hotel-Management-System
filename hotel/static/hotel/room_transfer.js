@@ -40,6 +40,84 @@ confirmTransferButton?.addEventListener("click", () => {
 });
 cancelTransferButton?.addEventListener("click", () => transferConfirmDialog?.close());
 
+// Sağ fare tuşuyla kaynak odayı hedef satıra sürükleyerek transfer et.
+const sourceRoomInput = transferForm?.querySelector('input[name="source_room"]');
+const sourceRoomRow = [...document.querySelectorAll("[data-transfer-room-row]")].find(
+  row => row.dataset.roomId === sourceRoomInput?.value,
+);
+const sourceRoomNumber = sourceRoomRow?.dataset.roomNumber || "";
+let rightDragActive = false;
+let rightDragTarget = null;
+let rightDragPointerId = null;
+let dragSourceLabel = null;
+
+function clearRightDragPreview() {
+  document.querySelectorAll(".transfer-calendar tr.is-drag-target").forEach(row => row.classList.remove("is-drag-target"));
+  dragSourceLabel?.remove();
+  dragSourceLabel = null;
+  rightDragTarget = null;
+}
+
+function showRightDragTarget(row) {
+  if (!rightDragActive || !row || row === sourceRoomRow) { clearRightDragPreview(); return; }
+  clearRightDragPreview();
+  if (row.dataset.available !== "true") return;
+  rightDragTarget = row;
+  row.classList.add("is-drag-target");
+  const numberCell = row.querySelector(".transfer-room-number");
+  if (numberCell) {
+    dragSourceLabel = document.createElement("strong");
+    dragSourceLabel.className = "transfer-drag-source-label";
+    dragSourceLabel.textContent = "Kaynak oda: " + sourceRoomNumber;
+    numberCell.append(dragSourceLabel);
+  }
+}
+
+if (sourceRoomRow && transferForm && targetInput) {
+  sourceRoomRow.classList.add("is-source-room");
+  sourceRoomRow.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "mouse" || event.button !== 2) return;
+    event.preventDefault();
+    rightDragActive = true;
+    rightDragPointerId = event.pointerId;
+    clearRightDragPreview();
+    sourceRoomRow.classList.add("is-right-dragging");
+  });
+  document.addEventListener("pointermove", event => {
+    if (!rightDragActive || event.pointerId !== rightDragPointerId) return;
+    event.preventDefault();
+    const row = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-transfer-room-row]");
+    showRightDragTarget(row);
+  }, {capture: true});
+  document.addEventListener("pointerup", event => {
+    if (!rightDragActive || event.pointerId !== rightDragPointerId) return;
+    event.preventDefault();
+    const target = rightDragTarget;
+    rightDragActive = false;
+    rightDragPointerId = null;
+    sourceRoomRow.classList.remove("is-right-dragging");
+    if (!target || target.dataset.available !== "true") {
+      clearRightDragPreview();
+      status.textContent = "Bu oda konaklamanın tamamında müsait değil veya transfer için uygun değil.";
+      return;
+    }
+    selectTargetRow(target);
+    clearRightDragPreview();
+    // Mevcut son onay penceresi ve sunucu tarafındaki tüm transfer kontrolleri aynen çalışır.
+    if (!transferButton?.disabled) transferForm.requestSubmit();
+  }, {capture: true});
+  document.addEventListener("pointercancel", event => {
+    if (!rightDragActive || event.pointerId !== rightDragPointerId) return;
+    rightDragActive = false;
+    rightDragPointerId = null;
+    sourceRoomRow.classList.remove("is-right-dragging");
+    clearRightDragPreview();
+  }, {capture: true});
+  document.addEventListener("contextmenu", event => {
+    if (rightDragActive || sourceRoomRow.classList.contains("is-right-dragging")) event.preventDefault();
+  }, {capture: true});
+}
+
 const submitToolbar = () => toolbar?.requestSubmit();
 dateInput?.addEventListener("change", submitToolbar);
 endDateInput?.addEventListener("change", submitToolbar);
