@@ -5,13 +5,3 @@
 .payment-dialog-error { padding: 20px; font: 13px Arial, sans-serif; color: #172033; }
 .payment-dialog-error a, .payment-dialog-error button { display: block; margin-top: 12px; }
 .payment-dialog-error a { color: #164a91; text-decoration: underline; }
-
-@media (max-width: 760px) {
-  .payment-dialog {
-    width: calc(100vw - 12px);
-    height: calc(100dvh - 18px);
-    max-width: none;
-    max-height: none;
-    border-radius: 9px;
-  }
-}
