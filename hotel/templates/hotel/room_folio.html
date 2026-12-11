@@ -13,7 +13,7 @@
     <input type="hidden" name="movement_id" data-cancel-id>
     {% if selected_plan %}<input type="hidden" name="room_plan" value="{{ selected_plan.pk }}">{% endif %}
     {% if shared_folio %}<input type="hidden" name="shared_folio" value="1">{% endif %}
-    <div class="folio-cancel-title" id="folio-cancel-title" data-folio-cancel-drag>POSTING İPTAL EKRANI</div>
+    <div class="folio-cancel-title" id="folio-cancel-title" data-folio-cancel-drag>ÖDEME İPTAL EKRANI</div>
     <div class="folio-cancel-fields">
       <label>{% translate "Tarih" %}</label><span data-cancel-date>—</span>
       <label>{% translate "Kullanıcı" %}</label><span>{{ request.user.get_username }}</span>
