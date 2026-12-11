@@ -211,3 +211,324 @@ body.reservation-plan-view .plan-table tbody tr[data-reservation-day-url].is-sel
   color:#111;
   font:8px Arial,sans-serif;
 }
+
+
+/* Mobile-first reservation forecast: retain every filter and action, present
+   each date as a readable card instead of a wide desktop grid. */
+@media (max-width: 760px) {
+  body.reservation-plan-view .page.reservation-plan-page {
+    padding: 6px;
+    padding-bottom: 120px;
+  }
+  body.reservation-plan-view .reservation-plan {
+    min-height: calc(100dvh - 54px);
+    font-size: 14px;
+  }
+  body.reservation-plan-view .plan-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #a9c2dc;
+  }
+  body.reservation-plan-view .plan-date-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+  body.reservation-plan-view .plan-date-fields label,
+  body.reservation-plan-view .plan-placeholder-fields > label,
+  body.reservation-plan-view .plan-picker-field {
+    display: grid;
+    grid-template-columns: minmax(88px, .8fr) minmax(0, 1.4fr);
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 13px;
+  }
+  body.reservation-plan-view .plan-date-fields input,
+  body.reservation-plan-view .plan-filters input,
+  body.reservation-plan-view .plan-filters select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    font: 16px Arial, sans-serif;
+  }
+  body.reservation-plan-view .plan-placeholder-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    gap: 9px 10px;
+    width: 100%;
+  }
+  body.reservation-plan-view .plan-picker-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  body.reservation-plan-view .plan-picker summary,
+  body.reservation-plan-view .plan-picker-field:nth-child(-n+2) .plan-picker summary {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: 40px;
+    border-radius: 5px;
+  }
+  body.reservation-plan-view .plan-picker summary::after {
+    width: 28px;
+    line-height: 38px;
+  }
+  body.reservation-plan-view .plan-picker-popup {
+    position: fixed;
+    z-index: 120;
+    top: 20%;
+    left: 5vw !important;
+    right: auto !important;
+    width: 90vw;
+    max-width: 90vw;
+    font-size: 14px;
+  }
+  body.reservation-plan-view .plan-picker-list {
+    max-height: 35dvh;
+  }
+  body.reservation-plan-view .plan-submit {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  body.reservation-plan-view .plan-years {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 8px;
+    margin-top: 8px;
+    border-radius: 8px;
+  }
+  body.reservation-plan-view .plan-years a:not(.plan-action) {
+    min-width: 62px;
+    min-height: 34px;
+    justify-content: flex-start;
+    padding: 5px 7px;
+    border: 1px solid #8da5c0;
+    border-radius: 18px;
+    background: #edf3fa;
+    font-size: 14px;
+  }
+  body.reservation-plan-view .plan-years a[aria-current] {
+    background: #087db7;
+    color: #fff;
+  }
+  body.reservation-plan-view .plan-years a:not(.plan-action)::before {
+    flex: 0 0 12px;
+    width: 12px;
+    height: 12px;
+  }
+  body.reservation-plan-view .plan-action {
+    display: inline-flex;
+    min-height: 34px;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 10px;
+    border-radius: 18px;
+    font-size: 13px;
+  }
+  body.reservation-plan-view .plan-months {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 9px 8px;
+    margin-top: 6px;
+    border-radius: 8px;
+  }
+  body.reservation-plan-view .plan-months a {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border: 1px solid #c5a2a2;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 12px;
+  }
+  body.reservation-plan-view .plan-months a[aria-current] {
+    border-color: #087db7;
+    background: #087db7;
+    color: #fff;
+  }
+  body.reservation-plan-view .plan-months a::before {
+    flex: 0 0 12px;
+    width: 12px;
+    height: 12px;
+  }
+  body.reservation-plan-view .plan-table-wrap {
+    overflow: visible;
+    margin-top: 8px;
+    background: transparent;
+  }
+  body.reservation-plan-view .plan-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+    background: transparent;
+    font: 13px Arial, sans-serif;
+  }
+  body.reservation-plan-view .plan-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  body.reservation-plan-view .plan-table tbody {
+    display: grid;
+    gap: 8px;
+  }
+  body.reservation-plan-view .plan-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid #7192e3;
+    border-radius: 8px;
+    background: #fff !important;
+    box-shadow: 0 1px 3px #17203318;
+  }
+  body.reservation-plan-view .plan-table tbody tr.plan-weekend {
+    background: #e9e8ff !important;
+  }
+  body.reservation-plan-view .plan-table tbody th {
+    display: block;
+    grid-column: 1 / -1;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    padding: 11px 12px;
+    border: 0 !important;
+    border-bottom: 1px solid #9aadd0 !important;
+    background: #d5dce7 !important;
+    color: #101827 !important;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    white-space: normal;
+  }
+  body.reservation-plan-view .plan-table tbody td {
+    display: flex;
+    min-width: 0;
+    min-height: 38px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    box-sizing: border-box;
+    padding: 7px 9px;
+    border: 0 !important;
+    border-bottom: 1px solid #dce3ef !important;
+    background: transparent !important;
+    color: #172033 !important;
+    font: 13px Arial, sans-serif;
+    text-align: right;
+    white-space: normal;
+  }
+  body.reservation-plan-view .plan-table tbody td::before {
+    flex: 1 1 auto;
+    color: #53647d;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+  }
+  body.reservation-plan-view .plan-table tbody td:nth-child(2)::before { content: "Özel Gün"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(3)::before { content: "Kapasite"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(4)::before { content: "Dolu"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(5)::before { content: "Boş"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(6)::before { content: "Doluluk %"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(7)::before { content: "Garantili"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(8)::before { content: "Opsiyon"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(9)::before { content: "Waitlist"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(10)::before { content: "Kontenjan"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(11)::before { content: "BKon"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(12)::before { content: "KKon"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(13)::before { content: "Gelen"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(14)::before { content: "Giden"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(15)::before { content: "Kişi"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(16)::before { content: "EB.Kalan"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(17)::before { content: "OOO"; }
+  body.reservation-plan-view .plan-table tbody td:nth-child(18)::before { content: "OOS"; }
+  body.reservation-plan-view .plan-table tbody tr > td:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  body.reservation-plan-view .plan-table tbody tr > td:nth-child(2)::before {
+    flex: 0 0 auto;
+  }
+  body.reservation-plan-view .plan-total-wrap {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    max-height: 104px;
+    overflow: auto;
+    border: 1px solid #7185a5;
+    border-radius: 8px;
+    box-shadow: 0 -3px 12px #17203325;
+  }
+  body.reservation-plan-view .plan-total-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+    background: #c8c8d8;
+  }
+  body.reservation-plan-view .plan-total-table tfoot,
+  body.reservation-plan-view .plan-total-table tfoot tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.reservation-plan-view .plan-total-table tfoot th {
+    display: none;
+  }
+  body.reservation-plan-view .plan-total-table tfoot td {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    box-sizing: border-box;
+    min-height: 30px;
+    padding: 5px 7px;
+    border: 1px solid #aeb5c6 !important;
+    background: #f8f9fc !important;
+    font-size: 12px;
+    text-align: right;
+  }
+  body.reservation-plan-view .plan-total-table tfoot td::before {
+    color: #53647d;
+    font-size: 10px;
+    font-weight: 700;
+    text-align: left;
+  }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-child(3)::before { content: "Kapasite"; }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-child(4)::before { content: "Dolu"; }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-child(5)::before { content: "Boş"; }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-child(6)::before { content: "Doluluk %"; }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-child(7)::before { content: "Garantili"; }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-child(8)::before { content: "Opsiyon"; }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-child(9)::before { content: "Waitlist"; }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-child(10)::before { content: "Kontenjan"; }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-child(13)::before { content: "Gelen"; }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-child(14)::before { content: "Giden"; }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-child(15)::before { content: "Kişi"; }
+  body.reservation-plan-view .reservation-day-dialog {
+    width: 96vw;
+    height: 90dvh;
+    margin: auto;
+    border-radius: 8px;
+  }
+}
