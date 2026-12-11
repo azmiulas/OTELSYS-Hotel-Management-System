@@ -3512,6 +3512,13 @@ def reservation_edit(request, pk):
                     if requested_currency != locked_currency:
                         updated.exchange_rate, updated.exchange_rate_date = rate, rate_date
                     updated.save()
+                    # Propagate reservation-level date edits to room plans that
+                    # still inherit the original reservation dates. Preserve any
+                    # room-specific dates that staff entered separately.
+                    if updated.check_in != locked.check_in:
+                        locked.room_plans.filter(check_in=locked.check_in).update(check_in=updated.check_in)
+                    if updated.check_out != locked.check_out:
+                        locked.room_plans.filter(check_out=locked.check_out).update(check_out=updated.check_out)
                     if updated.booking_status != Reservation.BookingStatus.CANCELLED:
                         _save_room_type_plans(updated, room_type_rows)
                     new_room_error = _save_new_room_rows(updated, new_room_rows)
