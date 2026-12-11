@@ -84,6 +84,45 @@ function selectGuestRow(row) {
 
 const customerDialog = document.querySelector("[data-customer-detail-dialog]");
 const customerFrame = customerDialog?.querySelector("[data-customer-detail-frame]");
+function enableCustomerPopupDragging() {
+  try {
+    const titlebar = customerFrame?.contentDocument?.querySelector(".window-title");
+    if (!titlebar || titlebar.dataset.dragReady) return;
+    titlebar.dataset.dragReady = "1";
+    titlebar.style.cursor = "move";
+    titlebar.addEventListener("pointerdown", (event) => {
+      if (event.target.closest("button")) return;
+      event.preventDefault();
+      const rect = customerDialog.getBoundingClientRect();
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const startLeft = rect.left;
+      const startTop = rect.top;
+      titlebar.setPointerCapture(event.pointerId);
+      customerDialog.style.margin = "0";
+      customerDialog.style.position = "fixed";
+      customerDialog.style.transform = "none";
+      const move = (moveEvent) => {
+        const left = Math.max(0, Math.min(startLeft + moveEvent.clientX - startX, window.innerWidth - rect.width));
+        const top = Math.max(0, Math.min(startTop + moveEvent.clientY - startY, window.innerHeight - rect.height));
+        customerDialog.style.left = left + "px";
+        customerDialog.style.top = top + "px";
+      };
+      const stop = () => {
+        titlebar.removeEventListener("pointermove", move);
+        titlebar.removeEventListener("pointerup", stop);
+        titlebar.removeEventListener("pointercancel", stop);
+      };
+      titlebar.addEventListener("pointermove", move);
+      titlebar.addEventListener("pointerup", stop);
+      titlebar.addEventListener("pointercancel", stop);
+    });
+  } catch (error) {
+    console.warn("Müşteri penceresi taşınabilir yapılamadı:", error);
+  }
+}
+customerFrame?.addEventListener("load", enableCustomerPopupDragging);
+
 function openCustomerDetail(url) {
   if (!customerDialog || !customerFrame || !url) return;
   const popupUrl = new URL(url, window.location.href);
