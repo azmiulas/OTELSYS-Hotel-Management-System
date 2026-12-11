@@ -15,7 +15,7 @@
         <div class="plan-picker-popup">
           <div class="plan-picker-agency-heading"><span>{% translate "Ünvan" %}</span><span>{% translate "Ticari Ünvan" %}</span><span>{% translate "Tip" %}</span></div>
           <div class="plan-picker-list">
-            {% for agency in agencies %}<div class="plan-picker-agency-row"><span>{{ agency }}</span><span>—</span><span>—</span></div>
+            {% for agency in agencies %}<div class="plan-picker-agency-row"><span>{{ agency }}</span><span></span><span></span></div>
             {% empty %}<p>{% translate "Kayıtlı acente bulunamadı." %}</p>{% endfor %}
           </div>
           <div class="plan-picker-footer"><span>{% translate "Filtreleme henüz kullanılamıyor." %}</span><button type="button" data-plan-picker-close aria-label="{% translate 'Kapat' %}">×</button></div>
