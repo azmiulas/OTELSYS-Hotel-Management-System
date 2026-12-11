@@ -229,6 +229,7 @@ class ReservationForm(forms.ModelForm):
 
 
 class ReservationEntryForm(ReservationForm):
+    stay_days = forms.IntegerField(label=_("Kaç Gün"), min_value=1, max_value=365, required=True, widget=forms.NumberInput(attrs={"min": "1", "max": "365", "step": "1", "data-stay-days": "1"}))
     commission_type = forms.ChoiceField(
         label=_("Komisyon Tip"), required=False,
         choices=[("", "")] + [(str(value), f"%{value}") for value in (10, 15, 20, 25, 30, 5)],
@@ -249,9 +250,12 @@ class ReservationEntryForm(ReservationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         agency = self.instance.agency if self.instance.pk else ""
+        agency_names = list(Reservation.objects.exclude(agency="").values_list("agency", flat=True).distinct().order_by("agency"))
+        if agency and agency not in agency_names:
+            agency_names.append(agency)
         self.fields["agency"] = forms.ChoiceField(
             label=_("Acente"), required=False,
-            choices=[(agency, agency)] if agency else [("", _("Kayıtlı acente bulunamadı."))],
+            choices=[("", "—")] + [(name, name) for name in agency_names],
         )
         self.fields["board"] = forms.ChoiceField(
             label=_("Pansiyon Tip"), choices=[("RO", "RO"), ("BB", "BB")], initial="RO",
@@ -277,8 +281,11 @@ class ReservationEntryForm(ReservationForm):
             if self.instance.pk and not getattr(self.instance, field):
                 self.fields[field].choices = [("", "—"), *self.fields[field].choices]
         for field in ("check_in_time", "check_out_time"):
-            self.fields[field].required = True
-            self.fields[field].initial = time(14, 0) if field == "check_in_time" else time(12, 0)
+            self.fields[field].required = False
+        if self.instance.pk:
+            self.fields["stay_days"].initial = max(1, (self.instance.check_out - self.instance.check_in).days)
+        else:
+            self.fields["stay_days"].initial = 1
         self.fields["booking_status"].initial = Reservation.BookingStatus.GUARANTEED
         self.fields["booking_status"].required = True
         self.fields["booking_status"].choices = [
@@ -292,6 +299,14 @@ class ReservationEntryForm(ReservationForm):
             self.fields["guest_first_name"].widget.attrs["autofocus"] = True
             self.fields["check_in"].initial = self.business_date
             self.fields["check_out"].initial = self.business_date + timedelta(days=1)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        check_in = cleaned_data.get("check_in") or self.instance.check_in
+        stay_days = cleaned_data.get("stay_days")
+        if check_in and stay_days:
+            cleaned_data["check_out"] = check_in + timedelta(days=stay_days)
+        return cleaned_data
 
 
 class ReservationStatusForm(forms.Form):
