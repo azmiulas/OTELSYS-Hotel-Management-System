@@ -260,7 +260,8 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     if (cell.dataset.occupied !== "false" || cell.dataset.locked === "true") return;
     let source;
     try { source = JSON.parse(event.dataTransfer.getData("text/plain")); } catch { return; }
-    if (!source?.reservation || source.sourceRoom === cell.dataset.room ||
+    if (!source?.reservation ||
+        (source.sourceRoom === cell.dataset.room && source.sourceDate === cell.dataset.date) ||
         cell.dataset.date < source.checkIn || cell.dataset.date >= source.checkOut) return;
     moveForm.elements.reservation.value = source.reservation;
     moveForm.elements.source_room.value = source.sourceRoom;
