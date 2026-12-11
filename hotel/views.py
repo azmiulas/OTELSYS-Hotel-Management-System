@@ -3290,7 +3290,6 @@ def reservation_edit(request, pk):
     if guest_draft_error and post_data and post_data.get("action") != "save_daily_rates":
         form.add_error(None, guest_draft_error)
     if reservation.status == Reservation.Status.CHECKED_IN:
-        form.fields["booking_status"].disabled = True
         # An in-house guest's actual arrival date is immutable.
         form.fields["check_in"].disabled = True
 
@@ -3469,7 +3468,6 @@ def reservation_edit(request, pk):
                 if room_type_error:
                     form.add_error(None, room_type_error)
                 if locked.status == Reservation.Status.CHECKED_IN:
-                    form.fields["booking_status"].disabled = True
                     # Keep the actual arrival date unchanged for in-house guests.
                     form.fields["check_in"].disabled = True
                 if form.is_valid():
