@@ -4730,6 +4730,16 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(self.client.post(url, {"status": "clean"}).status_code, 302)
         self.assertEqual(self.client.get(reverse("housekeeping_statuses")).status_code, 302)
 
+    def test_room_dashboard_sync_returns_fresh_dashboard_and_requires_login(self):
+        response = self.client.get(reverse("room_dashboard_sync"))
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertIn('class="room-grid"', payload["html"])
+        self.assertIn('data-room-dashboard-sync=', payload["html"])
+        self.assertNotIn('data-refresh-rooms', payload["html"])
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("room_dashboard_sync")).status_code, 302)
+
     def test_housekeeping_can_set_clean_dirty_and_dnd_for_selected_rooms(self):
         second_room = Room.objects.get(number="100B")
         for action, expected in (

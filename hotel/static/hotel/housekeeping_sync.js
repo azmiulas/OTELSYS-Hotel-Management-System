@@ -1,4 +1,5 @@
 const statusContainer = document.querySelector("[data-housekeeping-sync]");
+const roomDashboardContainer = document.querySelector("[data-room-dashboard-sync]");
 const syncError = document.querySelector("[data-status-sync-error]");
 let syncing = false;
 
@@ -54,5 +55,64 @@ async function syncHousekeeping() {
   }
 }
 
-window.setInterval(syncHousekeeping, 15000);
-document.addEventListener("visibilitychange", syncHousekeeping);
+
+let dashboardSyncing = false;
+
+async function syncRoomDashboard() {
+  if (!roomDashboardContainer || dashboardSyncing || document.hidden) return;
+  dashboardSyncing = true;
+  try {
+    const response = await fetch(roomDashboardContainer.dataset.roomDashboardSync, {
+      cache: "no-store",
+      headers: {Accept: "application/json"},
+    });
+    if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
+      throw new Error("Oda panosu güncellenemedi");
+    }
+    const payload = await response.json();
+    if (typeof payload.html !== "string") throw new Error("Geçersiz oda panosu yanıtı");
+    const freshDocument = new DOMParser().parseFromString(payload.html, "text/html");
+    const freshGrid = freshDocument.querySelector(".room-grid");
+    const currentGrid = document.querySelector(".room-grid");
+    const freshFilters = freshDocument.querySelector("[data-room-filters]");
+    const currentFilters = document.querySelector("[data-room-filters]");
+    if (!freshGrid || !currentGrid || !freshFilters || !currentFilters) {
+      throw new Error("Oda panosu verileri eksik");
+    }
+    freshFilters.querySelectorAll("[data-count]").forEach(freshCount => {
+      const currentCount = currentFilters.querySelector(
+        '[data-count="' + freshCount.dataset.count + '"]',
+      );
+      if (currentCount) currentCount.textContent = freshCount.textContent;
+    });
+    if (currentGrid.innerHTML === freshGrid.innerHTML) {
+      document.dispatchEvent(new CustomEvent("rooms:counts-updated"));
+      if (syncError) {
+        syncError.hidden = true;
+        syncError.textContent = "";
+      }
+      return;
+    }
+    currentGrid.replaceWith(freshGrid);
+    document.dispatchEvent(new CustomEvent("rooms:updated", {detail: freshGrid}));
+    if (syncError) {
+      syncError.hidden = true;
+      syncError.textContent = "";
+    }
+  } catch (error) {
+    if (syncError) {
+      syncError.textContent = syncError.dataset.message;
+      syncError.hidden = false;
+    }
+  } finally {
+    dashboardSyncing = false;
+  }
+}
+
+if (roomDashboardContainer) {
+  window.setInterval(syncRoomDashboard, 15000);
+  document.addEventListener("visibilitychange", syncRoomDashboard);
+} else {
+  window.setInterval(syncHousekeeping, 15000);
+  document.addEventListener("visibilitychange", syncHousekeeping);
+}
