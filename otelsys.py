@@ -1,4 +1,7 @@
 import datetime as dt
+import hashlib
+import hmac
+import secrets
 import datetime
 import sqlite3
 import tkinter as tk
@@ -24,6 +27,48 @@ USERS_DB = os.path.join(BASE_DIR, "users.db")
 RESERVATION_DB = os.path.join(BASE_DIR, "rezervasyonlar.db")
 RESERVATIONS_DB = os.path.join(BASE_DIR, "reservations.db")
 
+PASSWORD_HASH_ITERATIONS = 600_000
+PASSWORD_HASH_PREFIX = "pbkdf2_sha256"
+
+
+def hash_password(password):
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), bytes.fromhex(salt),
+        PASSWORD_HASH_ITERATIONS
+    ).hex()
+    return PASSWORD_HASH_PREFIX + "$" + str(PASSWORD_HASH_ITERATIONS) + "$" + salt + "$" + digest
+
+
+def verify_password(password, stored_value):
+    try:
+        algorithm, iterations_text, salt, expected_digest = stored_value.split("$", 3)
+        if algorithm != PASSWORD_HASH_PREFIX:
+            return False
+        iterations = int(iterations_text)
+        if iterations < 100_000 or iterations > 2_000_000:
+            return False
+        actual_digest = hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), bytes.fromhex(salt), iterations
+        ).hex()
+        return hmac.compare_digest(actual_digest, expected_digest)
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
+def secure_existing_user_passwords(users_conn):
+    rows = users_conn.execute("SELECT id, username, password FROM users").fetchall()
+    for user_id, username, stored_value in rows:
+        if username == "azmi" and stored_value == "1234":
+            users_conn.execute("DELETE FROM users WHERE id=?", (user_id,))
+        elif not str(stored_value).startswith(PASSWORD_HASH_PREFIX + "$"):
+            users_conn.execute(
+                "UPDATE users SET password=? WHERE id=?",
+                (hash_password(str(stored_value)), user_id),
+            )
+
+
+
 
 def add_missing_columns(conn, table, required_columns):
     existing = {
@@ -45,10 +90,7 @@ def initialize_databases():
             "(id INTEGER PRIMARY KEY AUTOINCREMENT, "
             "username TEXT UNIQUE NOT NULL, password TEXT NOT NULL)"
         )
-        users_cursor.execute(
-            "INSERT OR IGNORE INTO users(username, password) VALUES (?, ?)",
-            ("azmi", "1234"),
-        )
+        secure_existing_user_passwords(users_conn)
 
     with sqlite3.connect(RESERVATION_DB) as reservation_conn:
         reservation_cursor = reservation_conn.cursor()
@@ -336,10 +378,6 @@ cursor.execute(
     "username TEXT UNIQUE NOT NULL, "
     "password TEXT NOT NULL)"
 )
-cursor.execute(
-    "INSERT OR IGNORE INTO users (username, password) VALUES (?, ?)",
-    ("azmi", "1234"),
-)
 conn.commit()
 
 main_frame = tk.Frame(user_login, bg='#ffffff', padx=20, pady=20)
@@ -370,10 +408,11 @@ def authenticate_user(_=None):
         username = entry_username.get()
         password = entry_password.get()
 
-        cursor.execute("SELECT * FROM users WHERE username=? AND password=?", (username, password))
+        cursor.execute("SELECT id, password FROM users WHERE username=?", (username,))
         user = cursor.fetchone()
+        password_valid = user is not None and verify_password(password, user[1])
 
-        if user is not None:
+        if password_valid:
             lbl_result.config(text="Giriş başarılı!", fg="white")
             logged_in = True  # Giriş başarılı olduğunda bayrağı True yap
             user_login.withdraw()
@@ -397,7 +436,6 @@ def open_hotel_management_interface():
         user_login.destroy()
 
     main_screen.protocol("WM_DELETE_WINDOW", close_application)
-
     menu_bari = tk.Menu(main_screen)
     main_screen.config(menu=menu_bari)
 
@@ -797,8 +835,7 @@ def open_hotel_management_interface():
                 ["STD", "100A"], ["STD", "100B"], ["STD", "100C"], ["SUIT", "100D"],
                 ["SUIT", "101"], ["STUDIO", "102"], ["TWIN", "103"], ["STD", "104"],
                 ["TWN", "105"], ["ECO", "106"], ["STD", "107"], ["ECO", "108"], ["ECO", "109"],
-                ["STUDIO", "201"], ["STUDIO", "202"], ["TWN", "203"], ["STD", "204"], ["TWN", "205"],
-                ["ECO", "206"], ["STD", "207"], ["STD", "208"], ["QUAD", "209"], ["STUDIO", "301"],
+                ["STUDIO", "201"], ["STUDIO", "202"], ["TWN", "203"], ["STD", "204"], ["TWN", "205"],                ["ECO", "206"], ["STD", "207"], ["STD", "208"], ["QUAD", "209"], ["STUDIO", "301"],
                 ["STUDIO", "201"], ["STUDIO", "302"], ["TWN", "303"], ["STD", "304"], ["TWN", "305"],
                 ["ECO", "306"], ["STD", "307"], ["STD", "308"], ["QUAD", "309"], ["STUDIO", "401"],
                 ["STUDIO", "402"], ["TWN", "403"], ["STD", "404"], ["TWN", "405"], ["ECO", "406"],
@@ -1197,8 +1234,7 @@ def open_hotel_management_interface():
 
     def get_reservation_data(reservation_id):
         print(f"Fetching data for reservation_id: {reservation_id}")
-        try:
-            # Fetch data from reservation_no table
+        try:            # Fetch data from reservation_no table
             cursor.execute("SELECT * FROM reservation_no WHERE reservation_id=?", (reservation_id,))
             reservation_data = cursor.fetchone()
 
@@ -1598,7 +1634,6 @@ def open_hotel_management_interface():
             else:
                 oda_kilit = False
             reservation_status = existing_status or ("Check-in" if oda_kilit else "Rezervasyon")
-
             cursor.execute('''INSERT INTO rezervasyon
                (ID, reservation_id, Oda_Tipi, Oda_Sayisi, Kisi_Sayisi, Cocuk1, Cocuk2, Cocuk3,
                 Oda_No, Pansiyon, Fiyat, Birim, Oda_Kilit, Durum)
@@ -1997,8 +2032,7 @@ def open_hotel_management_interface():
                 room_combobox.grid(row=1, column=i, padx=5, pady=5, sticky="w")
                 make_autocomplete_combobox(room_combobox, [], placeholder="")
 
-                checkbox_var = tk.IntVar()  # Odayı Kitleyen işlem
-                room_lock_checkbox = tk.Checkbutton(bottom_frame, text="Odayı Kitle", bg="#b0c4dd",
+                checkbox_var = tk.IntVar()  # Odayı Kitleyen işlem                room_lock_checkbox = tk.Checkbutton(bottom_frame, text="Odayı Kitle", bg="#b0c4dd",
                                                     variable=checkbox_var)
                 room_lock_checkbox.grid(row=0, column=11, columnspan=len(labels_bottom), padx=5, pady=10)
 
@@ -2398,7 +2432,6 @@ def open_hotel_management_interface():
                         room_lock_checkbox.deselect()  # Değilse seçili olmayan duruma getir
 
             conn.close()
-
         elif reservation_id not in (None, ""):
             messagebox.showwarning("Warning", "Failed to retrieve complete reservation details.")
 
@@ -2798,7 +2831,6 @@ def open_hotel_management_interface():
     def open_right_click_menu_legacy(event):
         reservation_id= None
         tree = None
-
         def open_check_in_window():
             print("Check In")
             event.widget.configure(bg="#02fe04")
@@ -3197,8 +3229,7 @@ def open_hotel_management_interface():
     hover_after_id = None
     hover_tooltip = None
 
-    def hide_room_tooltip(_event=None):
-        nonlocal hover_after_id, hover_tooltip
+    def hide_room_tooltip(_event=None):        nonlocal hover_after_id, hover_tooltip
         if hover_after_id is not None:
             main_screen.after_cancel(hover_after_id)
             hover_after_id = None
@@ -3398,4 +3429,63 @@ lbl_result.pack()
 # Return (Enter) tuşuna basıldığında authenticate_user fonksiyonunu çağırır
 entry_password.bind('<Return>', authenticate_user)
 
+
+def create_first_admin():
+    if cursor.execute("SELECT COUNT(*) FROM users").fetchone()[0]:
+        return
+    user_login.withdraw()
+    setup_window = tk.Toplevel(user_login)
+    setup_window.title("İlk Yönetici Hesabı")
+    setup_window.resizable(False, False)
+    setup_window.transient(user_login)
+    setup_window.grab_set()
+    frame = tk.Frame(setup_window, padx=24, pady=20, bg="white")
+    frame.pack(fill="both", expand=True)
+    tk.Label(frame, text="OTELSYS İlk Kurulum", font=("Arial", 16, "bold"),
+             bg="white").grid(row=0, column=0, columnspan=2, pady=(0, 12))
+    tk.Label(frame, text="Yönetici kullanıcı adı:", bg="white").grid(row=1, column=0, sticky="w", pady=5)
+    username_entry = tk.Entry(frame, width=28)
+    username_entry.grid(row=1, column=1, pady=5)
+    tk.Label(frame, text="Parola (en az 12 karakter):", bg="white").grid(row=2, column=0, sticky="w", pady=5)
+    password_entry = tk.Entry(frame, width=28, show="*")
+    password_entry.grid(row=2, column=1, pady=5)
+    tk.Label(frame, text="Parolayı tekrar girin:", bg="white").grid(row=3, column=0, sticky="w", pady=5)
+    confirm_entry = tk.Entry(frame, width=28, show="*")
+    confirm_entry.grid(row=3, column=1, pady=5)
+    status_label = tk.Label(frame, text="", fg="red", bg="white")
+    status_label.grid(row=4, column=0, columnspan=2, pady=5)
+
+    def save_first_admin():
+        username = username_entry.get().strip()
+        password = password_entry.get()
+        if len(username) < 3:
+            status_label.config(text="Kullanıcı adı en az 3 karakter olmalı.")
+            return
+        if len(password) < 12:
+            status_label.config(text="Parola en az 12 karakter olmalı.")
+            return
+        if password != confirm_entry.get():
+            status_label.config(text="Parolalar eşleşmiyor.")
+            return
+        try:
+            cursor.execute("INSERT INTO users(username, password) VALUES (?, ?)",
+                           (username, hash_password(password)))
+            conn.commit()
+        except sqlite3.IntegrityError:
+            status_label.config(text="Bu kullanıcı adı zaten kayıtlı.")
+            return
+        setup_window.grab_release()
+        setup_window.destroy()
+        user_login.deiconify()
+        entry_username.insert(0, username)
+        entry_password.focus_set()
+        lbl_result.config(text="Yönetici hesabı oluşturuldu. Giriş yapabilirsiniz.", fg="#287a35")
+
+    tk.Button(frame, text="Yönetici Hesabını Oluştur", command=save_first_admin,
+              bg="#2196f3", fg="white").grid(row=5, column=0, columnspan=2, pady=(10, 0))
+    setup_window.protocol("WM_DELETE_WINDOW", user_login.destroy)
+    username_entry.focus_set()
+
+
+create_first_admin()
 user_login.mainloop()
