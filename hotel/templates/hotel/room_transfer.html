@@ -9,7 +9,7 @@
 <section class="transfer-screen" aria-label="{% translate 'Otel durum ekranı' %}">
   <div class="transfer-caption"><span>OTEL DURUM EKRANI</span><span aria-hidden="true">—　□　×</span></div>
   <div class="transfer-actions">
-    <button type="button" disabled data-transfer-submit>⇄　{% translate "Transfer Et" %}</button>
+    <button type="submit" form="room-transfer-form" disabled data-transfer-submit>⇄　{% translate "Transfer Et" %}</button>
     <a href="{% url 'room_folio' reservation.pk %}{% if source_plan %}?room_plan={{ source_plan.pk }}{% endif %}">×　{% translate "Kapat" %}</a>
   </div>
   <div class="transfer-room-caption">
@@ -56,6 +56,24 @@
     </table>
   </div>
   <div class="transfer-selection-status" data-transfer-selection-status>{% translate "Transfer edilecek yeni odayı takvimden seçin." %}</div>
-  <input type="hidden" data-transfer-target-room>
+  <form method="post" id="room-transfer-form" class="transfer-submit-form">{% csrf_token %}
+    <input type="hidden" name="source_room" value="{{ source_room.pk }}">
+    <input type="hidden" name="target_room" data-transfer-target-room>
+    <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+  </form>
 </section>
+{% if transfer_confirmation %}
+<dialog class="transfer-confirmation" open aria-labelledby="transfer-confirm-title">
+  <div class="transfer-confirm-title" id="transfer-confirm-title">{% translate "Oda Tipi Değişikliği Onayı" %}</div>
+  <p>{% blocktranslate with number=transfer_confirmation.target_number source=transfer_confirmation.source_type target=transfer_confirmation.target_type %}{{ number }} numaralı hedef odanın tipi {{ source }} yerine {{ target }}. Mevcut konaklama fiyatı korunacaktır. Transferi onaylıyor musunuz?{% endblocktranslate %}</p>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="source_room" value="{{ source_room.pk }}">
+    <input type="hidden" name="target_room" value="{{ transfer_confirmation.target }}">
+    <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+    <input type="hidden" name="confirm_room_type" value="{{ transfer_confirmation.token }}">
+    <button type="submit">{% translate "Evet, Transfer Et" %}</button>
+    <a href="?source_room={{ source_room.pk }}&amp;date={{ selected_date|date:'Y-m-d' }}">{% translate "Vazgeç" %}</a>
+  </form>
+</dialog>
+{% endif %}
 {% endblock %}
