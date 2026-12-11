@@ -23,6 +23,9 @@ body { margin: 0; color: var(--ink); background: var(--canvas); }
 .rooms-view { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 a { color: inherit; text-decoration: none; }
 .topbar { min-height: 72px; display: flex; align-items: center; gap: 42px; padding: 0 5vw; background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar .brand { flex: 0 0 auto; margin-right: 0; }
+.topbar nav { min-width: 0; margin-left: 0; }
+.topbar .account { flex: 0 0 auto; margin-left: auto; justify-content: flex-end; }
 .brand { font-weight: 850; letter-spacing: -.04em; font-size: 19px; white-space: nowrap; }
 .brand span { display: block; color: var(--muted); font-size: 9px; letter-spacing: .16em; margin-top: 2px; }
 .topbar nav { display: flex; align-items: center; gap: 26px; flex: 1; font-size: 14px; color: #4b5565; }
