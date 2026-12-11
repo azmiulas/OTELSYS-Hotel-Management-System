@@ -2009,6 +2009,17 @@ def room_housekeeping_status(request, room_id):
 
 @login_required
 @require_GET
+def room_dashboard_sync(request):
+    dashboard_response = rooms_dashboard(request)
+    response = JsonResponse({
+        "html": dashboard_response.content.decode(dashboard_response.charset),
+    })
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@login_required
+@require_GET
 def housekeeping_statuses(request):
     response = JsonResponse({
         "rooms": [
