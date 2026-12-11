@@ -1796,7 +1796,8 @@ def room_block(request):
                         reservation.check_in = reservation.check_in + delta
                         reservation.check_out = reservation.check_out + delta
                         reservation.save(update_fields=["check_in", "check_out"])
-                        for nightly_rate in reservation.nightly_rates.all():
+                        rate_order = "-service_date" if delta.days > 0 else "service_date"
+                        for nightly_rate in reservation.nightly_rates.order_by(rate_order):
                             nightly_rate.service_date = nightly_rate.service_date + delta
                             nightly_rate.save(update_fields=["service_date"])
                     elif error is None and source_plan and source != target:
