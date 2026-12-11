@@ -1401,7 +1401,7 @@ def room_transfer(request, pk):
     room_rows = []
     for room in Room.objects.order_by("room_type", "number"):
         can_transfer_to_room = (
-            room.pk != source_room.pk
+            room.pk not in {assigned.pk for assigned in reservation.assigned_rooms}
             and room_available_for_stay(
                 room, stay_start, stay_end, ignore_reservation_id=reservation.pk,
             )
