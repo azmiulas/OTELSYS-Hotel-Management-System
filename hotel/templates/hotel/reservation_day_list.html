@@ -29,7 +29,7 @@
       <tbody class="reservation-day-filter-row"><tr><td colspan="18"></td></tr></tbody>
       <tbody>
         {% for reservation in reservations %}
-          <tr data-reservation-url="{% if reservation.status == 'Iptal' or reservation.status == 'Check-out' %}{% url 'reservation_screen' reservation.pk %}{% else %}{% url 'reservation_edit' reservation.pk %}{% endif %}?modal=1" class="{% if reservation.status == 'Iptal' or reservation.booking_status == 'cancelled' %}is-cancelled{% elif reservation.status == 'Check-in' or reservation.status == 'Check-out' or reservation.checked_in_on %}is-arrived{% else %}is-not-arrived{% endif %}">
+          <tr data-reservation-url="{% if reservation.status == 'Check-out' %}{% url 'reservation_screen' reservation.pk %}{% else %}{% url 'reservation_edit' reservation.pk %}{% endif %}?modal=1" class="{% if reservation.status == 'Iptal' or reservation.booking_status == 'cancelled' %}is-cancelled{% elif reservation.status == 'Check-in' or reservation.status == 'Check-out' or reservation.checked_in_on %}is-arrived{% else %}is-not-arrived{% endif %}">
             <td>{{ reservation.reservation_id }}</td>
             <td>{% if reservation.status == "Iptal" or reservation.booking_status == "cancelled" %}{% translate "İptal" %}{% elif reservation.booking_status %}{{ reservation.get_booking_status_display }}{% else %}{{ reservation.get_status_display }}{% endif %}</td>
             <td>{% if reservation.status == "Check-in" or reservation.status == "Check-out" or reservation.checked_in_on %}{% translate "Geldi" %}{% else %}{% translate "Gelmedi" %}{% endif %}</td>
