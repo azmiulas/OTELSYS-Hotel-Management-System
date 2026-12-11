@@ -7,51 +7,57 @@
 {% endblock %}
 {% block content %}
 <section class="transfer-screen" aria-label="{% translate 'Otel durum ekranı' %}">
-  <div class="transfer-caption"><span>OTEL DURUM EKRANI</span><span aria-hidden="true">—　□　×</span></div>
   <div class="transfer-actions">
     <button type="submit" form="room-transfer-form" disabled data-transfer-submit>⇄　{% translate "Transfer Et" %}</button>
-    <a href="{% url 'room_folio' reservation.pk %}{% if source_plan %}?room_plan={{ source_plan.pk }}{% endif %}">×　{% translate "Kapat" %}</a>
+    <a href="{% url 'room_folio' reservation.pk %}{% if source_plan %}?room_plan={{ source_plan.pk }}{% endif %}">✖ {% translate "Kapat" %}</a>
   </div>
   <div class="transfer-room-caption">
     <strong>{% translate "Oda No:" %} {{ source_room.number }}</strong>
     <strong>{% translate "Çıkış Tarih:" %} {{ stay_end|date:"d.m.Y" }}</strong>
   </div>
-  <div class="transfer-toolbar">
-    <form method="get" class="transfer-date-form">
-      <input type="hidden" name="source_room" value="{{ source_room.pk }}">
-      <label class="visually-hidden" for="{{ date_form.date.id_for_label }}">{{ date_form.date.label }}</label>
-      {{ date_form.date }}
-    </form>
-    <a class="transfer-arrow" href="?source_room={{ source_room.pk }}&amp;date={{ previous_date|date:'Y-m-d' }}" aria-label="{% translate 'Önceki gün' %}">◀</a>
-    <a class="transfer-arrow" href="?source_room={{ source_room.pk }}&amp;date={{ next_date|date:'Y-m-d' }}" aria-label="{% translate 'Sonraki gün' %}">▶</a>
-    <label class="transfer-check"><input type="checkbox" checked disabled> {% translate "Aylık Otel Durum" %}</label>
-    <select disabled aria-label="{% translate 'Oda özelliği' %}"><option></option></select>
-    <label class="transfer-check"><input type="checkbox" disabled> {% translate "Fiyat Göster" %}</label>
-    <label class="transfer-check"><input type="checkbox" disabled> {% translate "Sade" %}</label>
-    <button type="button" disabled>{% translate "Getir" %}</button>
-  </div>
+  <form method="get" class="transfer-toolbar" id="transfer-toolbar">
+    <input type="hidden" name="source_room" value="{{ source_room.pk }}">
+    <label class="visually-hidden" for="{{ date_form.date.id_for_label }}">{{ date_form.date.label }}</label>
+    {{ date_form.date }}
+    <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" aria-label="{% translate 'Bitiş tarihi' %}" data-end-date>
+    <a class="transfer-arrow" href="?source_room={{ source_room.pk }}&amp;date={{ previous_date|date:'Y-m-d' }}{% if monthly %}&amp;monthly=1{% endif %}{% if long_date %}&amp;long_date=1{% endif %}" aria-label="{% translate 'Önceki tarih' %}">◀</a>
+    <a class="transfer-arrow" href="?source_room={{ source_room.pk }}&amp;date={{ next_date|date:'Y-m-d' }}{% if monthly %}&amp;monthly=1{% endif %}{% if long_date %}&amp;long_date=1{% endif %}" aria-label="{% translate 'Sonraki tarih' %}">▶</a>
+    <label><input type="checkbox" name="long_date" value="1" data-long-date{% if long_date %} checked{% endif %}> {% translate "Uzun Tarih" %}</label>
+    <label><input type="checkbox" name="monthly" value="1" data-monthly-toggle{% if monthly %} checked{% endif %}> {% translate "Aylık Otel Durum" %}</label>
+    <select name="room_type" aria-label="{% translate 'Oda özelliği' %}" data-room-type>
+      <option value="">{% translate "Tüm Oda Tipleri" %}</option>
+      {% for room_type in room_type_choices %}<option value="{{ room_type }}"{% if selected_room_type == room_type %} selected{% endif %}>{{ room_type }}</option>{% endfor %}
+    </select>
+    <button type="button" class="transfer-type-step" data-type-step="-1" aria-label="{% translate 'Önceki oda tipi' %}">◀</button>
+    <button type="button" class="transfer-type-step" data-type-step="1" aria-label="{% translate 'Sonraki oda tipi' %}">▶</button>
+    <label><input type="checkbox" name="show_price" value="1"{% if show_price %} checked{% endif %}> {% translate "Fiyat Göster" %}</label>
+    <label><input type="checkbox" name="simple" value="1"{% if simple %} checked{% endif %}> {% translate "Sade" %}</label>
+    <button type="submit" class="transfer-get">{% translate "Getir" %}</button>
+  </form>
   <div class="transfer-calendar-wrap">
-    <table class="transfer-calendar">
+    <table class="transfer-calendar{% if monthly or long_date %} is-monthly{% endif %}{% if simple %} is-simple{% endif %}{% if show_price %} show-price{% endif %}">
       <thead><tr><th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th>
         {% for visible_date in visible_dates %}<th{% if visible_date.weekday >= 5 %} class="is-weekend"{% endif %}>{{ visible_date|date:"d F l" }}</th>{% endfor %}
       </tr></thead>
       <tbody>
         {% for row in room_rows %}
-        <tr data-transfer-room-row data-room-id="{{ row.room.pk }}" data-room-number="{{ row.room.number }}" data-available="{% if row.can_transfer %}true{% else %}false{% endif %}" class="{% if row.room.pk == source_room.pk %}is-source-room{% endif %}">
-          <td>{{ row.room.room_type }}</td><td>{{ row.room.number }}</td>
+        <tr data-transfer-room-row data-room-id="{{ row.room.pk }}" data-room-number="{{ row.room.number }}" data-room-type="{{ row.room.room_type }}" data-available="{% if row.can_transfer %}true{% else %}false{% endif %}" class="{% if row.room.pk == source_room.pk %}is-source-room{% endif %}" data-search="{{ row.room.room_type }} {{ row.room.number }}">
+          <td class="transfer-room-type">{{ row.room.room_type }}</td><td class="transfer-room-number">{{ row.room.number }}</td>
           {% for cell in row.cells %}
           <td class="transfer-cell{% if cell.is_locked %} is-locked{% elif cell.reservation %}{% if cell.status == 'Check-in' %} is-occupied{% else %} is-reserved{% endif %}{% endif %}{% if cell.is_source %} is-source-cell{% endif %}{% if cell.is_stay_date %} is-stay-date{% endif %}"
-              data-transfer-cell data-room-id="{{ row.room.pk }}" data-date="{{ cell.date|date:'Y-m-d' }}"
+              data-transfer-cell data-room-id="{{ row.room.pk }}" data-room-number="{{ row.room.number }}" data-date="{{ cell.date|date:'Y-m-d' }}"
               data-occupied="{% if cell.reservation %}true{% else %}false{% endif %}"
               data-locked="{% if cell.is_locked %}true{% else %}false{% endif %}" data-stay-date="{% if cell.is_stay_date %}true{% else %}false{% endif %}"
+              data-reservation-id="{{ cell.reservation_id|default:'' }}"
+              data-guest-name="{{ cell.guest_name|default:'' }}"
               aria-label="{{ row.room.number }} · {{ cell.date|date:'d.m.Y' }}">
             {% if cell.reservation %}
-              <span title="{{ cell.reservation.guest_name }} · {{ cell.reservation.reservation_id }}">{% if cell.reservation.room_count > 1 %}({{ cell.reservation.guest_count }}){% endif %}{{ cell.reservation.guest_name|truncatechars:18 }} |{{ cell.reservation.reservation_id }}</span>
+              <span title="{{ cell.guest_name }} · {{ cell.reservation.reservation_id }}">{% if cell.reservation.room_count > 1 %}({{ cell.reservation.guest_count }}){% endif %}{% if not simple %}{{ cell.guest_name|truncatechars:18 }}{% endif %} |{{ cell.reservation.reservation_id }}{% if cell.is_locked %} 🔒{% endif %}{% if show_price %} · {{ cell.price }} {{ cell.currency }}{% endif %}</span>
             {% endif %}
           </td>
           {% endfor %}
         </tr>
-        {% empty %}<tr><td colspan="10">{% translate "Oda kaydı bulunamadı." %}</td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="{{ visible_dates|length|add:2 }}">{% translate "Oda kaydı bulunamadı." %}</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
@@ -60,8 +66,27 @@
     <input type="hidden" name="source_room" value="{{ source_room.pk }}">
     <input type="hidden" name="target_room" data-transfer-target-room>
     <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+    {% if monthly %}<input type="hidden" name="monthly" value="1">{% endif %}
+    {% if long_date %}<input type="hidden" name="long_date" value="1">{% endif %}
   </form>
 </section>
+<div class="transfer-context-menu" data-transfer-context-menu role="menu" hidden>
+  <a role="menuitem" data-create-reservation href="{% url 'reservation_create' %}">{% translate "Rezervasyon" %}</a>
+  <a role="menuitem" data-open-reservation href="#" hidden>{% translate "Rezervasyonu Aç" %}</a>
+  <form method="post" data-transfer-lock-form>{% csrf_token %}
+    <input type="hidden" name="source_room" value="{{ source_room.pk }}">
+    <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+    <input type="hidden" name="room">
+    <input type="hidden" name="reservation">
+    <input type="hidden" name="stay_date">
+    {% if monthly %}<input type="hidden" name="monthly" value="1">{% endif %}
+    {% if long_date %}<input type="hidden" name="long_date" value="1">{% endif %}
+    <button type="submit" name="action" value="lock_room" data-lock-room>{% translate "Kilitle" %}</button>
+    <button type="submit" name="action" value="unlock_room" data-unlock-room>{% translate "Kilit Aç" %}</button>
+  </form>
+  <button type="button" data-grid-color>{% translate "Grid Renk" %}</button>
+  <button type="button" data-other-view>{% translate "Diğer" %}</button>
+</div>
 {% if transfer_confirmation %}
 <dialog class="transfer-confirmation" open aria-labelledby="transfer-confirm-title">
   <div class="transfer-confirm-title" id="transfer-confirm-title">{% translate "Oda Tipi Değişikliği Onayı" %}</div>
