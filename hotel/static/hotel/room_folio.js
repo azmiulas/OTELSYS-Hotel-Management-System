@@ -23,7 +23,7 @@ if (cancelDialog && cancelForm && cancelMenuButton) {
     if (checked.length !== 1) return;
     const input = checked[0];
     const [kind, id] = input.value.split("-");
-    if (!["payment", "manual"].includes(kind) || !id) return;
+    if (kind !== "payment" || !id) return;
     const cells = [...input.closest("tr").cells];
     const amountIndex = kind === "payment" ? 7 : 9;
     cancelForm.querySelector("[data-cancel-type]").value = kind;
@@ -36,7 +36,7 @@ if (cancelDialog && cancelForm && cancelMenuButton) {
   });
   cancelDialog.querySelector("[data-cancel-close]")?.addEventListener("click", () => cancelDialog.close());
   cancelForm.addEventListener("submit", (event) => {
-    if (!window.confirm("Seçilen posting kaydı tamamen silinsin mi?")) event.preventDefault();
+    if (!window.confirm("Seçilen ödeme kaydı iptal edilsin mi?")) event.preventDefault();
   });
 }
 
@@ -169,7 +169,7 @@ ledgerBody.addEventListener("contextmenu", (event) => {
     catch (error) { storageAvailable = false; selectionError.hidden = false; }
   }
   const [kind] = rowInput.value.split("-");
-  cancelMenuButton.disabled = !["payment", "manual"].includes(kind);
+  cancelMenuButton.disabled = kind !== "payment";
   const previousFocus = document.activeElement;
   movementMenu.hidden = false;
   const rect = movementMenu.getBoundingClientRect();
