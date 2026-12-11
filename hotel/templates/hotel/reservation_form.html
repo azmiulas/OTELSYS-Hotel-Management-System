@@ -10,7 +10,7 @@
   </div>
   <nav class="reservation-toolbar" aria-label="{% translate 'Rezervasyon işlemleri' %}">
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "▤ Yeni" %}</button>
-    {% if reservation and reservation.status != "Rezervasyon" %}<button type="button" disabled>{% translate "▣ Kaydet" %}</button>{% else %}<button type="submit">{% translate "▣ Kaydet" %}</button>{% endif %}
+    <button type="submit">{% translate "▣ Kaydet" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">⊗ {% translate "Sil" %}</button>
     {% if reservation %}<a href="{% url 'room_folio' reservation.pk %}">{% translate "↶ Vazgeç" %}</a>{% else %}<a href="{% url 'reservation_list' %}"{% if modal %} data-reservation-close{% endif %}>{% translate "↶ Vazgeç" %}</a>{% endif %}
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "▣ Farklı Kaydet" %}</button>
@@ -84,7 +84,7 @@
       <div class="reservation-room-actions"><button type="button" disabled>R</button><button type="button" disabled>+</button><button type="button" disabled>X</button><button type="button" disabled>{% translate "G.Fiyat" %}</button><button type="button" disabled>F</button></div>
     </section>
   </div>
-  <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation %}{% translate "Yalnızca rezervasyon durumu değiştirilebilir." %} {% endif %}{% translate "Soluk alanlar ve işlemler henüz kullanılamıyor." %}</span></footer>
+  <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation.status == "Check-in" %}{% translate "Gerçekleşmiş giriş tarihi sabittir; çıkış tarihi değiştirilebilir." %}{% elif reservation.status == "Rezervasyon" %}{% translate "Giriş ve çıkış tarihleri değiştirilebilir." %}{% endif %}</span></footer>
 </form>
 {% if not modal %}<button type="button" class="reservation-restore" data-window-restore hidden>{% translate "REZERVASYON EKRANI" %}</button>{% endif %}
 {% if not modal %}<script src="{% static 'hotel/reservation_modal.js' %}" defer></script>{% endif %}

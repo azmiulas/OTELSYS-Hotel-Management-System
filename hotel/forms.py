@@ -218,7 +218,7 @@ class ReservationForm(forms.ModelForm):
             if self.instance.pk:
                 overlaps = overlaps.exclude(pk=self.instance.pk)
             if overlaps.exists():
-                self.add_error("room", _("Seçilen tarihlerde bu oda için aktif bir rezervasyon var."))
+                self.add_error(None, _("Oda seçilen tarihler arasında blokajlıdır."))
 
         if check_in and check_in < self.business_date:
             self.add_error("check_in", _("Giriş tarihi geçmiş bir tarih olamaz."))
@@ -263,7 +263,7 @@ class ReservationEntryForm(ReservationForm):
             self.fields["board"].choices = choices
         for field, initial in (
             ("payment_type", Reservation.PaymentType.SELF_PAYMENT),
-            ("source", Reservation.Source.INDIVIDUAL),
+            ("source", Reservation.Source.INTERNET),
             ("credit_type", Reservation.CreditType.STANDARD),
         ):
             self.fields[field].required = True
@@ -275,7 +275,7 @@ class ReservationEntryForm(ReservationForm):
                 self.fields[field].choices = [("", "—"), *self.fields[field].choices]
         for field in ("check_in_time", "check_out_time"):
             self.fields[field].required = True
-            self.fields[field].initial = time(12, 0)
+            self.fields[field].initial = time(14, 0) if field == "check_in_time" else time(12, 0)
         self.fields["booking_status"].initial = Reservation.BookingStatus.GUARANTEED
         self.fields["booking_status"].required = True
         self.fields["booking_status"].choices = [
