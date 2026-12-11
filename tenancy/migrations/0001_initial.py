@@ -1,9 +1,15 @@
 # Initial tenant and subscription foundation. No existing hotel data is reassigned here.
-import datetime
 from django.conf import settings
 from django.db import migrations, models
 import django.db.models.deletion
-import django.utils.timezone
+
+
+def create_aston_tenant(apps, schema_editor):
+    Hotel = apps.get_model("tenancy", "Hotel")
+    Hotel.objects.using(schema_editor.connection.alias).get_or_create(
+        slug="aston-residence-taksim",
+        defaults={"name": "Aston Residence Taksim", "status": "setup"},
+    )
 
 
 class Migration(migrations.Migration):
@@ -84,11 +90,5 @@ class Migration(migrations.Migration):
             ],
             options={"verbose_name": "abonelik", "verbose_name_plural": "abonelikler", "ordering": ["-created_at"]},
         ),
-        migrations.RunPython(
-            code=lambda apps, schema_editor: apps.get_model("tenancy", "Hotel").objects.using(schema_editor.connection.alias).get_or_create(
-                slug="aston-residence-taksim",
-                defaults={"name": "Aston Residence Taksim", "status": "setup"},
-            ),
-            reverse_code=migrations.RunPython.noop,
-        ),
+        migrations.RunPython(create_aston_tenant, migrations.RunPython.noop),
     ]
