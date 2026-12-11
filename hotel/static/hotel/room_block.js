@@ -243,6 +243,8 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
       sourceRoomNumber: cell.dataset.roomNumber,
       checkIn: cell.dataset.checkIn, checkOut: cell.dataset.checkOut,
       sourceDate: cell.dataset.date,
+      guestName: cell.dataset.guestName,
+      reservationNumber: cell.dataset.reservationNumber,
     }));
     event.dataTransfer.effectAllowed = "move";
   });
@@ -261,37 +263,44 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     let source;
     try { source = JSON.parse(event.dataTransfer.getData("text/plain")); } catch { return; }
     if (!source?.reservation ||
-        (source.sourceRoom === cell.dataset.room && source.sourceDate === cell.dataset.date) ||
-        cell.dataset.date < source.checkIn || cell.dataset.date >= source.checkOut) return;
+        (source.sourceRoom === cell.dataset.room && source.sourceDate === cell.dataset.date)) return;
+    const sourceDate = String(source.sourceDate || "").slice(0, 10);
+    const targetDate = String(cell.dataset.date || "").slice(0, 10);
+    const displayDate = value => value && value.includes("-") ? value.split("-").reverse().join(".") : value;
+    const shiftDate = value => {
+      const d = new Date(value + "T00:00:00Z");
+      const delta = (new Date(targetDate + "T00:00:00Z") - new Date(sourceDate + "T00:00:00Z")) / 86400000;
+      d.setUTCDate(d.getUTCDate() + delta);
+      return d.toISOString().slice(0, 10);
+    };
     moveForm.elements.reservation.value = source.reservation;
     moveForm.elements.source_room.value = source.sourceRoom;
     moveForm.elements.target_room.value = cell.dataset.room;
-    moveForm.elements.target_date.value = cell.dataset.date;
-    // Tarih sütunu değişmişse önce tarih onayı istenir.
-    // Aynı tarihli oda değişikliklerinde mevcut onay akışı aynen korunur.
-    const sourceDate = String(source.sourceDate || "").trim().slice(0, 10);
-    const targetDate = String(cell.dataset.date || "").trim().slice(0, 10);
-    if (sourceDate === targetDate) {
-      askOriginalMoveConfirmation();
+    moveForm.elements.source_date.value = sourceDate;
+    moveForm.elements.target_date.value = targetDate;
+    const roomChange = source.sourceRoom !== cell.dataset.room;
+    const dateChange = sourceDate !== targetDate;
+    const lines = [
+      "İşleme devam etmek istiyor musunuz?",
+      "",
+      "Misafir: " + (source.guestName || "Misafir"),
+      "Rezervasyon No: " + (source.reservationNumber || source.reservation),
+      "Oda: " + (source.sourceRoomNumber || source.sourceRoom) + (roomChange ? " → " + cell.dataset.roomNumber : ""),
+      "Giriş: " + displayDate(source.checkIn) + (dateChange ? " → " + displayDate(shiftDate(source.checkIn)) : ""),
+      "Çıkış: " + displayDate(source.checkOut) + (dateChange ? " → " + displayDate(shiftDate(source.checkOut)) : "")
+    ];
+    const message = document.querySelector("[data-move-date-message]");
+    if (message) message.textContent = lines.join("\n");
+    const dialog = document.querySelector("[data-move-date-confirmation]");
+    if (!dialog) {
+      if (window.confirm(lines.join("\n"))) moveForm.requestSubmit();
       return;
     }
-    const dateConfirmation = document.querySelector("[data-move-date-confirmation]");
-    const displaySourceDate = sourceDate.includes("-") ? sourceDate.split("-").reverse().join(".") : sourceDate;
-    const displayTargetDate = targetDate.includes("-") ? targetDate.split("-").reverse().join(".") : targetDate;
-    const dateMessage = "İşleme devam etmek ister misiniz?\\n\\nOda: " +
-      (source.sourceRoomNumber || cell.dataset.roomNumber) +
-      "\\nTarih: " + displaySourceDate + " → " + displayTargetDate;
-    if (!dateConfirmation) {
-      if (window.confirm(dateMessage)) askOriginalMoveConfirmation();
-      return;
-    }
-    const message = dateConfirmation.querySelector("[data-move-date-message]");
-    if (message) message.textContent = dateMessage;
     try {
-      dateConfirmation.showModal();
-      dateConfirmation.querySelector("[data-move-date-no]")?.focus();
-    } catch (error) {
-      if (window.confirm(dateMessage)) askOriginalMoveConfirmation();
+      dialog.showModal();
+      dialog.querySelector("[data-move-date-no]")?.focus();
+    } catch {
+      if (window.confirm(lines.join("\n"))) moveForm.requestSubmit();
     }
   });
 });
@@ -332,30 +341,10 @@ document.addEventListener("keydown", (event) => {
 });
 
 const moveDateConfirmation = document.querySelector("[data-move-date-confirmation]");
-const originalMoveConfirmation = document.querySelector("[data-shared-confirmation]");
-const askOriginalMoveConfirmation = () => {
-  if (!originalMoveConfirmation) {
-    if (window.confirm(moveForm.dataset.confirm || "Rezervasyonun odasını değiştirmek istiyor musunuz?")) {
-      moveForm.requestSubmit();
-    }
-    return;
-  }
-  originalMoveConfirmation.querySelector("[data-confirm-message]").textContent =
-    "Oda transfer edilecektir. Onaylıyor musunuz?";
-  originalMoveConfirmation.showModal();
-  originalMoveConfirmation.querySelector("[data-confirm-no]")?.focus();
-};
 moveDateConfirmation?.querySelector("[data-move-date-yes]")?.addEventListener("click", () => {
   moveDateConfirmation.close();
-  askOriginalMoveConfirmation();
+  moveForm.requestSubmit();
 });
 moveDateConfirmation?.querySelector("[data-move-date-no]")?.addEventListener("click", () => {
   moveDateConfirmation.close();
-});
-originalMoveConfirmation?.querySelector("[data-confirm-yes]")?.addEventListener("click", () => {
-  originalMoveConfirmation.close();
-  moveForm.requestSubmit();
-});
-originalMoveConfirmation?.querySelector("[data-confirm-no]")?.addEventListener("click", () => {
-  originalMoveConfirmation.close();
 });
