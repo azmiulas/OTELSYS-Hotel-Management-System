@@ -37,7 +37,7 @@
           <div>{{ form.check_out_time.as_hidden }}<label class="sr-only" for="{{ form.check_out_time.id_for_label }}">{{ form.check_out_time.label }}</label><input id="{{ form.check_out_time.id_for_label }}" type="time" value="{{ form.check_out_time.value|time:'H:i'|default:form.check_out_time.value }}" disabled aria-label="{{ form.check_out_time.label }}">{% for error in form.check_out_time.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
         </div></div>
         {% include "hotel/reservation_entry_field.html" with field=form.agency %}
-        <div class="entry-row"><label for="price-list">{% translate "Fiyat" %}</label><div class="entry-control"><select id="price-list" disabled title="{% translate 'Henüz kullanılamıyor' %}"><option></option></select></div></div>
+        {% include "hotel/reservation_entry_field.html" with field=form.price %}
         {% include "hotel/reservation_entry_field.html" with field=form.agency_reference %}
         {% include "hotel/reservation_entry_field.html" with field=form.board %}
         {% include "hotel/reservation_entry_field.html" with field=form.payment_type %}
