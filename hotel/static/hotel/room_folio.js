@@ -76,11 +76,27 @@ guestRows.addEventListener("change", (event) => {
   const guestLink = event.target.closest("[data-guest-row]")?.querySelector("a");
   if (detailLink && guestLink) detailLink.href = guestLink.href;
 });
+function selectGuestRow(row) {
+  if (!row) return;
+  guestRows.querySelector(".guest-row-active")?.classList.remove("guest-row-active");
+  row.classList.add("guest-row-active");
+}
+
 guestRows.addEventListener("click", (event) => {
   const row = event.target.closest("[data-guest-row]");
-  if (!row || event.target.closest("a, input") || event.button !== 0 ||
+  if (!row || event.button !== 0 ||
       event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  row.querySelector("a").click();
+  if (event.target.closest("input")) return;
+  event.preventDefault();
+  selectGuestRow(row);
+});
+
+guestRows.addEventListener("dblclick", (event) => {
+  const row = event.target.closest("[data-guest-row]");
+  if (!row || event.button !== 0 ||
+      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest("a") || row.querySelector("a");
+  if (link) window.location.assign(link.href);
 });
 
 if (priceDialog && priceForm && rateTypeSelect && fixedRateField) {
