@@ -20,6 +20,7 @@ urlpatterns = [
     path("reservations/room-search/", views.reservation_room_search, name="reservation_room_search"),
     path("reservations/status-search/", views.reservation_search_popup, name="reservation_search_popup"),
     path("reservations/room-block/", views.room_block, name="room_block"),
+    path("reservations/<int:pk>/room-transfer/", views.room_transfer, name="room_transfer"),
     path("reservations/room-block/<int:pk>/selection/", views.room_block_selection, name="room_block_selection"),
     path("reservations/new/", views.reservation_create, name="reservation_create"),
     path("rooms/<int:room_id>/block-check-in/", views.room_block_quick_check_in, name="room_block_quick_check_in"),
