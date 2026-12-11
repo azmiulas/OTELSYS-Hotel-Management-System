@@ -1,35 +1,10 @@
 const roomMenus = () => document.querySelectorAll(".room-actions");
-const menuPanel = menu => menu?._floatingPanel || menu?.querySelector(".room-actions-menu");
-function portalRoomMenu(menu) {
-  const panel = menuPanel(menu);
-  if (!panel || menu._menuPlaceholder) return panel;
-  menu._menuPlaceholder = document.createComment("room actions menu");
-  panel.before(menu._menuPlaceholder);
-  document.body.append(panel);
-  menu._floatingPanel = panel;
-  panel.classList.add("room-actions-floating");
-  return panel;
-}
-function restoreRoomMenu(menu) {
-  const panel = menuPanel(menu);
-  if (!panel) return;
-  if (menu._menuPlaceholder?.parentNode) menu._menuPlaceholder.replaceWith(panel);
-  panel.classList.remove("room-actions-floating");
-  panel.style.removeProperty("position");
-  panel.style.removeProperty("left");
-  panel.style.removeProperty("top");
-  panel.style.removeProperty("width");
-  panel.style.removeProperty("max-width");
-  panel.style.removeProperty("max-height");
-  menu._menuPlaceholder = null;
-  menu._floatingPanel = null;
-}
+const menuPanel = menu => menu?.querySelector(".room-actions-menu");
 function closeRoomMenu(menu) {
   if (!menu) return;
   menu.open = false;
   const submenu = menuPanel(menu)?.querySelector("[data-room-status-submenu]");
   if (submenu) submenu.open = false;
-  restoreRoomMenu(menu);
 }
 const roomSelectionStatus = document.querySelector("[data-room-selection-status]");
 const roomBlockDialog = document.querySelector("[data-room-block-dialog]");
@@ -136,49 +111,10 @@ function positionMenu(menu) {
   const wrap = menu._roomWrap || menu.closest(".room-card-wrap");
   if (!panel || !wrap) return;
   const room = wrap.getBoundingClientRect();
-  const gap = 8;
-  const margin = 8;
-
-  // Keep the room card completely visible: the menu must open beside it,
-  // never fall back on top of the room when the preferred side is narrow.
   panel.style.position = "fixed";
-  panel.style.overflowY = "auto";
-  panel.style.overscrollBehavior = "contain";
-  panel.style.setProperty("--room-menu-scale", "1");
-
-  const isMobile = window.matchMedia("(max-width: 760px)").matches;
-  const menuWidth = Math.min(280, window.innerWidth - margin * 2);
-  panel.style.width = `${menuWidth}px`;
-  panel.style.maxWidth = `${menuWidth}px`;
-
-  let left;
-  let top;
-  if (isMobile) {
-    // Open in the free horizontal lane beside the selected room, never
-    // over the selected card and without changing the room-grid layout.
-    const rightSpace = window.innerWidth - room.right - gap - margin;
-    const leftSpace = room.left - gap - margin;
-    const openRight = rightSpace >= leftSpace;
-    const sideSpace = Math.max(rightSpace, leftSpace);
-    const floatingWidth = Math.min(260, Math.max(160, sideSpace));
-    panel.style.width = `${floatingWidth}px`;
-    panel.style.maxWidth = `${floatingWidth}px`;
-    panel.style.maxHeight = "min(68dvh, 620px)";
-    left = openRight
-      ? Math.max(margin, Math.min(room.right + gap, window.innerWidth - floatingWidth - margin))
-      : Math.max(margin, room.left - floatingWidth - gap);
-    top = Math.max(margin, Math.min(room.top, window.innerHeight - 140));
-  } else {
-    panel.style.maxHeight = "min(68dvh, 620px)";
-    const rightSpace = window.innerWidth - room.right - gap - margin;
-    const leftSpace = room.left - gap - margin;
-    left = rightSpace >= menuWidth || rightSpace >= leftSpace
-      ? Math.min(room.right + gap, window.innerWidth - menuWidth - margin)
-      : Math.max(margin, room.left - menuWidth - gap);
-    top = Math.max(margin, Math.min(room.top, window.innerHeight - 120));
-  }
-  panel.style.left = `${left}px`;
-  panel.style.top = `${top}px`;
+  const box = panel.getBoundingClientRect();
+  panel.style.left = `${Math.max(8, Math.min(room.right, window.innerWidth - box.width - 8))}px`;
+  panel.style.top = `${Math.max(8, Math.min(room.top, window.innerHeight - box.height - 8))}px`;
 }
 
 function showRoomInfo(room) {
@@ -222,19 +158,14 @@ window.addEventListener("resize", () => {
     }
   });
 });
-// Any page scroll closes all room action menus. The menu itself is not scrollable.
-function closeAllRoomMenus() {
+window.addEventListener("scroll", () => {
   roomMenus().forEach((menu) => {
-    if (menu.open) closeRoomMenu(menu);
+    if (menu.open) {
+      positionMenu(menu);
+      positionStatusSubmenu(menuPanel(menu)?.querySelector("[data-room-status-submenu]"));
+    }
   });
-}
-window.addEventListener("scroll", closeAllRoomMenus, {capture: true, passive: true});
-document.addEventListener("scroll", closeAllRoomMenus, true);
-// On touch devices, dismiss as soon as the user starts a page swipe outside the menu.
-document.addEventListener("touchmove", (event) => {
-  const target = event.target instanceof Element ? event.target : null;
-  if (!target?.closest(".room-actions-floating")) closeAllRoomMenus();
-}, {capture: true, passive: true});
+});
 
 function initializeRoomCards(root = document) {
   root.querySelectorAll(".room-card-wrap").forEach((room) => {
@@ -258,7 +189,6 @@ function initializeRoomCards(root = document) {
     document.querySelectorAll("[data-room-status-submenu]").forEach((submenu) => { submenu.open = false; });
     if (info) info.hidden = true;
     menu.open = true;
-    portalRoomMenu(menu);
     positionMenu(menu);
   }
 
