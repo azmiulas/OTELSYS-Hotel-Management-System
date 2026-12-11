@@ -1513,7 +1513,8 @@ def room_transfer(request, pk):
         "previous_date": selected_date - timedelta(days=1),
         "next_date": selected_date + timedelta(days=1),
         "visible_dates": visible_dates,
-        "room_rows": room_rows,\n        "transfer_confirmation": transfer_confirmation,
+        "room_rows": room_rows,
+        "transfer_confirmation": transfer_confirmation,
     })
 
 
