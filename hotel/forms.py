@@ -204,6 +204,10 @@ class ReservationForm(forms.ModelForm):
         cleaned_data = super().clean()
         check_in = cleaned_data.get("check_in")
         check_out = cleaned_data.get("check_out")
+        stay_days = cleaned_data.get("stay_days")
+        if check_in and stay_days:
+            check_out = check_in + timedelta(days=stay_days)
+            cleaned_data["check_out"] = check_out
         room = cleaned_data.get("room")
 
         if check_in and check_out and check_out <= check_in:
@@ -300,13 +304,6 @@ class ReservationEntryForm(ReservationForm):
             self.fields["check_in"].initial = self.business_date
             self.fields["check_out"].initial = self.business_date + timedelta(days=1)
 
-    def clean(self):
-        cleaned_data = super().clean()
-        check_in = cleaned_data.get("check_in") or self.instance.check_in
-        stay_days = cleaned_data.get("stay_days")
-        if check_in and stay_days:
-            cleaned_data["check_out"] = check_in + timedelta(days=stay_days)
-        return cleaned_data
 
 
 class ReservationStatusForm(forms.Form):
