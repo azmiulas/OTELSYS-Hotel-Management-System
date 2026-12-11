@@ -589,6 +589,8 @@ class ReservationEntryForm(ReservationForm):
             self.fields[field].initial = time(12, 0)
         self.fields["booking_status"].initial = Reservation.BookingStatus.GUARANTEED
         self.fields["booking_status"].required = True
+        self.fields["price"].required = False
+
         self.fields["booking_status"].choices = [
             (value, label) for value, label in self.fields["booking_status"].choices if value
         ]
