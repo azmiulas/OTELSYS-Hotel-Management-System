@@ -265,18 +265,28 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     moveForm.elements.source_room.value = source.sourceRoom;
     moveForm.elements.target_room.value = cell.dataset.room;
     moveForm.elements.target_date.value = cell.dataset.date;
-    // Eski oda değişikliği onayı her zaman korunur.
-    // Tarih sütunu değişmişse önce ek tarih uyarısı gösterilir.
-    if (source.sourceDate === cell.dataset.date) {
+    // Tarih sütunu değişmişse önce tarih onayı istenir.
+    // Aynı tarihli oda değişikliklerinde mevcut onay akışı aynen korunur.
+    const sourceDate = String(source.sourceDate || "").trim().slice(0, 10);
+    const targetDate = String(cell.dataset.date || "").trim().slice(0, 10);
+    if (sourceDate === targetDate) {
       askOriginalMoveConfirmation();
       return;
     }
     const dateConfirmation = document.querySelector("[data-move-date-confirmation]");
-    if (!dateConfirmation) return;
+    const dateMessage = "Oda değişikliği " + (targetDate.includes("-") ? targetDate.split("-").reverse().join(".") : targetDate) + " tarihi için yapılacak. Gerçekten oda değiştirilsin mi?";
+    if (!dateConfirmation) {
+      if (window.confirm(dateMessage)) askOriginalMoveConfirmation();
+      return;
+    }
     const message = dateConfirmation.querySelector("[data-move-date-message]");
-    message.textContent = "Oda değişikliği " + cell.dataset.date.split("-").reverse().join(".") + " tarihi için yapılacak. Gerçekten oda değiştirilsin mi?";
-    dateConfirmation.showModal();
-    dateConfirmation.querySelector("[data-move-date-no]")?.focus();
+    if (message) message.textContent = dateMessage;
+    try {
+      dateConfirmation.showModal();
+      dateConfirmation.querySelector("[data-move-date-no]")?.focus();
+    } catch (error) {
+      if (window.confirm(dateMessage)) askOriginalMoveConfirmation();
+    }
   });
 });
 document.addEventListener("click", event => {
