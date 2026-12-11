@@ -33,11 +33,6 @@ function clearRoomDragPreview() {
   roomDragTarget = null;
 }
 
-document.addEventListener("dragstart", event => {
-  const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
-  if (card && roomTransferDropForm) event.preventDefault();
-}, true);
-
 document.addEventListener("mousedown", event => {
   if (event.button !== 2 || !roomTransferDropForm) return;
   const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
@@ -51,7 +46,6 @@ document.addEventListener("mousedown", event => {
 
 document.addEventListener("mousemove", event => {
   if (!roomDragPending && !roomDragActive) return;
-  if (!(event.buttons & 2)) return;
   if (!roomDragActive) {
     if (!roomDragStart || Math.hypot(event.clientX - roomDragStart.x, event.clientY - roomDragStart.y) < 8) return;
     roomDragActive = true;
