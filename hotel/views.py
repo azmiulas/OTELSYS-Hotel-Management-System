@@ -3289,9 +3289,8 @@ def reservation_edit(request, pk):
         form.add_error(None, room_type_error)
     if guest_draft_error and post_data and post_data.get("action") != "save_daily_rates":
         form.add_error(None, guest_draft_error)
-    if reservation.status == Reservation.Status.CHECKED_IN:
-        # An in-house guest's actual arrival date is immutable.
-        form.fields["check_in"].disabled = True
+    # Arrival date alone is locked for every reservation edit.
+    form.fields["check_in"].disabled = True
 
     if request.method == "POST" and request.POST.get("action") == "save_daily_rates":
         try:
@@ -3467,9 +3466,8 @@ def reservation_edit(request, pk):
                 form = ReservationEntryForm(post_data, instance=locked, business_date=day.date)
                 if room_type_error:
                     form.add_error(None, room_type_error)
-                if locked.status == Reservation.Status.CHECKED_IN:
-                    # Keep the actual arrival date unchanged for in-house guests.
-                    form.fields["check_in"].disabled = True
+                # Arrival date is the sole locked field, regardless of stay status.
+                form.fields["check_in"].disabled = True
                 if form.is_valid():
                     if requested_currency != locked_currency and rate is None:
                         form.add_error("currency", rate_error or _("Döviz kuru alınamadı."))
