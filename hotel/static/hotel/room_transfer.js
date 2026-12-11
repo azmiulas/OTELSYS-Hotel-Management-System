@@ -41,7 +41,14 @@ const clearTarget = () => {
   if (targetInput) targetInput.value = "";
   if (transferButton) transferButton.disabled = true;
 };
-// Tip ve Oda sütunları da satır seçimini tarih hücreleriyle aynı şekilde yapar.
+// Satırın bütün hücreleri (Tip, Oda, Kişi ve tüm tarihler) aynı seçimi yapar.
+document.querySelectorAll("[data-transfer-room-row]").forEach(row => {
+  row.addEventListener("click", event => {
+    if (event.target.closest("button, a, input, select, form")) return;
+    selectRow(row);
+  });
+});
+// Tip, Oda ve Kişi hücreleri klavyeyle de seçilebilir.
 document.querySelectorAll(".transfer-room-type, .transfer-room-number, .transfer-person-count").forEach(labelCell => {
   labelCell.addEventListener("click", () => {
     selectRow(labelCell.closest("[data-transfer-room-row]"));
