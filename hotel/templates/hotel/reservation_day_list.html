@@ -1,7 +1,6 @@
 {% extends "hotel/base.html" %}
 {% load i18n static %}
-{% block title %}Rezervasyon Ana Detay Ekranı · OTELSYS<script src="{% static 'hotel/reservation_day_list.js' %}" defer></script>
-{% endblock %}
+{% block title %}Rezervasyon Ana Detay Ekranı · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_day_list.css' %}">{% endblock %}
 {% block content %}
 <section class="reservation-day-page" aria-label="{% translate 'Rezervasyon ana detay ekranı' %}">
@@ -47,4 +46,5 @@
     </table>
   </div>
 </section>
+<script src="{% static 'hotel/reservation_day_list.js' %}" defer></script>
 {% endblock %}
