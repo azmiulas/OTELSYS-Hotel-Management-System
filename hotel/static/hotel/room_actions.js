@@ -102,24 +102,37 @@ function positionMenu(menu) {
   const panel = menu.querySelector(".room-actions-menu");
   const wrap = menu.closest(".room-card-wrap");
   const room = wrap.getBoundingClientRect();
+  const gap = 8;
+  const margin = 8;
+
+  // Keep the room card completely visible: the menu must open beside it,
+  // never fall back on top of the room when the preferred side is narrow.
   panel.style.position = "fixed";
   panel.style.maxHeight = "none";
   panel.style.overflow = "hidden";
   panel.style.setProperty("--room-menu-scale", "1");
+
+  const rightSpace = Math.max(0, window.innerWidth - room.right - gap - margin);
+  const leftSpace = Math.max(0, room.left - gap - margin);
+  const openRight = rightSpace >= leftSpace;
+  const sideSpace = openRight ? rightSpace : leftSpace;
+  const menuWidth = Math.max(72, Math.min(260, sideSpace));
+  panel.style.width = `${menuWidth}px`;
+  panel.style.maxWidth = `${menuWidth}px`;
+
   const naturalHeight = panel.scrollHeight;
-  const availableHeight = Math.max(120, window.innerHeight - 16);
+  const availableHeight = Math.max(120, window.innerHeight - margin * 2);
   const scale = Math.min(1, availableHeight / naturalHeight);
   panel.style.setProperty("--room-menu-scale", String(scale));
   const box = panel.getBoundingClientRect();
-  const fitsRight = room.right + box.width + 8 <= window.innerWidth;
-  const fitsLeft = room.left >= box.width + 8;
-  const left = fitsRight ? room.right : fitsLeft ? room.left - box.width : room.left;
-  panel.style.left = `${Math.max(8, Math.min(left, window.innerWidth - box.width - 8))}px`;
-  const belowTop = fitsRight || fitsLeft ? room.top : room.bottom + 8;
-  const top = belowTop + box.height + 8 <= window.innerHeight
-    ? belowTop
-    : room.top - box.height - 8;
-  panel.style.top = `${Math.max(8, Math.min(top, window.innerHeight - box.height - 8))}px`;
+  const left = openRight ? room.right + gap : room.left - box.width - gap;
+  panel.style.left = `${Math.max(margin, Math.min(left, window.innerWidth - box.width - margin))}px`;
+  const top = room.top + box.height + margin <= window.innerHeight
+    ? room.top
+    : room.bottom - box.height >= margin
+      ? room.bottom - box.height
+      : Math.max(margin, Math.min(room.top, window.innerHeight - box.height - margin));
+  panel.style.top = `${top}px`;
 }
 
 function showRoomInfo(room) {
