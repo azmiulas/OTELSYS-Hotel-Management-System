@@ -222,15 +222,19 @@ window.addEventListener("resize", () => {
     }
   });
 });
-// Close the floating right-click menu when the room page itself scrolls.
- // Scrolling inside the menu or its status submenu must remain available.
-document.addEventListener("scroll", (event) => {
+// Any page scroll closes all room action menus. The menu itself is not scrollable.
+function closeAllRoomMenus() {
   roomMenus().forEach((menu) => {
-    if (!menu.open) return;
-    const panel = menuPanel(menu);
-    if (panel && !panel.contains(event.target)) closeRoomMenu(menu);
+    if (menu.open) closeRoomMenu(menu);
   });
-}, true);
+}
+window.addEventListener("scroll", closeAllRoomMenus, {capture: true, passive: true});
+document.addEventListener("scroll", closeAllRoomMenus, true);
+// On touch devices, dismiss as soon as the user starts a page swipe outside the menu.
+document.addEventListener("touchmove", (event) => {
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target?.closest(".room-actions-floating")) closeAllRoomMenus();
+}, {capture: true, passive: true});
 
 function initializeRoomCards(root = document) {
   root.querySelectorAll(".room-card-wrap").forEach((room) => {
