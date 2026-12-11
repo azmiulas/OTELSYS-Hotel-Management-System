@@ -37,6 +37,7 @@
 </dialog>
 
 {% translate "Oda ödemesi" as room_payment_label %}
+<dialog class="customer-detail-dialog" data-customer-detail-dialog aria-label="{% translate 'Müşteri Ekranı' %}"><iframe title="{% translate 'Müşteri Ekranı' %}" data-customer-detail-frame></iframe></dialog>
 <section class="folio" aria-label="{% translate 'Misafir kartı' %}">
   <div class="folio-title"><strong>{% translate "Misafir Kartı · Folyo Detay Ekranı" %}</strong><span>{% translate "Rezervasyon #" %}{{ reservation.reservation_id }} · {% if selected_plan %}{{ selected_plan.effective_status }}{% else %}{{ reservation.get_status_display }}{% endif %}{% if reservation.no_show %} · No-show{% endif %}</span></div>
   {% if scope_active %}<div class="folio-scope-notice">{% if selected_plan %}{% translate "Oda folyosu" %}: {% if selected_plan.room %}{{ selected_plan.room.number }}{% else %}{{ selected_plan.position }}{% endif %}{% else %}{% translate "Ortak / eski hareketler" %}{% endif %} · {% translate "Ayrı oda yazdırma işlemleri henüz kullanılamıyor." %}</div>{% endif %}
