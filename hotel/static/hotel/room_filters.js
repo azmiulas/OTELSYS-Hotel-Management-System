@@ -3,7 +3,7 @@
   const toggle = document.querySelector("[data-filters-toggle]");
   const search = panel.querySelector("[data-room-search]");
   const buttons = [...panel.querySelectorAll("[data-filter]")];
-  const cards = [...document.querySelectorAll(".room-card-wrap")];
+  let cards = [...document.querySelectorAll(".room-card-wrap")];
   const empty = document.querySelector("[data-filter-empty]");
   let selected = "all";
 
@@ -48,6 +48,7 @@
   const updateCounts = () => {
     panel.querySelectorAll("[data-count]").forEach((element) => {
       const key = element.dataset.count;
+      if (key === "departed") return;
       element.textContent = key === "guests" || key === "children"
         ? cards.reduce((sum, card) => sum + Number(card.dataset[key]), 0)
         : cards.filter((card) => matches(card, key)).length;
@@ -82,7 +83,6 @@
     }
   }));
   search.addEventListener("input", applyFilter);
-  panel.querySelector("[data-refresh-rooms]").addEventListener("click", () => window.location.reload());
   const statistics = document.querySelector("[data-room-statistics]");
   const statisticsOpen = panel.querySelector("[data-statistics-open]");
   const statisticsClose = [...statistics.querySelectorAll("[data-statistics-close]")];
@@ -100,6 +100,15 @@
   statisticsOpen.addEventListener("click", () => { updateStatistics(); statistics.showModal(); });
   statisticsClose.forEach((button) => button.addEventListener("click", () => statistics.close()));
   statistics.addEventListener("click", (event) => { if (event.target === statistics) statistics.close(); });
+  document.addEventListener("rooms:updated", () => {
+    cards = [...document.querySelectorAll(".room-card-wrap")];
+    updateCounts();
+    applyFilter();
+    if (statistics.open) updateStatistics();
+  });
+  document.addEventListener("rooms:counts-updated", () => {
+    if (statistics.open) updateStatistics();
+  });
   document.addEventListener("housekeeping:updated", (event) => {
     for (const room of event.detail) {
       const card = cards.find((item) => item.dataset.roomId === String(room.id));
