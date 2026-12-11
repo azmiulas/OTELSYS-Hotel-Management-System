@@ -26,6 +26,6 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
     cell.closest("[data-transfer-room-row]")?.classList.add("is-target-room");
     targetInput.value = roomId;
     transferButton.disabled = false;
-    status.textContent = `Hedef oda seçildi: ${roomNumber}. Transfer onay adımı sonraki aşamada eklenecek.`;
+    status.textContent = `Hedef oda seçildi: ${roomNumber}. Transfer etmek için üstteki Transfer Et düğmesine basın.`;
   });
 });
