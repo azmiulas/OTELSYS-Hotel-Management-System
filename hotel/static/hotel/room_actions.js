@@ -225,7 +225,7 @@ window.addEventListener("scroll", () => {
   roomMenus().forEach((menu) => {
     if (menu.open) {
       positionMenu(menu);
-      positionStatusSubmenu(menu.querySelector("[data-room-status-submenu]"));
+      positionStatusSubmenu(menuPanel(menu)?.querySelector("[data-room-status-submenu]"));
     }
   });
 });
