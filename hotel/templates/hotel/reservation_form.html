@@ -29,13 +29,12 @@
           <div>{{ form.check_in }}{% for error in form.check_in.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
           <div><label class="sr-only" for="{{ form.check_in_time.id_for_label }}">{{ form.check_in_time.label }}</label>{{ form.check_in_time }}{% for error in form.check_in_time.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
         </div></div>
-        <div class="entry-row"><b>{% translate "Kaç Gün" %}</b><output class="entry-placeholder short" data-stay-days>—</output></div>
+        {% include "hotel/reservation_entry_field.html" with field=form.stay_days %}
         <div class="entry-row"><label for="{{ form.check_out.id_for_label }}">{{ form.check_out.label }} *</label><div class="entry-control entry-date-time">
           <div>{{ form.check_out }}{% for error in form.check_out.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
           <div><label class="sr-only" for="{{ form.check_out_time.id_for_label }}">{{ form.check_out_time.label }}</label>{{ form.check_out_time }}{% for error in form.check_out_time.errors %}<small class="entry-error" role="alert">{{ error }}</small>{% endfor %}</div>
         </div></div>
         {% include "hotel/reservation_entry_field.html" with field=form.agency %}
-        <div class="entry-row"><label for="price-list">{% translate "Fiyat" %}</label><div class="entry-control"><select id="price-list" disabled title="{% translate 'Henüz kullanılamıyor' %}"><option></option></select></div></div>
         {% include "hotel/reservation_entry_field.html" with field=form.agency_reference %}
         {% include "hotel/reservation_entry_field.html" with field=form.board %}
         {% include "hotel/reservation_entry_field.html" with field=form.payment_type %}
@@ -87,5 +86,29 @@
   <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation.status == "Check-in" %}{% translate "Gerçekleşmiş giriş tarihi sabittir; çıkış tarihi değiştirilebilir." %}{% elif reservation.status == "Rezervasyon" %}{% translate "Giriş ve çıkış tarihleri değiştirilebilir." %}{% endif %}</span></footer>
 </form>
 {% if not modal %}<button type="button" class="reservation-restore" data-window-restore hidden>{% translate "REZERVASYON EKRANI" %}</button>{% endif %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.querySelector("[data-reservation-form]");
+  if (!form) return;
+  const days = form.querySelector("[name=stay_days]");
+  const arrival = form.querySelector("[name=check_in]");
+  const departure = form.querySelector("[name=check_out]");
+  if (!days || !arrival || !departure) return;
+  const setDeparture = function () {
+    if (!arrival.value || !days.value || Number(days.value) < 1) return;
+    const date = new Date(arrival.value + "T12:00:00");
+    date.setDate(date.getDate() + Number(days.value));
+    departure.value = [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+  };
+  const setDays = function () {
+    if (!arrival.value || !departure.value) return;
+    const a = new Date(arrival.value + "T12:00:00");
+    const b = new Date(departure.value + "T12:00:00");
+    days.value = Math.round((b-a)/86400000);
+  };
+  days.addEventListener("input", setDeparture);
+  departure.addEventListener("change", setDays);
+});
+</script>
 {% if not modal %}<script src="{% static 'hotel/reservation_modal.js' %}" defer></script>{% endif %}
 {% endblock %}
