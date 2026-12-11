@@ -111,6 +111,12 @@
     <input type="hidden" name="source_room" value="{{ source_room.pk }}">
     <input type="hidden" name="target_room" value="{{ transfer_confirmation.target }}">
     <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+    {% if monthly %}<input type="hidden" name="monthly" value="1">{% endif %}
+    {% if long_date %}<input type="hidden" name="long_date" value="1">{% endif %}
+    {% if simple %}<input type="hidden" name="simple" value="1">{% endif %}
+    {% if show_price %}<input type="hidden" name="show_price" value="1">{% endif %}
+    {% if selected_room_type %}<input type="hidden" name="room_type" value="{{ selected_room_type }}">{% endif %}
+    <input type="hidden" name="end_date" value="{{ end_date|date:'Y-m-d' }}">
     <input type="hidden" name="confirm_room_type" value="{{ transfer_confirmation.token }}">
     <button type="submit">{% translate "Evet, Transfer Et" %}</button>
     <a href="?source_room={{ source_room.pk }}&amp;date={{ selected_date|date:'Y-m-d' }}">{% translate "Vazgeç" %}</a>
