@@ -1344,7 +1344,7 @@ def reservation_search_popup(request):
 
 
 @login_required
-@require_GET
+@require_http_methods(["GET", "POST"])
 def room_transfer(request, pk):
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
@@ -1353,7 +1353,7 @@ def room_transfer(request, pk):
         pk=pk,
         status=Reservation.Status.CHECKED_IN,
     )
-    source_value = request.GET.get("source_room", "")
+    source_value = request.POST.get("source_room") if request.method == "POST" else request.GET.get("source_room", "")
     source_id = int(source_value) if source_value.isascii() and source_value.isdecimal() and len(source_value) <= 18 else None
     source_room = next((room for room in reservation.assigned_rooms if room.pk == source_id), None)
     if source_room is None:
@@ -1369,6 +1369,87 @@ def room_transfer(request, pk):
     )
     selected_date = date_form.cleaned_data["date"] if date_form.is_valid() else business_date
     visible_dates = [selected_date + timedelta(days=offset) for offset in range(8)]
+    transfer_confirmation = None
+    if request.method == "POST":
+        target_value = request.POST.get("target_room", "")
+        target_id = int(target_value) if target_value.isascii() and target_value.isdecimal() and len(target_value) <= 18 else None
+        error = None
+        with transaction.atomic():
+            Room.objects.select_for_update().order_by("pk").first()
+            locked_reservation = get_object_or_404(
+                Reservation.objects.select_for_update(), pk=reservation.pk,
+                status=Reservation.Status.CHECKED_IN,
+            )
+            source = get_object_or_404(Room.objects.select_for_update(), pk=source_room.pk)
+            target = Room.objects.select_for_update().filter(pk=target_id).first()
+            current_plan = locked_reservation.room_plans.select_for_update().filter(room=source).first()
+            current_start = current_plan.effective_check_in if current_plan else locked_reservation.check_in
+            current_end = current_plan.effective_check_out if current_plan else locked_reservation.check_out
+            if target is None or target.pk == source.pk:
+                error = _("Geçerli bir hedef oda seçin.")
+            elif source not in locked_reservation.assigned_rooms:
+                error = _("Kaynak oda rezervasyona ait değil; sayfayı yenileyin.")
+            elif current_plan and current_plan.effective_status != Reservation.Status.CHECKED_IN:
+                error = _("Yalnızca check-in yapılmış oda transfer edilebilir.")
+            elif RoomDateLock.objects.filter(room=source, reservation=locked_reservation).exists():
+                error = _("Kaynak odada kilitli tarihler var. Önce oda kilitlerini kaldırın.")
+            elif not room_available_for_stay(
+                target, current_start, current_end,
+                ignore_reservation_id=locked_reservation.pk,
+            ):
+                error = _("Hedef oda konaklamanın tamamında müsait değil veya blokajlı.")
+            else:
+                confirmation_data = {
+                    "reservation": locked_reservation.pk,
+                    "source": source.pk,
+                    "target": target.pk,
+                    "start": current_start.isoformat(),
+                    "end": current_end.isoformat(),
+                }
+                confirmed = False
+                token = request.POST.get("confirm_room_type", "")
+                if token:
+                    try:
+                        confirmed = signing.loads(
+                            token, salt="room-transfer-type", max_age=600,
+                        ) == confirmation_data
+                    except signing.BadSignature:
+                        confirmed = False
+                if target.room_type != source.room_type and not confirmed:
+                    transfer_confirmation = {
+                        "token": signing.dumps(confirmation_data, salt="room-transfer-type"),
+                        "target": target.pk,
+                        "target_number": target.number,
+                        "target_type": target.room_type,
+                        "source_type": source.room_type,
+                    }
+                else:
+                    if current_plan:
+                        current_plan.room = target
+                        current_plan.save(update_fields=["room"])
+                    elif locked_reservation.room_id == source.pk:
+                        locked_reservation.room = target
+                        locked_reservation.save(update_fields=["room"])
+                    else:
+                        assignment = locked_reservation.additional_room_assignments.select_for_update().filter(room=source).first()
+                        if assignment is None:
+                            error = _("Oda ataması değişmiş; sayfayı yenileyin.")
+                        else:
+                            assignment.room = target
+                            assignment.save(update_fields=["room"])
+                    if error is None:
+                        messages.success(
+                            request,
+                            _("Oda %(source)s → %(target)s olarak transfer edildi. Mevcut konaklama fiyatı korundu.") % {
+                                "source": source.number, "target": target.number,
+                            },
+                        )
+                        return redirect(
+                            f"{reverse('room_folio', args=[locked_reservation.pk])}"
+                            + (f"?room_plan={current_plan.pk}" if current_plan else "")
+                        )
+        if error:
+            messages.error(request, error)
 
     active_reservations = list(
         Reservation.objects.filter(
@@ -1430,7 +1511,7 @@ def room_transfer(request, pk):
         "previous_date": selected_date - timedelta(days=1),
         "next_date": selected_date + timedelta(days=1),
         "visible_dates": visible_dates,
-        "room_rows": room_rows,
+        "room_rows": room_rows,\n        "transfer_confirmation": transfer_confirmation,
     })
 
 
