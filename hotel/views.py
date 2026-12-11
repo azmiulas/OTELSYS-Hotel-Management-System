@@ -1389,6 +1389,8 @@ def room_transfer(request, pk):
                 error = _("Geçerli bir hedef oda seçin.")
             elif source not in locked_reservation.assigned_rooms:
                 error = _("Kaynak oda rezervasyona ait değil; sayfayı yenileyin.")
+            elif target in locked_reservation.assigned_rooms:
+                error = _("Hedef oda bu rezervasyona zaten atanmış.")
             elif current_plan and current_plan.effective_status != Reservation.Status.CHECKED_IN:
                 error = _("Yalnızca check-in yapılmış oda transfer edilebilir.")
             elif RoomDateLock.objects.filter(room=source, reservation=locked_reservation).exists():
