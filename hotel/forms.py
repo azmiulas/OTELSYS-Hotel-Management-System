@@ -430,12 +430,8 @@ class ReservationForm(forms.ModelForm):
             locked_room_ids = RoomDateLock.objects.filter(
                 reservation=self.instance,
             ).values_list("room_id", flat=True).distinct()
-            if locked_room_ids.exists() and (
-                room != self.instance.room
-                or check_in != self.instance.check_in
-                or check_out != self.instance.check_out
-            ):
-                self.add_error(None, _("Kilitli oda ataması veya tarihleri değiştirilemez."))
+            if locked_room_ids.exists() and room != self.instance.room:
+                self.add_error("room", _("Kilitli oda ataması değiştirilemez."))
 
         if self.instance.pk and room_count:
             extra_room_count = self.instance.additional_room_assignments.count()
