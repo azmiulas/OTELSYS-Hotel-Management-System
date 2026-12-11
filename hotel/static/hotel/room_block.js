@@ -240,6 +240,7 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     }
     event.dataTransfer.setData("text/plain", JSON.stringify({
       reservation: cell.dataset.reservation, sourceRoom: cell.dataset.room,
+      sourceRoomNumber: cell.dataset.roomNumber,
       checkIn: cell.dataset.checkIn, checkOut: cell.dataset.checkOut,
       sourceDate: cell.dataset.date,
     }));
@@ -274,7 +275,11 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
       return;
     }
     const dateConfirmation = document.querySelector("[data-move-date-confirmation]");
-    const dateMessage = "Oda değişikliği " + (targetDate.includes("-") ? targetDate.split("-").reverse().join(".") : targetDate) + " tarihi için yapılacak. Gerçekten oda değiştirilsin mi?";
+    const displaySourceDate = sourceDate.includes("-") ? sourceDate.split("-").reverse().join(".") : sourceDate;
+    const displayTargetDate = targetDate.includes("-") ? targetDate.split("-").reverse().join(".") : targetDate;
+    const dateMessage = "İşleme devam etmek ister misiniz?\\n\\nOda: " +
+      (source.sourceRoomNumber || cell.dataset.roomNumber) +
+      "\\nTarih: " + displaySourceDate + " → " + displayTargetDate;
     if (!dateConfirmation) {
       if (window.confirm(dateMessage)) askOriginalMoveConfirmation();
       return;
@@ -335,7 +340,7 @@ const askOriginalMoveConfirmation = () => {
     return;
   }
   originalMoveConfirmation.querySelector("[data-confirm-message]").textContent =
-    moveForm.dataset.confirm || "Rezervasyonun odasını değiştirmek istiyor musunuz?";
+    "Oda transfer edilecektir. Onaylıyor musunuz?";
   originalMoveConfirmation.showModal();
   originalMoveConfirmation.querySelector("[data-confirm-no]")?.focus();
 };
