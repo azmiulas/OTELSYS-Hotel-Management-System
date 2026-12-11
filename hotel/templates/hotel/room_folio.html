@@ -1,6 +1,37 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Misafir Kartı" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
+{% block title %}{% translate "Misafir Kartı" %} · {{ reservation.reservation_id }} · OTELSYS
+<dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
+  <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
+    {% csrf_token %}
+    <input type="hidden" name="movement_type" data-cancel-type>
+    <input type="hidden" name="movement_id" data-cancel-id>
+    {% if selected_plan %}<input type="hidden" name="room_plan" value="{{ selected_plan.pk }}">{% endif %}
+    {% if shared_folio %}<input type="hidden" name="shared_folio" value="1">{% endif %}
+    <div class="folio-cancel-title" id="folio-cancel-title" data-folio-cancel-drag>POSTING İPTAL EKRANI</div>
+    <div class="folio-cancel-fields">
+      <label>{% translate "Tarih" %}</label><span data-cancel-date>—</span>
+      <label>{% translate "Kullanıcı" %}</label><span>{{ request.user.get_username }}</span>
+      <label>{% translate "Tutar" %}</label><span data-cancel-amount>—</span>
+      <label>{% translate "Hesap Ad" %}</label><span data-cancel-account>—</span>
+      <label for="folio-cancel-reason">{% translate "İptal Sebep" %}</label>
+      <select id="folio-cancel-reason" name="reason" required>
+        <option value="wrong_room">{% translate "Yanlış Oda" %}</option>
+        <option value="wrong_guest">{% translate "Yanlış Müşteri" %}</option>
+        <option value="wrong_amount">{% translate "Yanlış Miktar" %}</option>
+        <option value="wrong_account">{% translate "Yanlış Hesap" %}</option>
+        <option value="other">{% translate "Diğer" %}</option>
+        <option value="room_change">{% translate "oda değişecek" %}</option>
+      </select>
+    </div>
+    <div class="folio-cancel-actions">
+      <button type="submit">{% translate "Onayla" %}</button>
+      <button type="button" data-cancel-close>{% translate "Vazgeç" %}</button>
+    </div>
+  </form>
+</dialog>
+
+{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}"><script src="{% static 'hotel/room_folio.js' %}" defer></script>{% endblock %}
 {% block content %}
 {% translate "Oda ödemesi" as room_payment_label %}
@@ -118,7 +149,7 @@
           </tbody>
         </table>
         <div class="movement-menu" data-movement-menu role="menu" aria-label="{% translate 'Folyo hareket işlemleri' %}" tabindex="-1" hidden>
-          <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Ters Kayıt" %}</button>
+          <button type="button" role="menuitem" data-movement-cancel disabled>{% translate "İptal" %}</button>
           <hr>
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Böl" %}</button>
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Böl (İşlem İptal)" %}</button>

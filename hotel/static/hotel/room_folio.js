@@ -11,6 +11,35 @@ const fixedRateField = priceForm?.querySelector(".folio-fixed-rate-field");
 let selectedMovements = new Set();
 let storageAvailable = true;
 
+
+const cancelDialog = document.querySelector("[data-folio-cancel-dialog]");
+const cancelForm = cancelDialog?.querySelector("[data-folio-cancel-form]");
+const cancelMenuButton = movementMenu.querySelector("[data-movement-cancel]");
+if (cancelDialog && cancelForm && cancelMenuButton) {
+  movementMenu.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-movement-cancel]")) return;
+    movementMenu.hidden = true;
+    const checked = [...movementRows.querySelectorAll(".movement-select:checked")];
+    if (checked.length !== 1) return;
+    const input = checked[0];
+    const [kind, id] = input.value.split("-");
+    if (!["payment", "manual"].includes(kind) || !id) return;
+    const cells = [...input.closest("tr").cells];
+    const amountIndex = kind === "payment" ? 7 : 9;
+    cancelForm.querySelector("[data-cancel-type]").value = kind;
+    cancelForm.querySelector("[data-cancel-id]").value = id;
+    cancelDialog.querySelector("[data-cancel-date]").textContent = cells[0]?.textContent.trim() || "—";
+    cancelDialog.querySelector("[data-cancel-amount]").textContent =
+      `${cells[amountIndex]?.textContent.trim() || "—"} TL`;
+    cancelDialog.querySelector("[data-cancel-account]").textContent = cells[5]?.textContent.trim() || "—";
+    cancelDialog.showModal();
+  });
+  cancelDialog.querySelector("[data-cancel-close]")?.addEventListener("click", () => cancelDialog.close());
+  cancelForm.addEventListener("submit", (event) => {
+    if (!window.confirm("Seçilen posting kaydı tamamen silinsin mi?")) event.preventDefault();
+  });
+}
+
 const folioMenus = document.querySelectorAll(".folio-toolbar .folio-menu");
 function closeOtherFolioMenus(activeMenu) {
   folioMenus.forEach((menu) => {
@@ -127,9 +156,20 @@ movementRows.addEventListener("change", (event) => {
 });
 
 ledgerBody.addEventListener("contextmenu", (event) => {
-  if (!selectedMovements.size) return;
+  const row = event.target.closest("tr");
+  const rowInput = row?.querySelector(".movement-select");
+  if (!rowInput) return;
   event.preventDefault();
-  activateRow(event.target.closest("tr"));
+  activateRow(row);
+  movementRows.querySelectorAll(".movement-select").forEach((input) => { input.checked = false; });
+  rowInput.checked = true;
+  selectedMovements = new Set([rowInput.value]);
+  if (storageAvailable) {
+    try { sessionStorage.setItem(storageKey, JSON.stringify([...selectedMovements])); }
+    catch (error) { storageAvailable = false; selectionError.hidden = false; }
+  }
+  const [kind] = rowInput.value.split("-");
+  cancelMenuButton.disabled = !["payment", "manual"].includes(kind);
   const previousFocus = document.activeElement;
   movementMenu.hidden = false;
   const rect = movementMenu.getBoundingClientRect();
