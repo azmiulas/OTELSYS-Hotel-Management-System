@@ -1539,6 +1539,11 @@ def room_transfer(request, pk):
                     occupancy.setdefault((assigned_room.pk, visible_date), {
                         "reservation": booking,
                         "status": status,
+                        "person_count": (
+                            plan.planned_guest_count
+                            if plan and plan.planned_guest_count is not None
+                            else booking.guest_count
+                        ),
                     })
 
     locked_cells = set(RoomDateLock.objects.filter(
@@ -1587,8 +1592,16 @@ def room_transfer(request, pk):
                 "currency": occupied["reservation"].currency if occupied else "",
                 "guest_name": occupied["reservation"].guest_name if occupied else "",
                 "reservation_id": occupied["reservation"].pk if occupied else None,
+                "person_count": occupied["person_count"] if occupied else 0,
             })
-        room_rows.append({"room": room, "cells": cells, "can_transfer": can_transfer_to_room})
+        selected_cell = next(
+            (cell for cell in cells if cell["date"] == selected_date),
+            None,
+        )
+        room_rows.append({
+            "room": room, "cells": cells, "can_transfer": can_transfer_to_room,
+            "person_count": selected_cell["person_count"] if selected_cell else 0,
+        })
 
     return render(request, "hotel/room_transfer.html", {
         "reservation": reservation,
@@ -1610,6 +1623,8 @@ def room_transfer(request, pk):
         "selected_room_type": selected_room_type,
         "room_type_choices": room_types,
         "end_date": visible_dates[-1],
+        "room_type_choices": room_types,
+        "selected_room_type": selected_room_type,
     })
 
 
