@@ -1761,6 +1761,10 @@ def room_block(request):
                         assignment.room = target
                         assignment.save(update_fields=["room"])
                 if error is None:
+                    if reservation.status == Reservation.Status.CHECKED_IN:
+                        source.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                        source.housekeeping_updated_at = timezone.now()
+                        source.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
                     messages.success(request, _("Oda değişikliği tamamlandı."))
         if error:
             messages.error(request, error)
