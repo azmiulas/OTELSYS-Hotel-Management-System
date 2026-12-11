@@ -82,15 +82,6 @@ function selectGuestRow(row) {
   row.classList.add("guest-row-active");
 }
 
-guestRows.addEventListener("click", (event) => {
-  const row = event.target.closest("[data-guest-row]");
-  if (!row || event.button !== 0 ||
-      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  if (event.target.closest("input")) return;
-  event.preventDefault();
-  selectGuestRow(row);
-});
-
 const customerDialog = document.querySelector("[data-customer-detail-dialog]");
 const customerFrame = customerDialog?.querySelector("[data-customer-detail-frame]");
 function openCustomerDetail(url) {
@@ -98,14 +89,19 @@ function openCustomerDetail(url) {
   const popupUrl = new URL(url, window.location.href);
   popupUrl.searchParams.set("popup", "1");
   customerFrame.src = popupUrl.href;
-  customerDialog.showModal();
+  if (!customerDialog.open) customerDialog.showModal();
 }
-guestRows.addEventListener("dblclick", (event) => {
+guestRows.addEventListener("click", (event) => {
   const row = event.target.closest("[data-guest-row]");
   if (!row || event.button !== 0 ||
       event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  const link = event.target.closest("a") || row.querySelector("a");
-  if (link) { event.preventDefault(); openCustomerDetail(link.href); }
+  if (event.target.closest("input")) return;
+  event.preventDefault();
+  selectGuestRow(row);
+  if (event.detail >= 2) {
+    const link = event.target.closest("a") || row.querySelector("a");
+    if (link) openCustomerDetail(link.href);
+  }
 });
 customerDialog?.addEventListener("click", event => {
   if (event.target === customerDialog) customerDialog.close();
