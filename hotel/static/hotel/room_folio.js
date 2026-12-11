@@ -90,32 +90,40 @@ function enableCustomerPopupDragging() {
     if (!titlebar || titlebar.dataset.dragReady) return;
     titlebar.dataset.dragReady = "1";
     titlebar.style.cursor = "move";
+    titlebar.style.touchAction = "none";
+    const frameDocument = titlebar.ownerDocument;
     titlebar.addEventListener("pointerdown", (event) => {
-      if (event.target.closest("button")) return;
+      if (event.button !== 0 || event.target.closest("button")) return;
       event.preventDefault();
       const rect = customerDialog.getBoundingClientRect();
       const startX = event.clientX;
       const startY = event.clientY;
       const startLeft = rect.left;
       const startTop = rect.top;
-      titlebar.setPointerCapture(event.pointerId);
-      customerDialog.style.margin = "0";
       customerDialog.style.position = "fixed";
+      customerDialog.style.margin = "0";
       customerDialog.style.transform = "none";
+      customerDialog.style.right = "auto";
+      customerDialog.style.bottom = "auto";
+      customerDialog.style.left = startLeft + "px";
+      customerDialog.style.top = startTop + "px";
+      try { titlebar.setPointerCapture(event.pointerId); } catch (_) {}
       const move = (moveEvent) => {
+        if (moveEvent.pointerId !== event.pointerId) return;
         const left = Math.max(0, Math.min(startLeft + moveEvent.clientX - startX, window.innerWidth - rect.width));
         const top = Math.max(0, Math.min(startTop + moveEvent.clientY - startY, window.innerHeight - rect.height));
         customerDialog.style.left = left + "px";
         customerDialog.style.top = top + "px";
       };
-      const stop = () => {
-        titlebar.removeEventListener("pointermove", move);
-        titlebar.removeEventListener("pointerup", stop);
-        titlebar.removeEventListener("pointercancel", stop);
+      const stop = (stopEvent) => {
+        if (stopEvent.pointerId !== event.pointerId) return;
+        frameDocument.removeEventListener("pointermove", move, true);
+        frameDocument.removeEventListener("pointerup", stop, true);
+        frameDocument.removeEventListener("pointercancel", stop, true);
       };
-      titlebar.addEventListener("pointermove", move);
-      titlebar.addEventListener("pointerup", stop);
-      titlebar.addEventListener("pointercancel", stop);
+      frameDocument.addEventListener("pointermove", move, true);
+      frameDocument.addEventListener("pointerup", stop, true);
+      frameDocument.addEventListener("pointercancel", stop, true);
     });
   } catch (error) {
     console.warn("Müşteri penceresi taşınabilir yapılamadı:", error);
