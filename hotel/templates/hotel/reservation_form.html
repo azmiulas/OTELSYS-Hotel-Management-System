@@ -303,6 +303,27 @@
       <p>{% translate "Dosya işlemleri rezervasyon kaydedildikten sonra kullanılabilir." %}</p>
       {% endif %}
     </section>
+    <section class="reservation-rooms reservation-detail-panel classic-tab-panel" aria-label="{% translate 'Demirbaş' %}" data-reservation-panel="assets" hidden>
+      <div class="classic-panel-toolbar"><button type="button">▦＋ {% translate "Yeni" %}</button><button type="button">▦✎ {% translate "Düzelt" %}</button></div>
+      <div class="classic-table-wrap"><table class="classic-grid"><thead><tr><th>{% translate "Demirbaş" %}</th><th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Adet" %}</th><th>{% translate "Alındı" %}</th></tr></thead><tbody><tr class="classic-filter-row"><td colspan="5">⌕</td></tr></tbody></table></div>
+    </section>
+    <section class="reservation-rooms reservation-detail-panel classic-tab-panel" aria-label="{% translate 'Özel İstek' %}" data-reservation-panel="special-requests" hidden>
+      <div class="classic-panel-toolbar"><button type="button">▦＋ {% translate "Yeni" %}</button><button type="button">▦✎ {% translate "Düzelt" %}</button></div>
+      <div class="classic-table-wrap"><table class="classic-grid"><thead><tr><th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Ad" %}</th><th>{% translate "İstek" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Adet" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Sabit Kur" %}</th><th>{% translate "Kur Hes..." %}</th><th>{% translate "İstek T..." %}</th><th>{% translate "İstek S..." %}</th><th>{% translate "Otomati..." %}</th></tr></thead><tbody><tr class="classic-filter-row"><td colspan="13">⌕</td></tr></tbody></table></div>
+    </section>
+    <section class="reservation-rooms reservation-detail-panel classic-tab-panel" aria-label="{% translate 'Not' %}" data-reservation-panel="notes" hidden>
+      <div class="classic-panel-toolbar"><button type="button">▦＋ {% translate "Yeni" %}</button><button type="button">▦✎ {% translate "Düzelt" %}</button></div>
+      <div class="classic-table-wrap"><table class="classic-grid"><thead><tr><th>{% translate "Açıklama" %}</th></tr></thead><tbody><tr class="classic-filter-row"><td>⌕</td></tr></tbody></table></div>
+    </section>
+    <section class="reservation-rooms reservation-detail-panel classic-tab-panel" aria-label="{% translate 'Transfer' %}" data-reservation-panel="transfer" hidden>
+      <div class="classic-panel-toolbar"><button type="button">▦＋ {% translate "Yeni" %}</button><button type="button">▦✎ {% translate "Düzelt" %}</button></div>
+      <div class="classic-table-wrap"><table class="classic-grid"><thead><tr><th>{% translate "Soyad" %}</th><th>{% translate "Geliş Tarih" %}</th><th>{% translate "Geliş Saat" %}</th><th>{% translate "Gel.Araç Tip" %}</th></tr></thead><tbody><tr class="classic-filter-row"><td colspan="4">⌕</td></tr></tbody></table></div>
+    </section>
+    <section class="reservation-rooms reservation-detail-panel classic-tab-panel" aria-label="{% translate 'Dosya' %}" data-reservation-panel="files" hidden>
+      <div class="classic-panel-toolbar classic-icon-toolbar"><button type="button" aria-label="{% translate 'Dosya ekle' %}">▦＋</button><button type="button" aria-label="{% translate 'Dosya sil' %}">▦×</button><button type="button" aria-label="{% translate 'Dosya görüntüle' %}">⌕</button></div>
+      <div class="classic-subtabs"><span aria-selected="true">{% translate "Dosya" %}</span><span>{% translate "Resim" %}</span></div>
+      <div class="classic-table-wrap"><table class="classic-grid"><thead><tr><th>{% translate "Dosya Adı" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Varsayılan" %}</th><th>{% translate "Kayıt Tarih" %}</th><th>{% translate "Kullanıcı" %}</th><th>{% translate "Dosya Tip" %}</th></tr></thead><tbody><tr class="classic-filter-row"><td colspan="6">⌕</td></tr></tbody></table></div>
+    </section>
     <section class="reservation-rooms reservation-detail-panel" aria-label="{% translate 'Açıklamalar' %}" data-reservation-panel="descriptions" hidden>
       <label for="{{ form.reservation_description.id_for_label }}">{{ form.reservation_description.label }}</label>
       <div>{{ form.reservation_description }}</div>
