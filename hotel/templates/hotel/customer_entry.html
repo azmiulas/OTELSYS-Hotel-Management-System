@@ -8,7 +8,7 @@
   <title>{% translate "Müşteri Ekranı" %} · OTELSYS</title>
   <link rel="stylesheet" href="{% static 'hotel/customer.css' %}">
 </head>
-<body>
+<body{% if request.GET.popup == '1' %} class="customer-popup"{% endif %}>
 <main class="customer-window customer-entry">
   <header class="window-title">{% translate "Müşteri Ekranı" %}</header>
   <div class="customer-toolbar">
