@@ -458,6 +458,9 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
 .room-statistics-sub { padding-left: 19px; }
 .room-statistics-sub strong { font-weight: 400; }
 .room-statistics-spacer { margin-top: 12px; }
+.room-statistics-currency-current { display: block; font-size: 11px; font-weight: 700; }
+.room-statistics-currency-select { display: flex; justify-content: flex-end; margin: 2px 0 0; }
+.room-statistics-currency-select select { width: 70px; min-height: 20px; border: 1px solid #9aa9bb; background: #e5e8ee; color: #111; font: 11px Arial, sans-serif; }
 .room-statistics-types { display: grid; gap: 7px; margin-top: 22px; }
 .room-statistics-types > strong { font-size: 11px; }
 .room-statistics-types div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
