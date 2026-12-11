@@ -1482,12 +1482,19 @@ def room_transfer(request, pk):
         date__gte=visible_dates[0], date__lte=visible_dates[-1],
     ).values_list("room_id", "date"))
     room_rows = []
+    assigned_room_ids = {assigned.pk for assigned in reservation.assigned_rooms}
+    available_room_ids_by_type = {}
+    for room_type in Room.objects.values_list("room_type", flat=True).distinct():
+        available_room_ids_by_type[room_type] = {
+            available.pk for available in free_rooms_for_stay(
+                room_type, stay_start, stay_end,
+                ignore_reservation_id=reservation.pk,
+            )
+        }
     for room in Room.objects.order_by("room_type", "number"):
         can_transfer_to_room = (
-            room.pk not in {assigned.pk for assigned in reservation.assigned_rooms}
-            and room_available_for_stay(
-                room, stay_start, stay_end, ignore_reservation_id=reservation.pk,
-            )
+            room.pk not in assigned_room_ids
+            and room.pk in available_room_ids_by_type.get(room.room_type, set())
         )
         cells = []
         for visible_date in visible_dates:
