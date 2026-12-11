@@ -5008,6 +5008,11 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
             raise Http404
         customer = get_object_or_404(Customer, pk=customer_id) if customer_id else None
         initial = {"stay_room": room_plan.room_id} if room_plan else None
+        if slot_number is not None and not room_plan and slot_number == 1 and reservation and not reservation.guests.exists():
+            initial = {
+                "first_name": reservation.guest_first_name,
+                "last_name": reservation.guest_last_name,
+            }
         if room_plan and draft:
             initial.update({
                 "first_name": draft.first_name, "last_name": draft.last_name,
