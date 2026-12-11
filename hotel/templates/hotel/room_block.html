@@ -122,7 +122,7 @@
         <tr data-room-row data-search="{{ row.room.room_type }} {{ row.room.number }}">
           <td class="room-type" tabindex="0" data-grid-cell>{{ row.room.room_type }}</td><td class="room-number" tabindex="0" data-grid-cell>{{ row.room.number }}</td>
           {% for cell in row.cells %}
-            <td tabindex="0" data-grid-cell data-block-date-cell data-room="{{ row.room.pk }}" data-room-number="{{ row.room.number }}" data-date="{{ cell.date|date:'Y-m-d' }}" data-locked="{% if cell.is_locked %}true{% else %}false{% endif %}" data-reservation="{% if cell.reservation %}{{ cell.reservation.pk }}{% endif %}" data-check-in="{% if cell.reservation %}{{ cell.reservation.check_in|date:'Y-m-d' }}{% endif %}" data-check-out="{% if cell.reservation %}{{ cell.reservation.check_out|date:'Y-m-d' }}{% endif %}" data-occupied="{% if cell.reservation %}true{% else %}false{% endif %}" draggable="{% if cell.reservation and not cell.is_locked %}true{% else %}false{% endif %}" class="block-cell{% if cell.is_locked %} is-locked{% elif cell.reservation %} {% if cell.reservation.status == 'Check-in' %}is-occupied{% else %}is-reserved{% endif %}{% if cell.date.weekday >= 5 %} is-weekend{% endif %}{% endif %}">
+            <td tabindex="0" data-grid-cell data-block-date-cell data-room="{{ row.room.pk }}" data-room-number="{{ row.room.number }}" data-date="{{ cell.date|date:'Y-m-d' }}" data-locked="{% if cell.is_locked %}true{% else %}false{% endif %}" data-reservation="{% if cell.reservation %}{{ cell.reservation.pk }}{% endif %}" data-check-in="{% if cell.reservation %}{{ cell.reservation.check_in|date:'Y-m-d' }}{% endif %}" data-check-out="{% if cell.reservation %}{{ cell.reservation.check_out|date:'Y-m-d' }}{% endif %}" data-guest-name="{% if cell.reservation %}{{ cell.reservation.guest_name|escape }}{% endif %}" data-reservation-number="{% if cell.reservation %}{{ cell.reservation.reservation_id|escape }}{% endif %}" data-occupied="{% if cell.reservation %}true{% else %}false{% endif %}" draggable="{% if cell.reservation and not cell.is_locked %}true{% else %}false{% endif %}" class="block-cell{% if cell.is_locked %} is-locked{% elif cell.reservation %} {% if cell.reservation.status == 'Check-in' %}is-occupied{% else %}is-reserved{% endif %}{% if cell.date.weekday >= 5 %} is-weekend{% endif %}{% endif %}">
               {% if cell.reservation %}
                 <span title="{{ cell.reservation.guest_name }} · {{ cell.reservation.reservation_id }}{% if cell.is_locked %} · {% translate 'Kilitli' %}{% endif %}"{% if cell.is_locked %} aria-disabled="true"{% endif %}>({{ cell.reservation.guest_count }}){{ cell.reservation.guest_name|truncatechars:16 }} |{{ cell.reservation.reservation_id }}{% if cell.is_locked %} 🔒{% endif %}</span>
               {% elif cell.can_assign %}
@@ -165,6 +165,7 @@
   <input type="hidden" name="reservation">
   <input type="hidden" name="source_room">
   <input type="hidden" name="target_room">
+  <input type="hidden" name="source_date">
   <input type="hidden" name="target_date">
 </form>
 <dialog class="block-confirmation" data-move-date-confirmation aria-labelledby="move-date-confirm-title" aria-describedby="move-date-confirm-message">
