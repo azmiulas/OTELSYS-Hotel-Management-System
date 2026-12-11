@@ -665,3 +665,69 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
   .room-filter-actions button,
   .room-filter-actions a { min-height: 24px; padding-top: 2px; padding-bottom: 2px; }
 }
+
+
+/* Mobile room plan: use normal page flow so room rows can scroll vertically. */
+@media (max-width: 760px) {
+  .rooms-view {
+    display: block;
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .rooms-view .topbar {
+    position: relative;
+    width: 100%;
+  }
+  .rooms-view .workspace-navigation {
+    position: relative;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+  }
+  .rooms-view .workspace-navigation nav {
+    max-height: none;
+    overflow: visible;
+  }
+  .page.rooms-page {
+    display: flex;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 8px;
+  }
+  .rooms-page .page-heading,
+  .rooms-page .legend {
+    flex: 0 0 auto;
+  }
+  .room-plan {
+    display: block;
+    flex: 0 0 auto;
+    min-height: 0;
+    height: auto;
+    overflow: visible;
+  }
+  .rooms-page .room-grid {
+    display: grid;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(76px, auto);
+    align-content: start;
+    gap: 6px;
+    overflow: visible;
+  }
+  .rooms-page .room-card-wrap {
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1;
+  }
+}
+@media (max-width: 380px) {
+  .rooms-page .room-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
