@@ -261,3 +261,46 @@
   pointer-events:none !important;
 }
 .reservation-entry[data-booking-cancelled] [data-room-type-plan-list] { display:none !important; }
+
+/* Classic reservation window: proportions and tab surfaces based on supplied desktop references. */
+.reservation-entry { min-height: 0; height: 100%; overflow: hidden; }
+.reservation-title { flex: 0 0 26px; box-sizing: border-box; align-items: center; padding: 0 8px; background: linear-gradient(#fafafa,#d9d9e4); font-size: 11px; }
+.reservation-title > strong { font-weight: 400; }
+.reservation-window-controls { align-self: stretch; }
+.reservation-window-controls button,.reservation-window-controls a { width: 42px; min-height: 25px; }
+.reservation-toolbar { flex: 0 0 31px; flex-wrap: nowrap; align-items: center; overflow-x: auto; padding: 1px 4px; background: linear-gradient(#e9e9f0,#c8cad8); }
+.reservation-toolbar button,.reservation-toolbar a { flex: 0 0 auto; min-height: 27px; padding: 2px 7px; border: 0; border-right: 1px solid #a5a9b7; background: transparent; white-space: nowrap; }
+.reservation-workspace { min-height: 0; overflow: hidden; }
+.reservation-columns { flex: 0 0 auto; grid-template-columns: minmax(385px, 42%) minmax(0,1fr); gap: clamp(18px,6vw,70px); padding: 6px 9px 2px; }
+.reservation-side-columns { grid-template-columns: minmax(255px,1fr) 228px; }
+.reservation-shortcuts { flex: 0 0 31px; align-items: center; padding: 2px 8px; }
+.reservation-tabs { flex: 0 0 23px; flex-wrap: nowrap; align-items: stretch; overflow-x: auto; overflow-y: hidden; background: linear-gradient(#e8e8ef,#d2d3de); scrollbar-width: thin; }
+.reservation-tabs button { flex: 0 0 auto; min-height: 22px; padding: 2px 9px; color: #111; white-space: nowrap; border-right: 1px solid #8d96a8; }
+.reservation-tabs [aria-selected="true"] { background: linear-gradient(#ffd9a5,#ffb85e); box-shadow: inset 0 1px #fff; }
+.reservation-rooms { flex: 1 1 auto; min-height: 0; width: 100%; box-sizing: border-box; gap: 0; padding: 0 4px 4px; overflow: auto; border: 1px solid #173e70; border-top: 0; background: #afc5df; }
+.reservation-rooms[hidden] { display: none; }
+.reservation-room-entry { margin: 4px 0; }
+.classic-tab-panel { display: flex; flex-direction: column; align-items: stretch; padding: 0; }
+.classic-panel-toolbar { display: flex; flex: 0 0 43px; align-items: center; gap: 5px; padding: 4px 7px; border-bottom: 1px solid #6c89ad; background: #b2c7df; }
+.classic-panel-toolbar button { min-width: 72px; min-height: 31px; padding: 2px 8px; border: 1px solid #687e9f; border-radius: 0; background: linear-gradient(#fff,#d8d9e5); color: #111; font: bold 11px Arial,sans-serif; }
+.classic-icon-toolbar { flex-basis: 39px; }
+.classic-icon-toolbar button { min-width: 31px; width: 31px; font-size: 16px; }
+.classic-subtabs { display: flex; flex: 0 0 22px; gap: 0; align-items: stretch; padding-left: 4px; border-bottom: 1px solid #657fa2; background: #c6d2e2; }
+.classic-subtabs span { padding: 3px 8px; border-right: 1px solid #8398b5; color: #111; }
+.classic-subtabs [aria-selected="true"] { background: #ffd19a; }
+.classic-table-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; background: #afc5df; }
+.classic-grid { width: 100%; border-collapse: collapse; table-layout: auto; background: #fff; color: #111; font: 11px Arial,sans-serif; white-space: nowrap; }
+.classic-grid th { height: 20px; padding: 2px 5px; border: 1px solid #899fbd; background: linear-gradient(#f4f5f8,#d8deea); text-align: left; font-weight: bold; }
+.classic-grid td { height: 20px; padding: 2px 5px; border: 1px solid #9aacc5; }
+.classic-grid .classic-filter-row td { height: 18px; background: #fff; color: #34445e; }
+.reservation-detail-panel { flex: 1 1 auto; }
+.reservation-detail-panel > label { padding: 12px 8px 3px; }
+.reservation-detail-panel textarea,.reservation-detail-panel > div:not(.reservation-detail-actions) { margin: 4px 8px; }
+.reservation-daily-prices { flex: 1 1 auto; min-height: 0; }
+.reservation-footer { flex: 0 0 27px; box-sizing: border-box; align-items: center; padding: 3px 8px; }
+@media (max-width: 900px) {
+ .reservation-columns { grid-template-columns: minmax(0,1fr); gap: 5px; overflow-y: auto; }
+ .reservation-side-columns { grid-template-columns: minmax(0,1fr) 150px; }
+ .reservation-workspace { overflow-y: auto; }
+ .reservation-tabs { flex-basis: 25px; }
+}
