@@ -15,7 +15,7 @@ let lastTouchTime = 0;
 
 let touchTapTimer = null;
 
-// Oda durum ekranında sağ tuşla oda transferi.
+// Odalar ekranında sol fare tuşuyla oda transferi.
 const roomTransferDropForm = document.querySelector("[data-room-transfer-drop-form]");
 const roomTransferSourceInput = roomTransferDropForm?.querySelector('input[name="source_room"]');
 const roomTransferTargetInput = roomTransferDropForm?.querySelector('input[name="target_room"]');
@@ -71,7 +71,7 @@ document.addEventListener("mousemove", event => {
     target.classList.add("is-transfer-drop-target");
     roomDragLabel = document.createElement("div");
     roomDragLabel.className = "room-transfer-drag-label";
-    roomDragLabel.textContent = "Kaynak oda: " + (roomDragSource.dataset.roomNumber || "");
+    roomDragLabel.textContent = roomDragSource.dataset.roomNumber || "";
     target.append(roomDragLabel);
   }
 }, {capture: true, passive: false});
@@ -103,10 +103,10 @@ document.addEventListener("mouseup", event => {
     return;
   }
 
-  // Kullanıcı bırakmadan önce hedef kartta kaynak oda numarası görünür.
+  // Sürüklerken hedef kartın üzerinde kaynak oda numarası görünür.
   // Bırakınca transfer onayı gelir; onaylanırsa mevcut sunucu kontrolleri çalışır.
   const accepted = window.confirm(
-    "Oda " + sourceNumber + " → Oda " + targetNumber + " transfer edilecektir. Onaylıyor musunuz?"
+    "Oda transfer edilecektir. Onaylıyor musunuz?"
   );
   if (!accepted) {
     roomDragSource = null;
