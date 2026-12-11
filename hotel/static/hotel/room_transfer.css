@@ -24,8 +24,6 @@ body.room-transfer-view .topbar, body.room-transfer-view .workspace-navigation, 
 .transfer-calendar td.is-occupied { background:#00c51a; color:#111; }
 .transfer-calendar td.is-reserved { background:#ffe900; color:#111; }
 .transfer-calendar td.is-locked { background:#ff00e8; color:#111; }
-.transfer-calendar tr.is-source-room td:nth-child(-n+2) { background:#4f7fbe; color:#fff; font-weight:bold; }
-.transfer-calendar td.is-source-cell { outline:2px solid #1c3d79; outline-offset:-2px; }
 .transfer-calendar td.is-stay-date:not(.is-occupied):not(.is-reserved):not(.is-locked) { background:#dce8f7; }
 .transfer-calendar td[data-transfer-cell] { cursor:pointer; }
 .transfer-calendar td[data-transfer-cell]:hover { box-shadow:inset 0 0 0 2px #1c4d93; }
@@ -66,9 +64,7 @@ body.room-transfer-view .topbar, body.room-transfer-view .workspace-navigation, 
 .transfer-calendar td.is-occupied { background:#00c51a; color:#080808; }
 .transfer-calendar td.is-reserved { background:#ffe900; color:#080808; }
 .transfer-calendar td.is-locked { background:#7a7a7a; color:#fff; }
-.transfer-calendar tr.is-source-room td:nth-child(-n+3) { background:#4f7fbe; color:#fff; font-weight:bold; }
 .transfer-calendar tr.is-target-room td:nth-child(-n+3) { background:#4f7fbe; color:#fff; font-weight:bold; }
-.transfer-calendar td.is-source-cell { outline:2px solid #1c3d79; outline-offset:-2px; }
 .transfer-calendar td.is-stay-date:not(.is-occupied):not(.is-reserved):not(.is-locked) { background:#dce8f7; }
 .transfer-calendar td[data-transfer-cell] { cursor:pointer; }
 .transfer-calendar td[data-transfer-cell]:hover { box-shadow:inset 0 0 0 2px #1c4d93; }
