@@ -41,11 +41,36 @@ const clearTarget = () => {
   if (targetInput) targetInput.value = "";
   if (transferButton) transferButton.disabled = true;
 };
-// Satırın bütün hücreleri (Tip, Oda, Kişi ve tüm tarihler) aynı seçimi yapar.
+// Satır seçildiğinde, konaklamanın tamamında müsaitse doğrudan hedef oda olarak belirlenir.
+const selectTargetRow = row => {
+  selectRow(row);
+  document.querySelector(".transfer-calendar .is-selected")?.classList.remove("is-selected");
+  document.querySelector(".transfer-calendar tr.is-target-room")?.classList.remove("is-target-room");
+
+  const isSource = row?.classList.contains("is-source-room") ||
+    row?.dataset.roomId === document.querySelector("[data-transfer-target-room]")?.dataset.sourceRoom;
+  const canTransfer = row?.dataset.available === "true" && !isSource;
+
+  if (!canTransfer) {
+    if (targetInput) targetInput.value = "";
+    if (transferButton) transferButton.disabled = true;
+    status.textContent = isSource
+      ? "Mevcut oda hedef oda olarak seçilemez."
+      : "Bu oda konaklamanın tamamında müsait değil veya transfer için uygun değil.";
+    return;
+  }
+
+  row.classList.add("is-target-room");
+  targetInput.value = row.dataset.roomId;
+  transferButton.disabled = false;
+  status.textContent = `Hedef oda seçildi: ${row.dataset.roomNumber}. Transfer Et düğmesine basabilirsiniz.`;
+};
+
+// Satırın Tip, Oda, Kişi veya tarih hücresine tıklamak aynı hedef oda seçimini yapar.
 document.querySelectorAll("[data-transfer-room-row]").forEach(row => {
   row.addEventListener("click", event => {
     if (event.target.closest("button, a, input, select, form")) return;
-    selectRow(row);
+    selectTargetRow(row);
   });
 });
 // Tip, Oda ve Kişi hücreleri klavyeyle de seçilebilir.
