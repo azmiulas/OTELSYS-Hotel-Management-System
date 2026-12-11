@@ -101,7 +101,13 @@ function positionMenu(menu) {
   const wrap = menu.closest(".room-card-wrap");
   const room = wrap.getBoundingClientRect();
   panel.style.position = "fixed";
-  panel.style.maxHeight = "";
+  panel.style.maxHeight = "none";
+  panel.style.overflow = "hidden";
+  panel.style.setProperty("--room-menu-scale", "1");
+  const naturalHeight = panel.scrollHeight;
+  const availableHeight = Math.max(120, window.innerHeight - 16);
+  const scale = Math.min(1, availableHeight / naturalHeight);
+  panel.style.setProperty("--room-menu-scale", String(scale));
   const box = panel.getBoundingClientRect();
   const fitsRight = room.right + box.width + 8 <= window.innerWidth;
   const fitsLeft = room.left >= box.width + 8;
