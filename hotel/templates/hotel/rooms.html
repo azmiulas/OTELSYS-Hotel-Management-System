@@ -145,10 +145,51 @@
     <button type="button" data-reservation-search-tab="departed">{% translate "Gidenler" %}<strong>{{ room_counts.departed }}</strong></button>
     <button type="button" data-reservation-search-tab="staying">{% translate "Kalanlar" %}<strong data-count="staying">{{ room_counts.staying }}</strong></button>
   </div>
-  <p class="room-filters-note">{% translate "Sayılar iş gününü ve tüm odaları gösterir. — işareti henüz kaydedilmeyen bilgidir." %} {% translate "Diğer işlemlerden sonra Yenile'yi kullanın." %}</p>
-  <div class="room-filter-actions"><button type="button" data-clear-filters>{% translate "Filtreleri temizle" %}</button><button type="button" data-refresh-rooms>{% translate "Yenile" %}</button></div>
+  <div class="room-filter-actions room-filter-actions-reference"><button type="button" data-refresh-rooms>{% translate "Yenile" %}</button><button type="button" data-statistics-open>{% translate "İstatistik" %}</button></div>
 </aside>
 </div>
+<dialog class="room-statistics-dialog" data-room-statistics aria-labelledby="room-statistics-title">
+  <div class="room-statistics-titlebar"><span id="room-statistics-title">{% translate "İSTATİSTİKLER EKRANI" %}</span><button type="button" data-statistics-close aria-label="{% translate 'Kapat' %}">×</button></div>
+  <div class="room-statistics-body">
+    <section class="room-statistics-column">
+      <div class="room-statistics-row"><strong>{% translate "Toplam Oda" %}</strong><output data-stat="all">0</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Satılabilir Oda" %}</strong><output data-stat="all">0</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Bozuk Oda (Satışa Kapalı)" %}</strong><output>0</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Servis Dışı Oda (Satışa Açık)" %}</strong><output>0</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Dolu Oda" %}</strong><output data-stat="occupied">0</output></div>
+      <div class="room-statistics-row room-statistics-sub"><strong>--{% translate "Satılmış Oda" %}</strong><output data-stat="occupied">0</output></div>
+      <div class="room-statistics-row room-statistics-sub"><strong>--{% translate "Ücretsiz Oda" %}</strong><output>0</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Boş Oda" %}</strong><output data-stat="vacant">0</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Net Oda (Gelecek+Kalanlar)" %}</strong><output data-stat="net">0</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Doluluk Yüzde" %}</strong><output data-stat="occupancy">0%</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Oda Gelir" %}</strong><output>—</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Rezervasyon" %}</strong><output>—</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Toplam" %}</strong><output>—</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Oda Gelir Döviz" %}</strong><output>—</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Ortalama Oda Fiyatı" %}</strong><output>—</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Ortalama Oda Döviz Fiyatı" %}</strong><output>—</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Misafir Adet" %}</strong><output data-stat="guests">0</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Ortalama Misafir Fiyatı" %}</strong><output>—</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Ortalama Döviz Misafir Fiyatı" %}</strong><output>—</output></div>
+    </section>
+    <section class="room-statistics-column room-statistics-right">
+      <div class="room-statistics-row"><strong>{% translate "Gelecek Odalar" %}</strong><output data-stat="arrivals">0</output></div>
+      <div class="room-statistics-row"><strong>--{% translate "Bloke Odalar" %}</strong><output data-stat="blocked">0</output></div>
+      <div class="room-statistics-row"><strong>--{% translate "Blokaj Yapılmamış" %}</strong><output>0</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Girişler" %}</strong><output data-stat="arrivals">0</output></div>
+      <div class="room-statistics-row room-statistics-sub"><strong>--{% translate "Rezervasyonlu" %}</strong><output data-stat="arrivals">0</output></div>
+      <div class="room-statistics-row room-statistics-sub"><strong>--Walkin</strong><output>—</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Çıkacak Odalar" %}</strong><output data-stat="departing">0</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Gerçekleşen Çıkışlar" %}</strong><output data-stat="departed">0</output></div>
+      <div class="room-statistics-row room-statistics-spacer"><strong>{% translate "Döviz" %}</strong><output>EUR</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Kur" %}</strong><output>—</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Bugün Yapılan Rez." %}</strong><output>—</output></div>
+      <div class="room-statistics-row"><strong>{% translate "Erken Checkout Oda" %}</strong><output>0</output></div>
+      <div class="room-statistics-types"><strong>Single&nbsp;&nbsp;&nbsp; Double&nbsp;&nbsp;&nbsp; Triple&nbsp;&nbsp;&nbsp; Diğer</strong><div><span>—</span><span>—</span><span>—</span><span>—</span></div><strong>{% translate "Kişi Adet" %}</strong><div><span data-stat="guests">0</span><span>—</span><span>—</span><span>—</span></div></div>
+      <div class="room-statistics-report"><button type="button" disabled>{% translate "Rapor" %}</button><button type="button" data-statistics-close>{% translate "Kapat" %}</button></div>
+    </section>
+  </div>
+</dialog>
 <dialog class="reservation-search-dialog" data-reservation-search-dialog data-url="{% url 'reservation_search_popup' %}" aria-label="{% translate 'Rezervasyon Arama' %}">
   <iframe title="{% translate 'Rezervasyon Arama' %}" data-reservation-search-frame></iframe>
 </dialog>
