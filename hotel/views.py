@@ -1400,6 +1400,12 @@ def room_transfer(request, pk):
     ).values_list("room_id", "date"))
     room_rows = []
     for room in Room.objects.order_by("room_type", "number"):
+        can_transfer_to_room = (
+            room.pk != source_room.pk
+            and room_available_for_stay(
+                room, stay_start, stay_end, ignore_reservation_id=reservation.pk,
+            )
+        )
         cells = []
         for visible_date in visible_dates:
             occupied = occupancy.get((room.pk, visible_date))
@@ -1411,7 +1417,7 @@ def room_transfer(request, pk):
                 "is_source": room.pk == source_room.pk,
                 "is_stay_date": stay_start <= visible_date < stay_end,
             })
-        room_rows.append({"room": room, "cells": cells})
+        room_rows.append({"room": room, "cells": cells, "can_transfer": can_transfer_to_room})
 
     return render(request, "hotel/room_transfer.html", {
         "reservation": reservation,
