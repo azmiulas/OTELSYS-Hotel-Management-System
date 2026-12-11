@@ -47,8 +47,8 @@ const selectTargetRow = row => {
   document.querySelector(".transfer-calendar .is-selected")?.classList.remove("is-selected");
   document.querySelector(".transfer-calendar tr.is-target-room")?.classList.remove("is-target-room");
 
-  const isSource = row?.classList.contains("is-source-room") ||
-    row?.dataset.roomId === document.querySelector("[data-transfer-target-room]")?.dataset.sourceRoom;
+  const sourceRoomId = document.querySelector("#room-transfer-form input[name='source_room']")?.value;
+  const isSource = row?.dataset.roomId === sourceRoomId;
   const canTransfer = row?.dataset.available === "true" && !isSource;
 
   if (!canTransfer) {
