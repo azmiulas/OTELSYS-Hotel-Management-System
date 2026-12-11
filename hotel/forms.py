@@ -584,9 +584,16 @@ class ReservationEntryForm(ReservationForm):
             ]
             if self.instance.pk and not getattr(self.instance, field):
                 self.fields[field].choices = [("", "—"), *self.fields[field].choices]
-        for field in ("check_in_time", "check_out_time"):
+        for field, default_time in (
+            ("check_in_time", time(12, 0)),
+            ("check_out_time", time(14, 0)),
+        ):
             self.fields[field].required = True
-            self.fields[field].initial = time(12, 0)
+            self.fields[field].initial = default_time
+            if self.instance.pk and not getattr(self.instance, field):
+                self.initial[field] = default_time
+        if not self.instance.board:
+            self.initial["board"] = "RO"
         self.fields["booking_status"].initial = Reservation.BookingStatus.GUARANTEED
         self.fields["booking_status"].required = True
         self.fields["price"].required = False
