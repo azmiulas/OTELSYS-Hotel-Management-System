@@ -640,6 +640,16 @@ def reservation_screen(request, pk):
             form = ReservationEntryForm(
                 request.POST, instance=reservation, business_date=business_date
             )
+            editable_fields = {"check_in", "check_out"}
+            if reservation.status == Reservation.Status.CHECKED_IN:
+                editable_fields = {"check_out"}
+            for name, field in form.fields.items():
+                field.disabled = name not in editable_fields
+            form.fields["booking_status"].disabled = True
+            form.fields["check_in_time"].disabled = True
+            form.fields["check_out_time"].disabled = True
+            form.initial["check_in_time"] = time(14, 0)
+            form.initial["check_out_time"] = time(12, 0)
             status_form = ReservationStatusForm(request.POST)
             editable_status = reservation.status == Reservation.Status.RESERVED
             if not editable_status:

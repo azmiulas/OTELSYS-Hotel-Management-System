@@ -220,7 +220,10 @@ class ReservationForm(forms.ModelForm):
             if overlaps.exists():
                 self.add_error(None, _("Oda seçilen tarihler arasında blokajlıdır."))
 
-        if check_in and check_in < self.business_date:
+        if (
+            check_in and check_in < self.business_date
+            and self.instance.status != Reservation.Status.CHECKED_IN
+        ):
             self.add_error("check_in", _("Giriş tarihi geçmiş bir tarih olamaz."))
         return cleaned_data
 
