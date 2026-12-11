@@ -25,7 +25,11 @@ let roomDragStart = null;
 let roomDragSource = null;
 let roomDragTarget = null;
 let roomDragLabel = null;
-let suppressRoomContextMenu = false;
+
+document.addEventListener("dragstart", event => {
+  const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
+  if (card?.closest(".room-card-wrap")?.dataset.transferUrl) event.preventDefault();
+}, true);
 
 function clearRoomDragPreview() {
   document.querySelectorAll(".room-card-wrap.is-transfer-drop-target")
@@ -36,7 +40,7 @@ function clearRoomDragPreview() {
 }
 
 document.addEventListener("mousedown", event => {
-  if (event.button !== 2 || !roomTransferDropForm) return;
+  if (event.button !== 0 || !roomTransferDropForm) return;
   const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
   const source = card?.closest(".room-card-wrap");
   if (!source?.dataset.transferUrl) return;
@@ -51,6 +55,7 @@ document.addEventListener("mousemove", event => {
   if (!roomDragActive) {
     if (!roomDragStart || Math.hypot(event.clientX - roomDragStart.x, event.clientY - roomDragStart.y) < 8) return;
     roomDragActive = true;
+    event.preventDefault();
     roomDragPending = false;
     roomDragSource?.classList.add("is-room-transfer-dragging");
     roomMenus().forEach(closeRoomMenu);
@@ -69,10 +74,10 @@ document.addEventListener("mousemove", event => {
     roomDragLabel.textContent = "Kaynak oda: " + (roomDragSource.dataset.roomNumber || "");
     target.append(roomDragLabel);
   }
-}, {capture: true, passive: true});
+}, {capture: true, passive: false});
 
 document.addEventListener("mouseup", event => {
-  if (event.button !== 2 || (!roomDragPending && !roomDragActive)) return;
+  if (event.button !== 0 || (!roomDragPending && !roomDragActive)) return;
   if (roomDragPending && !roomDragActive) {
     roomDragPending = false;
     roomDragStart = null;
@@ -92,8 +97,6 @@ document.addEventListener("mouseup", event => {
   roomDragStart = null;
   source?.classList.remove("is-room-transfer-dragging");
   clearRoomDragPreview();
-  suppressRoomContextMenu = true;
-  window.setTimeout(() => { suppressRoomContextMenu = false; }, 700);
 
   if (!source || !target || target === source) {
     roomDragSource = null;
@@ -117,12 +120,6 @@ document.addEventListener("mouseup", event => {
   roomTransferDropForm.requestSubmit();
 }, true);
 
-document.addEventListener("contextmenu", event => {
-  if (!suppressRoomContextMenu && !roomDragActive) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  suppressRoomContextMenu = false;
-}, true);
 
 if (roomBlockDialog) {
   let roomBlockSubmitting = false;
