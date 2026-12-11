@@ -28,8 +28,8 @@
     <section class="walk-in-column" aria-label="{% translate 'Konaklama bilgileri' %}">
       <div class="entry-row"><b>{% translate "REZ NO" %}</b><span class="entry-placeholder short" title="{% translate 'Kayıt sırasında otomatik oluşturulur' %}">{% translate "Otomatik" %}</span></div>
       {% include "hotel/reservation_entry_field.html" with field=form.room %}
-      {% include "hotel/reservation_entry_field.html" with field=form.guest_first_name %}
       {% include "hotel/reservation_entry_field.html" with field=form.guest_last_name %}
+      {% include "hotel/reservation_entry_field.html" with field=form.guest_first_name %}
       {% include "hotel/reservation_entry_field.html" with field=form.check_in %}
       <div class="entry-row"><b>{% translate "Kaç Gün" %}</b><input class="short" type="number" min="1" step="1" value="1" data-stay-days aria-label="{% translate 'Kaç Gün' %}"></div>
       {% include "hotel/reservation_entry_field.html" with field=form.check_out %}
