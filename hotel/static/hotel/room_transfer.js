@@ -10,7 +10,8 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
     const roomId = cell.dataset.roomId;
     const roomNumber = cell.closest("[data-transfer-room-row]")?.dataset.roomNumber;
     const sameRoom = roomId === sourceRow?.dataset.roomId;
-    const unavailable = cell.dataset.occupied === "true" || cell.dataset.locked === "true";
+    const row = cell.closest("[data-transfer-room-row]");
+    const unavailable = row?.dataset.available !== "true";
     document.querySelector(".transfer-calendar .is-selected")?.classList.remove("is-selected");
     document.querySelector(".transfer-calendar tr.is-target-room")?.classList.remove("is-target-room");
     if (sameRoom || unavailable) {
@@ -18,7 +19,7 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
       transferButton.disabled = true;
       status.textContent = sameRoom
         ? "Mevcut oda hedef oda olarak seçilemez."
-        : "Seçilen oda bu tarihte dolu veya blokajlı.";
+        : "Seçilen oda konaklama süresinin tamamında müsait değil veya blokajlı.";
       return;
     }
     cell.classList.add("is-selected");
