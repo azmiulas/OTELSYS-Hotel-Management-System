@@ -2399,8 +2399,8 @@ def reservation_plan(request):
 
 
 @login_required
-@login_required
 @require_GET
+@xframe_options_sameorigin
 def reservation_day_list(request, day):
     try:
         selected_day = date.fromisoformat(day)
