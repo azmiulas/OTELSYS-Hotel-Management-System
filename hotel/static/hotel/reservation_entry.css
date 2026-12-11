@@ -209,3 +209,18 @@
   .room-assignment-table { min-width: 900px; }
   .reservation-footer { flex-wrap: wrap; }
 }
+
+
+/* İptal rezervasyonunda oda ve müşteri sekmeleri kilitli görünür. */
+.reservation-entry[data-booking-cancelled="true"] .reservation-tabs button:disabled {
+  background: #ef0000 !important;
+  border-color: #a90000 !important;
+  color: #fff !important;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.reservation-entry[data-booking-cancelled="true"] [data-reservation-panel="rooms"],
+.reservation-entry[data-booking-cancelled="true"] [data-reservation-panel="customers"] {
+  opacity: .55;
+  filter: grayscale(.35);
+}
