@@ -31,6 +31,7 @@ let roomDragSource = null;
 let roomDragTarget = null;
 let roomDragLabel = null;
 let pendingRoomTransfer = null;
+let roomTransferConfirmStage = "type";
 
 document.addEventListener("dragstart", event => {
   const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
@@ -55,13 +56,31 @@ function submitRoomTransfer(source, target, confirmDifferentType = false) {
 
 roomTransferTypeYes?.addEventListener("click", () => {
   if (!pendingRoomTransfer) return;
+  if (roomTransferConfirmStage === "type") {
+    roomTransferConfirmStage = "transfer";
+    const title = roomTransferTypeDialog.querySelector("#room-transfer-type-title");
+    const followup = roomTransferTypeDialog.querySelector("[data-room-transfer-type-message]")?.nextElementSibling;
+    if (title) title.textContent = "Onay Ekranı";
+    if (roomTransferTypeMessage) {
+      roomTransferTypeMessage.textContent = "Oda transfer edilecektir. Onaylıyor musunuz?";
+    }
+    if (followup) followup.hidden = true;
+    roomTransferTypeYes.focus();
+    return;
+  }
   const {source, target} = pendingRoomTransfer;
   pendingRoomTransfer = null;
+  roomTransferConfirmStage = "type";
   roomTransferTypeDialog.close();
   submitRoomTransfer(source, target, true);
 });
 roomTransferTypeNo?.addEventListener("click", () => {
   pendingRoomTransfer = null;
+  roomTransferConfirmStage = "type";
+  const title = roomTransferTypeDialog.querySelector("#room-transfer-type-title");
+  const followup = roomTransferTypeDialog.querySelector("[data-room-transfer-type-message]")?.nextElementSibling;
+  if (title) title.textContent = "Oda tipleri farklı";
+  if (followup) followup.hidden = false;
   roomTransferTypeDialog.close();
 });
 
@@ -129,6 +148,11 @@ document.addEventListener("mouseup", event => {
   const targetType = (target.dataset.roomType || "").trim();
   if (sourceType.toLocaleLowerCase("tr") !== targetType.toLocaleLowerCase("tr")) {
     pendingRoomTransfer = {source, target};
+    roomTransferConfirmStage = "type";
+    const title = roomTransferTypeDialog.querySelector("#room-transfer-type-title");
+    const followup = roomTransferTypeMessage?.nextElementSibling;
+    if (title) title.textContent = "Oda tipleri farklı";
+    if (followup) followup.hidden = false;
     roomTransferTypeMessage.textContent =
       source.dataset.roomNumber + " numaralı oda (" + sourceType + ") ile " +
       target.dataset.roomNumber + " numaralı oda (" + targetType + ") farklı oda tipinde.";
