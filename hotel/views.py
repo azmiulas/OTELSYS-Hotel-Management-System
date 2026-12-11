@@ -2664,8 +2664,8 @@ def room_block_quick_check_in(request, room_id):
         ]
         reservation = Reservation.objects.create(
             reservation_id=str(max([999, *numeric_ids]) + 1),
-            guest_first_name="ODA",
-            guest_last_name="BLOKAJ",
+            guest_first_name="",
+            guest_last_name="WALKIN",
             room=room,
             room_type=room.room_type,
             room_count=1,
@@ -2683,9 +2683,7 @@ def room_block_quick_check_in(request, room_id):
             status=Reservation.Status.CHECKED_IN,
             checked_in_on=day.date,
         )
-    return JsonResponse({
-        "edit_url": f'{reverse("reservation_edit", args=[reservation.pk])}?modal=1',
-    })
+    return JsonResponse({"success": True, "reservation_id": reservation.pk})
 
 
 @login_required
