@@ -151,20 +151,20 @@ movementRows.querySelectorAll(".movement-select").forEach((input) => {
   input.checked = selectedMovements.has(input.value);
 });
 
-function activateRow(row) {
-  if (!row?.querySelector(".movement-select")) return;
-  movementRows.querySelector(".movement-active")?.classList.remove("movement-active");
-  row.classList.add("movement-active");
+function activateCell(cell) {
+  if (!cell || !cell.closest("tr")?.querySelector(".movement-select")) return;
+  movementRows.querySelector(".movement-cell-active")?.classList.remove("movement-cell-active");
+  cell.classList.add("movement-cell-active");
 }
 
 movementRows.addEventListener("click", (event) => {
-  activateRow(event.target.closest("tr"));
+  activateCell(event.target.closest("td"));
 });
 
 movementRows.addEventListener("keydown", (event) => {
   if (event.target.matches("tr") && (event.key === "Enter" || event.key === " ")) {
     event.preventDefault();
-    activateRow(event.target);
+    activateCell(event.target.cells[0]);
   }
 });
 
@@ -189,7 +189,7 @@ ledgerBody.addEventListener("contextmenu", (event) => {
   const rowInput = row?.querySelector(".movement-select");
   if (!rowInput) return;
   event.preventDefault();
-  activateRow(row);
+  activateCell(event.target.closest("td"));
   movementRows.querySelectorAll(".movement-select").forEach((input) => { input.checked = false; });
   rowInput.checked = true;
   selectedMovements = new Set([rowInput.value]);
@@ -217,7 +217,7 @@ document.addEventListener("pointerdown", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !movementMenu.hidden) {
     movementMenu.hidden = true;
-    movementRows.querySelector(".movement-active")?.focus({ preventScroll: true });
+    movementRows.querySelector(".movement-cell-active")?.focus?.({ preventScroll: true });
   }
 });
 window.addEventListener("resize", () => { movementMenu.hidden = true; });
