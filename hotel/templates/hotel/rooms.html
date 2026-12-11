@@ -122,6 +122,7 @@
   {% csrf_token %}
   <input type="hidden" name="source_room">
   <input type="hidden" name="target_room">
+  <input type="hidden" name="return_to" value="rooms">
 </form>
 <aside class="room-filters" id="room-filters" aria-label="{% translate 'Oda filtreleri ve istatistikler' %}" data-room-filters>
   <div class="room-filters-heading"><strong>{% translate "Oda filtreleri" %}</strong><button type="button" class="room-filters-close" data-filters-close aria-label="{% translate 'Filtreleri kapat' %}">×</button></div>
