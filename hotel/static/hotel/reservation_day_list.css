@@ -13,9 +13,10 @@ body.reservation-day-view .page.reservation-day-main { width:100%; max-width:non
 .reservation-day-table tbody td { height:17px; }
 .reservation-day-table .is-cancelled td { background:#ff0000; }
 .reservation-day-table .is-arrived td { background:#ffd700; }
-.reservation-day-table .is-not-arrived td { background:#5f9e9e; }
+.reservation-day-table .is-not-arrived td { background:#5f9ea0; }
 .reservation-day-table .reservation-day-filter-row td { height:20px; background:#fff; }
 .reservation-day-table .reservation-day-empty td { height:24px; background:#fff; text-align:center; }
+.reservation-day-table .c-selector { width:13px; }
 .reservation-day-table .c-no { width:78px; }
 .reservation-day-table .c-status { width:76px; }
 .reservation-day-table .c-arrival { width:110px; }
@@ -35,12 +36,12 @@ body.reservation-day-view .page.reservation-day-main { width:100%; max-width:non
 
 /* Desktop-grid row selector and selected-row highlight. */
 .reservation-day-table tbody tr[data-reservation-url] { cursor:default; }
-.reservation-day-table tbody tr[data-reservation-url] td:first-child { position:relative; padding-left:13px; }
+.reservation-day-table tbody tr[data-reservation-url] .row-selector-cell { position:relative; padding:0; }
 .reservation-day-table tbody tr[data-reservation-url].is-selected td { background:#668bd9 !important; color:#fff; }
-.reservation-day-table tbody tr[data-reservation-url].is-selected td:first-child::before {
+.reservation-day-table tbody tr[data-reservation-url].is-selected .row-selector-cell::before {
   content:"▶";
   position:absolute;
-  left:2px;
+  left:1px;
   top:1px;
   color:#111;
   font:8px Arial,sans-serif;
