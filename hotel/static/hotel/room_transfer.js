@@ -98,7 +98,7 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
     const roomId = cell.dataset.roomId;
     const day = cell.dataset.date;
 
-    createLink.hidden = occupied;
+    createLink.hidden = false;
     openLink.hidden = !occupied;
     if (occupied) openLink.href = cell.dataset.reservationUrl;
     lockForm.hidden = !occupied;
@@ -109,8 +109,8 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
     lockForm.querySelector("[data-unlock-room]").disabled = !occupied || !locked;
 
     const createUrl = new URL(createLink.href, window.location.href);
-    createUrl.searchParams.set("room", row.dataset.roomNumber);
-    createUrl.searchParams.set("date", day);
+    createUrl.searchParams.set("block_room", roomId);
+    createUrl.searchParams.set("block_date", day);
     createLink.href = createUrl.href;
 
     contextMenu.hidden = false;
