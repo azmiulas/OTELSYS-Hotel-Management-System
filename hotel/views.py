@@ -1521,6 +1521,8 @@ def room_transfer(request, pk):
                                 "source": source.number, "target": target.number,
                             },
                         )
+                        if request.POST.get("return_to") == "rooms":
+                            return redirect("rooms")
                         return redirect(
                             f"{reverse('room_folio', args=[locked_reservation.pk])}"
                             + (f"?room_plan={current_plan.pk}" if current_plan else "")
