@@ -84,8 +84,11 @@ table { border-collapse: collapse; }
 }
 
 
-body.customer-popup { width:100%; height:100%; min-height:0; overflow:auto; background:#b0c4de; }
-.customer-popup .customer-entry { width:100%; min-height:0; height:100%; }
-.customer-popup .window-title { height:24px; display:flex; align-items:center; gap:5px; padding:3px 7px; }
+body.customer-popup { width:100%; height:100%; min-height:0; overflow:hidden; background:#b0c4de; }
+.customer-popup .customer-entry { display:flex; flex-direction:column; width:100%; min-width:0; min-height:0; height:100%; overflow:hidden; }
+.customer-popup .window-title { flex:0 0 24px; height:24px; display:flex; align-items:center; gap:5px; padding:3px 7px; }
+.customer-popup .customer-toolbar { flex:0 0 34px; min-width:0; overflow:hidden; }
+.customer-popup .customer-tabs { flex:0 0 23px; min-width:0; }
 .customer-popup .customer-window-close { margin-left:auto; width:26px; height:20px; padding:0; border:1px solid #9aa4b5; background:linear-gradient(#fff,#d7dce5); font:16px/16px Arial,sans-serif; }
-.customer-popup .customer-columns { min-height:calc(100vh - 88px); }
+.customer-popup .customer-form { flex:1 1 auto; min-height:0; overflow:auto; }
+.customer-popup .customer-columns { min-height:0; height:100%; }
