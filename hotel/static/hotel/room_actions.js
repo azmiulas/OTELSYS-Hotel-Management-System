@@ -53,7 +53,7 @@ if (roomBlockDialog) {
       if (!response.ok) throw new Error(payload.error || `Check-in failed: ${response.status}`);
       roomBlockSubmitting = false;
       roomBlockDialog.close();
-      window.location.reload();
+      window.location.assign(payload.redirect_url);
     } catch (error) {
       roomBlockError.textContent = error.message;
       roomBlockError.hidden = false;
