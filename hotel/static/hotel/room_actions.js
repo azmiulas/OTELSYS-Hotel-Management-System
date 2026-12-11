@@ -16,7 +16,6 @@ let lastTouchTime = 0;
 let touchTapTimer = null;
 
 // Oda durum ekranında sağ tuşla oda transferi.
-// Native HTML link sürüklemesini engelle; sağ fare hareketini mouse olaylarıyla izle.
 const roomTransferDropForm = document.querySelector("[data-room-transfer-drop-form]");
 const roomTransferSourceInput = roomTransferDropForm?.querySelector('input[name="source_room"]');
 const roomTransferTargetInput = roomTransferDropForm?.querySelector('input[name="target_room"]');
@@ -25,11 +24,14 @@ let roomDragActive = false;
 let roomDragStart = null;
 let roomDragSource = null;
 let roomDragTarget = null;
+let roomDragLabel = null;
 let suppressRoomContextMenu = false;
 
 function clearRoomDragPreview() {
   document.querySelectorAll(".room-card-wrap.is-transfer-drop-target")
     .forEach(room => room.classList.remove("is-transfer-drop-target"));
+  roomDragLabel?.remove();
+  roomDragLabel = null;
   roomDragTarget = null;
 }
 
@@ -54,15 +56,20 @@ document.addEventListener("mousemove", event => {
     roomMenus().forEach(closeRoomMenu);
     document.querySelectorAll(".room-info").forEach(info => { info.hidden = true; });
   }
-  event.preventDefault();
+
   const hit = document.elementFromPoint(event.clientX, event.clientY);
   const target = hit instanceof Element ? hit.closest(".room-card-wrap") : null;
   clearRoomDragPreview();
+
   if (target && target !== roomDragSource) {
     roomDragTarget = target;
     target.classList.add("is-transfer-drop-target");
+    roomDragLabel = document.createElement("div");
+    roomDragLabel.className = "room-transfer-drag-label";
+    roomDragLabel.textContent = "Kaynak oda: " + (roomDragSource.dataset.roomNumber || "");
+    target.append(roomDragLabel);
   }
-}, {capture: true, passive: false});
+}, {capture: true, passive: true});
 
 document.addEventListener("mouseup", event => {
   if (event.button !== 2 || (!roomDragPending && !roomDragActive)) return;
@@ -73,11 +80,12 @@ document.addEventListener("mouseup", event => {
     return; // Normal sağ tık; mevcut oda menüsü açılabilir.
   }
 
-  event.preventDefault();
   const hit = document.elementFromPoint(event.clientX, event.clientY);
   const releasedTarget = hit instanceof Element ? hit.closest(".room-card-wrap") : null;
   const source = roomDragSource;
   const target = releasedTarget && releasedTarget !== source ? releasedTarget : roomDragTarget;
+  const sourceNumber = source?.dataset.roomNumber || "";
+  const targetNumber = target?.dataset.roomNumber || "";
 
   roomDragPending = false;
   roomDragActive = false;
@@ -87,8 +95,17 @@ document.addEventListener("mouseup", event => {
   suppressRoomContextMenu = true;
   window.setTimeout(() => { suppressRoomContextMenu = false; }, 700);
 
-  if (!target || target === source) {
-    if (roomSelectionStatus) roomSelectionStatus.textContent = "Transfer için başka bir oda kartının üzerine bırakın.";
+  if (!source || !target || target === source) {
+    roomDragSource = null;
+    return;
+  }
+
+  // Kullanıcı bırakmadan önce hedef kartta kaynak oda numarası görünür.
+  // Bırakınca transfer onayı gelir; onaylanırsa mevcut sunucu kontrolleri çalışır.
+  const accepted = window.confirm(
+    "Oda " + sourceNumber + " → Oda " + targetNumber + " transfer edilecektir. Onaylıyor musunuz?"
+  );
+  if (!accepted) {
     roomDragSource = null;
     return;
   }
