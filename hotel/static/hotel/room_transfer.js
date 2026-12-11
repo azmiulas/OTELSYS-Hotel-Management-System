@@ -42,7 +42,7 @@ const clearTarget = () => {
   if (transferButton) transferButton.disabled = true;
 };
 // Tip ve Oda sütunları da satır seçimini tarih hücreleriyle aynı şekilde yapar.
-document.querySelectorAll(".transfer-room-type, .transfer-room-number").forEach(labelCell => {
+document.querySelectorAll(".transfer-room-type, .transfer-room-number, .transfer-person-count").forEach(labelCell => {
   labelCell.addEventListener("click", () => {
     selectRow(labelCell.closest("[data-transfer-room-row]"));
     contextMenu.hidden = true;
