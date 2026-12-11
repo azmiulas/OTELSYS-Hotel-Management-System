@@ -3084,6 +3084,28 @@ def reservation_edit(request, pk):
         messages.success(request, _("Günlük fiyatlar kaydedildi."))
         return redirect(return_url)
 
+    if request.method == "POST" and cancelling_reservation:
+        with transaction.atomic():
+            locked = get_object_or_404(
+                Reservation.objects.select_for_update(), pk=pk,
+            )
+            if locked.status not in editable_statuses:
+                messages.error(request, _("Bu durumdaki rezervasyon iptal edilemez."))
+            elif locked.status == Reservation.Status.RESERVED and locked.payments.exists():
+                messages.error(request, _("Ödemesi bulunan rezervasyon iptal edilemez."))
+            elif locked.room_plans.filter(status__isnull=False).exists():
+                messages.error(request, _("Oda bazlı giriş veya çıkışı bulunan rezervasyon topluca iptal edilemez."))
+            else:
+                Reservation.objects.filter(pk=locked.pk).update(
+                    booking_status=Reservation.BookingStatus.CANCELLED,
+                    status=Reservation.Status.CANCELLED,
+                )
+                messages.success(request, _("Rezervasyon iptal edildi."))
+                if modal:
+                    return render(request, "hotel/walk_in_saved.html", {"reservation": locked})
+                return redirect("reservation_screen", pk=pk)
+        return redirect("reservation_screen", pk=pk)
+
     if request.method == "POST" and form.is_valid():
         if room_type_rows is None:
             room_type_rows, room_type_error = _parse_room_type_plan_rows(
