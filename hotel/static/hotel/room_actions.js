@@ -116,7 +116,7 @@ function positionMenu(menu) {
   const leftSpace = Math.max(0, room.left - gap - margin);
   const openRight = rightSpace >= leftSpace;
   const sideSpace = openRight ? rightSpace : leftSpace;
-  const menuWidth = Math.max(72, Math.min(260, sideSpace));
+  const menuWidth = Math.max(1, Math.min(260, sideSpace));
   panel.style.width = `${menuWidth}px`;
   panel.style.maxWidth = `${menuWidth}px`;
 
