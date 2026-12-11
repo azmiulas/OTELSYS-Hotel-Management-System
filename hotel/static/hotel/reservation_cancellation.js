@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const value = (status?.value || "").toLowerCase();
     const cancelled = value === "cancelled" || value === "iptal";
     form.toggleAttribute("data-booking-cancelled", cancelled);
+    form.noValidate = cancelled;
 
     tabs.forEach((tab) => {
       tab.disabled = cancelled;
