@@ -91,12 +91,29 @@ guestRows.addEventListener("click", (event) => {
   selectGuestRow(row);
 });
 
+const customerDialog = document.querySelector("[data-customer-detail-dialog]");
+const customerFrame = customerDialog?.querySelector("[data-customer-detail-frame]");
+function openCustomerDetail(url) {
+  if (!customerDialog || !customerFrame || !url) return;
+  const popupUrl = new URL(url, window.location.href);
+  popupUrl.searchParams.set("popup", "1");
+  customerFrame.src = popupUrl.href;
+  customerDialog.showModal();
+}
 guestRows.addEventListener("dblclick", (event) => {
   const row = event.target.closest("[data-guest-row]");
   if (!row || event.button !== 0 ||
       event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const link = event.target.closest("a") || row.querySelector("a");
-  if (link) window.location.assign(link.href);
+  if (link) { event.preventDefault(); openCustomerDetail(link.href); }
+});
+customerDialog?.addEventListener("click", event => {
+  if (event.target === customerDialog) customerDialog.close();
+});
+window.addEventListener("message", event => {
+  if (event.origin !== window.location.origin) return;
+  if (event.data === "otelsys-customer-close") customerDialog?.close();
+  if (event.data === "otelsys-customer-saved") { customerDialog?.close(); window.location.reload(); }
 });
 
 if (priceDialog && priceForm && rateTypeSelect && fixedRateField) {
