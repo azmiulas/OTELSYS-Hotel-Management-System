@@ -85,7 +85,12 @@ async function syncRoomDashboard() {
       );
       if (currentCount) currentCount.textContent = freshCount.textContent;
     });
-    if (currentGrid.innerHTML === freshGrid.innerHTML) {
+    const gridSignature = grid => {
+      const copy = grid.cloneNode(true);
+      copy.querySelectorAll('input[name="csrfmiddlewaretoken"]').forEach(input => input.remove());
+      return copy.innerHTML;
+    };
+    if (gridSignature(currentGrid) === gridSignature(freshGrid)) {
       document.dispatchEvent(new CustomEvent("rooms:counts-updated"));
       if (syncError) {
         syncError.hidden = true;
