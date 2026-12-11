@@ -1,4 +1,7 @@
 (() => {
+  document.querySelectorAll("[data-customer-popup-close]").forEach(button => {
+    button.addEventListener("click", () => parent.postMessage("otelsys-customer-close", location.origin));
+  });
   const provinces = document.querySelector("#id_registry_province");
   const districts = document.querySelector("#id_registry_district");
   const locations = JSON.parse(document.querySelector("#turkey-districts").textContent);
