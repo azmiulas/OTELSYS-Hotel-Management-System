@@ -328,6 +328,7 @@ def free_rooms_for_stay(room_type, check_in, check_out, *, ignore_reservation_id
         check_in,
         check_out,
         ignore_reservation_id=ignore_reservation_id,
+        include_tariffs=False,
     )
     matching = [
         option for option in result["options"]
