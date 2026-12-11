@@ -2408,8 +2408,9 @@ def reservation_day_list(request, day):
         raise Http404
 
     reservations = Reservation.objects.filter(
-        check_in__lte=selected_day,
-        check_out__gt=selected_day,
+        Q(check_in=selected_day)
+        | Q(check_out=selected_day)
+        | Q(check_in__lt=selected_day, check_out__gt=selected_day)
     ).select_related(
         "room",
     ).prefetch_related(
