@@ -42,3 +42,51 @@ body.room-transfer-view .topbar, body.room-transfer-view .workspace-navigation, 
 .transfer-confirmation p { padding:8px 12px; line-height:1.5; }
 .transfer-confirmation form { display:flex; justify-content:flex-end; gap:8px; padding:8px 12px 12px; }
 .transfer-confirmation button,.transfer-confirmation a { padding:6px 12px; border:1px solid #9299aa; background:linear-gradient(#fff,#cbd0dc); color:#111; text-decoration:none; font:inherit; }
+
+/* Desktop OTEL DURUM EKRANI ölçüleri ve etkileşimleri */
+.transfer-screen { grid-template-rows:24px 30px 32px minmax(0,1fr) 22px; }
+.transfer-actions { min-height:0; padding:1px 3px; }
+.transfer-actions a,.transfer-actions button { min-width:76px; height:22px; padding:1px 7px; }
+.transfer-room-caption { min-height:0; gap:20px; padding:0 5px; font:bold italic 14px Georgia,serif; }
+.transfer-toolbar { min-height:0; flex-wrap:nowrap; gap:3px; padding:2px 3px; overflow-x:auto; }
+.transfer-toolbar input[type="date"] { width:82px; height:22px; padding:0 2px; border:1px solid #81899a; background:#fff; font:11px Tahoma,Arial,sans-serif; }
+.transfer-toolbar select { width:118px; height:22px; }
+.transfer-toolbar label { display:inline-flex; align-items:center; gap:3px; white-space:nowrap; }
+.transfer-toolbar input[type="checkbox"] { margin:0 2px; }
+.transfer-feature-label { white-space:nowrap; }
+.transfer-toolbar .transfer-get { min-width:78px; height:26px; margin-left:4px; }
+.transfer-calendar { min-width:1280px; }
+.transfer-calendar th,.transfer-calendar td { height:19px; padding:1px 3px; border:1px solid #6f91de; }
+.transfer-calendar thead th { height:19px; background:#e4e4e9; }
+.transfer-calendar th:first-child,.transfer-calendar td:first-child { width:145px; min-width:145px; }
+.transfer-calendar th:nth-child(2),.transfer-calendar td:nth-child(2) { width:65px; min-width:65px; }
+.transfer-calendar th:nth-child(3),.transfer-calendar td:nth-child(3) { width:42px; min-width:42px; text-align:center; }
+.transfer-calendar th:nth-child(n+4),.transfer-calendar td:nth-child(n+4) { width:148px; min-width:148px; }
+.transfer-calendar .is-weekend { color:#d20b20; }
+.transfer-calendar td.is-occupied { background:#00c51a; color:#080808; }
+.transfer-calendar td.is-reserved { background:#ffe900; color:#080808; }
+.transfer-calendar td.is-locked { background:#7a7a7a; color:#fff; }
+.transfer-calendar tr.is-source-room td:nth-child(-n+3) { background:#4f7fbe; color:#fff; font-weight:bold; }
+.transfer-calendar tr.is-target-room td:nth-child(-n+3) { background:#4f7fbe; color:#fff; font-weight:bold; }
+.transfer-calendar td.is-source-cell { outline:2px solid #1c3d79; outline-offset:-2px; }
+.transfer-calendar td.is-stay-date:not(.is-occupied):not(.is-reserved):not(.is-locked) { background:#dce8f7; }
+.transfer-calendar td[data-transfer-cell] { cursor:pointer; }
+.transfer-calendar td[data-transfer-cell]:hover { box-shadow:inset 0 0 0 2px #1c4d93; }
+.transfer-calendar td.is-selected { outline:2px solid #1c3d79; outline-offset:-2px; background:#8fc5ff !important; }
+.transfer-calendar.is-simple td span { visibility:hidden; }
+.transfer-selection-status { padding:0 8px; background:#e4e4e9; }
+.transfer-context-menu { position:fixed; z-index:1200; width:142px; padding:3px 0; border:1px solid #888; background:#fafafa; box-shadow:2px 2px 4px #0003; font:11px Tahoma,Arial,sans-serif; }
+.transfer-context-menu[hidden],.transfer-context-menu [hidden] { display:none; }
+.transfer-context-menu a,.transfer-context-menu button { display:block; width:100%; padding:5px 12px; border:0; background:transparent; color:#111; text-align:left; text-decoration:none; font:11px Tahoma,Arial,sans-serif; cursor:pointer; }
+.transfer-context-menu a:hover,.transfer-context-menu button:hover:not(:disabled) { background:#d3e2f5; }
+.transfer-context-menu button:disabled { color:#999; cursor:default; }
+.transfer-context-menu form { border-top:1px solid #bbb; }
+.transfer-other-dialog { width:min(360px,calc(100vw - 24px)); padding:0 12px 12px; border:1px solid #888; background:#f4f5f8; color:#111; font:11px Tahoma,Arial,sans-serif; }
+.transfer-other-dialog::backdrop { background:#0003; }
+.transfer-other-dialog [data-close-other] { float:right; padding:4px 12px; border:1px solid #999; background:linear-gradient(#fff,#ddd); font:inherit; }
+body[data-transfer-palette="1"] .transfer-calendar td.is-occupied { background:#83dfa0; }
+body[data-transfer-palette="1"] .transfer-calendar td.is-reserved { background:#fff1a8; }
+body[data-transfer-palette="1"] .transfer-calendar td.is-locked { background:#d5a0d5; color:#111; }
+body[data-transfer-palette="2"] .transfer-calendar td.is-occupied { background:#008c18; color:#fff; }
+body[data-transfer-palette="2"] .transfer-calendar td.is-reserved { background:#f0b900; color:#111; }
+body[data-transfer-palette="2"] .transfer-calendar td.is-locked { background:#4b4b4b; color:#fff; }
