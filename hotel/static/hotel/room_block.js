@@ -265,10 +265,10 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     moveForm.elements.source_room.value = source.sourceRoom;
     moveForm.elements.target_room.value = cell.dataset.room;
     moveForm.elements.target_date.value = cell.dataset.date;
-    // Aynı tarih sütunundaki oda değişikliği doğrudan yapılır.
-    // Yalnızca farklı bir tarihe (ör. 10'undan 11'ine) bırakılırsa onay sorulur.
+    // Eski oda değişikliği onayı her zaman korunur.
+    // Tarih sütunu değişmişse önce ek tarih uyarısı gösterilir.
     if (source.sourceDate === cell.dataset.date) {
-      moveForm.requestSubmit();
+      askOriginalMoveConfirmation();
       return;
     }
     const dateConfirmation = document.querySelector("[data-move-date-confirmation]");
@@ -316,10 +316,30 @@ document.addEventListener("keydown", (event) => {
 });
 
 const moveDateConfirmation = document.querySelector("[data-move-date-confirmation]");
+const originalMoveConfirmation = document.querySelector("[data-shared-confirmation]");
+const askOriginalMoveConfirmation = () => {
+  if (!originalMoveConfirmation) {
+    if (window.confirm(moveForm.dataset.confirm || "Rezervasyonun odasını değiştirmek istiyor musunuz?")) {
+      moveForm.requestSubmit();
+    }
+    return;
+  }
+  originalMoveConfirmation.querySelector("[data-confirm-message]").textContent =
+    moveForm.dataset.confirm || "Rezervasyonun odasını değiştirmek istiyor musunuz?";
+  originalMoveConfirmation.showModal();
+  originalMoveConfirmation.querySelector("[data-confirm-no]")?.focus();
+};
 moveDateConfirmation?.querySelector("[data-move-date-yes]")?.addEventListener("click", () => {
   moveDateConfirmation.close();
-  moveForm.requestSubmit();
+  askOriginalMoveConfirmation();
 });
 moveDateConfirmation?.querySelector("[data-move-date-no]")?.addEventListener("click", () => {
   moveDateConfirmation.close();
+});
+originalMoveConfirmation?.querySelector("[data-confirm-yes]")?.addEventListener("click", () => {
+  originalMoveConfirmation.close();
+  moveForm.requestSubmit();
+});
+originalMoveConfirmation?.querySelector("[data-confirm-no]")?.addEventListener("click", () => {
+  originalMoveConfirmation.close();
 });
