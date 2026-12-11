@@ -4064,7 +4064,7 @@ def room_folio(request, pk):
 @login_required
 @require_POST
 def cancel_folio_movement(request, pk):
-    """Permanently remove a mistakenly entered payment or manual posting."""
+    """Cancel a payment recorded on the room folio."""
     movement_type = request.POST.get("movement_type", "")
     movement_id = request.POST.get("movement_id", "")
     reason = request.POST.get("reason", "")
@@ -4084,24 +4084,18 @@ def cancel_folio_movement(request, pk):
         reservation = get_object_or_404(
             Reservation.objects.select_for_update(), pk=pk,
         )
-        if movement_type == "payment":
-            movement = get_object_or_404(
-                RoomPayment.objects.select_for_update(),
-                pk=int(movement_id), reservation=reservation,
-            )
-        elif movement_type == "manual":
-            movement = get_object_or_404(
-                ManualPosting.objects.select_for_update(),
-                pk=int(movement_id), reservation=reservation,
-            )
-        else:
-            messages.error(request, _("Bu hareket türü bu ekrandan iptal edilemez."))
+        if movement_type != "payment":
+            messages.error(request, _("Bu ekrandan yalnızca oda ödemeleri iptal edilebilir."))
             return redirect("room_folio", pk=pk)
+        movement = get_object_or_404(
+            RoomPayment.objects.select_for_update(),
+            pk=int(movement_id), reservation=reservation,
+        )
         movement.delete()
 
     messages.success(
         request,
-        _("Hareket tamamen silindi. İptal sebebi: %(reason)s") % {
+        _("Ödeme kaydı iptal edildi. İptal sebebi: %(reason)s") % {
             "reason": allowed_reasons[reason],
         },
     )
