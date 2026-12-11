@@ -412,10 +412,11 @@ class ReservationForm(forms.ModelForm):
                 Q(check_in__isnull=False) | Q(check_out__isnull=False)
             ).exists()
             has_room_statuses = self.instance.room_plans.filter(status__isnull=False).exists()
-            if has_room_dates and (
-                check_in != self.instance.check_in or check_out != self.instance.check_out
+            if (
+                self.instance.status == Reservation.Status.CHECKED_IN
+                and check_in != self.instance.check_in
             ):
-                self.add_error(None, _("Oda tarihlerini Oda sekmesinden ayrı ayrı değiştirin."))
+                self.add_error("check_in", _("Check-in yapılmış misafirin giriş tarihi değiştirilemez."))
             can_add_reserved_rooms = (
                 self.instance.status == Reservation.Status.RESERVED
                 and not has_room_statuses and room_count is not None
@@ -597,6 +598,7 @@ class ReservationEntryForm(ReservationForm):
         ):
             self.fields[field].required = True
             self.fields[field].initial = default_time
+            self.fields[field].disabled = True
             if self.instance.pk and not getattr(self.instance, field):
                 self.initial[field] = default_time
         if not self.instance.board:
