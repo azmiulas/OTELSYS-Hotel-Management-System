@@ -142,39 +142,35 @@ function positionMenu(menu) {
   // Keep the room card completely visible: the menu must open beside it,
   // never fall back on top of the room when the preferred side is narrow.
   panel.style.position = "fixed";
-  panel.style.maxHeight = "min(68dvh, 620px)";
   panel.style.overflowY = "auto";
   panel.style.overscrollBehavior = "contain";
   panel.style.setProperty("--room-menu-scale", "1");
 
+  const isMobile = window.matchMedia("(max-width: 760px)").matches;
   const menuWidth = Math.min(280, window.innerWidth - margin * 2);
   panel.style.width = `${menuWidth}px`;
   panel.style.maxWidth = `${menuWidth}px`;
 
-  const naturalHeight = panel.scrollHeight;
-  const availableHeight = Math.max(120, window.innerHeight - margin * 2);
-  const scale = Math.min(1, availableHeight / naturalHeight);
-  panel.style.setProperty("--room-menu-scale", String(scale));
-  const box = panel.getBoundingClientRect();
-  const isMobile = window.matchMedia("(max-width: 760px)").matches;
   let left;
   let top;
   if (isMobile) {
-    // A detached floating panel sits in a clear viewport zone; it never
-    // participates in the room grid or changes the selected room card.
-    left = Math.max(margin, window.innerWidth - box.width - margin);
+    // Use the free strip above or below the selected card. The panel is
+    // detached from the grid and ends before the room card begins.
     const roomIsLower = room.top + room.height / 2 > window.innerHeight / 2;
-    const preferredTop = roomIsLower
-      ? Math.min(180, window.innerHeight - box.height - margin)
-      : window.innerHeight - box.height - margin;
-    top = Math.max(margin, Math.min(preferredTop, window.innerHeight - box.height - margin));
+    top = roomIsLower ? 180 : room.bottom + gap;
+    const freeHeight = roomIsLower
+      ? room.top - top - gap
+      : window.innerHeight - top - margin;
+    panel.style.maxHeight = `${Math.max(112, Math.min(freeHeight, window.innerHeight * 0.68))}px`;
+    left = Math.max(margin, window.innerWidth - menuWidth - margin);
   } else {
+    panel.style.maxHeight = "min(68dvh, 620px)";
     const rightSpace = window.innerWidth - room.right - gap - margin;
     const leftSpace = room.left - gap - margin;
-    left = rightSpace >= box.width || rightSpace >= leftSpace
-      ? Math.min(room.right + gap, window.innerWidth - box.width - margin)
-      : Math.max(margin, room.left - box.width - gap);
-    top = Math.max(margin, Math.min(room.top, window.innerHeight - box.height - margin));
+    left = rightSpace >= menuWidth || rightSpace >= leftSpace
+      ? Math.min(room.right + gap, window.innerWidth - menuWidth - margin)
+      : Math.max(margin, room.left - menuWidth - gap);
+    top = Math.max(margin, Math.min(room.top, window.innerHeight - 120));
   }
   panel.style.left = `${left}px`;
   panel.style.top = `${top}px`;
