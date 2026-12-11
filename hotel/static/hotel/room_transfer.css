@@ -90,3 +90,38 @@ body[data-transfer-palette="1"] .transfer-calendar td.is-locked { background:#d5
 body[data-transfer-palette="2"] .transfer-calendar td.is-occupied { background:#008c18; color:#fff; }
 body[data-transfer-palette="2"] .transfer-calendar td.is-reserved { background:#f0b900; color:#111; }
 body[data-transfer-palette="2"] .transfer-calendar td.is-locked { background:#4b4b4b; color:#fff; }
+
+/* Desktop grid: empty cells are white; selected row is blue with a left arrow. */
+.transfer-calendar { background:#fff; }
+.transfer-calendar tbody td { background:#fff; color:#080808; }
+.transfer-calendar tbody td.is-occupied { background:#00c51a; color:#080808; }
+.transfer-calendar tbody td.is-reserved { background:#ffe900; color:#080808; }
+.transfer-calendar tbody td.is-locked { background:#7a7a7a; color:#fff; }
+.transfer-calendar tbody tr.is-row-selected td {
+  background:#48a4e8 !important;
+  color:#071b36 !important;
+}
+.transfer-calendar tbody tr.is-row-selected td:first-child {
+  position:relative;
+  padding-left:13px;
+}
+.transfer-calendar tbody tr.is-row-selected td:first-child::before {
+  content:"▶";
+  position:absolute;
+  left:2px;
+  top:50%;
+  transform:translateY(-50%);
+  color:#071b36;
+  font-size:9px;
+  font-weight:bold;
+}
+.transfer-calendar tbody tr.is-row-selected td.is-occupied,
+.transfer-calendar tbody tr.is-row-selected td.is-reserved,
+.transfer-calendar tbody tr.is-row-selected td.is-locked {
+  background:#48a4e8 !important;
+  color:#071b36 !important;
+}
+.transfer-calendar tbody tr.is-row-selected td.is-selected {
+  outline:2px solid #173d70;
+  outline-offset:-2px;
+}
