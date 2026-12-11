@@ -222,14 +222,15 @@ window.addEventListener("resize", () => {
     }
   });
 });
-window.addEventListener("scroll", () => {
+// Close the floating right-click menu when the room page itself scrolls.
+ // Scrolling inside the menu or its status submenu must remain available.
+document.addEventListener("scroll", (event) => {
   roomMenus().forEach((menu) => {
-    if (menu.open) {
-      positionMenu(menu);
-      positionStatusSubmenu(menuPanel(menu)?.querySelector("[data-room-status-submenu]"));
-    }
+    if (!menu.open) return;
+    const panel = menuPanel(menu);
+    if (panel && !panel.contains(event.target)) closeRoomMenu(menu);
   });
-});
+}, true);
 
 function initializeRoomCards(root = document) {
   root.querySelectorAll(".room-card-wrap").forEach((room) => {
