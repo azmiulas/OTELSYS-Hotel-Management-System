@@ -12,7 +12,118 @@ const roomBlockForm = roomBlockDialog?.querySelector("[data-room-block-form]");
 const roomBlockError = roomBlockDialog?.querySelector("[data-room-block-error]");
 let lastTouchCard = null;
 let lastTouchTime = 0;
+
 let touchTapTimer = null;
+
+// Oda durum ekranında sağ tuşla oda transferi.
+// Yalnızca check-in yapılmış kaynak odalarda başlar; normal sağ tık menüleri korunur.
+const roomTransferDropForm = document.querySelector("[data-room-transfer-drop-form]");
+const roomTransferSourceInput = roomTransferDropForm?.querySelector('input[name="source_room"]');
+const roomTransferTargetInput = roomTransferDropForm?.querySelector('input[name="target_room"]');
+let roomDragPending = false;
+let roomDragActive = false;
+let roomDragPointerId = null;
+let roomDragStart = null;
+let roomDragSource = null;
+let roomDragTarget = null;
+let suppressRoomContextMenu = false;
+
+function clearRoomDragPreview() {
+  document.querySelectorAll(".room-card-wrap.is-transfer-drop-target")
+    .forEach(room => room.classList.remove("is-transfer-drop-target"));
+  roomDragTarget = null;
+}
+
+document.addEventListener("pointerdown", event => {
+  if (event.pointerType !== "mouse" || event.button !== 2 || !roomTransferDropForm) return;
+  const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
+  const source = card?.closest(".room-card-wrap");
+  if (!source?.dataset.transferUrl) return;
+  roomDragPending = true;
+  roomDragActive = false;
+  roomDragPointerId = event.pointerId;
+  roomDragStart = {x: event.clientX, y: event.clientY};
+  roomDragSource = source;
+}, true);
+
+document.addEventListener("pointermove", event => {
+  if (!roomDragPending || event.pointerId !== roomDragPointerId || !roomDragStart) return;
+  if (!roomDragActive) {
+    if (Math.hypot(event.clientX - roomDragStart.x, event.clientY - roomDragStart.y) < 8) return;
+    roomDragActive = true;
+    roomDragPending = false;
+    roomDragSource?.classList.add("is-room-transfer-dragging");
+    roomMenus().forEach(closeRoomMenu);
+    document.querySelectorAll(".room-info").forEach(info => { info.hidden = true; });
+  }
+  event.preventDefault();
+  const hit = document.elementFromPoint(event.clientX, event.clientY);
+  const target = hit instanceof Element ? hit.closest(".room-card-wrap") : null;
+  clearRoomDragPreview();
+  if (target && target !== roomDragSource) {
+    roomDragTarget = target;
+    target.classList.add("is-transfer-drop-target");
+  }
+}, {capture: true, passive: false});
+
+document.addEventListener("pointerup", event => {
+  if (event.pointerId !== roomDragPointerId) return;
+  if (roomDragPending && !roomDragActive) {
+    roomDragPending = false;
+    roomDragPointerId = null;
+    roomDragStart = null;
+    roomDragSource = null;
+    return; // Normal sağ tık; mevcut oda menüsü açılabilir.
+  }
+  if (!roomDragActive) return;
+
+  event.preventDefault();
+  const hit = document.elementFromPoint(event.clientX, event.clientY);
+  const releasedTarget = hit instanceof Element ? hit.closest(".room-card-wrap") : null;
+  const source = roomDragSource;
+  const target = releasedTarget && releasedTarget !== source ? releasedTarget : roomDragTarget;
+
+  roomDragPending = false;
+  roomDragActive = false;
+  roomDragPointerId = null;
+  roomDragStart = null;
+  source?.classList.remove("is-room-transfer-dragging");
+  clearRoomDragPreview();
+  suppressRoomContextMenu = true;
+  window.setTimeout(() => { suppressRoomContextMenu = false; }, 700);
+
+  if (!target || target === source) {
+    if (roomSelectionStatus) roomSelectionStatus.textContent = "Transfer için başka bir oda kartının üzerine bırakın.";
+    roomDragSource = null;
+    return;
+  }
+
+  // Hedefin müsaitliği, oda tipi, tarih aralığı ve kilit kontrolleri sunucudaki
+  // mevcut room_transfer akışında yapılır; aynı onay pencereleri ve uyarılar korunur.
+  roomTransferDropForm.action = source.dataset.transferUrl;
+  roomTransferSourceInput.value = source.dataset.roomId;
+  roomTransferTargetInput.value = target.dataset.roomId;
+  roomDragSource = null;
+  roomTransferDropForm.requestSubmit();
+}, {capture: true});
+
+document.addEventListener("pointercancel", event => {
+  if (event.pointerId !== roomDragPointerId) return;
+  roomDragPending = false;
+  roomDragActive = false;
+  roomDragPointerId = null;
+  roomDragStart = null;
+  roomDragSource?.classList.remove("is-room-transfer-dragging");
+  roomDragSource = null;
+  clearRoomDragPreview();
+}, {capture: true});
+
+document.addEventListener("contextmenu", event => {
+  if (!suppressRoomContextMenu && !roomDragActive) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  suppressRoomContextMenu = false;
+}, true);
 
 if (roomBlockDialog) {
   let roomBlockSubmitting = false;
