@@ -186,3 +186,17 @@ body.reservation-plan-view .plan-table tbody tr:first-child:not(.is-selected) td
 body.reservation-plan-view .plan-table tbody tr.is-selected,
 body.reservation-plan-view .plan-table tbody tr.is-selected th,
 body.reservation-plan-view .plan-table tbody tr.is-selected td { background: #356fc0 !important; color: #fff !important; }
+
+/* Daily reservations open as an in-page desktop-style window. */
+body.reservation-plan-view .reservation-day-dialog {
+  width:min(96vw, 1710px);
+  height:min(92vh, 930px);
+  max-width:none;
+  max-height:none;
+  padding:0;
+  border:1px solid #66758a;
+  background:#b2c9df;
+  box-shadow:0 8px 28px rgba(0,0,0,.38);
+}
+body.reservation-plan-view .reservation-day-dialog::backdrop { background:rgba(0,0,0,.28); }
+body.reservation-plan-view .reservation-day-dialog iframe { display:block; width:100%; height:100%; border:0; background:#b2c9df; }
