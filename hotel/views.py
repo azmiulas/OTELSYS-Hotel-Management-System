@@ -3804,17 +3804,8 @@ def _shift_room_guest_drafts(plan, removed_slot):
 
 @login_required
 def reservation_detail(request, pk):
-    reservation = get_object_or_404(
-        Reservation.objects.select_related("room").prefetch_related(
-            "guests", "payments__created_by", "additional_room_assignments__room",
-        ), pk=pk
-    )
-    return render(request, "hotel/reservation_detail.html", {
-        "reservation": reservation,
-        "has_prepayment": reservation.payments.filter(total_try__gt=0).exists(),
-        "balance": reservation_balance(reservation),
-        "missing_guests": max(0, reservation.guest_count - reservation.guests.count()),
-    })
+    get_object_or_404(Reservation, pk=pk)
+    return redirect("reservation_screen", pk=pk)
 
 
 def folio_movements(reservation):
