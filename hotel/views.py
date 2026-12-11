@@ -1504,9 +1504,13 @@ def room_transfer(request, pk):
                             assignment.room = target
                             assignment.save(update_fields=["room"])
                     if error is None:
+                        # Misafir kaynak odadan ayrıldığı için oda temizlik bekliyor durumuna alınır.
+                        source.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                        source.housekeeping_updated_at = timezone.now()
+                        source.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
                         messages.success(
                             request,
-                            _("Oda %(source)s → %(target)s olarak transfer edildi. Mevcut konaklama fiyatı korundu.") % {
+                            _("Oda %(source)s → %(target)s olarak transfer edildi. Kaynak oda kirli olarak işaretlendi; mevcut konaklama fiyatı korundu.") % {
                                 "source": source.number, "target": target.number,
                             },
                         )
