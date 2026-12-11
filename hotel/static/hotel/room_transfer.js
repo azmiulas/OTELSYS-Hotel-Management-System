@@ -116,9 +116,7 @@ if (sourceRoomRow && transferForm && targetInput) {
     event.preventDefault();
     // Son konumu pointermove beklemeden yeniden oku; hızlı bırakmalarda hedef kaçmasın.
     const releasedRow = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-transfer-room-row]");
-    const target = releasedRow && releasedRow !== sourceRoomRow && releasedRow.dataset.available === "true"
-      ? releasedRow
-      : rightDragTarget;
+    const target = releasedRow || rightDragTarget;
 
     rightDragActive = false;
     rightDragPending = false;
