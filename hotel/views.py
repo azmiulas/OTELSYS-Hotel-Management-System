@@ -704,13 +704,27 @@ def room_folio(request, pk):
             reservation=reservation, business_date=business_date,
             initial={"check_out": reservation.check_out},
         )
+    saved_guests = list(reservation.guests.all())
+    guest_rows = list(saved_guests)
+    if reservation.status == Reservation.Status.RESERVED and not saved_guests:
+        guest_rows.append({
+            "pk": None,
+            "first_name": reservation.guest_first_name,
+            "last_name": reservation.guest_last_name,
+        })
+    guest_rows.extend(
+        {"pk": None, "first_name": "", "last_name": ""}
+        for _ in range(max(0, reservation.guest_count - len(guest_rows)))
+    )
     return render(request, "hotel/room_folio.html", {
         "reservation": reservation,
         "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
         "extend_form": extend_form,
         "balance": reservation_balance(reservation),
         "has_prepayment": bool(payments),
-        "guest_page": Paginator(reservation.guests.all(), 3).get_page(request.GET.get("guests")),
+        "guest_rows": guest_rows,
+        "guest_record_count": len(saved_guests),
+        "guest_page": Paginator(saved_guests, 3).get_page(request.GET.get("guests")),
         "movement_page": Paginator(movements, 13).get_page(request.GET.get("movements")),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
         "posting_total": sum((posting.total_try for posting in postings), Decimal("0")),
