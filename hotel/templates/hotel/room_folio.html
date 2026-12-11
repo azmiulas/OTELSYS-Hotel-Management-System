@@ -60,7 +60,7 @@
     <details class="folio-menu">
       <summary><span>⇄</span> Transfer</summary>
       <div class="folio-menu-options">
-        <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Transfer" %}</button>
+        {% if reservation.status == "Check-in" and selected_plan and selected_plan.room_id %}<a href="{% url 'room_transfer' reservation.pk %}?source_room={{ selected_plan.room_id }}"><span>⇄</span> {% translate "Oda Transfer" %}</a>{% elif reservation.status == "Check-in" and reservation.room_id %}<a href="{% url 'room_transfer' reservation.pk %}?source_room={{ reservation.room_id }}"><span>⇄</span> {% translate "Oda Transfer" %}</a>{% else %}<button type="button" disabled title="{% translate 'Check-in yapılmış oda seçilmelidir' %}">{% translate "Oda Transfer" %}</button>{% endif %}
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kişi Transfer" %}</button>
       </div>
     </details>
