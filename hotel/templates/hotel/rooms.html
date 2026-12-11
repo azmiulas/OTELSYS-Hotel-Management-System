@@ -181,7 +181,16 @@
       <div class="room-statistics-row room-statistics-sub"><strong>--Walkin</strong><output></output></div>
       <div class="room-statistics-row"><strong>{% translate "Çıkacak Odalar" %}</strong><output data-stat="departing">0</output></div>
       <div class="room-statistics-row"><strong>{% translate "Gerçekleşen Çıkışlar" %}</strong><output data-stat="departed">0</output></div>
-      <div class="room-statistics-row room-statistics-spacer"><strong>{% translate "Döviz" %}</strong><output>EUR</output></div>
+      <div class="room-statistics-row room-statistics-spacer room-statistics-currency"><strong>{% translate "Döviz" %}</strong><strong class="room-statistics-currency-current">EUR</strong></div>
+      <div class="room-statistics-currency-select"><select data-statistics-currency aria-label="{% translate 'Döviz tipi' %}">
+        <option value="TRY">TL</option>
+        <option value="USD">USD</option>
+        <option value="EUR" selected>EUR</option>
+        <option value="GBP">GBP</option>
+        <option value="CHF">CHF</option>
+        <option value="AUD">AUD</option>
+        <option value="CAD">CAD</option>
+      </select></div>
       <div class="room-statistics-row"><strong>{% translate "Kur" %}</strong><output></output></div>
       <div class="room-statistics-row"><strong>{% translate "Bugün Yapılan Rez." %}</strong><output></output></div>
       <div class="room-statistics-row"><strong>{% translate "Erken Checkout Oda" %}</strong><output>0</output></div>
