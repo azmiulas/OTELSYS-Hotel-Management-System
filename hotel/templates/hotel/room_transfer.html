@@ -37,7 +37,7 @@
       </tr></thead>
       <tbody>
         {% for row in room_rows %}
-        <tr data-transfer-room-row data-room-id="{{ row.room.pk }}" data-room-number="{{ row.room.number }}" class="{% if row.room.pk == source_room.pk %}is-source-room{% endif %}">
+        <tr data-transfer-room-row data-room-id="{{ row.room.pk }}" data-room-number="{{ row.room.number }}" data-available="{% if row.can_transfer %}true{% else %}false{% endif %}" class="{% if row.room.pk == source_room.pk %}is-source-room{% endif %}">
           <td>{{ row.room.room_type }}</td><td>{{ row.room.number }}</td>
           {% for cell in row.cells %}
           <td class="transfer-cell{% if cell.is_locked %} is-locked{% elif cell.reservation %}{% if cell.status == 'Check-in' %} is-occupied{% else %} is-reserved{% endif %}{% endif %}{% if cell.is_source %} is-source-cell{% endif %}{% if cell.is_stay_date %} is-stay-date{% endif %}"
