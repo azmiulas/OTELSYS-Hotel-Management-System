@@ -28,6 +28,13 @@ toolbar?.querySelectorAll("[data-type-step]").forEach(button => {
   });
 });
 
+const clearRowSelection = () => {
+  document.querySelector(".transfer-calendar tr.is-row-selected")?.classList.remove("is-row-selected");
+};
+const selectRow = row => {
+  clearRowSelection();
+  row?.classList.add("is-row-selected");
+};
 const clearTarget = () => {
   document.querySelector(".transfer-calendar .is-selected")?.classList.remove("is-selected");
   document.querySelector(".transfer-calendar tr.is-target-room")?.classList.remove("is-target-room");
@@ -38,6 +45,7 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
   cell.addEventListener("click", () => {
     const row = cell.closest("[data-transfer-room-row]");
     const sameRoom = row?.classList.contains("is-source-room");
+    selectRow(row);
     const unavailable = row?.dataset.available !== "true" || cell.dataset.stayDate !== "true" ||
       cell.dataset.occupied === "true" || cell.dataset.locked === "true";
     document.querySelector(".transfer-calendar .is-selected")?.classList.remove("is-selected");
@@ -60,8 +68,9 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
     event.preventDefault();
     contextCell = cell;
     document.querySelector(".transfer-calendar .is-selected")?.classList.remove("is-selected");
-    cell.classList.add("is-selected");
     const row = cell.closest("[data-transfer-room-row]");
+    selectRow(row);
+    cell.classList.add("is-selected");
     const occupied = cell.dataset.occupied === "true";
     const locked = cell.dataset.locked === "true";
     const reservationId = cell.dataset.reservationId || "";
