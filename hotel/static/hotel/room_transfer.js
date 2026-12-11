@@ -40,7 +40,7 @@ confirmTransferButton?.addEventListener("click", () => {
 });
 cancelTransferButton?.addEventListener("click", () => transferConfirmDialog?.close());
 
-// Sağ fare tuşuyla kaynak odayı hedef satıra sürükleyerek transfer et.
+// Masaüstü: sağ tuş basılıyken kaynak odayı hedef satıra sürükle.
 const sourceRoomInput = transferForm?.querySelector('input[name="source_room"]');
 const sourceRoomRow = [...document.querySelectorAll("[data-transfer-room-row]")].find(
   row => row.dataset.roomId === sourceRoomInput?.value,
@@ -62,9 +62,8 @@ function clearRightDragPreview() {
 }
 
 function showRightDragTarget(row) {
-  if (!rightDragActive || !row || row === sourceRoomRow) { clearRightDragPreview(); return; }
   clearRightDragPreview();
-  if (row.dataset.available !== "true") return;
+  if (!rightDragActive || !row || row === sourceRoomRow || row.dataset.available !== "true") return;
   rightDragTarget = row;
   row.classList.add("is-drag-target");
   const numberCell = row.querySelector(".transfer-room-number");
@@ -78,13 +77,15 @@ function showRightDragTarget(row) {
 
 if (sourceRoomRow && transferForm && targetInput) {
   sourceRoomRow.classList.add("is-source-room");
+
   sourceRoomRow.addEventListener("pointerdown", event => {
     if (event.pointerType !== "mouse" || event.button !== 2) return;
-    // Sağ tık menüsünü bozmamak için hareket eşiği aşılana kadar sürüklemeyi başlatma.
     rightDragPending = true;
+    rightDragActive = false;
     rightDragStart = {x: event.clientX, y: event.clientY};
     rightDragPointerId = event.pointerId;
   });
+
   document.addEventListener("pointermove", event => {
     if (event.pointerId !== rightDragPointerId) return;
     if (rightDragPending && rightDragStart) {
@@ -93,42 +94,52 @@ if (sourceRoomRow && transferForm && targetInput) {
       rightDragPending = false;
       rightDragActive = true;
       sourceRoomRow.classList.add("is-right-dragging");
-      clearRightDragPreview();
     }
     if (!rightDragActive) return;
     event.preventDefault();
     const row = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-transfer-room-row]");
     showRightDragTarget(row);
-  }, {capture: true});
+  }, {capture: true, passive: false});
+
   document.addEventListener("pointerup", event => {
     if (event.pointerId !== rightDragPointerId) return;
+
+    // Eşik aşılmadıysa bu normal bir sağ tıktır; oda menüsü engellenmez.
     if (rightDragPending && !rightDragActive) {
-      // Hareket eşiği aşılmadı: normal sağ tık, mevcut bağlam menüsü aynen açılır.
       rightDragPending = false;
       rightDragStart = null;
       rightDragPointerId = null;
       return;
     }
     if (!rightDragActive) return;
+
     event.preventDefault();
-    const target = rightDragTarget;
+    // Son konumu pointermove beklemeden yeniden oku; hızlı bırakmalarda hedef kaçmasın.
+    const releasedRow = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-transfer-room-row]");
+    const target = releasedRow && releasedRow !== sourceRoomRow && releasedRow.dataset.available === "true"
+      ? releasedRow
+      : rightDragTarget;
+
     rightDragActive = false;
     rightDragPending = false;
     rightDragStart = null;
     rightDragPointerId = null;
     sourceRoomRow.classList.remove("is-right-dragging");
-    if (!target || target.dataset.available !== "true") {
+
+    if (!target || target === sourceRoomRow || target.dataset.available !== "true") {
       clearRightDragPreview();
       status.textContent = "Bu oda konaklamanın tamamında müsait değil veya transfer için uygun değil.";
       return;
     }
+
     selectTargetRow(target);
     suppressNextContextMenu = true;
-    window.setTimeout(() => { suppressNextContextMenu = false; }, 500);
+    window.setTimeout(() => { suppressNextContextMenu = false; }, 700);
     clearRightDragPreview();
-    // Mevcut son onay penceresi ve sunucu tarafındaki tüm transfer kontrolleri aynen çalışır.
+    // Var olan onay penceresi ve sunucu tarafındaki tüm kontroller korunur.
     if (!transferButton?.disabled) transferForm.requestSubmit();
   }, {capture: true});
+
   document.addEventListener("pointercancel", event => {
     if (event.pointerId !== rightDragPointerId) return;
     rightDragActive = false;
@@ -138,12 +149,18 @@ if (sourceRoomRow && transferForm && targetInput) {
     sourceRoomRow.classList.remove("is-right-dragging");
     clearRightDragPreview();
   }, {capture: true});
+
   document.addEventListener("contextmenu", event => {
     if (suppressNextContextMenu || rightDragActive || sourceRoomRow.classList.contains("is-right-dragging")) {
       event.preventDefault();
       suppressNextContextMenu = false;
     }
   }, {capture: true});
+}
+
+// Mobilde sağ tuş/drag yok: hedef odaya dokun, sonra Transfer Et'e bas.
+if (window.matchMedia?.("(pointer: coarse)").matches && status) {
+  status.textContent = "Mobil kullanım: Hedef odaya dokunun, ardından Transfer Et düğmesine basın.";
 }
 
 const submitToolbar = () => toolbar?.requestSubmit();
