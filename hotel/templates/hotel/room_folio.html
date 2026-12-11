@@ -38,7 +38,7 @@
         <thead><tr><th>{% translate "Ad" %}</th><th>{% translate "Soyad" %}</th><th>Checkin</th><th>Checkout</th><th>{% translate "Bakiye" %}</th><th>{% translate "Vücut Isısı" %}</th></tr></thead>
         <tbody>
           {% for guest in guest_rows %}<tr><td>{% if reservation.status == "Check-in" and guest_record_count > 1 and guest.pk %}<input class="guest-cancel-select" type="radio" name="guest_id" value="{{ guest.pk }}" form="guest-check-in-cancel-form" required aria-label="{% blocktranslate with first=guest.first_name last=guest.last_name %}Check-in iptali için {{ first }} {{ last }} kişisini seç{% endblocktranslate %}">{% endif %}{{ guest.first_name }}</td><td>{{ guest.last_name }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>—</td><td>—</td></tr>
-          {% empty %}<tr><td colspan="6" class="empty-row">{% translate "Misafir satırı bulunamadı." %}</td></tr>{% endfor %}
+          {% endfor %}
         </tbody>
       </table>
       <div class="folio-pagination">
