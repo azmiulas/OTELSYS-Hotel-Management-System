@@ -4,6 +4,7 @@
   const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
   const WEEKDAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
   let activeInput = null;
+  let activeDisplay = null;
   let view = "days";
   let shownYear = new Date().getFullYear();
   let shownMonth = new Date().getMonth();
@@ -12,8 +13,20 @@
 
   const pad = (n) => String(n).padStart(2, "0");
   const toISO = (y, m, d) => y + "-" + pad(m + 1) + "-" + pad(d);
+  const toDisplay = (value) => {
+    const date = parseISO(value);
+    return date ? pad(date.getDate()) + "." + pad(date.getMonth() + 1) + "." + date.getFullYear() : "";
+  };
+  const parseDisplay = (value) => {
+    const match = /^(\\d{1,2})[.\\/](\\d{1,2})[.\\/](\\d{4})$/.exec((value || "").trim());
+    if (!match) return null;
+    const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+      ? toISO(year, month - 1, day) : null;
+  };
   const parseISO = (value) => {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value || "");
     if (!match) return null;
     const y = Number(match[1]), m = Number(match[2]) - 1, d = Number(match[3]);
     const date = new Date(y, m, d);
@@ -42,10 +55,9 @@
     return popup;
   }
 
-  function positionPopup(input) {
-    const rect = input.getBoundingClientRect();
-    const width = 292;
-    const height = popup.offsetHeight || 340;
+  function positionPopup() {
+    const rect = activeDisplay.getBoundingClientRect();
+    const width = 292, height = popup.offsetHeight || 340;
     const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
     const below = rect.bottom + 8;
     const top = below + height <= window.innerHeight ? below : Math.max(8, rect.top - height - 8);
@@ -57,14 +69,8 @@
     if (!activeInput) return;
     const selected = parseISO(activeInput.value);
     const today = selected || businessDay();
-    if (!selected && view === "days" && !popup.dataset.initialized) {
-      shownYear = today.getFullYear();
-      shownMonth = today.getMonth();
-      popup.dataset.initialized = "1";
-    }
     const title = '<div class="otelsys-date-picker-heading">' +
-      '<button type="button" data-action="prev" aria-label="Önceki">' +
-      (view === "years" ? "‹" : "‹") + '</button>' +
+      '<button type="button" data-action="prev" aria-label="Önceki">‹</button>' +
       '<div class="otelsys-date-picker-title">' +
       '<button type="button" data-action="months">' + MONTHS[shownMonth] + '</button>' +
       '<button type="button" data-action="years">' + shownYear + '</button>' +
@@ -73,8 +79,7 @@
     if (view === "days") {
       const firstDay = (new Date(shownYear, shownMonth, 1).getDay() + 6) % 7;
       const daysInMonth = new Date(shownYear, shownMonth + 1, 0).getDate();
-      const cells = [];
-      WEEKDAYS.forEach((day) => cells.push('<span class="otelsys-date-weekday">' + day + '</span>'));
+      const cells = WEEKDAYS.map((day) => '<span class="otelsys-date-weekday">' + day + '</span>');
       for (let i = 0; i < firstDay; i++) cells.push('<span class="otelsys-date-empty"></span>');
       for (let day = 1; day <= daysInMonth; day++) {
         const iso = toISO(shownYear, shownMonth, day);
@@ -92,42 +97,38 @@
         '<button type="button" data-year="' + year + '"' + (year === shownYear ? ' class="is-selected"' : '') + '>' + year + '</button>'
       ).join("") + '</div>';
     }
-    popup.innerHTML = title + body + '<div class="otelsys-date-picker-footer"><button type="button" data-action="today">İşaretli tarihi seç</button><button type="button" data-action="close">Kapat</button></div>';
-    const footerToday = popup.querySelector('[data-action="today"]');
-    footerToday.textContent = selected ? "Seçili tarihi kullan" : "Bugüne git";
-    footerToday.disabled = !selected && isDisabled(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
-    positionPopup(activeInput);
+    popup.innerHTML = title + body + '<div class="otelsys-date-picker-footer"><button type="button" data-action="today">Bugüne git</button><button type="button" data-action="close">Kapat</button></div>';
+    popup.querySelector('[data-action="today"]').disabled = isDisabled(today.getFullYear(), today.getMonth(), today.getDate());
+    positionPopup();
   }
 
-  function open(input) {
+  function open(input, display) {
     if (input.disabled || input.readOnly) return;
     activeInput = input;
+    activeDisplay = display;
     const value = parseISO(input.value);
-    const reference = value || bound("min") || new Date();
+    const reference = value || bound("min") || businessDay();
     shownYear = reference.getFullYear();
     shownMonth = reference.getMonth();
     yearPageStart = Math.floor(shownYear / 12) * 12;
     view = "days";
     popup = ensurePopup();
     popup.hidden = false;
-    delete popup.dataset.initialized;
     render();
+    display.setAttribute("aria-expanded", "true");
   }
 
   function close() {
     if (popup) popup.hidden = true;
-    const previousInput = activeInput;
-    if (previousInput) {
-      previousInput.removeAttribute("aria-expanded");
-      // Release focus from the date field when the user clicks another control.
-      previousInput.blur();
-    }
+    if (activeDisplay) activeDisplay.setAttribute("aria-expanded", "false");
     activeInput = null;
+    activeDisplay = null;
   }
 
-  function chooseDay(day) {
-    if (!activeInput || isDisabled(shownYear, shownMonth, day)) return;
-    activeInput.value = toISO(shownYear, shownMonth, day);
+  function commitISO(iso) {
+    if (!activeInput || !activeDisplay) return;
+    activeInput.value = iso;
+    activeDisplay.value = toDisplay(iso);
     activeInput.dispatchEvent(new Event("input", {bubbles: true}));
     activeInput.dispatchEvent(new Event("change", {bubbles: true}));
     close();
@@ -136,10 +137,15 @@
   function handleClick(event) {
     const target = event.target.closest("button");
     if (!target || !popup.contains(target) || !activeInput) return;
-    if (target.dataset.day) chooseDay(Number(target.dataset.day));
-    else if (target.dataset.month !== undefined) { shownMonth = Number(target.dataset.month); view = "days"; render(); }
-    else if (target.dataset.year) { shownYear = Number(target.dataset.year); view = "months"; render(); }
-    else {
+    if (target.dataset.day) {
+      if (!isDisabled(shownYear, shownMonth, Number(target.dataset.day))) {
+        commitISO(toISO(shownYear, shownMonth, Number(target.dataset.day)));
+      }
+    } else if (target.dataset.month !== undefined) {
+      shownMonth = Number(target.dataset.month); view = "days"; render();
+    } else if (target.dataset.year) {
+      shownYear = Number(target.dataset.year); view = "months"; render();
+    } else {
       switch (target.dataset.action) {
         case "prev":
           if (view === "days") { shownMonth--; if (shownMonth < 0) { shownMonth = 11; shownYear--; } }
@@ -154,11 +160,9 @@
         case "months": view = "months"; render(); break;
         case "years": view = "years"; yearPageStart = Math.floor(shownYear / 12) * 12; render(); break;
         case "today": {
-          const chosen = parseISO(activeInput.value);
-          if (chosen) chooseDay(chosen.getDate());
-          else {
-            const now = new Date();
-            shownYear = now.getFullYear(); shownMonth = now.getMonth(); view = "days"; render();
+          const now = businessDay();
+          if (!isDisabled(now.getFullYear(), now.getMonth(), now.getDate())) {
+            commitISO(toISO(now.getFullYear(), now.getMonth(), now.getDate()));
           }
           break;
         }
@@ -170,37 +174,54 @@
   function enhance(input) {
     if (input.dataset.otelsysDatePicker === "1" || input.type !== "date") return;
     input.dataset.otelsysDatePicker = "1";
-    input.setAttribute("aria-haspopup", "dialog");
-    input.setAttribute("aria-expanded", "false");
-    input.addEventListener("pointerdown", (event) => {
-      if (input.disabled || input.readOnly) return;
-      event.preventDefault();
-      open(input);
-      input.setAttribute("aria-expanded", "true");
-    });
-    // Prevent the browser's native date popup from opening after our custom picker.
-    input.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (activeInput !== input) {
-        open(input);
-        input.setAttribute("aria-expanded", "true");
+    const display = document.createElement("input");
+    display.type = "text";
+    display.className = (input.className || "") + " otelsys-date-display";
+    display.placeholder = "GG.AA.YYYY";
+    display.autocomplete = "off";
+    display.inputMode = "numeric";
+    display.value = toDisplay(input.value);
+    display.required = input.required;
+    display.setAttribute("aria-label", input.getAttribute("aria-label") || input.labels?.[0]?.textContent || "Tarih");
+    display.setAttribute("aria-haspopup", "dialog");
+    display.setAttribute("aria-expanded", "false");
+    const wrapper = document.createElement("span");
+    wrapper.className = "otelsys-date-input-wrap";
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(display);
+    wrapper.appendChild(input);
+    input.classList.add("otelsys-date-source");
+    input.required = false;
+    input.tabIndex = -1;
+
+    const syncDisplay = () => { display.value = toDisplay(input.value); };
+    input.addEventListener("input", syncDisplay);
+    input.addEventListener("change", syncDisplay);
+    display.addEventListener("input", () => {
+      const iso = parseDisplay(display.value);
+      if (iso) {
+        const min = input.min ? parseISO(input.min) : null;
+        const max = input.max ? parseISO(input.max) : null;
+        const parsed = parseISO(iso);
+        if ((!min || parsed >= min) && (!max || parsed <= max)) {
+          input.value = iso;
+          input.dispatchEvent(new Event("input", {bubbles: true}));
+          input.dispatchEvent(new Event("change", {bubbles: true}));
+        }
+      } else if (display.value.trim() === "") {
+        input.value = "";
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        input.dispatchEvent(new Event("change", {bubbles: true}));
       }
     });
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        open(input);
-        input.setAttribute("aria-expanded", "true");
-      }
+    display.addEventListener("focus", () => open(input, display));
+    display.addEventListener("click", () => open(input, display));
+    display.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(input, display); }
       if (event.key === "Escape" && activeInput === input) close();
     });
-    input.addEventListener("change", () => {
-      if (activeInput === input) {
-        const value = parseISO(input.value);
-        if (value) { shownYear = value.getFullYear(); shownMonth = value.getMonth(); render(); }
-      }
-    });
+    input.addEventListener("change", syncDisplay);
+    input.addEventListener("input", syncDisplay);
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -208,11 +229,11 @@
     document.querySelectorAll('input[type="date"]').forEach(enhance);
     document.addEventListener("click", handleClick);
     document.addEventListener("pointerdown", (event) => {
-      if (popup && !popup.hidden && !popup.contains(event.target) && event.target !== activeInput) close();
+      if (popup && !popup.hidden && !popup.contains(event.target) && event.target !== activeDisplay) close();
     });
     document.addEventListener("keydown", (event) => { if (event.key === "Escape" && activeInput) close(); });
-    window.addEventListener("resize", () => { if (activeInput && popup && !popup.hidden) positionPopup(activeInput); });
-    window.addEventListener("scroll", () => { if (activeInput && popup && !popup.hidden) positionPopup(activeInput); }, true);
+    window.addEventListener("resize", () => { if (activeInput && popup && !popup.hidden) positionPopup(); });
+    window.addEventListener("scroll", () => { if (activeInput && popup && !popup.hidden) positionPopup(); }, true);
     new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
       if (node.nodeType !== 1) return;
       if (node.matches && node.matches('input[type="date"]')) enhance(node);
