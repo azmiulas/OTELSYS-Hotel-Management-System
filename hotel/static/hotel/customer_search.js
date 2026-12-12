@@ -45,15 +45,12 @@
   rows.forEach(row => {
     row.addEventListener("click", () => selectRow(row));
     row.addEventListener("dblclick", () => {
-      // In a reservation/guest-slot lookup, double-click must perform the
-      // same authenticated POST as the Kayıt Seç button. Navigating directly
-      // to that endpoint sends GET and cannot assign the old customer.
       selectRow(row);
-      if (assignmentForm && selectButton && !selectButton.disabled) {
-        selectButton.click();
-      } else if (row.dataset.selectUrl) {
-        window.location.assign(row.dataset.selectUrl);
-      }
+      // Open the correct guest-entry form with the selected legacy customer
+      // loaded into its fields. Saving that form attaches the profile to the
+      // requested reservation guest slot.
+      const targetUrl = row.dataset.entryUrl || row.dataset.selectUrl;
+      if (targetUrl) window.location.assign(targetUrl);
     });
     row.addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") {
