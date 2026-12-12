@@ -5648,6 +5648,12 @@ def room_plan_check_out(request, pk, room_plan_id):
         return render(request, "hotel/checkout.html", {
             "reservation": reservation, "plan": plan, "balance": room_plan_balance(plan),
         })
+    day = current_business_day()
+    accommodation = _checkout_accommodation_details(reservation, day.date, plan)
+    if accommodation:
+        return redirect(
+            f"{reverse('room_posting', args=[pk])}?checkout=1&checkout_plan={plan.pk}&room={plan.room_id}"
+        )
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
@@ -6305,6 +6311,10 @@ def check_out(request, pk):
             "balance": reservation_balance(reservation),
         })
 
+    day = current_business_day()
+    accommodation = _checkout_accommodation_details(reservation, day.date)
+    if accommodation:
+        return redirect(f"{reverse('room_posting', args=[pk])}?checkout=1")
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
