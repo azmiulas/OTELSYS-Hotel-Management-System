@@ -847,3 +847,40 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
 @media (prefers-reduced-motion: reduce) {
   .room-transfer-document-ghost { animation: none; }
 }
+
+
+/* Inline table editing: the cell itself is the editor; never draw a second input frame. */
+td > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+td > textarea,
+td > select,
+td [contenteditable="true"],
+[role="gridcell"] > input:not([type="checkbox"]):not([type="radio"]),
+[role="gridcell"] > textarea,
+[role="gridcell"] > select {
+  box-sizing: border-box !important;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0 2px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+td > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+td > textarea:focus,
+td > select:focus,
+td [contenteditable="true"]:focus,
+[role="gridcell"] > input:focus,
+[role="gridcell"] > textarea:focus,
+[role="gridcell"] > select:focus {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: #ffffc0;
+}
