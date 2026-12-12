@@ -45,7 +45,15 @@
   rows.forEach(row => {
     row.addEventListener("click", () => selectRow(row));
     row.addEventListener("dblclick", () => {
-      if (row.dataset.selectUrl) window.location.assign(row.dataset.selectUrl);
+      // In a reservation/guest-slot lookup, double-click must perform the
+      // same authenticated POST as the Kayıt Seç button. Navigating directly
+      // to that endpoint sends GET and cannot assign the old customer.
+      selectRow(row);
+      if (assignmentForm && selectButton && !selectButton.disabled) {
+        selectButton.click();
+      } else if (row.dataset.selectUrl) {
+        window.location.assign(row.dataset.selectUrl);
+      }
     });
     row.addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") {
