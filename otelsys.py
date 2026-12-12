@@ -2904,7 +2904,7 @@ def open_hotel_management_interface():
             buttons = tk.Frame(dialog, bg="#b0c4dd")
             buttons.pack(fill="x", padx=12, pady=(0, 12))
             tk.Button(buttons, text="Kaydet", command=save_room_change, bg="#5281b9", fg="white").pack(side="left")
-            tk.Button(buttons, text="Vazgeç", command=dialog.destroy).pack(side="right)
+            tk.Button(buttons, text="Vazgeç", command=dialog.destroy).pack(side="right")
 
         def on_tree_double_click(event):
             item_id = tree3.identify_row(event.y)
