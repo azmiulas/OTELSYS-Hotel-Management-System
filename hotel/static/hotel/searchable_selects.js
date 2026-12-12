@@ -74,6 +74,9 @@
   function enhance(select) {
     if (!(select instanceof HTMLSelectElement) || select.multiple ||
         select.disabled || select.dataset.imeEnhanced === "1") return;
+    // Reservation status is a short fixed list; keep its native mobile dropdown
+    // so every status option is shown directly instead of hiding them in a datalist.
+    if (select.name === "booking_status") return;
     select.dataset.imeEnhanced = "1";
 
     const listId = "reservation-ime-options-" + (++listIndex);
