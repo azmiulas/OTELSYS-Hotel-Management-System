@@ -48,14 +48,23 @@
     });
   });
 
-  // Keep the native Android select untouched. Its picker owns Enter/selection;
-  // after a real value change, advance to the next field. This avoids racing
-  // the native picker and accidentally restoring the previous selection.
+  // Native Android select: do not replace its picker or intercept its choice.
+  // The change event is a direct user gesture; move focus synchronously so
+  // Android can reopen the soft keyboard on the next text field.
   form.querySelectorAll("select").forEach((field) => {
     if (field.disabled || field.multiple || field.tabIndex < 0) return;
     field.setAttribute("enterkeyhint", "next");
     field.addEventListener("change", () => {
-      window.setTimeout(() => focusNext(field), 80);
+      focusNext(field);
+    });
+    // If the select itself receives the IME Next/Enter action (for example
+    // when it has no value), advance without requiring a value change.
+    field.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== "NumpadEnter") return;
+      if (event.isComposing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      focusNext(field);
     });
   });
 })();
