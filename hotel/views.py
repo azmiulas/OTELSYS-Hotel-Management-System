@@ -1089,6 +1089,12 @@ def rooms_dashboard(request):
             "guests", "payments", "additional_room_assignments__room", "room_plans__room",
         ).distinct()
     )
+    room_guests_by_room = defaultdict(list)
+    for guest in Guest.objects.filter(
+        room_id__in=[room.pk for room in rooms],
+        reservation__status=Reservation.Status.CHECKED_IN,
+    ).order_by("created_at", "pk"):
+        room_guests_by_room[guest.room_id].append(guest)
     reservations_by_room = defaultdict(list)
     for reservation in reservations:
         if reservation.room_id:
@@ -1117,6 +1123,7 @@ def rooms_dashboard(request):
         room_cards.append({
             "room": room,
             "reservations": reservations_by_room[room.pk],
+            "room_guests": room_guests_by_room[room.pk],
             "candidates": candidates,
             "reservation": selected[0] if selected else None,
             "room_plan": selected[1] if selected else None,
@@ -1144,13 +1151,12 @@ def rooms_dashboard(request):
             for candidate, plan, status, _start, _end in item["candidates"]
         )
         item["departing"] = occupied and item["room_check_out"] <= business_day.date
-        item["guest_count"] = (
-            item["room_plan"].planned_guest_count
-            if occupied and item["room_plan"] and item["room_plan"].planned_guest_count is not None
-            else reservation.guest_count if occupied else 0
-        )
+        actual_room_guest_count = len(item["room_guests"])
+        item["guest_count"] = actual_room_guest_count if occupied else 0
         item["display_guest_count"] = (
-            item["room_plan"].planned_guest_count
+            actual_room_guest_count
+            if actual_room_guest_count
+            else item["room_plan"].planned_guest_count
             if item["room_plan"] and item["room_plan"].planned_guest_count is not None
             else reservation.guest_count if reservation else 0
         )
@@ -1473,6 +1479,12 @@ def room_transfer(request, pk):
                 source = locked_guest.room or (locked_guest.room_plan.room if locked_guest.room_plan_id else None)
                 source_plan = locked_reservation.room_plans.select_for_update().filter(room=source).first() if source else None
                 target_plan = locked_reservation.room_plans.select_for_update().filter(room=target).first() if target else None
+                destination_plan = target_plan or (
+                    ReservationRoomPlan.objects.select_for_update().filter(
+                        room=target, reservation__status=Reservation.Status.CHECKED_IN,
+                    ).exclude(reservation=locked_reservation).first()
+                    if target else None
+                )
                 if not target or target == source:
                     messages.error(request, _("Geçerli ve mevcut odadan farklı bir hedef oda seçin."))
                 elif not transfer_date or not (source_plan.effective_check_in <= transfer_date < source_plan.effective_check_out if source_plan else locked_reservation.check_in <= transfer_date < locked_reservation.check_out):
@@ -1488,9 +1500,9 @@ def room_transfer(request, pk):
                     if source_plan and source_plan.planned_guest_count is not None:
                         source_plan.planned_guest_count = max(0, source_plan.planned_guest_count - 1)
                         source_plan.save(update_fields=["planned_guest_count"])
-                    if target_plan and target_plan.planned_guest_count is not None:
-                        target_plan.planned_guest_count += 1
-                        target_plan.save(update_fields=["planned_guest_count"])
+                    if destination_plan and destination_plan.planned_guest_count is not None:
+                        destination_plan.planned_guest_count += 1
+                        destination_plan.save(update_fields=["planned_guest_count"])
                     messages.success(
                         request,
                         _("%(guest)s, %(source)s numaralı odadan %(target)s numaralı odaya transfer edildi.") % {
@@ -1499,7 +1511,8 @@ def room_transfer(request, pk):
                     )
                     return redirect(
                         f"{reverse('room_folio', args=[locked_reservation.pk])}"
-                        + (f"?room_plan={target_plan.pk}" if target_plan else "")
+                        + f"?room={target.pk}"
+                        + (f"&room_plan={target_plan.pk}" if target_plan else "")
                     )
     
         except Exception:
@@ -4435,8 +4448,19 @@ def room_folio(request, pk):
         unassigned_reservation_balance(reservation) if shared_folio else
         reservation_balance(reservation)
     )
+    room_value = request.GET.get("room", "")
+    room_id = int(room_value) if room_value.isascii() and room_value.isdecimal() and len(room_value) <= 18 else None
+    selected_room = selected_plan.room if selected_plan else None
+    if room_id:
+        selected_room = get_object_or_404(Room, pk=room_id)
+        if selected_room not in reservation.assigned_rooms:
+            raise Http404(_("Bu oda rezervasyona ait değil."))
     guest_queryset = reservation.guests.all()
-    if selected_plan:
+    if selected_room:
+        guest_queryset = Guest.objects.filter(
+            room=selected_room, reservation__status=Reservation.Status.CHECKED_IN,
+        ).order_by("created_at", "pk")
+    elif selected_plan:
         guest_filter = Q(room_plan=selected_plan)
         if selected_plan.room_id:
             guest_filter |= Q(room_plan__isnull=True, room_id=selected_plan.room_id)
@@ -4451,9 +4475,14 @@ def room_folio(request, pk):
                 "first_name": reservation.guest_first_name,
                 "last_name": reservation.guest_last_name,
             })
+    room_capacity = (
+        selected_plan.planned_guest_count
+        if selected_plan and selected_plan.planned_guest_count is not None
+        else reservation.guest_count
+    )
     guest_rows.extend(
         {"pk": None, "first_name": "", "last_name": ""}
-        for _ in range(max(0, reservation.guest_count - len(guest_rows)))
+        for _ in range(max(0, room_capacity - len(guest_rows)))
     )
     business_date = current_business_day().date
     price_form = FolioManualPriceForm(initial={
@@ -4570,8 +4599,9 @@ def room_folio(request, pk):
         "balance": balance,
         "selected_plan": selected_plan, "shared_folio": shared_folio, "scope_active": scope_active,
         "folio_scope_query": (
-            f"room_plan={selected_plan.pk}&" if selected_plan else
-            "folio=shared&" if shared_folio else ""
+            (f"room={selected_room.pk}&" if selected_room else "")
+            + (f"room_plan={selected_plan.pk}&" if selected_plan else
+               "folio=shared&" if shared_folio else "")
         ),
         "has_prepayment": bool(payments),
         "guest_rows": guest_rows,
