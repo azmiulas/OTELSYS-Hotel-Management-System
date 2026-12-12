@@ -2819,11 +2819,104 @@ def open_hotel_management_interface():
 
         tree3.bind("<Button-3>", show_context_menu)
 
-        def on_tree_double_click(_event):
-            selected = tree3.selection()
-            if selected:
-                selected_reservation_id = tree3.item(selected[0], "values")[0]
-                open_details_window(selected_reservation_id, tree3)
+        room_choices = [
+            "100A", "100B", "100C", "100D",
+            *[str(room) for floor in range(1, 6) for room in range(floor * 100 + 1, floor * 100 + 10)],
+            "601A", "602B", "603C", "604D",
+        ]
+
+        def edit_arrival_room(item_id):
+            values = list(tree3.item(item_id, "values"))
+            if not values:
+                return
+            reservation_id = str(values[0])
+            current_room = str(values[8] or "")
+
+            with sqlite3.connect(RESERVATION_DB) as room_conn:
+                reservation = room_conn.execute(
+                    """SELECT g.Check_In, g.Check_Out, COALESCE(r.Durum, 'Rezervasyon')
+                       FROM rezervasyon r
+                       LEFT JOIN giris_cikis_tarihleri g
+                         ON g.reservation_id=r.reservation_id OR g.ID=r.ID
+                       WHERE r.reservation_id=?
+                       ORDER BY g.ID DESC LIMIT 1""",
+                    (reservation_id,),
+                ).fetchone()
+
+            if not reservation:
+                messagebox.showerror("Oda değiştirilemedi", "Rezervasyon bilgileri bulunamadı.", parent=arrival_screen)
+                return
+            check_in, check_out, status = reservation
+            if status == "Check-out":
+                messagebox.showwarning("Oda değiştirilemedi", "Check-out yapılmış rezervasyonun odası değiştirilemez.", parent=arrival_screen)
+                return
+
+            dialog = tk.Toplevel(arrival_screen)
+            dialog.title("Bugünkü Giriş - Oda Değiştir")
+            dialog.transient(arrival_screen)
+            dialog.grab_set()
+            dialog.configure(bg="#b0c4dd")
+            tk.Label(dialog, text=f"Rezervasyon: {reservation_id}", bg="#b0c4dd").pack(anchor="w", padx=12, pady=(12, 4))
+            tk.Label(dialog, text=f"Mevcut oda: {current_room}", bg="#b0c4dd").pack(anchor="w", padx=12)
+            selected_room = tk.StringVar(value=current_room)
+            room_combo = ttk.Combobox(dialog, textvariable=selected_room, values=room_choices, state="readonly", width=18)
+            room_combo.pack(padx=12, pady=10)
+            room_combo.focus_set()
+
+            def save_room_change():
+                new_room = selected_room.get().strip()
+                if not new_room:
+                    messagebox.showwarning("Oda seçilmedi", "Lütfen hedef oda seçin.", parent=dialog)
+                    return
+                if new_room == current_room:
+                    dialog.destroy()
+                    return
+                with sqlite3.connect(RESERVATION_DB) as room_conn:
+                    conflict = room_conn.execute(
+                        """SELECT 1
+                           FROM rezervasyon other
+                           JOIN giris_cikis_tarihleri dates
+                             ON dates.reservation_id=other.reservation_id OR dates.ID=other.ID
+                           WHERE other.Oda_No=?
+                             AND COALESCE(other.Durum, 'Rezervasyon') != 'Check-out'
+                             AND other.reservation_id != ?
+                             AND date(dates.Check_In) < date(?)
+                             AND date(dates.Check_Out) > date(?)
+                           LIMIT 1""",
+                        (new_room, reservation_id, check_out, check_in),
+                    ).fetchone()
+                    if conflict:
+                        messagebox.showerror("Oda dolu", f"{new_room} numaralı oda bu tarihler arasında başka bir rezervasyona atanmış.", parent=dialog)
+                        return
+                    room_conn.execute(
+                        "UPDATE rezervasyon SET Oda_No=? WHERE reservation_id=?",
+                        (new_room, reservation_id),
+                    )
+                    room_conn.commit()
+
+                values[8] = new_room
+                tree3.item(item_id, values=values)
+                refresh_room_buttons()
+                refresh_dashboard_summary()
+                messagebox.showinfo("Oda değiştirildi", f"{current_room} → {new_room}", parent=arrival_screen)
+                dialog.destroy()
+
+            buttons = tk.Frame(dialog, bg="#b0c4dd")
+            buttons.pack(fill="x", padx=12, pady=(0, 12))
+            tk.Button(buttons, text="Kaydet", command=save_room_change, bg="#5281b9", fg="white").pack(side="left")
+            tk.Button(buttons, text="Vazgeç", command=dialog.destroy).pack(side="right)
+
+        def on_tree_double_click(event):
+            item_id = tree3.identify_row(event.y)
+            column_id = tree3.identify_column(event.x)
+            if not item_id:
+                return
+            tree3.selection_set(item_id)
+            if column_id == "#9":
+                edit_arrival_room(item_id)
+                return
+            selected_reservation_id = tree3.item(item_id, "values")[0]
+            open_details_window(selected_reservation_id, tree3)
 
         tree3.bind("<Double-1>", on_tree_double_click)
         tree3.pack(fill=tk.BOTH, expand=True)
