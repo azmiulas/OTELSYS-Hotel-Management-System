@@ -139,7 +139,9 @@
     }
     function render(showAll = false) {
       const query = showAll ? "" : input.value.trim().toLocaleLowerCase("tr-TR");
-      filtered = options().filter((o) => !query || label(o).toLocaleLowerCase("tr-TR").includes(query));
+      const matches = options().filter((o) => !query || label(o).toLocaleLowerCase("tr-TR").includes(query));
+      // Keep mobile rendering light even when the agency list contains thousands of entries.
+      filtered = matches.slice(0, 40);
       menu.replaceChildren();
       activeIndex = filtered.length ? 0 : -1;
       if (!filtered.length) {
@@ -161,6 +163,12 @@
           item.addEventListener("click", () => choose(option, false));
           menu.appendChild(item);
         });
+        if (matches.length > filtered.length) {
+          const more = document.createElement("div");
+          more.className = "reservation-select-empty";
+          more.textContent = `İlk 40 seçenek gösteriliyor. ${matches.length} sonuç var; aramayı daraltın.`;
+          menu.appendChild(more);
+        }
       }
       wrap.classList.add("is-open");
       input.setAttribute("aria-expanded", "true");
