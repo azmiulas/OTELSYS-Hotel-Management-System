@@ -182,7 +182,6 @@
     </div>
 
   </div>
-ide>
   <footer class="folio-statusbar"><span>{% translate "Kullanıcı:" %} {{ request.user.get_username }}</span><span>{% translate "İş Günü:" %} {{ business_day.date|date:"d.m.Y" }}</span><span>{% translate "OTELSYS · Misafir Kartı" %}</span><span>{% translate "Görsel taslak · Soluk işlemler henüz kullanılamıyor" %}</span></footer>
 </section>
 <dialog class="folio-price-dialog" data-folio-price-dialog aria-labelledby="folio-price-title"{% if price_dialog_open %} open{% endif %}>
