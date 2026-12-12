@@ -3807,19 +3807,34 @@ def _room_plan_guest_queryset(plan):
 
 
 def _unique_active_room_guests(queryset):
-    """Hide stale duplicate stay rows so one person is never shown in two rooms."""
+    """Keep one active room row per person, including duplicate customer records."""
     unique = {}
     for guest in queryset:
-        identity_number = (guest.turkish_identity_number or "").strip().casefold()
-        document_number = (guest.document_number or "").strip().casefold()
-        if identity_number:
-            key = ("identity", identity_number)
-        elif document_number:
-            key = ("document", (guest.document_type or "").strip().casefold(), document_number)
-        elif guest.customer_id:
-            key = ("customer", guest.customer_id)
+        first_name = " ".join((guest.first_name or "").split()).casefold()
+        last_name = " ".join((guest.last_name or "").split()).casefold()
+        if first_name or last_name:
+            # The same person can have separate Customer/Guest rows after a
+            # transfer. Name + date of birth + gender links those stale rows
+            # even when one record has no identity number or a different
+            # customer_id.
+            key = (
+                "person",
+                first_name,
+                last_name,
+                guest.birth_date,
+                (guest.gender or "").strip().casefold(),
+            )
         else:
-            key = ("guest", guest.pk)
+            identity_number = (guest.turkish_identity_number or "").strip().casefold()
+            document_number = (guest.document_number or "").strip().casefold()
+            if identity_number:
+                key = ("identity", identity_number)
+            elif document_number:
+                key = ("document", (guest.document_type or "").strip().casefold(), document_number)
+            elif guest.customer_id:
+                key = ("customer", guest.customer_id)
+            else:
+                key = ("guest", guest.pk)
         current = unique.get(key)
         if current is None or (guest.created_at, guest.pk) > (current.created_at, current.pk):
             unique[key] = guest
