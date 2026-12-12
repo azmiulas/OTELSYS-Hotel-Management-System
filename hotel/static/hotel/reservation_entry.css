@@ -342,7 +342,10 @@ td [contenteditable="true"]:focus,
   background: #ffffc0;
 }
 
-/* Guest-name cells in the reservation customer grid stay neutral while editing. */
-.reservation-customer-table td > input[data-guest-field]:focus {
+/* Guest-name cells stay neutral on hover, focus and while typing.
+   Other reservation cells retain the standard yellow focus highlight. */
+.reservation-customer-table td > input[data-guest-field]:is(:hover, :focus, :focus-visible, :active) {
   background: transparent !important;
+  outline: 0 !important;
+  box-shadow: none !important;
 }
