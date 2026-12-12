@@ -350,13 +350,26 @@ td [contenteditable="true"]:focus,
   box-shadow: none !important;
 }
 
-/* Guest name cells: explicitly override the reservation form's yellow focus rule. */
-.reservation-entry .reservation-customer-table td input[data-guest-field],
-.reservation-entry .reservation-customer-table td input[data-guest-field]:hover,
-.reservation-entry .reservation-customer-table td input[data-guest-field]:focus,
-.reservation-entry .reservation-customer-table td input[data-guest-field]:focus-visible,
-.reservation-entry .reservation-customer-table td input[data-guest-field]:active,
-.reservation-entry .reservation-customer-table td:has(input[data-guest-field]:focus) {
+/* Guest name editors (saved guests and dynamically added draft rows):
+   the yellow focus fill belongs to the input's inner rectangle, not the table cell. */
+.reservation-entry .reservation-customer-table td > input:is(
+  [data-guest-field="first_name"],
+  [data-guest-field="last_name"],
+  [data-new-guest-field="first_name"],
+  [data-new-guest-field="last_name"]
+),
+.reservation-entry .reservation-customer-table td > input:is(
+  [data-guest-field="first_name"],
+  [data-guest-field="last_name"],
+  [data-new-guest-field="first_name"],
+  [data-new-guest-field="last_name"]
+):is(:hover, :focus, :focus-visible, :active),
+.reservation-entry .reservation-customer-table td:has(> input:is(
+  [data-guest-field="first_name"],
+  [data-guest-field="last_name"],
+  [data-new-guest-field="first_name"],
+  [data-new-guest-field="last_name"]
+):focus) {
   background: transparent !important;
   background-color: transparent !important;
   outline: 0 !important;
