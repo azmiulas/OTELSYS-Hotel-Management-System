@@ -134,7 +134,20 @@
 
     input.addEventListener("focus", () => requestAnimationFrame(() => input.select()));
     input.addEventListener("input", commitInput);
-    input.addEventListener("change", commitInput);
+    input.addEventListener("change", () => {
+      if (!commitInput()) return;
+      // Android may dismiss the soft keyboard when a datalist suggestion is
+      // picked. Re-focus the same text input so the user can continue with
+      // the next field using the keyboard's Next/Enter key.
+      window.setTimeout(() => {
+        if (!input.isConnected || document.activeElement !== input) {
+          input.focus({ preventScroll: true });
+        } else {
+          input.blur();
+          window.setTimeout(() => input.focus({ preventScroll: true }), 40);
+        }
+      }, 60);
+    });
     input.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== "NumpadEnter") return;
       if (event.isComposing) return;
@@ -148,6 +161,18 @@
     });
   }
 
-  // Reservation header dropdowns only. Lower-tab selects stay unchanged.
-  form.querySelectorAll(".reservation-columns select").forEach(enhance);
+  // Apply the same keyboard-friendly control to every select in the
+  // reservation form: header fields, room-type rows, room assignments,
+  // customer rows and dynamically-added controls.
+  function enhanceAll(root) {
+    if (root instanceof HTMLSelectElement) enhance(root);
+    if (root && root.querySelectorAll) root.querySelectorAll("select").forEach(enhance);
+  }
+  enhanceAll(form);
+  const observer = new MutationObserver((records) => {
+    records.forEach((record) => record.addedNodes.forEach((node) => {
+      if (node.nodeType === Node.ELEMENT_NODE) enhanceAll(node);
+    }));
+  });
+  observer.observe(form, { childList: true, subtree: true });
 })();
