@@ -442,3 +442,55 @@ moveDateConfirmation?.querySelector("[data-move-date-yes]")?.addEventListener("c
 moveDateConfirmation?.querySelector("[data-move-date-no]")?.addEventListener("click", () => {
   moveDateConfirmation.close();
 });
+
+// Keep the room grid moving while a reservation is dragged near any edge.
+// The calendar itself owns both axes, so off-screen rooms and dates remain reachable.
+const blockCalendarScroller = document.querySelector(".block-calendar-wrap");
+if (blockCalendarScroller) {
+  let dragPoint = null;
+  let scrollFrame = 0;
+  const edgeSize = 58;
+  const maxStep = 22;
+
+  const stopAutoScroll = () => {
+    dragPoint = null;
+    if (scrollFrame) cancelAnimationFrame(scrollFrame);
+    scrollFrame = 0;
+  };
+
+  const scrollWhileDragging = () => {
+    if (!dragPoint || !blockCalendarScroller.isConnected) {
+      stopAutoScroll();
+      return;
+    }
+    const rect = blockCalendarScroller.getBoundingClientRect();
+    const speedFor = (position, start, end) => {
+      if (position < start + edgeSize) {
+        return -maxStep * Math.min(1, (start + edgeSize - position) / edgeSize);
+      }
+      if (position > end - edgeSize) {
+        return maxStep * Math.min(1, (position - (end - edgeSize)) / edgeSize);
+      }
+      return 0;
+    };
+    const dx = speedFor(dragPoint.x, rect.left, rect.right);
+    const dy = speedFor(dragPoint.y, rect.top, rect.bottom);
+    if (dx || dy) {
+      blockCalendarScroller.scrollBy({left: dx, top: dy, behavior: "auto"});
+    }
+    scrollFrame = requestAnimationFrame(scrollWhileDragging);
+  };
+
+  blockCalendarScroller.addEventListener("dragover", event => {
+    if (!event.dataTransfer?.types?.includes("text/plain")) return;
+    dragPoint = {x: event.clientX, y: event.clientY};
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(scrollWhileDragging);
+  });
+  ["drop", "dragleave"].forEach(type => {
+    blockCalendarScroller.addEventListener(type, event => {
+      if (type === "drop" || !event.relatedTarget) stopAutoScroll();
+    });
+  });
+  document.addEventListener("dragend", stopAutoScroll);
+  window.addEventListener("blur", stopAutoScroll);
+}
