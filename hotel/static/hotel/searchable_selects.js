@@ -33,13 +33,14 @@
   document.head.appendChild(style);
 
   function focusNext(current) {
+    // Build the sequence from actual editable controls, not buttons/links.
+    // This keeps Enter-as-Tab aligned with the visible reservation form.
     const candidates = Array.from(form.querySelectorAll(
-      'input:not([type="hidden"]):not(.reservation-select-native), textarea, button, a[href], [tabindex]'
-    )).filter((node) => !node.disabled && node.tabIndex >= 0 &&
-      !node.closest("[hidden], [inert]") &&
-      !(node instanceof HTMLInputElement && ["checkbox", "radio"].includes(node.type)) &&
+      'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select:not(.reservation-select-native), textarea'
+    )).filter((node) => !node.disabled && !node.readOnly &&
+      !node.closest("[hidden], [inert], [aria-hidden=" + '"true"' + "]") &&
       node.getAttribute("aria-hidden") !== "true" &&
-      (node.getClientRects().length > 0));
+      node.getClientRects().length > 0);
     const index = candidates.indexOf(current);
     const next = candidates[index + 1];
     if (!next) return;
@@ -49,7 +50,16 @@
     }
   }
 
-  // Enter acts as Tab for text inputs and textareas, without submitting.
+  // Enter acts as Tab for every editable field. Native Tab remains untouched.
+  form.querySelectorAll("select:not(.reservation-select-native)").forEach((field) => {
+    field.setAttribute("enterkeyhint", "next");
+    field.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== "NumpadEnter") return;
+      event.preventDefault();
+      event.stopPropagation();
+      focusNext(field);
+    });
+  });
   form.querySelectorAll("textarea").forEach((field) => {
     if (field.disabled || field.readOnly) return;
     field.setAttribute("enterkeyhint", "next");
@@ -61,7 +71,7 @@
     });
   });
   form.querySelectorAll(
-    'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="date"]):not([type="time"])'
+    'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])'
   ).forEach((field) => {
     if (field.disabled || field.readOnly || field.dataset.reservationSelectSearch) return;
     field.setAttribute("enterkeyhint", "next");
