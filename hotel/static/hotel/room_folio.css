@@ -414,7 +414,7 @@ td [contenteditable="true"]:focus,
   }
   .folio-note [data-folio-note-status] { display: none; }
   .folio-filters {
-    grid-row: 8;
+    grid-row: 6;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -434,7 +434,7 @@ td [contenteditable="true"]:focus,
     table-layout: auto;
   }
   .folio-ledger-footer {
-    grid-row: 6;
+    grid-row: 8;
     display: flex;
     justify-content: space-between;
     flex-wrap: wrap;
