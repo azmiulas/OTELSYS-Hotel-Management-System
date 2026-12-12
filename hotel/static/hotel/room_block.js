@@ -1,9 +1,9 @@
 const dateInput = document.querySelector(".block-date-form input[type='date']");
 dateInput?.addEventListener("change", () => dateInput.form.requestSubmit());
 
-document.querySelector("[data-block-refresh]")?.addEventListener("click", () => {
+document.querySelectorAll("[data-block-refresh]").forEach(button => button.addEventListener("click", () => {
   window.location.reload();
-});
+}));
 
 const normalize = (value) => value.toLocaleLowerCase("tr").trim();
 const filterRows = (input, selector) => {
