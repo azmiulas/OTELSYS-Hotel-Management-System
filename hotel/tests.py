@@ -2803,6 +2803,19 @@ class ReservationWorkflowTests(TestCase):
         reservation.status = Reservation.Status.CHECKED_OUT
         self.assertFalse(reservation_is_active(reservation))
 
+    def test_future_reservation_is_not_shown_on_an_earlier_business_day(self):
+        reservation = self.create_reservation(
+            check_in=self.business_date + timedelta(days=1),
+            check_out=self.business_date + timedelta(days=2),
+        )
+        self.assertFalse(reservation_is_active(reservation, self.business_date))
+        self.assertIsNone(room_reservation_for_today([reservation], self.business_date))
+        self.assertTrue(reservation_is_active(reservation, reservation.check_in))
+        self.assertEqual(
+            room_reservation_for_today([reservation], reservation.check_in),
+            reservation,
+        )
+
 
 class BootstrapAdminCommandTests(TestCase):
     def test_bootstrap_creates_admin_from_environment(self):
