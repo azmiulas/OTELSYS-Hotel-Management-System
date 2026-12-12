@@ -6,14 +6,14 @@
 <script src="{% static 'hotel/room_transfer.js' %}" defer></script>
 {% endblock %}
 {% block content %}
-<section class="transfer-screen" aria-label="{% translate 'Otel durum ekranı' %}">
+<section class="transfer-screen" data-guest-transfer="{% if guest_transfer %}true{% else %}false{% endif %}" aria-label="{% translate 'Otel durum ekranı' %}">
   <div class="transfer-actions">
     <button type="submit" form="room-transfer-form" disabled data-transfer-submit>⇄　{% translate "Transfer Et" %}</button>
     <a href="{% url 'room_folio' reservation.pk %}{% if source_plan %}?room_plan={{ source_plan.pk }}{% endif %}">✖ {% translate "Kapat" %}</a>
   </div>
   <div class="transfer-room-caption">
     <strong>{% translate "Oda No:" %} {{ source_room.number }}</strong>
-    <strong>{% translate "Çıkış Tarih:" %} {{ stay_end|date:"d.m.Y" }}</strong>
+    <strong>{% if guest_transfer %}Kişi: {{ transfer_guest.first_name }} {{ transfer_guest.last_name }}{% else %}{% translate "Çıkış Tarih:" %} {{ stay_end|date:"d.m.Y" }}{% endif %}</strong>
   </div>
   <form method="get" class="transfer-toolbar" id="transfer-toolbar">
     <input type="hidden" name="source_room" value="{{ source_room.pk }}">
@@ -49,7 +49,7 @@
           <td class="transfer-cell{% if cell.is_locked %} is-locked{% elif cell.reservation %}{% if cell.status == 'Check-in' %} is-occupied{% else %} is-reserved{% endif %}{% endif %}{% if cell.is_source %} is-source-cell{% endif %}{% if cell.is_stay_date %} is-stay-date{% endif %}"
               data-transfer-cell data-room-id="{{ row.room.pk }}" data-room-number="{{ row.room.number }}" data-date="{{ cell.date|date:'Y-m-d' }}"
               data-occupied="{% if cell.reservation %}true{% else %}false{% endif %}"
-              data-locked="{% if cell.is_locked %}true{% else %}false{% endif %}" data-stay-date="{% if cell.is_stay_date %}true{% else %}false{% endif %}"
+              data-locked="{% if cell.is_locked %}true{% else %}false{% endif %}" data-stay-date="{% if cell.is_stay_date %}true{% else %}false{% endif %}" data-guest-transfer-target="{% if guest_transfer and row.can_transfer and cell.is_stay_date %}true{% else %}false{% endif %}"
               data-reservation-id="{{ cell.reservation_id|default:'' }}"
               data-reservation-url="{% if cell.reservation %}{% url 'reservation_screen' cell.reservation_id %}{% endif %}"
               data-guest-name="{{ cell.guest_name|default:'' }}"
@@ -71,6 +71,7 @@
   <div class="transfer-selection-status" data-transfer-selection-status>{% translate "Transfer edilecek yeni odayı takvimden seçin." %}</div>
   <form method="post" id="room-transfer-form" class="transfer-submit-form">{% csrf_token %}
     <input type="hidden" name="source_room" value="{{ source_room.pk }}">
+    {% if guest_transfer %}<input type="hidden" name="guest_id" value="{{ transfer_guest.pk }}"><input type="hidden" name="action" value="transfer_guest"><input type="hidden" name="transfer_date" data-transfer-date>{% endif %}
     <input type="hidden" name="target_room" data-transfer-target-room>
     <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
     {% if monthly %}<input type="hidden" name="monthly" value="1">{% endif %}
@@ -84,7 +85,7 @@
 
 <dialog class="transfer-confirm-dialog" data-transfer-confirm-dialog aria-labelledby="transfer-confirm-dialog-title">
   <div class="transfer-confirm-dialog-title" id="transfer-confirm-dialog-title">Onay Ekranı</div>
-  <div class="transfer-confirm-dialog-message">Oda transfer edilecektir. Onaylıyor musunuz?</div>
+  <div class="transfer-confirm-dialog-message">{% if guest_transfer %}{{ transfer_guest.first_name }} {{ transfer_guest.last_name }} seçilen odaya transfer edilecektir. Onaylıyor musunuz?{% else %}Oda transfer edilecektir. Onaylıyor musunuz?{% endif %}</div>
   <div class="transfer-confirm-dialog-actions">
     <button type="button" data-confirm-transfer>✓　Evet</button>
     <button type="button" data-cancel-transfer>✖　Hayır</button>
