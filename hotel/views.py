@@ -6311,6 +6311,11 @@ def check_out(request, pk):
             "balance": reservation_balance(reservation),
         })
 
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related(
+            "guests", "additional_room_assignments__room",
+        ), pk=pk,
+    )
     day = current_business_day()
     accommodation = _checkout_accommodation_details(reservation, day.date)
     if accommodation:
