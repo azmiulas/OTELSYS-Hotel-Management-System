@@ -50,8 +50,9 @@ if (paymentForm) {
       const netUnits = roundDivide(amountUnits * (10000n - discountBps), 10000n);
       const netCents = roundDivide(netUnits, 1000000n);
       const grossCents = roundDivide(amountUnits, 1000000n);
-      const inTry = roundDivide(netCents * rateMicros, 1000000n);
-      const grossTry = roundDivide(grossCents * rateMicros, 1000000n);
+      // Convert the full-precision unit amount first; only the final TL total is rounded.
+      const inTry = roundDivide(netUnits * rateMicros, 1000000000000n);
+      const grossTry = roundDivide(amountUnits * rateMicros, 1000000000000n);
       totalCurrency.value = `${formatCents(netCents)} ${currency.value}`;
       totalTry.value = `${formatCents(paymentForm.hasAttribute("data-gross-total") ? grossTry : inTry)} TL`;
       postingAmount.value = `${formatCents(inTry)} TL`;
