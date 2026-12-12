@@ -7,7 +7,6 @@ const transferButton = document.querySelector("[data-transfer-submit]");
 const syncTransferButtons = disabled => document.querySelectorAll("[data-transfer-submit]").forEach(button => { button.disabled = disabled; });
 const status = document.querySelector("[data-transfer-selection-status]");
 const guestTransferMode = document.querySelector(".transfer-screen")?.dataset.guestTransfer === "true";
-const transferDateInput = transferForm?.querySelector("[data-transfer-date]");
 const contextMenu = document.querySelector("[data-transfer-context-menu]");
 const lockForm = contextMenu?.querySelector("[data-transfer-lock-form]");
 const createLink = contextMenu?.querySelector("[data-create-reservation]");
@@ -17,6 +16,7 @@ let contextCell = null;
 
 
 const transferForm = document.querySelector("#room-transfer-form");
+const transferDateInput = transferForm?.querySelector("[data-transfer-date]");
 const transferConfirmDialog = document.querySelector("[data-transfer-confirm-dialog]");
 const confirmTransferButton = transferConfirmDialog?.querySelector("[data-confirm-transfer]");
 const cancelTransferButton = transferConfirmDialog?.querySelector("[data-cancel-transfer]");
