@@ -84,7 +84,7 @@
           <tbody>
           {% if selected_reservation %}
             {% for room in assigned_rooms %}
-              <tr class="block-assigned-room"><td>{{ room.number }}</td><td>{{ room.room_type }}</td><td>{{ selected_reservation.check_in|date:"d.m.Y" }}</td><td>{{ selected_reservation.check_out|date:"d.m.Y" }}</td><td>{{ selected_reservation.guest_count }}</td></tr>
+              <tr class="block-assigned-room"><td><form method="post" class="block-room-entry-form">{% csrf_token %}<input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}"><input type="hidden" name="reservation" value="{{ selected_reservation.pk }}"><input type="hidden" name="replace_room_id" value="{{ room.pk }}"><input name="room_number" maxlength="10" autocomplete="off" aria-label="{% translate 'Atanmış oda numarasını değiştir' %}" value="{{ room.number }}"></form></td><td>{{ room.room_type }}</td><td>{{ selected_reservation.check_in|date:"d.m.Y" }}</td><td>{{ selected_reservation.check_out|date:"d.m.Y" }}</td><td>{{ selected_reservation.guest_count }}</td></tr>
             {% endfor %}
             {% if assignable %}
               <tr class="block-room-entry">
@@ -195,7 +195,7 @@
     <form method="post">{% csrf_token %}
       <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
       <input type="hidden" name="reservation" value="{{ block_confirmation.reservation }}">
-      <input type="hidden" name="room" value="{{ block_confirmation.room }}">
+      <input type="hidden" name="room" value="{{ block_confirmation.room }}"><input type="hidden" name="replace_room_id" value="{{ block_confirmation.replace_room|default:'' }}">
       <input type="hidden" name="stay_date" value="{{ block_confirmation.stay_date }}">
       <input type="hidden" name="confirm_type_change" value="{{ block_confirmation.token }}">
       <button type="submit">{% translate "✔ Evet" %}</button>
