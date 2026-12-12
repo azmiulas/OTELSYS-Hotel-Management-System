@@ -49,7 +49,7 @@
       // Existing guests are reassigned through the authenticated selection
       // POST. Empty guest slots open their detail form prefilled with the
       // selected legacy customer.
-      if (selectButton?.hasAttribute("data-assignment-guest")) {
+      if (assignmentForm && selectButton && !selectButton.disabled) {
         selectButton.click();
       } else {
         const targetUrl = row.dataset.entryUrl || row.dataset.selectUrl;
