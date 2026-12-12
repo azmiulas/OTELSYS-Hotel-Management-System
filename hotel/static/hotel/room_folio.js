@@ -317,20 +317,21 @@ movementRows.querySelectorAll(".movement-select").forEach((input) => {
   input.checked = selectedMovements.has(input.value);
 });
 
-function activateCell(cell) {
-  if (!cell || !cell.closest("tr")?.querySelector(".movement-select")) return;
-  movementRows.querySelector(".movement-cell-active")?.classList.remove("movement-cell-active");
-  cell.classList.add("movement-cell-active");
+function activateRow(row) {
+  if (!row || !row.querySelector(".movement-select")) return;
+  movementRows.querySelector(".movement-row-active")?.classList.remove("movement-row-active");
+  row.classList.add("movement-row-active");
 }
 
 movementRows.addEventListener("click", (event) => {
-  activateCell(event.target.closest("td"));
+  const row = event.target.closest("tr");
+  if (row && movementRows.contains(row)) activateRow(row);
 });
 
 movementRows.addEventListener("keydown", (event) => {
   if (event.target.matches("tr") && (event.key === "Enter" || event.key === " ")) {
     event.preventDefault();
-    activateCell(event.target.cells[0]);
+    activateRow(event.target);
   }
 });
 
@@ -355,7 +356,7 @@ ledgerBody.addEventListener("contextmenu", (event) => {
   const rowInput = row?.querySelector(".movement-select");
   if (!rowInput) return;
   event.preventDefault();
-  activateCell(event.target.closest("td"));
+  activateRow(row);
   movementRows.querySelectorAll(".movement-select").forEach((input) => { input.checked = false; });
   rowInput.checked = true;
   selectedMovements = new Set([rowInput.value]);
