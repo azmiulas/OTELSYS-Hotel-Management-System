@@ -89,6 +89,9 @@ function clearGuestSelection() {
     guestTransferLink.href = "#";
     guestTransferLink.setAttribute("aria-disabled", "true");
     guestTransferLink.classList.add("is-disabled");
+    guestTransferLink.style.pointerEvents = "none";
+    guestTransferLink.style.opacity = "";
+    guestTransferLink.tabIndex = -1;
     guestTransferLink.title = "Önce misafir satırını seçin";
   }
 }
@@ -103,7 +106,9 @@ function selectGuestRow(row) {
     cell.style.setProperty("color", "#fff", "important");
   });
   row.querySelectorAll("a").forEach((link) => link.style.setProperty("color", "#fff", "important"));
-  const guestId = row.dataset.guestId || "";
+  const guestLink = row.querySelector('a[href*="/guests/"]');
+  const guestId = row.dataset.guestId ||
+    guestLink?.pathname.match(/\/guests\/(\d+)\/?$/)?.[1] || "";
   if (cancelGuestInput) cancelGuestInput.value = guestId;
   if (guestTransferLink) {
     const allowed = Boolean(guestId);
@@ -114,6 +119,9 @@ function selectGuestRow(row) {
     }
     guestTransferLink.setAttribute("aria-disabled", allowed ? "false" : "true");
     guestTransferLink.classList.toggle("is-disabled", !allowed);
+    guestTransferLink.style.pointerEvents = allowed ? "auto" : "none";
+    guestTransferLink.style.opacity = allowed ? "1" : "";
+    guestTransferLink.tabIndex = allowed ? 0 : -1;
     guestTransferLink.title = allowed
       ? "Seçilen misafiri aynı rezervasyonun başka odasına aktar"
       : "Kayıtlı misafir seçin";
@@ -121,16 +129,17 @@ function selectGuestRow(row) {
 }
 
 guestRows?.addEventListener("click", (event) => {
-  const row = event.target.closest("tr[data-guest-row]");
-  if (!row || !guestRows.contains(row) || event.button !== 0 ||
+  const target = event.target instanceof Element ? event.target : event.target.parentElement;
+  const row = target?.closest("tr[data-guest-row]");
+  if (!row || !guestRows.contains(row) ||
       event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   selectGuestRow(row);
   if (event.detail >= 2) {
-    const link = event.target.closest("a") || row.querySelector("a");
+    const link = target.closest("a") || row.querySelector("a");
     if (link) openCustomerDetail(link.href);
   }
-});
+}, true);
 
 document.addEventListener("click", (event) => {
   if (!guestRows || guestRows.contains(event.target)) return;
