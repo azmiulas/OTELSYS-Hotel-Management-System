@@ -6,11 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% translate "Müşteri Arama Ekranı" %} · OTELSYS</title>
   <link rel="stylesheet" href="{% static 'hotel/customer.css' %}">
-  <script src="{% static 'hotel/customer_search.js' %}?v=existing-guest-old-customer-4" defer></script>
+  <script src="{% static 'hotel/customer_search.js' %}?v=assignment-plan-old-customer-5" defer></script>
   <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
 </head>
 <body>
-<main class="customer-window customer-search" data-customer-assignment="{% if assignment_guest or assignment_slot %}true{% else %}false{% endif %}" data-customer-error="{% translate 'Müşteri seçimi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.' %}">
+<main class="customer-window customer-search" data-customer-assignment="{% if assignment_guest or assignment_plan or assignment_slot %}true{% else %}false{% endif %}" data-customer-error="{% translate 'Müşteri seçimi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.' %}">
   <header class="window-title">{% translate "Müşteri Arama Ekranı" %}</header>
   <div class="customer-toolbar">
     <button type="button" id="select-customer" disabled{% if assignment_guest %} data-assignment-url="{% url 'reservation_guest_customer' reservation.pk assignment_guest.pk %}" data-assignment-guest="true"{% elif assignment_plan %} data-assignment-url="{% url 'reservation_room_plan_guest_slot_customer' reservation.pk assignment_plan.pk assignment_slot %}"{% elif assignment_slot %} data-assignment-url="{% url 'reservation_guest_slot_customer' reservation.pk assignment_slot %}"{% endif %}>{% translate "Kayıt Seç" %}</button>
@@ -24,7 +24,7 @@
     <span id="customer-count"></span>
   </div>
   {% if messages %}<div class="customer-messages">{% for message in messages %}<div>{{ message }}</div>{% endfor %}</div>{% endif %}
-  {% if assignment_guest or assignment_slot %}<p id="customer-selection-error" role="alert" hidden></p><form hidden data-customer-assignment-form>{% csrf_token %}</form>{% endif %}
+  {% if assignment_guest or assignment_plan or assignment_slot %}<p id="customer-selection-error" role="alert" hidden></p><form hidden data-customer-assignment-form>{% csrf_token %}</form>{% endif %}
   <div class="customer-table-wrap">
     <table class="customer-table">
       <thead>
