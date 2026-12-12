@@ -214,12 +214,12 @@
         input.dispatchEvent(new Event("change", {bubbles: true}));
       }
     });
+    // Keyboard tabbing into a date field only focuses it; it must not
+    // open the calendar. Open the picker by tapping/clicking or pressing Enter.
     display.addEventListener("focus", () => {
       if (display.dataset.skipNextCalendarOpen === "1") {
         delete display.dataset.skipNextCalendarOpen;
-        return;
       }
-      open(input, display);
     });
     display.addEventListener("click", () => open(input, display));
     display.addEventListener("keydown", (event) => {
