@@ -227,7 +227,7 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     // Reservation stays available on every cell: create on empty cells, open details on reserved cells.
     link.hidden = false;
     if (hasReservation && cell.dataset.reservation) {
-      link.href = `/reservations/${cell.dataset.reservation}/`;
+      link.href = `/reservations/${cell.dataset.reservation}/screen/`;
       link.removeAttribute("data-reservation-modal");
     } else {
       const url = new URL(link.href, window.location.href);
