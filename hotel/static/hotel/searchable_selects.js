@@ -18,6 +18,28 @@
   document.head.appendChild(style);
 
   const optionLabel = (option) => (option.textContent || "").trim();
+  const enabledOptions = (select) => Array.from(select.options).filter(
+    (option) => !option.disabled && option.value !== ""
+  );
+
+  function focusNext(current) {
+    const candidates = Array.from(form.querySelectorAll(
+      'input:not([type="hidden"]), textarea, select, button, a[href], [tabindex]'
+    ));
+    const currentIndex = candidates.indexOf(current);
+    for (let i = currentIndex + 1; i < candidates.length; i += 1) {
+      const node = candidates[i];
+      if (node.disabled || node.tabIndex < 0 || node.closest("[hidden], [inert]")) continue;
+      if (node.getAttribute("aria-hidden") === "true") continue;
+      const rect = node.getBoundingClientRect();
+      if (!rect.width && !rect.height) continue;
+      node.focus();
+      if (node instanceof HTMLInputElement && node.type === "text") {
+        requestAnimationFrame(() => node.select());
+      }
+      return;
+    }
+  }
 
   function enhance(select) {
     if (!(select instanceof HTMLSelectElement) || select.dataset.searchableEnhanced === "1") return;
@@ -34,7 +56,8 @@
     input.setAttribute("autocomplete", "off");
     input.setAttribute("autocapitalize", "off");
     input.setAttribute("spellcheck", "false");
-    input.setAttribute("enterkeyhint", "done");
+    input.setAttribute("enterkeyhint", "next");
+    input.enterKeyHint = "next";
     input.dataset.searchableSelectInput = "1";
 
     const label = select.getAttribute("aria-label") ||
@@ -48,35 +71,35 @@
 
     const syncOptions = () => {
       list.replaceChildren();
-      for (const option of select.options) {
-        if (option.disabled || option.value === "") continue;
+      for (const option of enabledOptions(select)) {
         const item = document.createElement("option");
         item.value = optionLabel(option);
         list.appendChild(item);
       }
       const selected = select.selectedOptions[0];
-      input.value = selected ? optionLabel(selected) : "";
+      if (document.activeElement !== input) input.value = selected ? optionLabel(selected) : "";
       input.disabled = select.disabled;
       input.required = select.required;
     };
 
-    const chooseTypedValue = () => {
-      const typed = input.value.trim();
-      const match = Array.from(select.options).find((option) =>
-        !option.disabled && option.value !== "" && optionLabel(option).toLocaleLowerCase() === typed.toLocaleLowerCase()
+    const choosePrefix = () => {
+      const typed = input.value.trim().toLocaleLowerCase();
+      if (!typed) return null;
+      const match = enabledOptions(select).find((option) =>
+        optionLabel(option).toLocaleLowerCase().startsWith(typed)
       );
       if (match) {
         select.value = match.value;
+        input.value = optionLabel(match);
         select.dispatchEvent(new Event("input", { bubbles: true }));
         select.dispatchEvent(new Event("change", { bubbles: true }));
-      } else {
-        const blank = Array.from(select.options).find((option) => option.value === "");
-        if (!typed && blank) select.value = "";
-        else {
-          const selected = select.selectedOptions[0];
-          input.value = selected ? optionLabel(selected) : "";
-        }
       }
+      return match || null;
+    };
+
+    const restoreSelected = () => {
+      const selected = select.selectedOptions[0];
+      input.value = selected ? optionLabel(selected) : "";
     };
 
     select.addEventListener("change", syncOptions);
@@ -85,12 +108,21 @@
         if (document.activeElement === input) input.select();
       });
     });
-    input.addEventListener("change", chooseTypedValue);
-    input.addEventListener("blur", chooseTypedValue);
+    input.addEventListener("change", () => {
+      if (!choosePrefix()) restoreSelected();
+    });
+    input.addEventListener("blur", () => {
+      if (!choosePrefix()) restoreSelected();
+    });
     input.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        const selected = select.selectedOptions[0];
-        input.value = selected ? optionLabel(selected) : "";
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!choosePrefix() && !input.value.trim()) restoreSelected();
+        focusNext(input);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        restoreSelected();
         input.blur();
       }
     });
@@ -122,13 +154,16 @@
   form.addEventListener("submit", () => {
     form.querySelectorAll("select[data-searchable-enhanced='1']").forEach((select) => {
       const input = select.nextElementSibling;
-      if (input?.matches("[data-searchable-select-input]")) {
-        const typed = input.value.trim();
-        const match = Array.from(select.options).find((option) =>
-          !option.disabled && option.value !== "" && optionLabel(option).toLocaleLowerCase() === typed.toLocaleLowerCase()
-        );
-        if (match) select.value = match.value;
-      }
+      if (input?.matches("[data-searchable-select-input]")) chooseOnSubmit(select, input);
     });
   });
+
+  function chooseOnSubmit(select, input) {
+    const typed = input.value.trim().toLocaleLowerCase();
+    if (!typed) return;
+    const match = enabledOptions(select).find((option) =>
+      optionLabel(option).toLocaleLowerCase().startsWith(typed)
+    );
+    if (match) select.value = match.value;
+  }
 })();
