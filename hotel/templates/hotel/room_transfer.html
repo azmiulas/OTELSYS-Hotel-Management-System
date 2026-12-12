@@ -3,7 +3,7 @@
 {% block title %}{% translate "Otel Durum Ekranı" %} · OTELSYS{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'hotel/room_transfer.css' %}">
-<script src="{% static 'hotel/room_transfer.js' %}?v=guest-transfer-dblclick-2" defer></script>
+<script src="{% static 'hotel/room_transfer.js' %}?v=guest-transfer-target-fix-3" defer></script>
 {% endblock %}
 {% block content %}
 <section class="transfer-screen" data-guest-transfer="{% if guest_transfer %}true{% else %}false{% endif %}" aria-label="{% translate 'Otel durum ekranı' %}">
