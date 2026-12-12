@@ -81,7 +81,8 @@ if (guestTransferLink) {
   guestTransferLink.tabIndex = 0;
   guestTransferLink.addEventListener("click", (event) => {
     event.preventDefault();
-    const guestId = selectedGuestId || guestRows?.querySelector("tr[data-guest-row].guest-row-active")?.dataset.guestId;
+    const selectedRow = guestRows?.querySelector("tr[data-guest-row][aria-selected=\"true\"]") || guestRows?.querySelector("tr[data-guest-row].guest-row-active");
+    const guestId = selectedGuestId || selectedRow?.dataset.guestId || guestRows?.dataset.selectedGuestId;
     if (!guestId) {
       window.alert("Önce transfer edilecek misafir satırını seçin.");
       return;
@@ -104,6 +105,7 @@ function clearGuestSelection() {
     row.querySelectorAll("a").forEach((link) => link.style.removeProperty("color"));
   });
   selectedGuestId = "";
+  if (guestRows) delete guestRows.dataset.selectedGuestId;
   if (cancelGuestInput) cancelGuestInput.value = "";
   if (guestTransferLink) {
     // Bağlantıyı fiziksel olarak devre dışı bırakma: mobil tarayıcıda
@@ -133,6 +135,7 @@ function selectGuestRow(row) {
   const guestId = row.dataset.guestId ||
     guestLink?.pathname.match(/\/guests\/(\d+)\/?$/)?.[1] || "";
   selectedGuestId = guestId;
+  if (guestRows) guestRows.dataset.selectedGuestId = guestId;
   if (cancelGuestInput) cancelGuestInput.value = guestId;
   if (guestTransferLink) {
     const allowed = Boolean(guestId);
@@ -152,11 +155,17 @@ function selectGuestRow(row) {
   }
 }
 
+// Mobil dokunmada seçim click olayından önce garanti altına alınır.
+guestRows?.addEventListener("pointerdown", (event) => {
+  const target = event.target instanceof Element ? event.target : event.target.parentElement;
+  const row = target?.closest("tr[data-guest-row]");
+  if (row && guestRows.contains(row)) selectGuestRow(row);
+}, true);
+
 guestRows?.addEventListener("click", (event) => {
   const target = event.target instanceof Element ? event.target : event.target.parentElement;
   const row = target?.closest("tr[data-guest-row]");
-  if (!row || !guestRows.contains(row) ||
-      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (!row || !guestRows.contains(row)) return;
   event.preventDefault();
   selectGuestRow(row);
   if (event.detail >= 2) {
@@ -165,15 +174,8 @@ guestRows?.addEventListener("click", (event) => {
   }
 }, true);
 
-document.addEventListener("click", (event) => {
-  if (!guestRows || guestRows.contains(event.target)) return;
-  // Transfer menüsünü açmak veya Kişi Transfer bağlantısına dokunmak
-  // seçili misafiri temizlememeli.
-  const clickedElement = event.target instanceof Element ? event.target : event.target.parentElement;
-  const transferMenu = guestTransferLink?.closest(".folio-menu");
-  if (guestTransferLink?.contains(clickedElement) || transferMenu?.contains(clickedElement)) return;
-  clearGuestSelection();
-});
+// Seçim, kullanıcı başka bir misafir satırına dokunana kadar korunur.
+// Menü açma ve kapatma seçim durumunu artık sıfırlamaz.
 
 const customerDialog = document.querySelector("[data-customer-detail-dialog]");
 const customerFrame = customerDialog?.querySelector("[data-customer-detail-frame]");
