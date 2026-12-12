@@ -1083,3 +1083,56 @@ td [contenteditable="true"]:focus,
   .room-block-duration-dialog .shared-confirmation-buttons { justify-content: stretch; }
   .room-block-duration-dialog .shared-confirmation-buttons button { flex: 1 1 0; }
 }
+
+
+/* Compact, freely resizable Gün Sayısı dialog. */
+.room-block-duration-dialog {
+  width: min(320px, calc(100vw - 24px));
+  min-width: 180px;
+  min-height: 112px;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100dvh - 12px);
+  height: auto;
+  resize: both;
+  overflow: auto;
+}
+.room-block-duration-dialog form {
+  grid-template-columns: minmax(0, 1fr) minmax(64px, 84px);
+  gap: 8px;
+  padding: 9px 10px 10px;
+}
+.room-block-duration-dialog .room-block-duration-titlebar {
+  min-height: 34px;
+  padding: 0 7px 0 10px;
+  font-size: 13px;
+}
+.room-block-duration-dialog .room-block-close {
+  flex-basis: 26px;
+  width: 26px;
+  min-width: 26px;
+  height: 25px;
+  font-size: 22px;
+}
+.room-block-duration-dialog input {
+  height: 30px;
+  padding: 3px 6px;
+  font-size: 14px;
+}
+.room-block-duration-dialog .shared-confirmation-buttons {
+  gap: 5px;
+}
+.room-block-duration-dialog button:not(.room-block-close) {
+  min-height: 29px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+@media (max-width: 230px) {
+  .room-block-duration-dialog form {
+    grid-template-columns: minmax(0, 1fr) 72px;
+    gap: 5px;
+    padding: 7px;
+  }
+  .room-block-duration-dialog .shared-confirmation-buttons button {
+    flex: 1 1 100%;
+  }
+}
