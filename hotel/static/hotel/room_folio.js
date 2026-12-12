@@ -78,9 +78,33 @@ let selectedGuestId = "";
 // Böylece mobil tarayıcıda menü açılırken JavaScript seçim state'ine bağımlı kalmaz.
 if (guestTransferLink) {
   guestTransferLink.style.setProperty("pointer-events", "auto", "important");
-  guestTransferLink.classList.remove("is-disabled");
-  guestTransferLink.removeAttribute("aria-disabled");
   guestTransferLink.tabIndex = 0;
+  // Read the selected row at the exact moment of activation. Do not rely on
+  // a JS variable that can be reset by another event or mobile menu toggle.
+  guestTransferLink.addEventListener("click", (event) => {
+    event.preventDefault();
+    const rows = [...(guestRows?.querySelectorAll("tr[data-guest-row]") || [])];
+    const selectedRow = rows.find((row) =>
+      row.classList.contains("guest-row-active") ||
+      row.getAttribute("aria-selected") === "true" ||
+      [...row.cells].some((cell) => {
+        const color = cell.style.getPropertyValue("background-color").replace(/\\s/g, "");
+        return color === "rgb(114,156,219)" || color === "#729cdb";
+      })
+    );
+    const guestId = selectedRow?.getAttribute("data-guest-id") ||
+      selectedRow?.dataset.guestId ||
+      selectedGuestId ||
+      guestTransferLink.dataset.selectedGuestId ||
+      "";
+    if (!guestId) {
+      window.alert("Misafir satırı seçimi algılanmadı. Satırın üzerine tekrar dokunun.");
+      return;
+    }
+    const transferUrl = new URL(guestTransferLink.dataset.baseUrl, window.location.origin);
+    transferUrl.searchParams.set("guest_id", guestId);
+    window.location.assign(transferUrl.href);
+  });
 }
 
 function clearGuestSelection() {
