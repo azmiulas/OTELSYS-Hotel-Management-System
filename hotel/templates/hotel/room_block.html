@@ -145,6 +145,9 @@
     </table>
   </div>
 </section>
+<nav class="block-mobile-actions" aria-label="Mobil hızlı işlemler">
+ <a href="{% url 'rooms' %}">Oda Planı</a><a href="{% url 'reservation_list' %}">Rezervasyonlar</a><button type="button" data-block-refresh>Yenile</button>
+</nav>
 <dialog class="block-confirmation block-stay-dialog" data-block-stay-dialog aria-labelledby="block-stay-title">
   <form method="dialog" data-block-stay-form>
     <div class="block-confirm-title" id="block-stay-title">Rezervasyon Süresi</div>
