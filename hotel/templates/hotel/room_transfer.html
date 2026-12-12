@@ -17,11 +17,12 @@
   </div>
   <form method="get" class="transfer-toolbar" id="transfer-toolbar">
     <input type="hidden" name="source_room" value="{{ source_room.pk }}">
+    {% if guest_transfer %}<input type="hidden" name="guest_id" value="{{ transfer_guest.pk }}">{% endif %}
     <label class="visually-hidden" for="{{ date_form.date.id_for_label }}">{% translate "Başlangıç tarihi" %}</label>
     {{ date_form.date }}
     <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" aria-label="{% translate 'Bitiş tarihi' %}" data-end-date>
-    <a class="transfer-arrow" href="?source_room={{ source_room.pk }}&amp;date={{ previous_date|date:'Y-m-d' }}{% if monthly %}&amp;monthly=1{% endif %}{% if long_date %}&amp;long_date=1{% endif %}{% if simple %}&amp;simple=1{% endif %}{% if show_price %}&amp;show_price=1{% endif %}{% if selected_room_type %}&amp;room_type={{ selected_room_type|urlencode }}{% endif %}" aria-label="{% translate 'Önceki tarih' %}">◀</a>
-    <a class="transfer-arrow" href="?source_room={{ source_room.pk }}&amp;date={{ next_date|date:'Y-m-d' }}{% if monthly %}&amp;monthly=1{% endif %}{% if long_date %}&amp;long_date=1{% endif %}{% if simple %}&amp;simple=1{% endif %}{% if show_price %}&amp;show_price=1{% endif %}{% if selected_room_type %}&amp;room_type={{ selected_room_type|urlencode }}{% endif %}" aria-label="{% translate 'Sonraki tarih' %}">▶</a>
+    <a class="transfer-arrow" href="?source_room={{ source_room.pk }}&amp;date={{ previous_date|date:'Y-m-d' }}{% if guest_transfer %}&amp;guest_id={{ transfer_guest.pk }}{% endif %}{% if monthly %}&amp;monthly=1{% endif %}{% if long_date %}&amp;long_date=1{% endif %}{% if simple %}&amp;simple=1{% endif %}{% if show_price %}&amp;show_price=1{% endif %}{% if selected_room_type %}&amp;room_type={{ selected_room_type|urlencode }}{% endif %}" aria-label="{% translate 'Önceki tarih' %}">◀</a>
+    <a class="transfer-arrow" href="?source_room={{ source_room.pk }}&amp;date={{ next_date|date:'Y-m-d' }}{% if guest_transfer %}&amp;guest_id={{ transfer_guest.pk }}{% endif %}{% if monthly %}&amp;monthly=1{% endif %}{% if long_date %}&amp;long_date=1{% endif %}{% if simple %}&amp;simple=1{% endif %}{% if show_price %}&amp;show_price=1{% endif %}{% if selected_room_type %}&amp;room_type={{ selected_room_type|urlencode }}{% endif %}" aria-label="{% translate 'Sonraki tarih' %}">▶</a>
     <label><input type="checkbox" name="long_date" value="1" data-long-date{% if long_date %} checked{% endif %}> {% translate "Uzun Tarih" %}</label>
     <label><input type="checkbox" name="monthly" value="1" data-monthly-toggle{% if monthly %} checked{% endif %}> {% translate "Aylık Otel Durum" %}</label>
     <select name="room_type" aria-label="{% translate 'Oda tipi' %}" data-room-type>
