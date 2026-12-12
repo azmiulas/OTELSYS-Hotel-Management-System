@@ -679,17 +679,6 @@ def reservation_detail(request, pk):
 
 @login_required
 def room_folio(request, pk):
-    if request.method == "POST":
-        reservation = get_object_or_404(Reservation, pk=pk)
-        staff_note = request.POST.get("staff_note", "").strip()
-        if len(staff_note) > 10000:
-            messages.error(request, _("Not en fazla 10.000 karakter olabilir."))
-        else:
-            reservation.staff_note = staff_note
-            reservation.save(update_fields=["staff_note"])
-            messages.success(request, _("Misafir notu kaydedildi."))
-        return redirect("room_folio", pk=pk)
-
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
             "guests", "payments__created_by", "audit_postings__audit",
