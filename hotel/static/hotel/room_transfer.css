@@ -189,3 +189,29 @@ body[data-transfer-palette="2"] .transfer-calendar td.is-locked { background:#4b
 .transfer-calendar tbody tr.is-right-dragging { cursor: grabbing; opacity: .78; }
 .transfer-calendar tbody tr.is-drag-target td:nth-child(-n+3) { background: #fff0b8 !important; color: #111 !important; box-shadow: inset 0 0 0 2px #245b9b; }
 .transfer-drag-source-label { display: block; margin-top: 2px; padding: 2px 3px; border: 1px solid #1c4d93; background: #fff4c7; color: #111; font: bold 11px Tahoma, Arial, sans-serif; white-space: nowrap; }
+
+/* Mobile room transfer: show one date column and keep transfer actions reachable. */
+@media (max-width:760px){
+ html,body{height:100%;overflow:hidden}.page.room-transfer-page{height:100dvh}
+ .transfer-screen{height:100dvh;grid-template-rows:0 auto auto minmax(0,1fr) 0}
+ .transfer-actions{display:none}
+ .transfer-room-caption{min-height:38px;flex-wrap:wrap;gap:12px;padding:4px 8px;font-size:12px}
+ .transfer-toolbar{flex-wrap:nowrap;overflow-x:auto;min-height:42px;padding:4px;gap:7px;scrollbar-width:thin}
+ .transfer-toolbar>*{flex:0 0 auto}.transfer-toolbar input[type=date]{min-height:34px;width:126px;font-size:14px}
+ .transfer-toolbar select,.transfer-toolbar button{min-height:34px}
+ .transfer-calendar-wrap{min-height:0;overflow:auto;padding-bottom:60px}
+ .transfer-calendar{width:100%;min-width:0;table-layout:fixed}
+ .transfer-calendar th:nth-child(1),.transfer-calendar td:nth-child(1){width:25%;min-width:0}
+ .transfer-calendar th:nth-child(2),.transfer-calendar td:nth-child(2){width:15%;min-width:0}
+ .transfer-calendar th:nth-child(3),.transfer-calendar td:nth-child(3){width:12%;min-width:0}
+ .transfer-calendar th:nth-child(n+5),.transfer-calendar td:nth-child(n+5){display:none}
+ .transfer-calendar th:nth-child(4),.transfer-calendar td:nth-child(4){width:48%;min-width:0}
+ .transfer-calendar th,.transfer-calendar td{height:36px;padding:4px 3px;white-space:normal;overflow-wrap:anywhere}
+ .transfer-calendar td span{display:block;line-height:1.2}
+ .transfer-context-menu{width:min(230px,calc(100vw - 24px))}
+ .transfer-context-menu a,.transfer-context-menu button{min-height:42px;padding:10px 14px;font-size:14px}
+ .transfer-selection-status{position:fixed;right:0;bottom:52px;left:0;z-index:8;min-height:32px;padding:5px 8px;white-space:normal}
+ .transfer-mobile-actions{position:fixed;z-index:20;right:0;bottom:0;left:0;display:flex;gap:8px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-top:1px solid #758ba9;background:#e4e8f0}
+ .transfer-mobile-actions button,.transfer-mobile-actions a{flex:1;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #879bb7;background:linear-gradient(#fff,#cbd0dc);color:#111;font:bold 12px Tahoma,Arial,sans-serif;text-decoration:none}
+}
+@media (min-width:761px){.transfer-mobile-actions{display:none}}
