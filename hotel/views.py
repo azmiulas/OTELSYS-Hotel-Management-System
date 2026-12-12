@@ -3567,7 +3567,8 @@ def reservation_edit(request, pk):
                         messages.success(request, _("Rezervasyon güncellendi."))
                         if modal:
                             return render(request, "hotel/walk_in_saved.html", {"reservation": updated})
-                        return redirect("reservation_screen", pk=pk)
+                        target = reverse("reservation_screen", args=[pk])
+                    return redirect(f"{target}?modal=1" if modal else target)
     room_type_plans = _room_type_plan_context(reservation)
     if room_type_error and room_type_rows:
         room_type_plans = _room_type_plan_context(rows=room_type_rows)
@@ -3733,7 +3734,8 @@ def reservation_screen(request, pk):
             Reservation.Status.CANCELLED,
         )
     ):
-        return redirect("reservation_edit", pk=pk)
+        target = reverse("reservation_edit", args=[pk])
+        return redirect(f"{target}?modal=1" if modal else target)
     if request.method == "POST":
         if request.POST.get("action") == "assign_guest_room_plans":
             error = None
