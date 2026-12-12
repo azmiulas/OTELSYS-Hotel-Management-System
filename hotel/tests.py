@@ -6298,7 +6298,7 @@ class ReservationWorkflowTests(TestCase):
         free = next(card for card in cards if f'aria-label="{free_room.number} numaralı oda işlemleri"' in card)
         self.assertIn("Acente/Firma: Atlas &amp; Tur", occupied)
         self.assertIn(f'Rezervasyon No: {reservation.reservation_id}', occupied)
-        self.assertIn("Rez. Grup Ad: Desteklenmiyor", occupied)
+        self.assertIn("Rez. Grup Adı: Ada Yilmaz", occupied)
         self.assertIn("Rezervasyon sahibi: Ada Yilmaz", occupied)
         self.assertIn("Kişi Adet: 2 · Çocuk: 1", occupied)
         self.assertIn(f"Giriş Tarihi: {reservation.check_in:%d.%m.%Y}", occupied)
