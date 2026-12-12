@@ -202,9 +202,11 @@ document.querySelectorAll("[data-arrival-row]").forEach(row => {
     }
   });
 });
-document.querySelectorAll("[data-grid-cell]").forEach(cell => {
+document.querySelectorAll("[data-grid-cell], [data-block-date-cell]").forEach(cell => {
   cell.addEventListener("click", () => {
+    document.querySelector(".block-calendar tr.is-row-selected")?.classList.remove("is-row-selected");
     document.querySelector(".block-calendar .is-selected")?.classList.remove("is-selected");
+    cell.closest("tr")?.classList.add("is-row-selected");
     cell.classList.add("is-selected");
   });
 });
