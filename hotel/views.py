@@ -2415,10 +2415,12 @@ def room_payment(request, pk):
         form.add_error("currency", rate_error)
     if request.method == "POST" and form.is_valid():
         cleaned = form.cleaned_data
-        total_currency = (
+        precise_total_currency = (
             cleaned["amount"] * (Decimal("100") - cleaned["discount_percent"]) / Decimal("100")
-        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        total_try = (total_currency * cleaned["exchange_rate"]).quantize(
+        )
+        total_currency = precise_total_currency.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        # Convert using the unrounded currency amount so the operator can tune an exact TL total.
+        total_try = (precise_total_currency * cleaned["exchange_rate"]).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
         with transaction.atomic():
@@ -2537,10 +2539,12 @@ def room_posting(request, pk):
         form.add_error("currency", rate_error)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
-        total_currency = (data["amount"] * (Decimal("100") - data["discount_percent"]) / 100).quantize(
+        precise_total_currency = data["amount"] * (Decimal("100") - data["discount_percent"]) / Decimal("100")
+        total_currency = precise_total_currency.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        # Convert using the unrounded currency amount so the operator can tune an exact TL total.
+        total_try = (precise_total_currency * data["exchange_rate"]).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP,
         )
-        total_try = (total_currency * data["exchange_rate"]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         with transaction.atomic():
             day = lock_business_day()
             locked = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
