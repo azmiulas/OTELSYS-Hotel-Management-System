@@ -22,11 +22,12 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
   document.querySelectorAll(".room-actions[open]").forEach((menu) => { menu.open = false; });
   const url = new URL(link.href, window.location.href);
-  const title = link.dataset.modalTitle || defaultPaymentTitle;
+  const title = link.dataset.checkoutModal ? "Checkout" : (link.dataset.modalTitle || defaultPaymentTitle);
   paymentFrame.title = title;
   paymentDialog.setAttribute("aria-label", title);
-  const isPosting = Boolean(link.dataset.modalTitle);
+  const isPosting = Boolean(link.dataset.modalTitle) && !link.dataset.checkoutModal;
   paymentDialog.classList.toggle("is-posting", isPosting);
+  paymentDialog.classList.toggle("is-checkout", Boolean(link.dataset.checkoutModal));
   paymentError.querySelector("[data-payment-error-text]").hidden = isPosting;
   paymentError.querySelector("[data-posting-error-text]").hidden = !isPosting;
   paymentFallback.textContent = isPosting ? paymentFallback.dataset.postingLabel : paymentFallback.dataset.paymentLabel;
@@ -43,7 +44,7 @@ paymentDialog.addEventListener("cancel", (event) => {
 });
 paymentDialog.addEventListener("close", () => {
   paymentBusy = false;
-  paymentDialog.classList.remove("is-posting");
+  paymentDialog.classList.remove("is-posting", "is-checkout");
   paymentFrame.removeAttribute("src");
 });
 paymentFrame.addEventListener("load", () => {
