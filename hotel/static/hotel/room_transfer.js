@@ -246,6 +246,13 @@ document.querySelectorAll(".transfer-room-type, .transfer-room-number, .transfer
   });
 });
 document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
+ if(window.matchMedia?.("(pointer: coarse)").matches){
+  let timer=null,origin=null;
+  const cancel=()=>{if(timer)window.clearTimeout(timer);timer=null};
+  cell.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch")return;origin={x:e.clientX,y:e.clientY};cancel();timer=window.setTimeout(()=>{cell.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:origin.x,clientY:origin.y}));timer=null},550)});
+  cell.addEventListener("pointermove",e=>{if(!origin||Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>12)cancel()});
+  ["pointerup","pointercancel","pointerleave"].forEach(t=>cell.addEventListener(t,cancel));
+ }
   cell.addEventListener("click", () => {
     const row = cell.closest("[data-transfer-room-row]");
     const sameRoom = row?.classList.contains("is-source-room");
