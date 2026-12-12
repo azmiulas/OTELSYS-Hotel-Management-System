@@ -78,9 +78,28 @@ guestRows.addEventListener("change", (event) => {
   if (detailLink && guestLink) detailLink.href = guestLink.href;
 });
 function selectGuestRow(row) {
-  if (!row) return;
-  guestRows.querySelector(".guest-row-active")?.classList.remove("guest-row-active");
+  if (!row || !guestRows) return;
+  guestRows.querySelectorAll("[data-guest-row].guest-row-active").forEach((item) => {
+    item.classList.remove("guest-row-active");
+    item.setAttribute("aria-selected", "false");
+  });
   row.classList.add("guest-row-active");
+  row.setAttribute("aria-selected", "true");
+  if (!guestTransferLink) return;
+  const guestId = row.dataset.guestId;
+  const allowed = Boolean(guestId);
+  if (allowed) {
+    const transferUrl = new URL(guestTransferLink.dataset.baseUrl, window.location.origin);
+    transferUrl.searchParams.set("guest_id", guestId);
+    guestTransferLink.href = transferUrl.href;
+  } else {
+    guestTransferLink.href = "#";
+  }
+  guestTransferLink.setAttribute("aria-disabled", allowed ? "false" : "true");
+  guestTransferLink.classList.toggle("is-disabled", !allowed);
+  guestTransferLink.title = allowed
+    ? "Seçilen misafiri aynı rezervasyonun başka odasına aktar"
+    : "Kayıtlı misafir seçin";
 }
 
 const customerDialog = document.querySelector("[data-customer-detail-dialog]");
@@ -143,24 +162,9 @@ guestRows.addEventListener("click", (event) => {
   const row = event.target.closest("[data-guest-row]");
   if (!row || event.button !== 0 ||
       event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  if (event.target.closest("input")) return;
-  event.preventDefault();
+  if (!event.target.closest("input")) event.preventDefault();
   selectGuestRow(row);
-  if (guestTransferLink) {
-    const guestId = row.dataset.guestId;
-    const allowed = Boolean(guestId);
-    if (allowed) {
-      const transferUrl = new URL(guestTransferLink.dataset.baseUrl, window.location.origin);
-      transferUrl.searchParams.set("guest_id", guestId);
-      guestTransferLink.href = transferUrl.href;
-    } else {
-      guestTransferLink.href = "#";
-    }
-    guestTransferLink.setAttribute("aria-disabled", allowed ? "false" : "true");
-    guestTransferLink.classList.toggle("is-disabled", !allowed);
-    guestTransferLink.title = allowed ? "Seçilen misafiri aynı rezervasyonun başka odasına aktar" : "Kayıtlı misafir seçin";
-  }
-  if (event.detail >= 2) {
+  if (event.detail >= 2 && !event.target.closest("input")) {
     const link = event.target.closest("a") || row.querySelector("a");
     if (link) openCustomerDetail(link.href);
   }
