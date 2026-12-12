@@ -32,6 +32,7 @@ let roomDragStart = null;
 let roomDragSource = null;
 let roomDragTarget = null;
 let roomDragLabel = null;
+let roomDocumentGhost = null;
 let pendingRoomTransfer = null;
 let roomTransferConfirmStage = "type";
 
@@ -91,7 +92,35 @@ function clearRoomDragPreview() {
     .forEach(room => room.classList.remove("is-transfer-drop-target"));
   roomDragLabel?.remove();
   roomDragLabel = null;
+  roomDocumentGhost?.remove();
+  roomDocumentGhost = null;
   roomDragTarget = null;
+}
+
+function createRoomDocumentGhost() {
+  const sourceDocument = roomDragSource?.querySelector(".room-folder-document");
+  if (!sourceDocument) return;
+  const rect = sourceDocument.getBoundingClientRect();
+  roomDocumentGhost = sourceDocument.cloneNode(true);
+  roomDocumentGhost.classList.add("room-transfer-document-ghost");
+  roomDocumentGhost.removeAttribute("aria-hidden");
+  const sourceNumber = document.createElement("span");
+  sourceNumber.className = "room-transfer-document-number";
+  sourceNumber.textContent = roomDragSource.dataset.roomNumber || "";
+  roomDocumentGhost.prepend(sourceNumber);
+  roomDocumentGhost.style.width = `${rect.width}px`;
+  roomDocumentGhost.style.height = `${rect.height}px`;
+  roomDocumentGhost.style.left = `${rect.left}px`;
+  roomDocumentGhost.style.top = `${rect.top}px`;
+  document.body.append(roomDocumentGhost);
+}
+
+function moveRoomDocumentGhost(x, y) {
+  if (!roomDocumentGhost) return;
+  const width = roomDocumentGhost.offsetWidth;
+  const height = roomDocumentGhost.offsetHeight;
+  roomDocumentGhost.style.left = `${x - width / 2}px`;
+  roomDocumentGhost.style.top = `${y - height / 2}px`;
 }
 
 function submitRoomTransfer(source, target, confirmDifferentType = false) {
@@ -137,21 +166,21 @@ function activateRoomDrag() {
   roomDragActive = true;
   roomDragPending = false;
   roomDragSource.classList.add("is-room-transfer-dragging");
+  createRoomDocumentGhost();
   roomMenus().forEach(closeRoomMenu);
   document.querySelectorAll(".room-info").forEach(info => { info.hidden = true; });
 }
 
 function updateRoomDragTarget(x, y) {
+  moveRoomDocumentGhost(x, y);
   const hit = document.elementFromPoint(x, y);
   const target = hit instanceof Element ? hit.closest(".room-card-wrap") : null;
-  clearRoomDragPreview();
+  document.querySelectorAll(".room-card-wrap.is-transfer-drop-target")
+    .forEach(room => room.classList.remove("is-transfer-drop-target"));
+  roomDragTarget = null;
   if (target && target !== roomDragSource) {
     roomDragTarget = target;
     target.classList.add("is-transfer-drop-target");
-    roomDragLabel = document.createElement("div");
-    roomDragLabel.className = "room-transfer-drag-label";
-    roomDragLabel.textContent = roomDragSource.dataset.roomNumber || "";
-    target.append(roomDragLabel);
   }
 }
 
