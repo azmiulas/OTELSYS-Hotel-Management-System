@@ -1493,46 +1493,107 @@ def room_transfer(request, pk):
                     reservation=locked_reservation,
                 )
                 target = Room.objects.select_for_update().filter(pk=target_id).first()
-                assigned_rooms = list(locked_reservation.assigned_rooms)
-                source = locked_guest.room or (locked_guest.room_plan.room if locked_guest.room_plan_id else None)
-                source_plan = locked_reservation.room_plans.select_for_update().filter(room=source).first() if source else None
-                target_plan = locked_reservation.room_plans.select_for_update().filter(room=target).first() if target else None
+                source = locked_guest.room or (
+                    locked_guest.room_plan.room if locked_guest.room_plan_id else None
+                )
+                source_plan = (
+                    locked_reservation.room_plans.select_for_update().filter(room=source).first()
+                    if source else None
+                )
+                target_plan = (
+                    locked_reservation.room_plans.select_for_update().filter(room=target).first()
+                    if target else None
+                )
                 destination_plan = target_plan or (
-                    ReservationRoomPlan.objects.select_for_update().filter(
-                        room=target, reservation__status=Reservation.Status.CHECKED_IN,
+                    ReservationRoomPlan.objects.select_for_update().select_related("reservation").filter(
+                        room=target,
+                        reservation__status=Reservation.Status.CHECKED_IN,
                     ).exclude(reservation=locked_reservation).first()
                     if target else None
                 )
+                destination_reservation = (
+                    destination_plan.reservation if destination_plan else None
+                )
+                if target and destination_reservation is None and target_plan is None:
+                    destination_reservation = Reservation.objects.select_for_update().filter(
+                        Q(room=target)
+                        | Q(additional_room_assignments__room=target)
+                        | Q(room_plans__room=target),
+                        status=Reservation.Status.CHECKED_IN,
+                    ).exclude(pk=locked_reservation.pk).distinct().first()
+                if target_plan is not None:
+                    destination_reservation = locked_reservation
+
                 if not target or target == source:
                     messages.error(request, _("Geçerli ve mevcut odadan farklı bir hedef oda seçin."))
-                elif not transfer_date or not (source_plan.effective_check_in <= transfer_date < source_plan.effective_check_out if source_plan else locked_reservation.check_in <= transfer_date < locked_reservation.check_out):
-                    messages.error(request, _("Rezervasyonun konaklama tarihleri içinde bir gün seçin."))
-                elif source not in assigned_rooms or (locked_guest.room_id and locked_guest.room_id != source.pk) or (locked_guest.room_plan_id and locked_guest.room_plan.room_id != source.pk):
+                elif not transfer_date:
+                    messages.error(request, _("Geçerli bir transfer tarihi seçin."))
+                elif source not in locked_reservation.assigned_rooms:
+                    messages.error(request, _("Misafirin mevcut odası bu rezervasyona ait değil."))
+                elif (
+                    (locked_guest.room_id and locked_guest.room_id != source.pk)
+                    or (locked_guest.room_plan_id and locked_guest.room_plan.room_id != source.pk)
+                ):
                     messages.error(request, _("Misafirin oda bilgisi değişmiş; lütfen ekranı yenileyin."))
                 elif source_plan and source_plan.effective_status != Reservation.Status.CHECKED_IN:
                     messages.error(request, _("Misafirin kaynak odasında aktif check-in bulunamadı."))
+                elif not (
+                    source_plan.effective_check_in <= transfer_date < source_plan.effective_check_out
+                    if source_plan else
+                    locked_reservation.check_in <= transfer_date < locked_reservation.check_out
+                ):
+                    messages.error(request, _("Rezervasyonun konaklama tarihleri içinde bir gün seçin."))
+                elif destination_reservation and (
+                    destination_reservation.status != Reservation.Status.CHECKED_IN
+                    or not (
+                        destination_plan.effective_check_in <= transfer_date < destination_plan.effective_check_out
+                        if destination_plan else
+                        destination_reservation.check_in <= transfer_date < destination_reservation.check_out
+                    )
+                ):
+                    messages.error(request, _("Hedef odada seçilen tarihte aktif check-in bulunamadı."))
+                elif destination_reservation and destination_reservation.pk != locked_reservation.pk and (
+                    locked_reservation.guests.count() <= 1
+                ):
+                    messages.error(request, _("Transfer sonrası kaynak rezervasyonda en az bir misafir kalmalıdır."))
+                elif destination_reservation and destination_reservation.pk != locked_reservation.pk and (
+                    destination_reservation.guest_count >= MAX_GUESTS_PER_CHECK_IN
+                ):
+                    messages.error(request, _("Hedef rezervasyonun kişi kapasitesi dolu."))
                 else:
+                    previous_reservation = locked_reservation
+                    locked_guest.reservation = destination_reservation or locked_reservation
                     locked_guest.room = target
-                    locked_guest.room_plan = target_plan
-                    locked_guest.save(update_fields=["room", "room_plan"])
+                    locked_guest.room_plan = destination_plan
+                    locked_guest.save(update_fields=["reservation", "room", "room_plan"])
+
                     if source_plan and source_plan.planned_guest_count is not None:
                         source_plan.planned_guest_count = max(0, source_plan.planned_guest_count - 1)
                         source_plan.save(update_fields=["planned_guest_count"])
                     if destination_plan and destination_plan.planned_guest_count is not None:
                         destination_plan.planned_guest_count += 1
                         destination_plan.save(update_fields=["planned_guest_count"])
+
+                    if locked_guest.reservation_id != previous_reservation.pk:
+                        previous_reservation.guest_count = max(1, previous_reservation.guest_count - 1)
+                        locked_guest.reservation.guest_count += 1
+                        previous_reservation.save(update_fields=["guest_count"])
+                        locked_guest.reservation.save(update_fields=["guest_count"])
+
                     messages.success(
                         request,
                         _("%(guest)s, %(source)s numaralı odadan %(target)s numaralı odaya transfer edildi.") % {
                             "guest": str(locked_guest), "source": source.number, "target": target.number,
                         },
                     )
+                    if locked_guest.reservation_id != previous_reservation.pk:
+                        return redirect("room_folio", pk=locked_guest.reservation_id)
                     return redirect(
-                        f"{reverse('room_folio', args=[destination_plan.reservation_id if destination_plan else locked_reservation.pk])}"
+                        f"{reverse('room_folio', args=[locked_reservation.pk])}"
                         + f"?room={target.pk}"
                         + (f"&room_plan={destination_plan.pk}" if destination_plan else "")
                     )
-    
+
         except Exception:
             logger.exception(
                 "Guest transfer failed: reservation_id=%s guest_id=%s target_room_id=%s",
