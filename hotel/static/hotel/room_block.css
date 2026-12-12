@@ -120,3 +120,9 @@ body.room-block-view .drawer-backdrop { display: none !important; }
   .block-upper { grid-template-columns: minmax(360px, 45%) minmax(460px, 55%); overflow-x: auto; }
   .block-arrivals, .block-selected { overflow: hidden; }
 }
+
+.block-stay-dialog { width: min(300px, calc(100vw - 24px)); }
+.block-stay-dialog form { padding: 0; }
+.block-stay-label { display: block; margin: 14px 12px 5px; font-weight: bold; }
+.block-stay-dialog input[type="number"] { display: block; width: calc(100% - 24px); margin: 0 12px; padding: 7px; border: 1px solid #999; background: #fff; color: #111; font: 14px Tahoma, Arial, sans-serif; }
+.block-stay-dialog .block-confirm-buttons { margin-top: 10px; }
