@@ -4593,6 +4593,14 @@ def room_folio(request, pk):
             "additional_room_assignments__room",
         ), pk=pk,
     )
+    if request.method == "POST" and request.POST.get("action") == "save_reservation_description":
+        if reservation.status == Reservation.Status.CANCELLED:
+            return JsonResponse({"ok": False, "error": _("İptal edilmiş rezervasyon düzenlenemez.")}, status=400)
+        description = request.POST.get("reservation_description", "")
+        if len(description) > 10000:
+            return JsonResponse({"ok": False, "error": _("Açıklama en fazla 10.000 karakter olabilir.")}, status=400)
+        Reservation.objects.filter(pk=reservation.pk).update(reservation_description=description)
+        return JsonResponse({"ok": True})
     payments, postings, manual_postings, movements = folio_movements(reservation)
     selected_plan = None
     shared_folio = request.GET.get("folio") == "shared" and reservation.room_count > 1
