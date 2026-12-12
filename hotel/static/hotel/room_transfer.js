@@ -226,8 +226,7 @@ document.querySelectorAll("[data-transfer-room-row]").forEach(row => {
       if (event.target.closest("[data-transfer-cell]")) return;
       const preferredDate = dateInput?.value || "";
       const eligibleCells = [...row.querySelectorAll("[data-transfer-cell]")].filter(cell =>
-        cell.dataset.guestTransferTarget === "true" &&
-        cell.dataset.stayDate === "true"
+        row.dataset.available === "true" && cell.dataset.stayDate === "true"
       );
       const targetCell = eligibleCells.find(cell => cell.dataset.date === preferredDate) || eligibleCells[0];
       if (targetCell) targetCell.click();
@@ -247,7 +246,7 @@ document.querySelectorAll("[data-transfer-room-row]").forEach(row => {
       const clickedCell = event.target.closest("[data-transfer-cell]");
       const preferredDate = dateInput?.value || "";
       const eligibleCells = [...row.querySelectorAll("[data-transfer-cell]")].filter(cell =>
-        cell.dataset.guestTransferTarget === "true" && cell.dataset.stayDate === "true"
+        row.dataset.available === "true" && cell.dataset.stayDate === "true"
       );
       const targetCell = clickedCell && eligibleCells.includes(clickedCell)
         ? clickedCell
@@ -291,7 +290,7 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
     const sameRoom = row?.classList.contains("is-source-room");
     selectRow(row);
     const unavailable = row?.dataset.available !== "true" || cell.dataset.stayDate !== "true" ||
-      (guestTransferMode ? cell.dataset.guestTransferTarget !== "true" : cell.dataset.occupied === "true") ||
+      (guestTransferMode ? row?.dataset.available !== "true" : cell.dataset.occupied === "true") ||
       (!guestTransferMode && cell.dataset.locked === "true");
     document.querySelector(".transfer-calendar .is-selected")?.classList.remove("is-selected");
     document.querySelector(".transfer-calendar tr.is-target-room")?.classList.remove("is-target-room");
