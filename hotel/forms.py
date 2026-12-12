@@ -555,20 +555,33 @@ class ReservationEntryForm(ReservationForm):
         self.fields["currency"].label = _("Döviz")
         self.fields["origin_country"].choices = country_choices()
         agency = self.instance.agency if self.instance.pk else ""
-        registered_agencies = list(
-            Reservation.objects.exclude(agency="")
-            .values_list("agency", flat=True)
-            .distinct()
-            .order_by("agency")
-        )
-        registered_agencies = [
-            (name, name) for name in registered_agencies if name and name.strip()
+        agency_names = [
+            "Agoda",
+            "Airbnb",
+            "Booking.com",
+            "Expedia",
+            "Hotelbeds",
+            "Hotels.com",
+            "Jolly Tur",
+            "Kayak",
+            "Mr & Mrs Smith",
+            "Odamax (ETS)",
+            "Otelz.com",
+            "Tablet Hotels",
+            "Tatilbudur",
+            "Tatilsepeti",
+            "Trip.com",
+            "TripAdvisor",
+            "Trivago",
         ]
-        if agency and agency not in {value for value, _label in registered_agencies}:
-            registered_agencies.insert(0, (agency, agency))
+        # Keep an older reservation's existing agency selectable without
+        # adding obsolete values to the standard list for new reservations.
+        if agency and agency not in agency_names:
+            agency_names.append(agency)
+        agency_names.sort(key=str.casefold)
         self.fields["agency"] = forms.ChoiceField(
             label=_("Acente"), required=False,
-            choices=[("", _("Acente seçin")), *registered_agencies],
+            choices=[("", ""), *[(name, name) for name in agency_names]],
         )
         self.fields["board"] = forms.ChoiceField(
             label=_("Pansiyon Tip"), choices=[("RO", "RO"), ("BB", "BB")], initial="RO",
