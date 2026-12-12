@@ -632,9 +632,9 @@ class ReservationEntryForm(ReservationForm):
         self.fields["booking_status"].required = True
         self.fields["price"].required = False
 
-        self.fields["booking_status"].choices = [
-            (value, label) for value, label in self.fields["booking_status"].choices if value
-        ]
+        # Restore the complete booking-status list; Garanti is only
+        # the initial selection for a new reservation.
+        self.fields["booking_status"].choices = Reservation.BookingStatus.choices
         if self.instance.pk and not self.instance.booking_status:
             self.fields["booking_status"].choices = [("", "—"), *self.fields["booking_status"].choices]
             if self.instance.status == Reservation.Status.CANCELLED:
