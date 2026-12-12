@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% translate "Folyo Görüntü" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/folio_preview.css' %}"><script src="{% static 'hotel/folio_preview.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/folio_preview.css' %}?v=compact-paper-20261212"><script src="{% static 'hotel/folio_preview.js' %}" defer></script>{% endblock %}
 {% block content %}
 <section class="folio-preview">
   <nav class="preview-toolbar" aria-label="{% translate 'Folyo işlemleri' %}">
