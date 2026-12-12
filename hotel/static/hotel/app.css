@@ -899,3 +899,38 @@ td [contenteditable="true"]:focus,
   box-shadow: none !important;
   -webkit-tap-highlight-color: transparent !important;
 }
+
+
+/* All native popup windows can be resized from their lower-right edge or sides. */
+.reservation-dialog,
+.reservation-search-dialog,
+.shared-confirmation,
+.room-block-duration-dialog,
+.room-statistics-dialog {
+  box-sizing: border-box;
+  resize: both;
+  overflow: auto;
+  min-width: 260px;
+  min-height: 180px;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100dvh - 12px);
+}
+.reservation-dialog iframe,
+.reservation-search-dialog iframe {
+  min-width: 240px;
+  min-height: 150px;
+}
+.room-statistics-dialog {
+  min-width: 300px;
+  min-height: 220px;
+}
+@media (max-width: 760px) {
+  .reservation-dialog,
+  .reservation-search-dialog,
+  .shared-confirmation,
+  .room-block-duration-dialog,
+  .room-statistics-dialog {
+    max-width: calc(100vw - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+}
