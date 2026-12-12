@@ -638,3 +638,31 @@ td [contenteditable="true"]:focus,
     min-height: 230px;
   }
 }
+
+
+/* Folio workspace reserves a tall, fixed working canvas even when it has no rows. */
+.folio-bottom {
+  align-items: stretch !important;
+}
+.folio-ledger {
+  min-height: clamp(500px, 64vh, 760px) !important;
+  height: auto !important;
+  align-self: stretch !important;
+}
+.folio-ledger-body {
+  flex: 1 1 auto !important;
+  min-height: clamp(410px, 54vh, 650px) !important;
+  height: auto !important;
+  box-sizing: border-box;
+}
+@media (max-width: 760px), (max-height: 739px) {
+  .folio-ledger {
+    min-height: 480px !important;
+    height: auto !important;
+  }
+  .folio-ledger-body {
+    flex: none !important;
+    min-height: 420px !important;
+    height: auto !important;
+  }
+}
