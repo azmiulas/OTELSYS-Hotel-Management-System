@@ -319,8 +319,19 @@ movementRows.querySelectorAll(".movement-select").forEach((input) => {
 
 function activateRow(row) {
   if (!row || !row.querySelector(".movement-select")) return;
-  movementRows.querySelector(".movement-row-active")?.classList.remove("movement-row-active");
+  const previous = movementRows.querySelector(".movement-row-active");
+  if (previous && previous !== row) {
+    previous.classList.remove("movement-row-active");
+    previous.querySelectorAll("td").forEach((cell) => {
+      cell.style.removeProperty("background-color");
+      cell.style.removeProperty("color");
+    });
+  }
   row.classList.add("movement-row-active");
+  row.querySelectorAll("td").forEach((cell) => {
+    cell.style.setProperty("background-color", "#729cdb", "important");
+    cell.style.setProperty("color", "#fff", "important");
+  });
 }
 
 movementRows.addEventListener("click", (event) => {
