@@ -86,5 +86,4 @@ if (stayForm) {
     updateRoomCheckOutDates();
   });
   updateStayDays();
-  updateRoomCheckOutDates();
 }
