@@ -492,6 +492,12 @@ class ReservationForm(forms.ModelForm):
 
 
 class ReservationEntryForm(ReservationForm):
+    booking_status = forms.ChoiceField(
+        label=_("Rezervasyon Durum"),
+        choices=Reservation.BookingStatus.choices,
+        required=True,
+        widget=forms.Select(),
+    )
     stay_days = forms.IntegerField(label=_("Kaç Gün"), min_value=0, max_value=365, required=True, widget=forms.TextInput(attrs={"inputmode": "numeric", "pattern": "[0-9]*", "min": "0", "max": "365", "data-stay-days": "1", "autocomplete": "off"}))
     commission_type = forms.ChoiceField(
         label=_("Komisyon Tip"), required=False,
