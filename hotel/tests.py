@@ -1727,6 +1727,61 @@ class ReservationWorkflowTests(TestCase):
         self.client.logout()
         self.assertEqual(self.client.get(url, {"format": "pdf"}).status_code, 302)
 
+    def test_single_guest_transfer_moves_guest_into_target_reservation(self):
+        source_room = self.room
+        target_room = Room.objects.exclude(pk=source_room.pk).first()
+        source = self.create_reservation(
+            reservation_id="GUEST-MOVE-SOURCE", status=Reservation.Status.CHECKED_IN,
+            guest_count=2, checked_in_on=self.business_date,
+        )
+        target = self.create_reservation(
+            reservation_id="GUEST-MOVE-TARGET", room=target_room,
+            status=Reservation.Status.CHECKED_IN, guest_count=1,
+            checked_in_on=self.business_date, guest_first_name="Hicran",
+        )
+        doruk = self.create_saved_guest(
+            source, first_name="Doruk", document_number="DORUK-PASSPORT",
+        )
+        doruk.room = source_room
+        doruk.save(update_fields=["room"])
+        burak = self.create_saved_guest(
+            source, first_name="Burak", document_number="BURAK-PASSPORT",
+        )
+        burak.room = source_room
+        burak.save(update_fields=["room"])
+        hicran = self.create_saved_guest(
+            target, first_name="Hicran", document_number="HICRAN-PASSPORT",
+        )
+        hicran.room = target_room
+        hicran.save(update_fields=["room"])
+
+        response = self.client.post(
+            reverse("room_transfer", args=[source.pk]),
+            {
+                "action": "transfer_guest",
+                "guest_id": doruk.pk,
+                "source_room": source_room.pk,
+                "target_room": target_room.pk,
+                "transfer_date": self.business_date.isoformat(),
+                "date": self.business_date.isoformat(),
+            },
+        )
+
+        self.assertRedirects(response, reverse("room_folio", args=[target.pk]))
+        doruk.refresh_from_db()
+        source.refresh_from_db()
+        target.refresh_from_db()
+        self.assertEqual(doruk.reservation_id, target.pk)
+        self.assertEqual(doruk.room_id, target_room.pk)
+        self.assertEqual(doruk.document_number, "DORUK-PASSPORT")
+        self.assertEqual(source.guest_count, 1)
+        self.assertEqual(target.guest_count, 2)
+        self.assertCountEqual(source.guests.all(), [burak])
+        self.assertCountEqual(target.guests.all(), [hicran, doruk])
+        self.assertContains(self.client.get(reverse("room_folio", args=[source.pk])), "Burak")
+        self.assertNotContains(self.client.get(reverse("room_folio", args=[source.pk])), "Doruk")
+        self.assertContains(self.client.get(reverse("room_folio", args=[target.pk])), "Doruk")
+
     def test_room_folio_displays_actual_data_and_preserves_existing_actions(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
         self.create_saved_guest(reservation)
