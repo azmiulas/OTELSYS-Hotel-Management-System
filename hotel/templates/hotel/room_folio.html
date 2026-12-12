@@ -84,13 +84,7 @@
   </div>
   <div class="folio-bottom">
     <div class="folio-ledger">
-      <form method="post" class="folio-note">
-        {% csrf_token %}
-        <label for="folio-staff-note">{% translate "Oda mesajı / rezervasyon notu" %}</label>
-        {% if reservation.ota_guest_note %}<div class="folio-ota-note"><strong>OTA:</strong> {{ reservation.ota_guest_note|linebreaksbr }}</div>{% endif %}
-        <textarea id="folio-staff-note" name="staff_note" maxlength="10000" aria-label="{% translate 'Oda mesajı / rezervasyon notu' %}">{{ reservation.staff_note }}</textarea>
-        <button type="submit">{% translate "Kaydet" %}</button>
-      </form>
+      <div class="folio-note">{% translate "Oda mesajı / rezervasyon notu" %} <span>—</span></div>
       <div class="folio-filters"><label><input type="checkbox" disabled> {% translate "İptal Göster" %}</label><label><input type="checkbox" disabled> {% translate "Oda" %}</label><label><input type="checkbox" disabled> {% translate "Extralar" %}</label><label><input type="checkbox" disabled> Break Down</label></div>
       <div class="folio-ledger-body">
         <table class="folio-table movement-table" data-selection-key="folio-selection-{{ request.user.pk }}-{{ reservation.pk }}">
