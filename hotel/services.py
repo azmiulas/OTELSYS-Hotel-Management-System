@@ -22,7 +22,7 @@ def reservation_is_active(reservation, today=None):
         return True
     if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
         return False
-    return reservation.check_out is None or reservation.check_out >= today
+    return reservation.check_in <= today and (reservation.check_out is None or reservation.check_out >= today)
 
 
 def room_reservation_for_today(reservations, today=None):
