@@ -3854,6 +3854,11 @@ class ReservationWorkflowTests(TestCase):
             status=Reservation.Status.CHECKED_OUT, checked_out_on=day,
             check_in=day - timedelta(days=2), check_out=day,
         )
+        checked_out_today = self.create_reservation(
+            reservation_id="checked-out-today", room=Room.objects.create(number="T03", room_type="STD"),
+            status=Reservation.Status.CHECKED_OUT, checked_in_on=day, checked_out_on=day,
+            check_in=day, check_out=day + timedelta(days=1),
+        )
         old = self.create_reservation(
             reservation_id="old", room=Room.objects.create(number="T02", room_type="STD"),
             status=Reservation.Status.CHECKED_OUT, checked_out_on=None,
@@ -3861,7 +3866,7 @@ class ReservationWorkflowTests(TestCase):
         )
         expected = {
             "arrivals": {arrival.pk}, "arrived": {arrived.pk},
-            "departing": {departing.pk}, "departed": {departed.pk},
+            "departing": {departing.pk}, "departed": {departed.pk, checked_out_today.pk},
             "staying": {arrived.pk, departing.pk},
         }
         for tab, ids in expected.items():
