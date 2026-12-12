@@ -953,3 +953,30 @@ td [contenteditable="true"]:focus,
   min-height: 0;
   max-width: 100%;
 }
+
+
+/* Gün Sayısı popup: visible top-right close control in the title bar. */
+.room-block-duration-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  box-sizing: border-box;
+  cursor: move;
+}
+.room-block-duration-titlebar > span { flex: 1 1 auto; }
+.room-block-duration-titlebar .room-block-close {
+  flex: 0 0 30px;
+  width: 30px;
+  min-width: 30px;
+  height: 28px;
+  margin: -3px -3px -3px 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #172033;
+  font: 24px/26px Arial, sans-serif;
+  cursor: pointer;
+}
+.room-block-duration-titlebar .room-block-close:hover { background: #d7e2f1; }
