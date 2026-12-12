@@ -4,24 +4,48 @@ if (stayForm) {
   const checkIn = stayForm.elements.check_in;
   const checkOut = stayForm.elements.check_out;
   const stayDays = stayForm.querySelector("[data-stay-days]");
-  const millisecondsPerDay = 86400000;
+
+  // Parse calendar dates as UTC day numbers to avoid local timezone/DST drift.
+  const dayNumber = (value) => {
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value || "");
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    const timestamp = Date.UTC(year, month, day);
+    const parsed = new Date(timestamp);
+    if (
+      parsed.getUTCFullYear() !== year ||
+      parsed.getUTCMonth() !== month ||
+      parsed.getUTCDate() !== day
+    ) return null;
+    return Math.floor(timestamp / 86400000);
+  };
+
+  const dateValue = (day) => {
+    const date = new Date(day * 86400000);
+    return [
+      date.getUTCFullYear(),
+      String(date.getUTCMonth() + 1).padStart(2, "0"),
+      String(date.getUTCDate()).padStart(2, "0"),
+    ].join("-");
+  };
 
   const updateStayDays = () => {
-    const start = Date.parse(`${checkIn.value}T00:00:00Z`);
-    const end = Date.parse(`${checkOut.value}T00:00:00Z`);
-    const nights = (end - start) / millisecondsPerDay;
-    stayDays.value = Number.isInteger(nights) && nights > 0 ? String(nights) : "";
+    const start = dayNumber(checkIn.value);
+    const end = dayNumber(checkOut.value);
+    if (start === null || end === null || end < start) return;
+    stayDays.value = String(end - start);
   };
 
   const updateCheckOut = () => {
-    const start = Date.parse(`${checkIn.value}T00:00:00Z`);
-    const nights = Number(stayDays.value);
-    if (!Number.isFinite(start) || !Number.isInteger(nights) || nights < 1) return;
+    const start = dayNumber(checkIn.value);
+    const rawDays = stayDays.value.trim();
+    if (start === null || !/^\\d{1,3}$/.test(rawDays)) return;
+    const nights = Number(rawDays);
+    if (nights < 0 || nights > 365) return;
 
-    const end = start + nights * millisecondsPerDay;
-    if (!Number.isFinite(end) || Math.abs(end) > 8640000000000000) return;
-
-    const newCheckOut = new Date(end).toISOString().slice(0, 10);
+    const newCheckOut = dateValue(start + nights);
     if (checkOut.value !== newCheckOut) {
       checkOut.value = newCheckOut;
       checkOut.dispatchEvent(new Event("input", { bubbles: true }));
@@ -29,9 +53,14 @@ if (stayForm) {
     }
   };
 
-  checkIn.addEventListener("change", updateCheckOut);
-  checkOut.addEventListener("change", updateStayDays);
+  // Changing the stay length recalculates checkout; changing either date
+  // recalculates the displayed number of nights. Applies to new, future,
+  // reserved and in-house reservation forms using this shared template.
   stayDays.addEventListener("input", updateCheckOut);
   stayDays.addEventListener("change", updateCheckOut);
+  checkIn.addEventListener("input", updateCheckOut);
+  checkIn.addEventListener("change", updateCheckOut);
+  checkOut.addEventListener("input", updateStayDays);
+  checkOut.addEventListener("change", updateStayDays);
   updateStayDays();
 }
