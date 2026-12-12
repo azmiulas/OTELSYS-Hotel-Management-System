@@ -4,7 +4,7 @@
 
 
 {% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=guest-transfer-4"><script src="{% static 'hotel/room_folio.js' %}?v=guest-transfer-mobile-7" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=guest-transfer-4"><script src="{% static 'hotel/room_folio.js' %}?v=guest-transfer-always-on-8" defer></script>{% endblock %}
 {% block content %}
 <dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
   <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
@@ -61,7 +61,7 @@
       <summary><span>⇄</span> Transfer</summary>
       <div class="folio-menu-options">
         {% if reservation.status == "Check-in" and selected_plan and selected_plan.room_id %}<a href="{% url 'room_transfer' reservation.pk %}?source_room={{ selected_plan.room_id }}"><span>⇄</span> {% translate "Oda Transfer" %}</a>{% elif reservation.status == "Check-in" and reservation.room_id %}<a href="{% url 'room_transfer' reservation.pk %}?source_room={{ reservation.room_id }}"><span>⇄</span> {% translate "Oda Transfer" %}</a>{% else %}<button type="button" disabled title="{% translate 'Check-in yapılmış oda seçilmelidir' %}">{% translate "Oda Transfer" %}</button>{% endif %}
-        <a data-guest-transfer data-base-url="{% url 'room_transfer' reservation.pk %}" href="#" aria-disabled="true" class="is-disabled" title="Önce misafir satırını seçin">{% translate "Kişi Transfer" %}</a>
+        <a data-guest-transfer data-base-url="{% url 'room_transfer' reservation.pk %}" href="{% url 'room_transfer' reservation.pk %}" title="Misafir seçip transferi başlatın">{% translate "Kişi Transfer" %}</a>
       </div>
     </details>
     <details class="folio-menu">
