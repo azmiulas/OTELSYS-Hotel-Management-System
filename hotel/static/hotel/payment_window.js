@@ -39,16 +39,20 @@ if (paymentForm) {
   const roundDivide = (value, divisor) => (value + divisor / 2n) / divisor;
   const formatCents = (value) => `${value / 100n}.${String(value % 100n).padStart(2, "0")}`;
   const calculate = () => {
-    const amountCents = scaled(amount.value, 2);
+    // Keep the entered unit price at 8 decimal places during calculations.
+    // Currency totals are rounded to 2 decimals only at the accounting boundary.
+    const amountUnits = scaled(amount.value, 8);
     const discountBps = scaled(discount.value, 2);
     const rateMicros = scaled(rate.value, 6);
-    if (amountCents === null || discountBps === null || discountBps > 10000n || rateMicros === null) {
+    if (amountUnits === null || discountBps === null || discountBps > 10000n || rateMicros === null) {
       totalCurrency.value = totalTry.value = postingAmount.value = "—";
     } else {
-      const net = roundDivide(amountCents * (10000n - discountBps), 10000n);
-      const inTry = roundDivide(net * rateMicros, 1000000n);
-      const grossTry = roundDivide(amountCents * rateMicros, 1000000n);
-      totalCurrency.value = `${formatCents(net)} ${currency.value}`;
+      const netUnits = roundDivide(amountUnits * (10000n - discountBps), 10000n);
+      const netCents = roundDivide(netUnits, 1000000n);
+      const grossCents = roundDivide(amountUnits, 1000000n);
+      const inTry = roundDivide(netCents * rateMicros, 1000000n);
+      const grossTry = roundDivide(grossCents * rateMicros, 1000000n);
+      totalCurrency.value = `${formatCents(netCents)} ${currency.value}`;
       totalTry.value = `${formatCents(paymentForm.hasAttribute("data-gross-total") ? grossTry : inTry)} TL`;
       postingAmount.value = `${formatCents(inTry)} TL`;
     }
