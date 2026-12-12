@@ -70,6 +70,23 @@ if (stayForm) {
     }
   };
 
+  // Moving from "Kaç Gün" to the automatically recalculated checkout date
+  // should focus the date field without opening its calendar. The user can
+  // still open the calendar with a tap/click or Enter on the date field.
+  const checkoutDisplay = () => checkOut.closest(".otelsys-date-input-wrap")
+    ?.querySelector(".otelsys-date-display");
+
+  stayDays.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" && event.key !== "Enter") return;
+    const display = checkoutDisplay();
+    if (!display) return;
+    display.dataset.skipNextCalendarOpen = "1";
+    if (event.key === "Enter") {
+      event.preventDefault();
+      display.focus();
+    }
+  });
+
   // Changing the stay length recalculates checkout; changing either date
   // recalculates the displayed number of nights. Applies to new, future,
   // reserved and in-house reservation forms using this shared template.
