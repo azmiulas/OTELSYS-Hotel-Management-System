@@ -1302,6 +1302,11 @@ def reservation_search_popup(request):
             reservation.pk, Decimal("0")
         ) + manual_postings.get(reservation.pk, Decimal("0")) - payments.get(reservation.pk, Decimal("0"))
         reservation.search_nights = (reservation.check_out - reservation.check_in).days
+        if tab == "departed" and reservation.checked_in_on and reservation.checked_out_on:
+            # Gidenler shows actual stay duration, not the originally booked duration.
+            reservation.search_nights = max(
+                0, (reservation.checked_out_on - reservation.checked_in_on).days,
+            )
         if tab == "arrivals":
             plans = list(reservation.room_type_plans.all())
             if plans:
