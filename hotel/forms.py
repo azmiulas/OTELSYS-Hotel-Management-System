@@ -598,18 +598,26 @@ class ReservationEntryForm(ReservationForm):
             if self.instance.board:
                 choices.insert(1, (self.instance.board, self.instance.board))
             self.fields["board"].choices = choices
-        for field, initial in (
-            ("payment_type", Reservation.PaymentType.SELF_PAYMENT),
-            ("source", Reservation.Source.INDIVIDUAL),
-            ("credit_type", Reservation.CreditType.STANDARD),
-        ):
+        # Keep every original option available; only set the preferred
+        # starting values for a brand-new reservation.
+        default_choices = {
+            "payment_type": Reservation.PaymentType.choices,
+            "source": Reservation.Source.choices,
+            "credit_type": Reservation.CreditType.choices,
+        }
+        default_values = {
+            "payment_type": Reservation.PaymentType.SELF_PAYMENT,
+            "source": Reservation.Source.INDIVIDUAL,
+            "credit_type": Reservation.CreditType.STANDARD,
+        }
+        for field, choices in default_choices.items():
             self.fields[field].required = True
-            self.fields[field].initial = initial
-            self.fields[field].choices = [
-                (value, label) for value, label in self.fields[field].choices if value
-            ]
-            if self.instance.pk and not getattr(self.instance, field):
-                self.fields[field].choices = [("", "—"), *self.fields[field].choices]
+            self.fields[field].choices = choices
+            if self.instance.pk:
+                if not getattr(self.instance, field):
+                    self.fields[field].choices = [("", "—"), *choices]
+            else:
+                self.fields[field].initial = default_values[field]
         for field, default_time in (
             ("check_in_time", time(12, 0)),
             ("check_out_time", time(14, 0)),
