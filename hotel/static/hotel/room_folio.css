@@ -522,3 +522,90 @@ td [contenteditable="true"]:focus,
   .movement-table th:first-child,
   .movement-table td:first-child { min-width: 34px; width: 34px; text-align: center; }
 }
+
+
+/* OTELSYS light web finish: replace the old metallic blue canvas with a soft illustrated backdrop. */
+.folio-view {
+  background: #f3f8ff url("folio-background.svg") center top / cover fixed no-repeat !important;
+}
+.folio-view .workspace-inner { background: transparent; }
+.folio {
+  background: transparent;
+}
+.folio-title {
+  background: linear-gradient(110deg, rgba(255,255,255,.96), rgba(232,243,255,.94));
+  border-bottom: 1px solid #d4e3f5;
+}
+.folio-toolbar {
+  background: transparent;
+  border-bottom: 0;
+}
+.folio-toolbar a, .folio-toolbar button, .folio-menu > summary {
+  border: 1px solid #a9c4e5;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #ffffff 0%, #e6f1ff 100%);
+  color: #142c4c;
+  box-shadow: 0 1px 2px rgba(28,65,108,.08);
+}
+.folio-toolbar a:hover, .folio-toolbar button:not(:disabled):hover, .folio-menu > summary:hover {
+  background: linear-gradient(180deg, #fff8e8 0%, #ffedc2 100%);
+}
+.folio-guests, .folio-details, .folio-ledger, .folio-summary {
+  border-color: #c7d9ee;
+  background: rgba(255,255,255,.88);
+}
+.folio-table th {
+  background: #eaf3ff;
+}
+.folio-pagination, .folio-ledger-footer {
+  background: #f0f6ff;
+}
+@media (max-width: 760px) {
+  .folio-toolbar {
+    display: grid !important;
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+    gap: 5px;
+    width: calc(100% + 12px);
+    margin: 0 -6px !important;
+    padding: 0 !important;
+    box-sizing: border-box;
+    background: transparent;
+  }
+  .folio-toolbar > :nth-child(-n+4) { grid-column: span 5; }
+  .folio-toolbar > :nth-child(n+5):nth-child(-n+9) { grid-column: span 4; }
+  .folio-toolbar > :nth-child(10) { grid-column: span 7; }
+  .folio-toolbar > :nth-child(11) { grid-column: span 6; }
+  .folio-toolbar > :nth-child(12) { grid-column: span 7; }
+  .folio-toolbar > * {
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .folio-toolbar > a,
+  .folio-toolbar > button,
+  .folio-toolbar > details > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 4px 2px;
+    gap: 3px;
+    border-radius: 7px;
+    font-size: 11px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+  }
+  .folio-toolbar > details > summary { list-style: none; }
+  .folio-toolbar > details > summary::-webkit-details-marker { display: none; }
+  .folio-toolbar > details[open] { position: relative; z-index: 25; }
+  .folio-toolbar > details[open] .folio-menu-options { min-width: 150px; }
+}
