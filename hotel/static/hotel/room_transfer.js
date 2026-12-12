@@ -227,8 +227,7 @@ document.querySelectorAll("[data-transfer-room-row]").forEach(row => {
       const preferredDate = dateInput?.value || "";
       const eligibleCells = [...row.querySelectorAll("[data-transfer-cell]")].filter(cell =>
         cell.dataset.guestTransferTarget === "true" &&
-        cell.dataset.stayDate === "true" &&
-        cell.dataset.locked !== "true"
+        cell.dataset.stayDate === "true"
       );
       const targetCell = eligibleCells.find(cell => cell.dataset.date === preferredDate) || eligibleCells[0];
       if (targetCell) targetCell.click();
@@ -241,14 +240,28 @@ document.querySelectorAll("[data-transfer-room-row]").forEach(row => {
     selectTargetRow(row);
   });
 
-  // Satırın herhangi bir noktasına çift tıklanınca uygun hedef oda doğrudan transfer edilir.
+  // Tek/çift tıklama aynı hedef seçimini kullanır; çift tıklama onay penceresini açar.
   row.addEventListener("dblclick", event => {
-    if (guestTransferMode) return;
     if (event.target.closest("button, a, input, select, form")) return;
-    selectTargetRow(row);
-    if (!transferButton?.disabled) {
-      document.querySelector("#room-transfer-form")?.requestSubmit();
+    if (guestTransferMode) {
+      const clickedCell = event.target.closest("[data-transfer-cell]");
+      const preferredDate = dateInput?.value || "";
+      const eligibleCells = [...row.querySelectorAll("[data-transfer-cell]")].filter(cell =>
+        cell.dataset.guestTransferTarget === "true" && cell.dataset.stayDate === "true"
+      );
+      const targetCell = clickedCell && eligibleCells.includes(clickedCell)
+        ? clickedCell
+        : (eligibleCells.find(cell => cell.dataset.date === preferredDate) || eligibleCells[0]);
+      if (!targetCell) {
+        clearTarget();
+        status.textContent = "Bu odada kişi transferi için uygun bir tarih bulunamadı.";
+        return;
+      }
+      targetCell.click();
+    } else {
+      selectTargetRow(row);
     }
+    if (!transferButton?.disabled) transferForm?.requestSubmit();
   });
 });
 // Tip, Oda ve Kişi hücreleri klavyeyle de seçilebilir.
@@ -279,7 +292,7 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
     selectRow(row);
     const unavailable = row?.dataset.available !== "true" || cell.dataset.stayDate !== "true" ||
       (guestTransferMode ? cell.dataset.guestTransferTarget !== "true" : cell.dataset.occupied === "true") ||
-      cell.dataset.locked === "true";
+      (!guestTransferMode && cell.dataset.locked === "true");
     document.querySelector(".transfer-calendar .is-selected")?.classList.remove("is-selected");
     document.querySelector(".transfer-calendar tr.is-target-room")?.classList.remove("is-target-room");
     if (sameRoom || unavailable) {
@@ -294,6 +307,13 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
     targetInput.value = cell.dataset.roomId;
     if (transferDateInput) transferDateInput.value = cell.dataset.date;
     syncTransferButtons(false);
+    if (guestTransferMode) {
+      const confirmationMessage = document.querySelector("[data-transfer-confirm-message]");
+      if (confirmationMessage) {
+        const guestName = document.querySelector(".transfer-room-caption strong:nth-child(2)")?.textContent.replace(/^Kişi:\s*/, "").trim() || "Seçilen misafir";
+        confirmationMessage.textContent = `${guestName}, ${row.dataset.roomNumber} numaralı odaya transfer edilecektir. Onaylıyor musunuz?`;
+      }
+    }
     status.textContent = `Hedef oda seçildi: ${row.dataset.roomNumber}. Transfer için Transfer Et düğmesine basın.`;
   });
 
