@@ -19,7 +19,7 @@
         data-currency-error="{% translate '{currency} için TCMB kuru bulunamadı.' %}"
         data-latest-rate="{% translate 'Son yayımlanan TCMB kuru' %}"
         data-current-rate="{% translate 'TCMB döviz alış kuru' %}"
-        data-date-label="{% translate 'Bülten tarihi' %}"{% if modal %} action="?modal=1"{% endif %}>
+        data-date-label="{% translate 'Bülten tarihi' %}"{% if modal %} action="{{ request.get_full_path }}"{% endif %}>
     {% csrf_token %}
     {% if form.room_plan_snapshot %}{{ form.room_plan_snapshot }}{% endif %}
     <nav class="payment-toolbar" aria-label="{% translate 'Ödeme işlemleri' %}">
