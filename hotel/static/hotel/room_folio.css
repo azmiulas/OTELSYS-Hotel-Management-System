@@ -26,10 +26,8 @@
   font: 11px Arial, sans-serif;
 }
 .folio-title { display: flex; justify-content: space-between; gap: 10px; padding: 2px 6px; background: #e8ebf3; border-bottom: 1px solid #879bb7; font-size: 10px; }
-.folio-title { order: -2; }
 .folio-scope-notice { padding: 4px 8px; background: #fff1c8; font-weight: bold; }
 .folio-toolbar { display: flex; flex-wrap: wrap; align-items: stretch; background: #a9bfdf; border-bottom: 1px solid #8195b4; }
-.folio-toolbar { order: -1; position: sticky; top: 0; z-index: 30; }
 .folio-toolbar a, .folio-toolbar button, .folio-detail-actions a, .folio-detail-actions button {
   display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 6px;
   border: 1px solid #8aa0bf; background: linear-gradient(#e9f1fb, #b0c7e4); color: #111;
@@ -363,6 +361,10 @@ td [contenteditable="true"]:focus,
     grid-column: 1;
     margin: 0 -6px;
   }
+  /* Keep the action toolbar above the folio content without moving the content itself. */
+  .folio-title { grid-row: 1; }
+  .folio-toolbar { grid-row: 2; position: static; }
+  .folio-statusbar { grid-row: 10; }
   .folio-top, .folio-bottom, .folio-ledger {
     display: contents !important;
   }
@@ -379,10 +381,10 @@ td [contenteditable="true"]:focus,
     border-radius: 8px;
     background: #eef5fc;
   }
-  .folio-guests { grid-row: 1; }
-  .folio-details { grid-row: 2; padding: 8px; }
+  .folio-guests { grid-row: 3; }
+  .folio-details { grid-row: 4; padding: 8px; }
   .folio-note {
-    grid-row: 3;
+    grid-row: 5;
     min-height: 76px !important;
     padding: 6px;
     border: 0;
@@ -412,7 +414,7 @@ td [contenteditable="true"]:focus,
   }
   .folio-note [data-folio-note-status] { display: none; }
   .folio-filters {
-    grid-row: 4;
+    grid-row: 8;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -421,7 +423,7 @@ td [contenteditable="true"]:focus,
     background: #e5effa;
   }
   .folio-ledger-body {
-    grid-row: 5;
+    grid-row: 7;
     display: block;
     overflow-x: auto !important;
     padding: 0;
@@ -441,7 +443,7 @@ td [contenteditable="true"]:focus,
     background: #e5effa;
   }
   .folio-summary {
-    grid-row: 7;
+    grid-row: 9;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
