@@ -221,8 +221,23 @@ const selectTargetRow = row => {
 // Satırın Tip, Oda, Kişi veya tarih hücresine tıklamak aynı hedef oda seçimini yapar.
 document.querySelectorAll("[data-transfer-room-row]").forEach(row => {
   row.addEventListener("click", event => {
-    if (guestTransferMode) return;
     if (event.target.closest("button, a, input, select, form")) return;
+    if (guestTransferMode) {
+      if (event.target.closest("[data-transfer-cell]")) return;
+      const preferredDate = dateInput?.value || "";
+      const eligibleCells = [...row.querySelectorAll("[data-transfer-cell]")].filter(cell =>
+        cell.dataset.guestTransferTarget === "true" &&
+        cell.dataset.stayDate === "true" &&
+        cell.dataset.locked !== "true"
+      );
+      const targetCell = eligibleCells.find(cell => cell.dataset.date === preferredDate) || eligibleCells[0];
+      if (targetCell) targetCell.click();
+      else {
+        clearTarget();
+        status.textContent = "Bu odada kişi transferi için uygun bir tarih bulunamadı.";
+      }
+      return;
+    }
     selectTargetRow(row);
   });
 
@@ -278,8 +293,8 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
     row.classList.add("is-target-room");
     targetInput.value = cell.dataset.roomId;
     if (transferDateInput) transferDateInput.value = cell.dataset.date;
-    transferButton.disabled = false;
-    status.textContent = `Hedef oda seçildi: ${row.dataset.roomNumber}. Transfer için üstteki Transfer Et düğmesine basın.`;
+    syncTransferButtons(false);
+    status.textContent = `Hedef oda seçildi: ${row.dataset.roomNumber}. Transfer için Transfer Et düğmesine basın.`;
   });
 
   cell.addEventListener("contextmenu", event => {
