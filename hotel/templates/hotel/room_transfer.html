@@ -3,7 +3,7 @@
 {% block title %}{% translate "Otel Durum Ekranı" %} · OTELSYS{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'hotel/room_transfer.css' %}">
-<script src="{% static 'hotel/room_transfer.js' %}" defer></script>
+<script src="{% static 'hotel/room_transfer.js' %}?v=guest-transfer-dblclick-2" defer></script>
 {% endblock %}
 {% block content %}
 <section class="transfer-screen" data-guest-transfer="{% if guest_transfer %}true{% else %}false{% endif %}" aria-label="{% translate 'Otel durum ekranı' %}">
@@ -86,7 +86,7 @@
 
 <dialog class="transfer-confirm-dialog" data-transfer-confirm-dialog aria-labelledby="transfer-confirm-dialog-title">
   <div class="transfer-confirm-dialog-title" id="transfer-confirm-dialog-title">Onay Ekranı</div>
-  <div class="transfer-confirm-dialog-message">{% if guest_transfer %}{{ transfer_guest.first_name }} {{ transfer_guest.last_name }} seçilen odaya transfer edilecektir. Onaylıyor musunuz?{% else %}Oda transfer edilecektir. Onaylıyor musunuz?{% endif %}</div>
+  <div class="transfer-confirm-dialog-message" data-transfer-confirm-message>{% if guest_transfer %}{{ transfer_guest.first_name }} {{ transfer_guest.last_name }} hedef odaya transfer edilecektir. Onaylıyor musunuz?{% else %}Oda transfer edilecektir. Onaylıyor musunuz?{% endif %}</div>
   <div class="transfer-confirm-dialog-actions">
     <button type="button" data-confirm-transfer>✓　Evet</button>
     <button type="button" data-cancel-transfer>✖　Hayır</button>
