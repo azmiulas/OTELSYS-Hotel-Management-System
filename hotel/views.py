@@ -4360,7 +4360,9 @@ def registration_card(request, pk, room_id=None):
                 and guest.last_name.strip().casefold() == owner_last.casefold()
             ), None)
             if owner_guest:
-                guest_rows = list(guests)
+                guest_rows = [owner_guest, *(
+                    guest for guest in guests if guest.pk != owner_guest.pk
+                )]
             else:
                 guest_rows = [None, *guests]
             lead_guest = owner_guest
