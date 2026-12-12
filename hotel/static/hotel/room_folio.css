@@ -235,3 +235,9 @@
 .guest-table tbody tr[data-guest-row].guest-row-active a {
   color: #fff !important;
 }
+
+
+/* Imported OTA guest notes share the folio note area without overwriting staff notes. */
+.folio-ota-note { padding: 5px 7px; background: #fff3bf; color: #111; border: 1px solid #8b7b38; font-weight: normal; }
+.folio-ota-note strong { display: block; margin-bottom: 3px; font-weight: bold; }
+.folio-ota-note [data-folio-ota-note] span { color: #555; font-style: italic; }
