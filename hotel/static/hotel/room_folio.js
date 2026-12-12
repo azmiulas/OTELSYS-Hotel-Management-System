@@ -78,6 +78,11 @@ function clearGuestSelection() {
   guestRows.querySelectorAll("[data-guest-row].guest-row-active").forEach((row) => {
     row.classList.remove("guest-row-active");
     row.setAttribute("aria-selected", "false");
+    row.querySelectorAll("td").forEach((cell) => {
+      cell.style.removeProperty("background-color");
+      cell.style.removeProperty("color");
+    });
+    row.querySelectorAll("a").forEach((link) => link.style.removeProperty("color"));
   });
   if (cancelGuestInput) cancelGuestInput.value = "";
   if (guestTransferLink) {
@@ -93,6 +98,11 @@ function selectGuestRow(row) {
   clearGuestSelection();
   row.classList.add("guest-row-active");
   row.setAttribute("aria-selected", "true");
+  row.querySelectorAll("td").forEach((cell) => {
+    cell.style.setProperty("background-color", "#729cdb", "important");
+    cell.style.setProperty("color", "#fff", "important");
+  });
+  row.querySelectorAll("a").forEach((link) => link.style.setProperty("color", "#fff", "important"));
   const guestId = row.dataset.guestId || "";
   if (cancelGuestInput) cancelGuestInput.value = guestId;
   if (guestTransferLink) {
@@ -111,8 +121,8 @@ function selectGuestRow(row) {
 }
 
 guestRows?.addEventListener("click", (event) => {
-  const row = event.target.closest("[data-guest-row]");
-  if (!row || event.button !== 0 ||
+  const row = event.target.closest("tr[data-guest-row]");
+  if (!row || !guestRows.contains(row) || event.button !== 0 ||
       event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   selectGuestRow(row);
