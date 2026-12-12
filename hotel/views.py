@@ -4345,21 +4345,44 @@ def registration_card(request, pk, room_id=None):
         if room_id is not None and room_id != reservation.room_id:
             raise Http404
         card_room = reservation.room
-        guests = list(reservation.guests.all())
-        guest_rows = guests if guests else [None]
-        guest_rows += [None] * max(0, reservation.guest_count - len(guest_rows))
-        guest_count = reservation.guest_count
+        if reservation.status == Reservation.Status.CHECKED_IN and card_room:
+            # Show everyone physically staying in this room, including a guest
+            # transferred here from another reservation.
+            guests = list(Guest.objects.filter(
+                room=card_room,
+                reservation__status=Reservation.Status.CHECKED_IN,
+            ).select_related("customer").order_by("created_at", "pk"))
+            owner_first = reservation.guest_first_name.strip()
+            owner_last = reservation.guest_last_name.strip()
+            owner_guest = next((
+                guest for guest in guests
+                if guest.first_name.strip().casefold() == owner_first.casefold()
+                and guest.last_name.strip().casefold() == owner_last.casefold()
+            ), None)
+            if owner_guest:
+                guest_rows = list(guests)
+            else:
+                guest_rows = [None, *guests]
+            lead_guest = owner_guest
+            guest_count = len(guest_rows)
+        else:
+            guests = list(reservation.guests.all())
+            guest_rows = guests if guests else [None]
+            guest_rows += [None] * max(0, reservation.guest_count - len(guest_rows))
+            lead_guest = guests[0] if guests else None
+            guest_count = reservation.guest_count
     else:
         guests = registration_card_room_guests(reservation, room_id)
         if guests is None:
             raise Http404
         card_room = next(room for room in reservation.assigned_rooms if room.pk == room_id)
         guest_rows = guests
+        lead_guest = guests[0] if guests else None
         guest_count = len(guests)
     context = {
         "reservation": reservation,
         "guest_rows": guest_rows,
-        "lead_guest": guests[0] if guests else None,
+        "lead_guest": lead_guest,
         "card_room": card_room,
         "guest_count": guest_count,
         "printed_at": timezone.localtime(),
