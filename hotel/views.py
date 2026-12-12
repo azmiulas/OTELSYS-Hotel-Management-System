@@ -1227,7 +1227,7 @@ def reservation_search_popup(request):
     tab = request.GET.get("tab", "staying")
     filters = {
         "arrivals": Q(status=Reservation.Status.RESERVED, check_in=day),
-        "arrived": Q(status__in=[Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT], checked_in_on=day),
+        "arrived": Q(status=Reservation.Status.CHECKED_IN, checked_in_on=day),
         "departing": Q(status=Reservation.Status.CHECKED_IN, check_out__lte=day),
         "departed": Q(status=Reservation.Status.CHECKED_OUT, checked_out_on=day),
         "staying": Q(status=Reservation.Status.CHECKED_IN),
