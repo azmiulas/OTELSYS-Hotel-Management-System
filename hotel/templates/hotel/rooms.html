@@ -21,10 +21,10 @@
   {% for item in room_cards %}
   <div class="room-card-wrap" data-room-id="{{ item.room.pk }}" data-room-number="{{ item.room.number }}" data-room-type="{{ item.room.room_type|escape }}" data-transfer-url="{% if item.room_status == 'Check-in' and item.reservation %}{% url 'room_transfer' item.reservation.pk %}?source_room={{ item.room.pk }}{% endif %}" data-status="{{ item.room.housekeeping_status }}" data-occupied="{% if item.occupied %}1{% else %}0{% endif %}" data-reserved="{% if item.reserved %}1{% else %}0{% endif %}" data-arrival="{% if item.has_arrival %}1{% else %}0{% endif %}" data-arrived="{% if item.arrived %}1{% else %}0{% endif %}" data-departing="{% if item.departing %}1{% else %}0{% endif %}" data-guests="{{ item.guest_count }}" data-children="{{ item.children_count }}">
     <a {% if item.reservation %}target="_blank" rel="noopener"{% else %}data-reservation-modal{% endif %} class="room-card {% if item.occupied %}occupied{% elif item.reserved %}reserved{% else %}free{% endif %}{% if item.room.housekeeping_status == 'dnd' %} dnd{% elif item.room.housekeeping_status == 'dirty' %} dirty{% endif %}{% if item.departing %} departing{% endif %}"
-       href="{% if item.reservation %}{% url 'room_folio' item.reservation.pk %}{% if item.reservation.room_count > 1 and item.room_plan %}?room_plan={{ item.room_plan.pk }}{% endif %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}" aria-describedby="room-info-{{ item.room.pk }}">
+       href="{% if item.reservation %}{% url 'room_folio' item.reservation.pk %}?room={{ item.room.pk }}{% if item.reservation.room_count > 1 and item.room_plan %}&amp;room_plan={{ item.room_plan.pk }}{% endif %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}" aria-describedby="room-info-{{ item.room.pk }}">
       <div class="room-folder-back" aria-hidden="true"></div>
       <svg class="room-folder-outline" viewBox="0 0 100 15" preserveAspectRatio="none" aria-hidden="true"><path d="M 0.5 7 Q 0.5 1 4 1 L 22 1 C 30 1 30 9 38 9 L 95 9 Q 99.5 9 99.5 14" vector-effect="non-scaling-stroke" /></svg>
-      {% if item.reservation %}<div class="room-folder-document" aria-hidden="true"><span class="room-document-name">{% with guest=item.reservation.guests.all.0 %}{% if guest %}{{ guest.first_name }} {{ guest.last_name }}{% else %}{{ item.reservation.guest_name }}{% endif %}{% endwith %}</span><span class="room-document-agency">{% translate "Acente" %}: {{ item.reservation.agency|default:"—" }}</span></div>{% endif %}
+      {% if item.reservation %}<div class="room-folder-document" aria-hidden="true"><span class="room-document-name">{% with guest=item.room_guests.0 %}{% if guest %}{{ guest.first_name }} {{ guest.last_name }}{% else %}{{ item.reservation.guest_name }}{% endif %}{% endwith %}</span><span class="room-document-agency">{% translate "Acente" %}: {{ item.reservation.agency|default:"—" }}</span></div>{% endif %}
       <div class="room-folder-face">
         <div class="room-card-top"><strong>{{ item.room.number }}</strong></div>
         {% if item.departing and item.has_arrival %}<span class="room-block-marker" aria-label="{% translate 'Bugün için odaya atanmış rezervasyon var' %}">B</span>{% endif %}
@@ -43,7 +43,7 @@
       <div>{% translate "Çıkış Tarihi" %}: {{ item.room_check_out|date:"d.m.Y" }}</div>
       <div class="room-info-guest-list">
         <span class="room-info-guest-list-label">{% translate "Misafir Listesi" %}</span>
-        {% for guest in item.reservation.guests.all %}<span>{{ guest.first_name }} {{ guest.last_name }}</span>{% empty %}<span>—</span>{% endfor %}
+        {% for guest in item.room_guests %}<span>{{ guest.first_name }} {{ guest.last_name }}</span>{% empty %}<span>—</span>{% endfor %}
       </div>
       <div>{% translate "Pansiyon Tip" %}: {% if item.room_plan %}{{ item.room_plan.effective_board|default:"—" }}{% else %}{{ item.reservation.board|default:"—" }}{% endif %}</div>
     </div>
