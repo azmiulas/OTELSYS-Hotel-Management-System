@@ -1553,7 +1553,7 @@ def room_transfer(request, pk):
                 ):
                     messages.error(request, _("Hedef odada seçilen tarihte aktif check-in bulunamadı."))
                 elif destination_reservation and destination_reservation.pk != locked_reservation.pk and (
-                    locked_reservation.guests.count() <= 1
+                    locked_reservation.guest_count <= 1
                 ):
                     messages.error(request, _("Transfer sonrası kaynak rezervasyonda en az bir misafir kalmalıdır."))
                 elif destination_reservation and destination_reservation.pk != locked_reservation.pk and (
