@@ -61,7 +61,7 @@
       <summary><span>⇄</span> Transfer</summary>
       <div class="folio-menu-options">
         {% if reservation.status == "Check-in" and selected_plan and selected_plan.room_id %}<a href="{% url 'room_transfer' reservation.pk %}?source_room={{ selected_plan.room_id }}"><span>⇄</span> {% translate "Oda Transfer" %}</a>{% elif reservation.status == "Check-in" and reservation.room_id %}<a href="{% url 'room_transfer' reservation.pk %}?source_room={{ reservation.room_id }}"><span>⇄</span> {% translate "Oda Transfer" %}</a>{% else %}<button type="button" disabled title="{% translate 'Check-in yapılmış oda seçilmelidir' %}">{% translate "Oda Transfer" %}</button>{% endif %}
-        <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kişi Transfer" %}</button>
+        <a data-guest-transfer data-base-url="{% url 'room_transfer' reservation.pk %}" href="#" aria-disabled="true" class="is-disabled" title="Önce misafir satırını seçin">{% translate "Kişi Transfer" %}</a>
       </div>
     </details>
     <details class="folio-menu">
@@ -92,7 +92,6 @@
         {% if reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'customer_entry' reservation.pk %}">{% translate "Kişi Ekle" %}</a>{% else %}<button type="button" disabled title="{% translate 'Yalnızca check-in yapılmış konaklamalarda kullanılabilir' %}">{% translate "Kişi Ekle" %}</button>{% endif %}
       </div>
     </details>
-    <a data-guest-transfer data-base-url="{% url 'room_transfer' reservation.pk %}" href="#" aria-disabled="true" class="is-disabled" title="Önce misafir satırını seçin"><span>⇄</span> {% translate "Kişi Transfer" %}</a>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>⇄</span> {% translate "Bağla" %}</button>
     {% if reservation.room_count == 1 %}<a target="_blank" rel="noopener" href="{% url 'registration_card' reservation.pk %}"><span>▤</span> Reg.Kart</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için henüz kullanılamıyor' %}"><span>▤</span> Reg.Kart</button>{% endif %}
     <a href="{% url 'rooms' %}"><span>×</span> {% translate "Kapat" %}</a>
