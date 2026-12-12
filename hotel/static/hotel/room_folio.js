@@ -184,17 +184,6 @@ function openCustomerDetail(url) {
   customerFrame.src = popupUrl.href;
   if (!customerDialog.open) customerDialog.showModal();
 }
-guestRows.addEventListener("click", (event) => {
-  const row = event.target.closest("[data-guest-row]");
-  if (!row || event.button !== 0 ||
-      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  if (!event.target.closest("input")) event.preventDefault();
-  selectGuestRow(row);
-  if (event.detail >= 2 && !event.target.closest("input")) {
-    const link = event.target.closest("a") || row.querySelector("a");
-    if (link) openCustomerDetail(link.href);
-  }
-});
 customerDialog?.addEventListener("click", event => {
   if (event.target === customerDialog) customerDialog.close();
 });
