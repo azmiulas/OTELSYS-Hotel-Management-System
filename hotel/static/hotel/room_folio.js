@@ -153,7 +153,7 @@ function selectGuestRow(row) {
   selectedGuestId = guestId;
   if (guestDetailLink) {
     if (guestId) {
-      guestDetailLink.href = guestDetailLink.dataset.guestBaseUrl.replace(/\\/0\\/?$/, `/${guestId}/`);
+      guestDetailLink.href = guestDetailLink.dataset.guestBaseUrl.replace("/0/", `/${guestId}/`);
     } else {
       guestDetailLink.href = guestDetailLink.dataset.guestSlotUrl;
     }
