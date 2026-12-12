@@ -1,7 +1,6 @@
 (() => {
   "use strict";
-  const form = document.querySelector("[data-reservation-form]");
-  if (!form) return;
+  const form = document;
 
   const language = (document.documentElement.lang || "tr").toLowerCase();
   const upper = (value) => value.toLocaleUpperCase(language);
