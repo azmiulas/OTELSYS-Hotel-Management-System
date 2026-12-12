@@ -332,3 +332,135 @@ td [contenteditable="true"]:focus,
 @media (min-width: 761px) and (min-height: 740px) {
   .folio-view { height: auto !important; overflow: visible !important; }
 }
+
+
+/* Mobile card layout: preserve all controls and actions, reorganize only presentation. */
+@media (max-width: 760px) {
+  .folio-view {
+    display: block !important;
+    min-height: 100dvh;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .folio-page, .folio {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 0 6px 10px;
+  }
+  .folio-title, .folio-toolbar, .folio-statusbar {
+    grid-column: 1;
+    margin: 0 -6px;
+  }
+  .folio-top, .folio-bottom, .folio-ledger {
+    display: contents !important;
+  }
+  .folio-guests, .folio-details, .folio-note, .folio-filters,
+  .folio-ledger-body, .folio-ledger-footer, .folio-summary {
+    display: block;
+    width: auto;
+    min-width: 0;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0;
+    overflow: visible !important;
+    border: 1px solid #9aacc8;
+    border-radius: 8px;
+    background: #eef5fc;
+  }
+  .folio-guests { grid-row: 1; }
+  .folio-details { grid-row: 2; padding: 8px; }
+  .folio-note {
+    grid-row: 3;
+    min-height: 76px !important;
+    padding: 6px;
+    border: 0;
+    border-radius: 5px;
+    background: #b60000;
+    color: #fff;
+  }
+  .folio-note label {
+    display: block;
+    margin: 0 0 3px;
+    font-size: 13px;
+    font-weight: bold;
+  }
+  .folio-note textarea {
+    width: 100%;
+    min-height: 48px;
+    height: 48px;
+    flex: none;
+    resize: vertical;
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0;
+    padding: 2px;
+    background: #b60000;
+    color: #fff;
+  }
+  .folio-note [data-folio-note-status] { display: none; }
+  .folio-filters {
+    grid-row: 4;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px;
+    background: #e5effa;
+  }
+  .folio-ledger-body {
+    grid-row: 5;
+    display: block;
+    overflow-x: auto !important;
+    padding: 0;
+    background: #eef5fc;
+  }
+  .folio-ledger-body .movement-table {
+    width: max(100%, 760px);
+    table-layout: auto;
+  }
+  .folio-ledger-footer {
+    grid-row: 6;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 8px;
+    background: #e5effa;
+  }
+  .folio-summary {
+    grid-row: 7;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+    background: #eef5fc;
+  }
+  .folio-guests::before, .folio-details::before,
+  .folio-ledger-body::before, .folio-summary::before {
+    content: attr(data-section-title);
+    display: block;
+    padding: 7px 9px;
+    border-bottom: 1px solid #b8c9dd;
+    border-radius: 7px 7px 0 0;
+    background: linear-gradient(#eaf3fc, #cbdff3);
+    color: #142b49;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .folio-guests .guest-table { width: 100%; }
+  .folio-guests .folio-pagination { margin: 0; }
+  .folio-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
+  .folio-field { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); }
+  .folio-detail-actions { flex-wrap: wrap; margin-top: 8px; }
+  .folio-summary .summary-counts,
+  .folio-summary .summary-contact { grid-column: 1 / -1; }
+  .folio-summary .summary-counts { margin: 0; }
+  .folio-summary .summary-field { min-width: 0; }
+  .folio-summary .summary-field strong { min-width: 0; width: 58%; }
+  .folio-statusbar { display: flex; flex-wrap: wrap; }
+}
