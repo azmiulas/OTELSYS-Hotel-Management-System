@@ -1104,7 +1104,10 @@ def rooms_dashboard(request):
         active = [
             item for item in candidates
             if item[2] == Reservation.Status.CHECKED_IN
-            or (item[2] == Reservation.Status.RESERVED and item[4] >= business_day.date)
+            or (
+                item[2] == Reservation.Status.RESERVED
+                and item[3] <= business_day.date <= item[4]
+            )
         ]
         active.sort(key=lambda item: (item[2] == Reservation.Status.CHECKED_IN, item[0].pk), reverse=True)
         selected = active[0] if active else None
