@@ -9,7 +9,12 @@
       getComputedStyle(field).visibility !== "hidden"
     );
     const first = fields.find(field => field.hasAttribute("data-initial-focus")) || fields[0];
-    if (first) first.focus({preventScroll: true});
+    if (first) {
+      first.focus({preventScroll: true});
+      if (first.name === "guest_last_name" && first.value.trim().toUpperCase() === "WALKIN" && typeof first.select === "function") {
+        first.select();
+      }
+    }
   }
 
   window.focusFirstEditable = focusFirstEditable;
