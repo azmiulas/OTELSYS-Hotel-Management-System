@@ -72,6 +72,7 @@ folioMenus.forEach((menu) => {
 const guestRows = document.querySelector(".guest-table tbody");
 const guestTransferLink = document.querySelector("[data-guest-transfer]");
 const cancelGuestInput = document.querySelector("[data-cancel-guest-id]");
+let selectedGuestId = "";
 
 // Kişi Transfer bağlantısı, seçimin DOM durumundan bağımsız olarak
 // tıklama anında aktif misafirin kimliğini alır.
@@ -80,8 +81,7 @@ if (guestTransferLink) {
   guestTransferLink.tabIndex = 0;
   guestTransferLink.addEventListener("click", (event) => {
     event.preventDefault();
-    const selectedRow = guestRows?.querySelector("tr[data-guest-row].guest-row-active");
-    const guestId = selectedRow?.dataset.guestId;
+    const guestId = selectedGuestId || guestRows?.querySelector("tr[data-guest-row].guest-row-active")?.dataset.guestId;
     if (!guestId) {
       window.alert("Önce transfer edilecek misafir satırını seçin.");
       return;
@@ -103,6 +103,7 @@ function clearGuestSelection() {
     });
     row.querySelectorAll("a").forEach((link) => link.style.removeProperty("color"));
   });
+  selectedGuestId = "";
   if (cancelGuestInput) cancelGuestInput.value = "";
   if (guestTransferLink) {
     // Bağlantıyı fiziksel olarak devre dışı bırakma: mobil tarayıcıda
@@ -131,6 +132,7 @@ function selectGuestRow(row) {
   const guestLink = row.querySelector('a[href*="/guests/"]');
   const guestId = row.dataset.guestId ||
     guestLink?.pathname.match(/\/guests\/(\d+)\/?$/)?.[1] || "";
+  selectedGuestId = guestId;
   if (cancelGuestInput) cancelGuestInput.value = guestId;
   if (guestTransferLink) {
     const allowed = Boolean(guestId);
@@ -140,10 +142,10 @@ function selectGuestRow(row) {
       guestTransferLink.href = transferUrl.href;
     }
     guestTransferLink.setAttribute("aria-disabled", allowed ? "false" : "true");
-    guestTransferLink.classList.toggle("is-disabled", !allowed);
-    guestTransferLink.style.pointerEvents = allowed ? "auto" : "none";
+    guestTransferLink.classList.remove("is-disabled");
+    guestTransferLink.style.setProperty("pointer-events", "auto", "important");
     guestTransferLink.style.opacity = allowed ? "1" : "";
-    guestTransferLink.tabIndex = allowed ? 0 : -1;
+    guestTransferLink.tabIndex = 0;
     guestTransferLink.title = allowed
       ? "Seçilen misafiri aynı rezervasyonun başka odasına aktar"
       : "Kayıtlı misafir seçin";
