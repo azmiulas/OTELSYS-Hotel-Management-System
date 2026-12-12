@@ -884,3 +884,18 @@ td [contenteditable="true"]:focus,
   box-shadow: none !important;
   background: #ffffc0;
 }
+
+
+/* Reservation guest name inputs: never tint the input itself on focus or hover. */
+.reservation-customer-table td > input[data-guest-field],
+.reservation-customer-table td > input[data-guest-field]:hover,
+.reservation-customer-table td > input[data-guest-field]:focus,
+.reservation-customer-table td > input[data-guest-field]:focus-visible,
+.reservation-customer-table td > input[data-guest-field]:active {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
