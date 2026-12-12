@@ -2725,23 +2725,21 @@ class ReservationWorkflowTests(TestCase):
             ],
         )
 
-    def test_room_folio_paginates_without_losing_other_page_or_totals(self):
+    def test_room_folio_lists_all_guests_and_movements_without_inner_pagination(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
         for index in range(4):
             self.create_saved_guest(reservation, first_name=f"Guest{index}")
         for index in range(14):
             self.create_payment(reservation, "10.00")
         url = reverse("room_folio", args=[reservation.pk])
-        first = self.client.get(url)
-        self.assertContains(first, "Guest0")
-        self.assertNotContains(first, "Guest3")
-        self.assertEqual(len(first.context["movement_page"]), 13)
-        second = self.client.get(url, {"guests": 2, "movements": 2})
-        self.assertContains(second, "Guest3")
-        self.assertEqual(len(second.context["movement_page"]), 1)
-        self.assertEqual(second.context["payment_total"], Decimal("140.00"))
-        self.assertContains(second, "?guests=1&amp;movements=2")
-        self.assertContains(second, "?guests=2&amp;movements=1")
+        response = self.client.get(url)
+        for index in range(4):
+            self.assertContains(response, f"Guest{index}")
+        self.assertEqual(len(response.context["guest_page"]), 4)
+        self.assertEqual(len(response.context["movement_page"]), 14)
+        self.assertEqual(response.context["payment_total"], Decimal("140.00"))
+        self.assertEqual(response.context["guest_page"].paginator.num_pages, 1)
+        self.assertEqual(response.context["movement_page"].paginator.num_pages, 1)
         self.client.logout()
         self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
 
