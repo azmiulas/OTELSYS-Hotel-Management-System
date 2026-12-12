@@ -4890,8 +4890,8 @@ def room_folio(request, pk):
         "has_prepayment": bool(payments),
         "guest_rows": guest_rows,
         "guest_record_count": len(saved_guests),
-        "guest_page": Paginator(saved_guests, 3).get_page(request.GET.get("guests")),
-        "movement_page": Paginator(movements, 13).get_page(request.GET.get("movements")),
+        "guest_page": Paginator(saved_guests, max(len(saved_guests), 1)).get_page(1),
+        "movement_page": Paginator(movements, max(len(movements), 1)).get_page(1),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
         "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
         "room_balances": [
