@@ -27,3 +27,18 @@
     border-radius: 10px;
   }
 }
+
+
+/* CHECKOUT confirmation and same-day accommodation posting share the Oda Planı overlay. */
+.payment-dialog.is-checkout {
+  width: min(920px, calc(100vw - 24px));
+  height: min(760px, calc(100dvh - 24px));
+}
+@media (max-width: 760px) {
+  .payment-dialog.is-checkout {
+    width: calc(100vw - 12px);
+    height: calc(100dvh - 16px);
+    max-width: none;
+    max-height: none;
+  }
+}
