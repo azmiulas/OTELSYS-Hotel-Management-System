@@ -74,23 +74,13 @@ const guestTransferLink = document.querySelector("[data-guest-transfer]");
 const cancelGuestInput = document.querySelector("[data-cancel-guest-id]");
 let selectedGuestId = "";
 
-// Kişi Transfer bağlantısı, seçimin DOM durumundan bağımsız olarak
-// tıklama anında aktif misafirin kimliğini alır.
+// Kişi Transfer, seçili satırın gerçek guest_id değeriyle doğrudan link olur.
+// Böylece mobil tarayıcıda menü açılırken JavaScript seçim state'ine bağımlı kalmaz.
 if (guestTransferLink) {
-  guestTransferLink.style.pointerEvents = "auto";
+  guestTransferLink.style.setProperty("pointer-events", "auto", "important");
+  guestTransferLink.classList.remove("is-disabled");
+  guestTransferLink.removeAttribute("aria-disabled");
   guestTransferLink.tabIndex = 0;
-  guestTransferLink.addEventListener("click", (event) => {
-    event.preventDefault();
-    const selectedRow = guestRows?.querySelector("tr[data-guest-row][aria-selected=\"true\"]") || guestRows?.querySelector("tr[data-guest-row].guest-row-active");
-    const guestId = selectedGuestId || guestTransferLink.dataset.selectedGuestId || selectedRow?.dataset.guestId || guestRows?.dataset.selectedGuestId || selectedRow?.querySelector("a[href]")?.href.match(/\/(\d+)\/?(?:\?.*)?$/)?.[1];
-    if (!guestId) {
-      window.alert("Önce transfer edilecek misafir satırını seçin.");
-      return;
-    }
-    const transferUrl = new URL(guestTransferLink.dataset.baseUrl, window.location.origin);
-    transferUrl.searchParams.set("guest_id", guestId);
-    window.location.assign(transferUrl.href);
-  });
 }
 
 function clearGuestSelection() {
@@ -133,9 +123,15 @@ function selectGuestRow(row) {
   });
   row.querySelectorAll("a").forEach((link) => link.style.setProperty("color", "#fff", "important"));
   const guestLink = row.querySelector('a[href*="/guests/"]');
-  const guestId = row.dataset.guestId ||
+  const guestId = row.getAttribute("data-guest-id") ||
     guestLink?.href.match(/\/(\d+)\/?(?:\?.*)?$/)?.[1] || "";
   selectedGuestId = guestId;
+  if (guestTransferLink && guestId) {
+    const transferUrl = new URL(guestTransferLink.dataset.baseUrl, window.location.origin);
+    transferUrl.searchParams.set("guest_id", guestId);
+    guestTransferLink.href = transferUrl.href;
+    guestTransferLink.dataset.selectedGuestId = guestId;
+  }
   if (guestRows) guestRows.dataset.selectedGuestId = guestId;
   if (guestTransferLink) guestTransferLink.dataset.selectedGuestId = guestId;
   if (cancelGuestInput) cancelGuestInput.value = guestId;
