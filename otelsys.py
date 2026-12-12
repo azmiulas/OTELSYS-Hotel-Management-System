@@ -2834,19 +2834,21 @@ def open_hotel_management_interface():
 
             with sqlite3.connect(RESERVATION_DB) as room_conn:
                 reservation = room_conn.execute(
-                    """SELECT g.Check_In, g.Check_Out, COALESCE(r.Durum, 'Rezervasyon')
+                    """SELECT r.ID, g.Check_In, g.Check_Out, COALESCE(r.Durum, 'Rezervasyon')
                        FROM rezervasyon r
                        LEFT JOIN giris_cikis_tarihleri g
-                         ON g.reservation_id=r.reservation_id OR g.ID=r.ID
-                       WHERE r.reservation_id=?
+                         ON g.ID=r.ID OR (g.reservation_id=r.reservation_id AND r.ID=(
+                             SELECT MIN(r2.ID) FROM rezervasyon r2 WHERE r2.reservation_id=r.reservation_id
+                         ))
+                       WHERE r.reservation_id=? AND r.Oda_No=?
                        ORDER BY g.ID DESC LIMIT 1""",
-                    (reservation_id,),
+                    (reservation_id, current_room),
                 ).fetchone()
 
             if not reservation:
                 messagebox.showerror("Oda değiştirilemedi", "Rezervasyon bilgileri bulunamadı.", parent=arrival_screen)
                 return
-            check_in, check_out, status = reservation
+            reservation_row_id, check_in, check_out, status = reservation
             if status == "Check-out":
                 messagebox.showwarning("Oda değiştirilemedi", "Check-out yapılmış rezervasyonun odası değiştirilemez.", parent=arrival_screen)
                 return
@@ -2879,18 +2881,18 @@ def open_hotel_management_interface():
                              ON dates.reservation_id=other.reservation_id OR dates.ID=other.ID
                            WHERE other.Oda_No=?
                              AND COALESCE(other.Durum, 'Rezervasyon') != 'Check-out'
-                             AND other.reservation_id != ?
+                             AND other.ID != ?
                              AND date(dates.Check_In) < date(?)
                              AND date(dates.Check_Out) > date(?)
                            LIMIT 1""",
-                        (new_room, reservation_id, check_out, check_in),
+                        (new_room, reservation_row_id, check_out, check_in),
                     ).fetchone()
                     if conflict:
                         messagebox.showerror("Oda dolu", f"{new_room} numaralı oda bu tarihler arasında başka bir rezervasyona atanmış.", parent=dialog)
                         return
                     room_conn.execute(
-                        "UPDATE rezervasyon SET Oda_No=? WHERE reservation_id=?",
-                        (new_room, reservation_id),
+                        "UPDATE rezervasyon SET Oda_No=? WHERE ID=?",
+                        (new_room, reservation_row_id),
                     )
                     room_conn.commit()
 
