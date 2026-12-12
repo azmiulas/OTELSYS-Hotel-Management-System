@@ -70,6 +70,7 @@ folioMenus.forEach((menu) => {
 });
 
 const guestRows = document.querySelector(".guest-table tbody");
+const guestTransferLink = document.querySelector("[data-guest-transfer]");
 guestRows.addEventListener("change", (event) => {
   if (!event.target.matches(".guest-cancel-select")) return;
   const detailLink = document.querySelector("[data-guest-detail]");
@@ -145,6 +146,20 @@ guestRows.addEventListener("click", (event) => {
   if (event.target.closest("input")) return;
   event.preventDefault();
   selectGuestRow(row);
+  if (guestTransferLink) {
+    const guestId = row.dataset.guestId;
+    const allowed = Boolean(guestId);
+    if (allowed) {
+      const transferUrl = new URL(guestTransferLink.dataset.baseUrl, window.location.origin);
+      transferUrl.searchParams.set("guest_id", guestId);
+      guestTransferLink.href = transferUrl.href;
+    } else {
+      guestTransferLink.href = "#";
+    }
+    guestTransferLink.setAttribute("aria-disabled", allowed ? "false" : "true");
+    guestTransferLink.classList.toggle("is-disabled", !allowed);
+    guestTransferLink.title = allowed ? "Seçilen misafiri aynı rezervasyonun başka odasına aktar" : "Kayıtlı misafir seçin";
+  }
   if (event.detail >= 2) {
     const link = event.target.closest("a") || row.querySelector("a");
     if (link) openCustomerDetail(link.href);
@@ -269,3 +284,8 @@ document.addEventListener("keydown", (event) => {
 });
 window.addEventListener("resize", () => { movementMenu.hidden = true; });
 window.addEventListener("scroll", () => { movementMenu.hidden = true; }, true);
+
+
+guestTransferLink?.addEventListener("click", event => {
+  if (guestTransferLink.getAttribute("aria-disabled") === "true") event.preventDefault();
+});
