@@ -4,6 +4,7 @@ const endDateInput = toolbar?.querySelector("[data-end-date]");
 const roomTypeSelect = toolbar?.querySelector("[data-room-type]");
 const targetInput = document.querySelector("[data-transfer-target-room]");
 const transferButton = document.querySelector("[data-transfer-submit]");
+const syncTransferButtons = disabled => document.querySelectorAll("[data-transfer-submit]").forEach(button => { button.disabled = disabled; });
 const status = document.querySelector("[data-transfer-selection-status]");
 const contextMenu = document.querySelector("[data-transfer-context-menu]");
 const lockForm = contextMenu?.querySelector("[data-transfer-lock-form]");
@@ -188,7 +189,7 @@ const clearTarget = () => {
   document.querySelector(".transfer-calendar .is-selected")?.classList.remove("is-selected");
   document.querySelector(".transfer-calendar tr.is-target-room")?.classList.remove("is-target-room");
   if (targetInput) targetInput.value = "";
-  if (transferButton) transferButton.disabled = true;
+  if (transferButton) syncTransferButtons(true);
 };
 // Satır seçildiğinde, konaklamanın tamamında müsaitse doğrudan hedef oda olarak belirlenir.
 const selectTargetRow = row => {
@@ -211,7 +212,7 @@ const selectTargetRow = row => {
 
   row.classList.add("is-target-room");
   targetInput.value = row.dataset.roomId;
-  transferButton.disabled = false;
+  syncTransferButtons(false);
   status.textContent = `Hedef oda seçildi: ${row.dataset.roomNumber}. Transfer Et düğmesine basabilirsiniz.`;
 };
 
