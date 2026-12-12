@@ -143,7 +143,11 @@ guestRows?.addEventListener("click", (event) => {
 
 document.addEventListener("click", (event) => {
   if (!guestRows || guestRows.contains(event.target)) return;
-  if (guestTransferLink?.contains(event.target)) return;
+  // Transfer menüsünü açmak veya Kişi Transfer bağlantısına dokunmak
+  // seçili misafiri temizlememeli.
+  const clickedElement = event.target instanceof Element ? event.target : event.target.parentElement;
+  const transferMenu = guestTransferLink?.closest(".folio-menu");
+  if (guestTransferLink?.contains(clickedElement) || transferMenu?.contains(clickedElement)) return;
   clearGuestSelection();
 });
 
