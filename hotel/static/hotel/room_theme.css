@@ -102,3 +102,32 @@ html[data-room-theme="dark"] .message.error { background: #490202; color: #ffa19
   html[data-room-theme="dark"] .workspace-navigation nav a[aria-current="page"],
   html[data-room-theme="dark"] .workspace-submenu summary[aria-current="page"] { background: #1c2d41; color: #58a6ff; }
 }
+
+
+/* High-visibility warning for room-type mismatch during room transfer. */
+dialog.room-transfer-type-dialog {
+  border: 4px solid #000 !important;
+  border-radius: 0 !important;
+  background: #f4ff00 !important;
+  color: #000 !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42) !important;
+}
+dialog.room-transfer-type-dialog h2,
+dialog.room-transfer-type-dialog p,
+dialog.room-transfer-type-dialog [data-room-transfer-type-message] {
+  color: #000 !important;
+}
+dialog.room-transfer-type-dialog .room-transfer-type-actions button {
+  border: 2px solid #000 !important;
+  background: #fff !important;
+  color: #000 !important;
+  font-weight: 700 !important;
+}
+dialog.room-transfer-type-dialog .room-transfer-type-actions button:hover,
+dialog.room-transfer-type-dialog .room-transfer-type-actions button:focus-visible {
+  background: #000 !important;
+  color: #f4ff00 !important;
+}
+dialog.room-transfer-type-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.48) !important;
+}
