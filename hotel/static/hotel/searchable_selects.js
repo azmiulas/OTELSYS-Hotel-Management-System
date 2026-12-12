@@ -153,7 +153,17 @@
       if (event.key === "Enter") {
         event.preventDefault();
         event.stopPropagation();
-        if (!choosePrefix() && !input.value.trim()) restoreSelected();
+        if (!choosePrefix() && !input.value.trim()) {
+          const emptyOption = Array.from(select.options).find((option) => option.value === "" && !option.disabled);
+          if (!input.required && emptyOption) {
+            select.value = "";
+            input.value = "";
+            select.dispatchEvent(new Event("input", { bubbles: true }));
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+          } else {
+            restoreSelected();
+          }
+        }
         focusNext(input);
       } else if (event.key === "Escape") {
         event.preventDefault();
