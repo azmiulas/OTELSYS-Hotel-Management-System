@@ -46,11 +46,15 @@
     row.addEventListener("click", () => selectRow(row));
     row.addEventListener("dblclick", () => {
       selectRow(row);
-      // Open the correct guest-entry form with the selected legacy customer
-      // loaded into its fields. Saving that form attaches the profile to the
-      // requested reservation guest slot.
-      const targetUrl = row.dataset.entryUrl || row.dataset.selectUrl;
-      if (targetUrl) window.location.assign(targetUrl);
+      // Existing guests are reassigned through the authenticated selection
+      // POST. Empty guest slots open their detail form prefilled with the
+      // selected legacy customer.
+      if (selectButton?.hasAttribute("data-assignment-guest")) {
+        selectButton.click();
+      } else {
+        const targetUrl = row.dataset.entryUrl || row.dataset.selectUrl;
+        if (targetUrl) window.location.assign(targetUrl);
+      }
     });
     row.addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") {
