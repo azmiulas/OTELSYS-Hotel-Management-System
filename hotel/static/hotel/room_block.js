@@ -224,17 +224,19 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     const lockButton = lockMenu.querySelector("[data-block-lock]");
     const unlockButton = lockMenu.querySelector("[data-block-unlock]");
 
-    // Reservation stays available on every cell: create on empty cells, open details on reserved cells.
+    // Empty cells ask for stay length; occupied cells open their reservation in the same overlay.
     link.hidden = false;
-    if (hasReservation && cell.dataset.reservation) {
-      link.href = `/reservations/${cell.dataset.reservation}/screen/`;
-      link.removeAttribute("data-reservation-modal");
+    link.dataset.blockOccupied = hasReservation && Boolean(cell.dataset.reservation) ? "true" : "false";
+    if (link.dataset.blockOccupied === "true") {
+      const url = new URL(`/reservations/${cell.dataset.reservation}/screen/`, window.location.href);
+      url.searchParams.set("modal", "1");
+      link.href = url.href;
     } else {
       const url = new URL(link.href, window.location.href);
       url.searchParams.set("block_room", cell.dataset.room);
       url.searchParams.set("block_date", cell.dataset.date);
+      url.searchParams.set("modal", "1");
       link.href = url.href;
-      link.setAttribute("data-reservation-modal", "");
     }
 
     // Lock actions are available only for a reservation; only the applicable action is enabled.
@@ -318,6 +320,41 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     }
   });
 });
+const stayDialog = document.querySelector("[data-block-stay-dialog]");
+const stayForm = stayDialog?.querySelector("[data-block-stay-form]");
+const stayDaysInput = stayDialog?.querySelector("#block-stay-days");
+const newReservationLink = document.querySelector("[data-block-new-reservation]");
+newReservationLink?.addEventListener("click", event => {
+  event.preventDefault();
+  lockMenu.hidden = true;
+  if (newReservationLink.dataset.blockOccupied === "true") {
+    window.openReservationDialog?.(newReservationLink);
+    return;
+  }
+  if (!stayDialog?.showModal) return;
+  stayDaysInput.value = "1";
+  stayDialog.showModal();
+  stayDaysInput.focus();
+  stayDaysInput.select();
+});
+stayForm?.addEventListener("submit", event => {
+  event.preventDefault();
+  if (event.submitter?.value !== "continue") {
+    stayDialog.close();
+    return;
+  }
+  const nights = Number(stayDaysInput.value);
+  if (!Number.isInteger(nights) || nights < 1 || nights > 365) {
+    stayDaysInput.focus();
+    return;
+  }
+  const url = new URL(newReservationLink.href, window.location.href);
+  url.searchParams.set("stay_days", String(nights));
+  newReservationLink.href = url.href;
+  stayDialog.close();
+  window.openReservationDialog?.(newReservationLink);
+});
+
 document.addEventListener("click", event => {
   if (!event.target.closest("[data-block-context-menu]") || event.target.closest("[data-block-new-reservation]")) lockMenu.hidden = true;
 });
