@@ -139,6 +139,10 @@
     <div class="folio-ledger">
       <div class="folio-note" data-folio-note-wrap>
         <label for="folio-reservation-description">{% translate "Oda mesajı / rezervasyon notu" %}</label>
+        <div class="folio-ota-note" data-folio-ota-note>
+          <strong>{% translate "OTA Misafir Notu" %}</strong>
+          <div>{% if reservation.ota_guest_note %}{{ reservation.ota_guest_note|linebreaksbr }}{% else %}<span>{% translate "Kanal entegrasyonu bağlandığında misafir notları burada görünecek." %}</span>{% endif %}</div>
+        </div>
         <textarea id="folio-reservation-description" data-folio-reservation-description
           data-save-url="{% url 'room_folio' reservation.pk %}"
           {% if reservation.status == "Iptal" %}disabled{% endif %}
