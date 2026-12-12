@@ -2170,6 +2170,64 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(folio, "Oda Checkin İptal")
         self.assertContains(folio, "Kişi Checkin İptal")
 
+    def test_single_guest_transfer_moves_existing_record_and_updates_both_reservations(self):
+        source = self.create_reservation(
+            reservation_id="TRANSFER-SOURCE", status=Reservation.Status.CHECKED_IN,
+            guest_count=2, checked_in_on=self.business_date,
+        )
+        target_room = Room.objects.exclude(pk=self.room.pk).first()
+        target = self.create_reservation(
+            reservation_id="TRANSFER-TARGET", room=target_room,
+            status=Reservation.Status.CHECKED_IN, guest_count=1,
+            checked_in_on=self.business_date, guest_first_name="Hicran",
+        )
+        moving = self.create_saved_guest(source, first_name="Doruk", document_number="DORUK-KEEP")
+        staying = self.create_saved_guest(source, first_name="Burak", document_number="BURAK-KEEP")
+        target_guest = self.create_saved_guest(target, first_name="Hicran", document_number="HICRAN-KEEP")
+
+        response = self.client.post(
+            reverse("transfer_single_guest", args=[source.pk]),
+            {"guest_id": moving.pk, "target_reservation_id": target.pk},
+        )
+
+        self.assertRedirects(response, reverse("room_folio", args=[source.pk]))
+        moving.refresh_from_db()
+        source.refresh_from_db()
+        target.refresh_from_db()
+        self.assertEqual(moving.reservation_id, target.pk)
+        self.assertEqual(moving.document_number, "DORUK-KEEP")
+        self.assertEqual(source.guest_count, 1)
+        self.assertEqual(target.guest_count, 2)
+        self.assertEqual(list(source.guests.all()), [staying])
+        self.assertCountEqual(target.guests.all(), [moving, target_guest])
+        self.assertContains(self.client.get(reverse("room_folio", args=[target.pk])), "Doruk")
+        self.assertNotContains(self.client.get(reverse("room_folio", args=[source.pk])), "Doruk")
+        self.assertContains(self.client.get(reverse("rooms")), "Doruk")
+
+    def test_single_guest_transfer_rejects_last_guest_and_invalid_target(self):
+        source = self.create_reservation(
+            reservation_id="TRANSFER-LAST", status=Reservation.Status.CHECKED_IN,
+            guest_count=1, checked_in_on=self.business_date,
+        )
+        target_room = Room.objects.exclude(pk=self.room.pk).first()
+        target = self.create_reservation(
+            reservation_id="TRANSFER-OTHER", room=target_room,
+            status=Reservation.Status.CHECKED_IN, guest_count=1,
+            checked_in_on=self.business_date,
+        )
+        guest = self.create_saved_guest(source)
+        url = reverse("transfer_single_guest", args=[source.pk])
+
+        self.client.post(url, {"guest_id": guest.pk, "target_reservation_id": target.pk})
+        guest.refresh_from_db()
+        source.refresh_from_db()
+        self.assertEqual(guest.reservation_id, source.pk)
+        self.assertEqual(source.guest_count, 1)
+
+        self.client.post(url, {"guest_id": guest.pk, "target_reservation_id": "999999"})
+        guest.refresh_from_db()
+        self.assertEqual(guest.reservation_id, source.pk)
+
     def test_person_check_in_cancel_removes_only_selected_guest(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, guest_count=2,
