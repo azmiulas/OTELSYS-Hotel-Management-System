@@ -1356,9 +1356,18 @@ def room_transfer(request, pk):
         pk=pk,
         status=Reservation.Status.CHECKED_IN,
     )
+    guest_value = request.POST.get("guest_id", "") if request.method == "POST" else request.GET.get("guest_id", "")
+    guest_id = int(guest_value) if guest_value.isascii() and guest_value.isdecimal() and len(guest_value) <= 18 else None
+    guest_transfer = bool(guest_id)
+    transfer_guest = get_object_or_404(reservation.guests.select_related("room", "room_plan__room"), pk=guest_id) if guest_transfer else None
     source_value = request.POST.get("source_room") if request.method == "POST" else request.GET.get("source_room", "")
-    source_id = int(source_value) if source_value.isascii() and source_value.isdecimal() and len(source_value) <= 18 else None
-    source_room = next((room for room in reservation.assigned_rooms if room.pk == source_id), None)
+    source_id = int(source_value) if source_value and source_value.isascii() and source_value.isdecimal() and len(source_value) <= 18 else None
+    if guest_transfer:
+        source_room = transfer_guest.room or (transfer_guest.room_plan.room if transfer_guest.room_plan_id else None)
+        if source_room not in reservation.assigned_rooms:
+            raise Http404(_("Misafirin mevcut odası bu rezervasyona ait değil."))
+    else:
+        source_room = next((room for room in reservation.assigned_rooms if room.pk == source_id), None)
     if source_room is None:
         raise Http404(_("Bu rezervasyona ait oda bulunamadı."))
     source_plan = reservation.room_plans.filter(room=source_room).first()
@@ -1437,6 +1446,48 @@ def room_transfer(request, pk):
             + (f"&room_type={selected_room_type}" if selected_room_type else "")
             + (f"&end_date={range_end.isoformat()}" if range_end else "")
         )
+
+    if request.method == "POST" and request.POST.get("action") == "transfer_guest":
+        target_value = request.POST.get("target_room", "")
+        target_id = int(target_value) if target_value.isascii() and target_value.isdecimal() and len(target_value) <= 18 else None
+        try:
+            transfer_date = date.fromisoformat(request.POST.get("transfer_date", ""))
+        except ValueError:
+            transfer_date = None
+        with transaction.atomic():
+            Room.objects.select_for_update().order_by("pk").first()
+            locked_reservation = get_object_or_404(
+                Reservation.objects.select_for_update(), pk=reservation.pk,
+                status=Reservation.Status.CHECKED_IN,
+            )
+            locked_guest = get_object_or_404(
+                Guest.objects.select_for_update().select_related("room_plan"), pk=guest_id,
+                reservation=locked_reservation,
+            )
+            target = Room.objects.select_for_update().filter(pk=target_id).first()
+            assigned_rooms = list(locked_reservation.assigned_rooms)
+            source = locked_guest.room or (locked_guest.room_plan.room if locked_guest.room_plan_id else None)
+            target_plan = locked_reservation.room_plans.select_for_update().filter(room=target).first() if target else None
+            if not target or target == source or target not in assigned_rooms:
+                messages.error(request, _("Hedef oda aynı rezervasyona ait başka bir oda olmalıdır."))
+            elif not target_plan or target_plan.effective_status != Reservation.Status.CHECKED_IN:
+                messages.error(request, _("Hedef odada bu rezervasyona ait aktif check-in bulunamadı."))
+            elif not transfer_date or not (target_plan.effective_check_in <= transfer_date < target_plan.effective_check_out):
+                messages.error(request, _("Hedef odanın konaklama tarihleri içinde bir gün seçin."))
+            elif source not in assigned_rooms or (locked_guest.room_id and locked_guest.room_id != source.pk):
+                messages.error(request, _("Misafirin oda bilgisi değişmiş; lütfen ekranı yenileyin."))
+            else:
+                locked_guest.room = target
+                locked_guest.room_plan = target_plan
+                locked_guest.save(update_fields=["room", "room_plan"])
+                messages.success(
+                    request,
+                    _("%(guest)s, %(source)s numaralı odadan %(target)s numaralı odaya transfer edildi.") % {
+                        "guest": str(locked_guest), "source": source.number, "target": target.number,
+                    },
+                )
+                return redirect(f"{reverse('room_folio', args=[locked_reservation.pk])}?room_plan={target_plan.pk}")
+        return redirect(f"{reverse('room_transfer', args=[reservation.pk])}?guest_id={guest_id}&date={selected_date.isoformat()}")
 
     if request.method == "POST" and request.POST.get("target_room"):
         target_value = request.POST.get("target_room", "")
@@ -1607,7 +1658,13 @@ def room_transfer(request, pk):
         }
     room_types = sorted({room.room_type for room in rooms})
     for room in rooms:
+        target_room_plan = reservation.room_plans.filter(room=room).first() if guest_transfer else None
         can_transfer_to_room = (
+            room.pk in assigned_room_ids
+            and room.pk != source_room.pk
+            and bool(target_room_plan)
+            and target_room_plan.effective_status == Reservation.Status.CHECKED_IN
+        ) if guest_transfer else (
             room.pk not in assigned_room_ids
             and room.number in available_room_numbers
         )
@@ -1622,7 +1679,10 @@ def room_transfer(request, pk):
                 "status": occupied["status"] if occupied else None,
                 "is_locked": (room.pk, visible_date) in locked_cells,
                 "is_source": room.pk == source_room.pk,
-                "is_stay_date": stay_start <= visible_date < stay_end,
+                "is_stay_date": (
+                    target_room_plan.effective_check_in <= visible_date < target_room_plan.effective_check_out
+                    if guest_transfer and target_room_plan else stay_start <= visible_date < stay_end
+                ),
                 "price": occupied["reservation"].price if occupied else None,
                 "currency": occupied["reservation"].currency if occupied else "",
                 "guest_name": occupied["reservation"].guest_name if occupied else "",
@@ -1641,6 +1701,8 @@ def room_transfer(request, pk):
     return render(request, "hotel/room_transfer.html", {
         "reservation": reservation,
         "source_room": source_room,
+        "guest_transfer": guest_transfer,
+        "transfer_guest": transfer_guest,
         "source_plan": source_plan,
         "stay_start": stay_start,
         "stay_end": stay_end,
