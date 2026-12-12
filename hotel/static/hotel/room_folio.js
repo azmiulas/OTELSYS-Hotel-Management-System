@@ -71,6 +71,7 @@ folioMenus.forEach((menu) => {
 
 const guestRows = document.querySelector(".guest-table tbody");
 const guestTransferLink = document.querySelector("[data-guest-transfer]");
+const guestDetailLink = document.querySelector("[data-guest-detail]");
 const cancelGuestInput = document.querySelector("[data-cancel-guest-id]");
 let selectedGuestId = "";
 
@@ -150,6 +151,13 @@ function selectGuestRow(row) {
   const guestId = row.getAttribute("data-guest-id") ||
     guestLink?.href.match(/\/(\d+)\/?(?:\?.*)?$/)?.[1] || "";
   selectedGuestId = guestId;
+  if (guestDetailLink) {
+    if (guestId) {
+      guestDetailLink.href = guestDetailLink.dataset.guestBaseUrl.replace(/\\/0\\/?$/, `/${guestId}/`);
+    } else {
+      guestDetailLink.href = guestDetailLink.dataset.guestSlotUrl;
+    }
+  }
   if (guestTransferLink && guestId) {
     const transferUrl = new URL(guestTransferLink.dataset.baseUrl, window.location.origin);
     transferUrl.searchParams.set("guest_id", guestId);
@@ -247,6 +255,12 @@ function enableCustomerPopupDragging() {
   }
 }
 customerFrame?.addEventListener("load", enableCustomerPopupDragging);
+
+guestDetailLink?.addEventListener("click", (event) => {
+  event.preventDefault();
+  if (!guestDetailLink.href || guestDetailLink.getAttribute("aria-disabled") === "true") return;
+  openCustomerDetail(guestDetailLink.href);
+});
 
 function openCustomerDetail(url) {
   if (!customerDialog || !customerFrame || !url) return;
