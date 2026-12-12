@@ -105,13 +105,16 @@ function clearGuestSelection() {
   });
   if (cancelGuestInput) cancelGuestInput.value = "";
   if (guestTransferLink) {
+    // Bağlantıyı fiziksel olarak devre dışı bırakma: mobil tarayıcıda
+    // pointer-events:none dokunmayı tamamen engelliyor. Tıklama işleyicisi
+    // seçili misafir yoksa kullanıcıya uyarı gösterecek.
     guestTransferLink.href = "#";
     guestTransferLink.setAttribute("aria-disabled", "true");
-    guestTransferLink.classList.add("is-disabled");
-    guestTransferLink.style.pointerEvents = "none";
-    guestTransferLink.style.opacity = "";
-    guestTransferLink.tabIndex = -1;
-    guestTransferLink.title = "Önce misafir satırını seçin";
+    guestTransferLink.classList.remove("is-disabled");
+    guestTransferLink.style.setProperty("pointer-events", "auto", "important");
+    guestTransferLink.style.opacity = "1";
+    guestTransferLink.tabIndex = 0;
+    guestTransferLink.title = "Transfer için önce misafir satırını seçin";
   }
 }
 
