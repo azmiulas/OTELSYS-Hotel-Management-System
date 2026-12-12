@@ -1,9 +1,6 @@
 (() => {
   "use strict";
 
-  // Keep native HTML select controls visible and tappable on mobile.
-  // The previous datalist replacement hid the real select and many mobile
-  // browsers do not open datalist suggestions when the field is tapped.
   const form = document.querySelector("[data-reservation-form], [data-walk-in-form]");
   if (!form) return;
 
@@ -27,6 +24,7 @@
     }
   }
 
+  // Text fields and notes: Enter behaves like Tab; Shift+Enter keeps newline.
   form.querySelectorAll("textarea").forEach((field) => {
     if (field.disabled || field.readOnly) return;
     field.setAttribute("enterkeyhint", "next");
@@ -51,6 +49,18 @@
     });
   });
 
-  // Do not hide, replace, or rewrite native selects: tapping one must open
-  // the browser's normal option picker with every server-rendered choice.
+  // Native selects stay visible and keep their complete option lists.
+  // Enter confirms the highlighted option first, then advances just like Tab.
+  // Typing letters while a select is focused continues to use native
+  // type-to-select (important for the Agency field and long agency lists).
+  form.querySelectorAll("select").forEach((field) => {
+    if (field.disabled || field.multiple || field.tabIndex < 0) return;
+    field.setAttribute("enterkeyhint", "next");
+    field.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== "NumpadEnter") return;
+      event.preventDefault();
+      event.stopPropagation();
+      requestAnimationFrame(() => focusNext(field));
+    });
+  });
 })();
