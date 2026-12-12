@@ -42,3 +42,19 @@
     max-height: none;
   }
 }
+
+
+/* Payment, Posting and Checkout popups are manually resizable on every screen. */
+.payment-dialog {
+  box-sizing: border-box;
+  resize: both;
+  overflow: auto;
+  min-width: 280px;
+  min-height: 240px;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100dvh - 12px);
+}
+.payment-dialog iframe {
+  min-width: 260px;
+  min-height: 220px;
+}
