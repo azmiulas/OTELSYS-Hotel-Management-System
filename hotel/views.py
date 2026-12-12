@@ -5539,6 +5539,38 @@ def _sync_reservation_status(reservation, plans, day):
     reservation.save(update_fields=["status", "checked_in_on", "checked_out_on", "checked_out_at"])
 
 
+def _checkout_accommodation_details(reservation, business_date, plan=None):
+    """Return the default accommodation charge for an early same-day checkout."""
+    if plan:
+        checked_in_on = plan.checked_in_on or reservation.checked_in_on
+        room_plan_id = plan.pk
+        type_plan = plan.room_type_plan
+    else:
+        checked_in_on = reservation.checked_in_on
+        room_plan_id = None
+        type_plan = None
+    if checked_in_on != business_date:
+        return None
+    if reservation.manual_postings.filter(
+        business_date=business_date, account=ManualPosting.Account.ACCOMMODATION,
+        room_plan_id=room_plan_id,
+    ).exists():
+        return None
+    rate = reservation.nightly_rates.filter(
+        service_date=business_date, room_type_plan=type_plan,
+    ).first()
+    if rate:
+        amount = rate.amount
+        currency = rate.currency or (type_plan.currency if type_plan else reservation.currency)
+    elif type_plan:
+        amount, currency = type_plan.price, type_plan.currency
+    else:
+        amount, currency = reservation.price, reservation.currency
+    if amount is None or amount <= 0:
+        return None
+    return {"amount": amount, "currency": currency or "TRY"}
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def room_plan_check_out(request, pk, room_plan_id):
@@ -5550,6 +5582,12 @@ def room_plan_check_out(request, pk, room_plan_id):
         if plan.effective_status != Reservation.Status.CHECKED_IN or not plan.room_id:
             messages.error(request, _("Yalnızca check-in yapılmış oda check-out edilebilir."))
             return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+        day = current_business_day()
+        accommodation = _checkout_accommodation_details(reservation, day.date, plan)
+        if accommodation:
+            return redirect(
+                f"{reverse('room_posting', args=[pk])}?checkout=1&checkout_plan={plan.pk}&room={plan.room_id}"
+            )
         return render(request, "hotel/checkout.html", {
             "reservation": reservation, "plan": plan, "balance": room_plan_balance(plan),
         })
@@ -6201,6 +6239,10 @@ def check_out(request, pk):
         if reservation.status != Reservation.Status.CHECKED_IN or not reservation.has_all_rooms_assigned:
             messages.error(request, _("Yalnızca oda atanmış, check-in yapılmış konaklamalar check-out edilebilir."))
             return redirect("room_folio", pk=pk)
+        day = current_business_day()
+        accommodation = _checkout_accommodation_details(reservation, day.date)
+        if accommodation:
+            return redirect(f"{reverse('room_posting', args=[pk])}?checkout=1")
         return render(request, "hotel/checkout.html", {
             "reservation": reservation,
             "balance": reservation_balance(reservation),
