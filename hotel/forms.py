@@ -360,6 +360,7 @@ class ReservationForm(forms.ModelForm):
         widgets = {
             "check_in": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
             "check_out": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+            "phone": forms.TextInput(attrs={"inputmode": "tel", "autocomplete": "tel"}),
             "price": forms.NumberInput(attrs={"min": "0", "step": "0.01"}),
             "room_count": forms.NumberInput(attrs={"min": "1"}),
             "guest_count": forms.NumberInput(attrs={"min": "1"}),
