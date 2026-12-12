@@ -142,7 +142,7 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .room-folder-outline { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 15px; overflow: visible; pointer-events: none; }
 .room-folder-outline path { fill: none; stroke: #70829b; stroke-width: 1px; }
 .room-folder-back::after { position: absolute; inset: 21px 0 0; background: #fff; opacity: 0; content: ""; transition: opacity .25s ease; }
-.room-folder-document { position: absolute; z-index: 2; inset: 21px 12px 8px; overflow: hidden; padding: 1px 5px; border: 1px solid #aeb8c6; border-radius: 3px; background: repeating-linear-gradient(to bottom, #fff 0 11px, #b9ccdd 11px 12px); color: #172033; font: 600 10px/12px Arial, sans-serif; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+.room-folder-document { position: absolute; z-index: 2; inset: 21px 12px 8px; overflow: hidden; padding: 1px 5px; border: 1px solid #c5a875; border-radius: 3px; background: repeating-linear-gradient(to bottom, #f3e3bd 0 11px, #d7c08f 11px 12px); color: #172033; font: 600 10px/12px Arial, sans-serif; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
 .room-document-name, .room-document-agency { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room-document-agency { font: 400 9px/12px Arial, sans-serif; }
 .room-folder-face { position: absolute; z-index: 3; inset: 21px 1px 1px; padding: 3px 10px 0; border-radius: 7px; background-color: var(--folder-color); transform-origin: center bottom; transition: transform .3s ease; }
