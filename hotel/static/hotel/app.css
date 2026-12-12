@@ -793,3 +793,57 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
   .room-card-wrap.is-room-transfer-dragging,
   .room-card-wrap.is-transfer-drop-target { will-change: transform, opacity; }
 }
+
+
+/* Evrak tabanlı oda transferi: klasörden yükselen, imleci izleyen kağıt. */
+.room-card-wrap.is-room-transfer-dragging .room-folder-document {
+  opacity: 0 !important;
+  transition: opacity .12s ease;
+}
+.room-transfer-document-ghost {
+  position: fixed !important;
+  z-index: 10000 !important;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 8px 10px !important;
+  overflow: hidden;
+  opacity: .98 !important;
+  pointer-events: none !important;
+  transform: rotate(-3deg) scale(1.06);
+  transform-origin: center;
+  box-shadow: 0 12px 24px #392b1744, 0 3px 7px #392b172e;
+  border: 1px solid #b99b62;
+  border-radius: 3px;
+  animation: room-document-lift .18s ease-out both;
+}
+.room-transfer-document-ghost .room-transfer-document-number {
+  display: block;
+  margin-bottom: 5px;
+  color: #49371f;
+  font: 700 13px/1.1 Arial, sans-serif;
+  letter-spacing: .04em;
+}
+.room-transfer-document-ghost .room-document-name {
+  display: block;
+  overflow: hidden;
+  color: #49371f;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-transfer-document-ghost .room-document-agency {
+  display: block;
+  overflow: hidden;
+  color: #705b3d;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes room-document-lift {
+  from { opacity: .65; transform: translateY(13px) rotate(0) scale(.94); }
+  to { opacity: .98; transform: translateY(0) rotate(-3deg) scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-transfer-document-ghost { animation: none; }
+}
