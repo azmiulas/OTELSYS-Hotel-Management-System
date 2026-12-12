@@ -86,59 +86,19 @@ roomTransferTypeNo?.addEventListener("click", () => {
   roomTransferTypeDialog.close();
 });
 
-document.addEventListener("pointerdown", event => {
-  if (event.button !== 0 || !roomTransferDropForm || (event.pointerType === "touch" && event.isPrimary === false)) return;
-  const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
-  const source = card?.closest(".room-card-wrap");
-  if (!source?.dataset.transferUrl) return;
-  roomDragPending = true;
-  roomDragActive = false;
-  roomDragPointerType = event.pointerType || "mouse";
-  roomDragStart = {x: event.clientX, y: event.clientY};
-  roomDragSource = source;
-  if (roomDragPointerType === "touch") {
-    clearTimeout(roomTouchHoldTimer);
-    roomTouchHoldTimer = window.setTimeout(() => {
-      if (!roomDragPending || !roomDragSource) return;
-      roomDragActive = true;
-      roomDragPending = false;
-      roomDragSource.classList.add("is-room-transfer-dragging");
-      roomMenus().forEach(closeRoomMenu);
-      document.querySelectorAll(".room-info").forEach(info => { info.hidden = true; });
-    }, 380);
-  }
-}, true);
+function activateRoomDrag() {
+  if (!roomDragPending || !roomDragSource) return;
+  roomDragActive = true;
+  roomDragPending = false;
+  roomDragSource.classList.add("is-room-transfer-dragging");
+  roomMenus().forEach(closeRoomMenu);
+  document.querySelectorAll(".room-info").forEach(info => { info.hidden = true; });
+}
 
-document.addEventListener("pointermove", event => {
-  if (!roomDragPending && !roomDragActive) return;
-  if (!roomDragActive) {
-    if (!roomDragStart) return;
-    const dx = event.clientX - roomDragStart.x;
-    const dy = event.clientY - roomDragStart.y;
-    const distance = Math.hypot(dx, dy);
-    if (roomDragPointerType === "touch") {
-      if (distance > 10) {
-        clearTimeout(roomTouchHoldTimer);
-        roomDragPending = false;
-        roomDragStart = null;
-        roomDragSource = null;
-      }
-      return;
-    }
-    if (distance < 8) return;
-    roomDragActive = true;
-    event.preventDefault();
-    roomDragPending = false;
-    roomDragSource?.classList.add("is-room-transfer-dragging");
-    roomMenus().forEach(closeRoomMenu);
-    document.querySelectorAll(".room-info").forEach(info => { info.hidden = true; });
-  }
-  if (roomDragPointerType === "touch" && roomDragActive) event.preventDefault();
-
-  const hit = document.elementFromPoint(event.clientX, event.clientY);
+function updateRoomDragTarget(x, y) {
+  const hit = document.elementFromPoint(x, y);
   const target = hit instanceof Element ? hit.closest(".room-card-wrap") : null;
   clearRoomDragPreview();
-
   if (target && target !== roomDragSource) {
     roomDragTarget = target;
     target.classList.add("is-transfer-drop-target");
@@ -147,10 +107,9 @@ document.addEventListener("pointermove", event => {
     roomDragLabel.textContent = roomDragSource.dataset.roomNumber || "";
     target.append(roomDragLabel);
   }
-}, {capture: true, passive: false});
+}
 
-document.addEventListener("pointerup", event => {
-  if (event.button !== 0 || (!roomDragPending && !roomDragActive)) return;
+function finishRoomDrag(x, y) {
   clearTimeout(roomTouchHoldTimer);
   if (roomDragPending && !roomDragActive) {
     roomDragPending = false;
@@ -158,12 +117,10 @@ document.addEventListener("pointerup", event => {
     roomDragSource = null;
     return;
   }
-
-  const hit = document.elementFromPoint(event.clientX, event.clientY);
+  const hit = document.elementFromPoint(x, y);
   const releasedTarget = hit instanceof Element ? hit.closest(".room-card-wrap") : null;
   const source = roomDragSource;
   const target = releasedTarget && releasedTarget !== source ? releasedTarget : roomDragTarget;
-
   const wasDragging = roomDragActive;
   roomDragPending = false;
   roomDragActive = false;
@@ -175,9 +132,7 @@ document.addEventListener("pointerup", event => {
     source.dataset.suppressTransferClick = "1";
     window.setTimeout(() => { source.dataset.suppressTransferClick = "0"; }, 500);
   }
-
   if (!source || !target || target === source) return;
-
   const sourceType = (source.dataset.roomType || "").trim();
   const targetType = (target.dataset.roomType || "").trim();
   if (sourceType.toLocaleLowerCase("tr") !== targetType.toLocaleLowerCase("tr")) {
@@ -194,12 +149,93 @@ document.addEventListener("pointerup", event => {
     roomTransferTypeNo?.focus();
     return;
   }
-
   if (!window.confirm("Oda transfer edilecektir. Onaylıyor musunuz?")) return;
   submitRoomTransfer(source, target, false);
+}
+
+// Mouse: klasik sürükle-bırak.
+document.addEventListener("pointerdown", event => {
+  if (event.pointerType === "touch" || event.button !== 0 || !roomTransferDropForm) return;
+  const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
+  const source = card?.closest(".room-card-wrap");
+  if (!source?.dataset.transferUrl) return;
+  roomDragPending = true;
+  roomDragActive = false;
+  roomDragPointerType = "mouse";
+  roomDragStart = {x: event.clientX, y: event.clientY};
+  roomDragSource = source;
 }, true);
 
-document.addEventListener("pointercancel", () => {
+document.addEventListener("pointermove", event => {
+  if (event.pointerType === "touch" || (!roomDragPending && !roomDragActive)) return;
+  if (!roomDragActive) {
+    if (!roomDragStart) return;
+    if (Math.hypot(event.clientX - roomDragStart.x, event.clientY - roomDragStart.y) < 8) return;
+    activateRoomDrag();
+    event.preventDefault();
+  }
+  updateRoomDragTarget(event.clientX, event.clientY);
+}, {capture: true, passive: false});
+
+document.addEventListener("pointerup", event => {
+  if (event.pointerType === "touch" || event.button !== 0 || (!roomDragPending && !roomDragActive)) return;
+  finishRoomDrag(event.clientX, event.clientY);
+}, true);
+
+// Touch: sayfa kaydırması uzun basma başlamadan önce serbesttir.
+// Uzun basma başladıktan sonra touchmove engellenerek gerçek sürükle-bırak yapılır.
+document.addEventListener("touchstart", event => {
+  if (!roomTransferDropForm || event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
+  const source = card?.closest(".room-card-wrap");
+  if (!source?.dataset.transferUrl) return;
+  roomDragPending = true;
+  roomDragActive = false;
+  roomDragPointerType = "touch";
+  roomDragStart = {x: touch.clientX, y: touch.clientY};
+  roomDragSource = source;
+  clearTimeout(roomTouchHoldTimer);
+  roomTouchHoldTimer = window.setTimeout(activateRoomDrag, 380);
+}, {capture: true, passive: true});
+
+document.addEventListener("touchmove", event => {
+  if (roomDragPointerType !== "touch" || (!roomDragPending && !roomDragActive) || event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  if (!roomDragActive) {
+    if (!roomDragStart || Math.hypot(touch.clientX - roomDragStart.x, touch.clientY - roomDragStart.y) > 10) {
+      clearTimeout(roomTouchHoldTimer);
+      roomDragPending = false;
+      roomDragStart = null;
+      roomDragSource = null;
+    }
+    return;
+  }
+  event.preventDefault();
+  updateRoomDragTarget(touch.clientX, touch.clientY);
+}, {capture: true, passive: false});
+
+document.addEventListener("touchend", event => {
+  if (roomDragPointerType !== "touch" || (!roomDragPending && !roomDragActive)) return;
+  const touch = event.changedTouches[0];
+  finishRoomDrag(touch.clientX, touch.clientY);
+  roomDragPointerType = "mouse";
+}, true);
+
+document.addEventListener("touchcancel", () => {
+  if (roomDragPointerType !== "touch") return;
+  clearTimeout(roomTouchHoldTimer);
+  roomDragPending = false;
+  roomDragActive = false;
+  roomDragStart = null;
+  roomDragSource?.classList.remove("is-room-transfer-dragging");
+  roomDragSource = null;
+  roomDragPointerType = "mouse";
+  clearRoomDragPreview();
+}, true);
+
+document.addEventListener("pointercancel", event => {
+  if (event.pointerType === "touch") return;
   clearTimeout(roomTouchHoldTimer);
   roomDragPending = false;
   roomDragActive = false;
