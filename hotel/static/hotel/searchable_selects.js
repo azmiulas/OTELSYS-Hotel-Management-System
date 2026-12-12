@@ -30,6 +30,9 @@
     for (let i = currentIndex + 1; i < candidates.length; i += 1) {
       const node = candidates[i];
       if (node.disabled || node.tabIndex < 0 || node.closest("[hidden], [inert]")) continue;
+      // Checkboxes are intentionally mouse/touch-only in the keyboard flow.
+      // Staff can tap them manually without losing the text-entry sequence.
+      if (node instanceof HTMLInputElement && ["checkbox", "radio"].includes(node.type)) continue;
       if (node.getAttribute("aria-hidden") === "true") continue;
       const rect = node.getBoundingClientRect();
       if (!rect.width && !rect.height) continue;
@@ -40,6 +43,19 @@
       return;
     }
   }
+
+  // Make Android/iOS keyboard Next behave like Tab for ordinary entry
+  // fields too. Skip tick boxes so the keyboard stays available throughout.
+  form.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="date"]):not([type="time"]):not([data-searchable-select-input])').forEach((field) => {
+    if (field.disabled || field.readOnly) return;
+    field.setAttribute("enterkeyhint", "next");
+    field.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== "NumpadEnter") return;
+      event.preventDefault();
+      event.stopPropagation();
+      focusNext(field);
+    });
+  });
 
   function enhance(select) {
     if (!(select instanceof HTMLSelectElement) || select.dataset.searchableEnhanced === "1") return;
