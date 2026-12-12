@@ -2555,6 +2555,12 @@ def room_posting(request, pk):
                         "reservation": locked, "form": form, "modal": modal, "posting_mode": True,
                         "balance": reservation_balance(locked), "postings": locked.manual_postings.all()[:12],
                     })
+                if checkout_requested and data["account"] != ManualPosting.Account.ACCOMMODATION:
+                    form.add_error("account", _("Checkout için Konaklama Bedeli (001) postingi seçilmelidir."))
+                    return render(request, "hotel/room_payment.html", {
+                        "reservation": locked, "form": form, "modal": modal, "posting_mode": True,
+                        "balance": reservation_balance(locked), "postings": locked.manual_postings.all()[:12],
+                    })
                 ManualPosting.objects.create(
                     reservation=locked, room_plan=room_plan, business_date=day.date, created_by=request.user,
                     document_number=data["document_number"], account=data["account"],
