@@ -2898,13 +2898,21 @@ def reservation_create(request):
         if request.method == "GET" and block_room:
             try:
                 block_date = date.fromisoformat(request.GET.get("block_date", ""))
-            except ValueError:
-                messages.error(request, _("Geçerli bir oda tarihi seçin."))
+                stay_days_raw = request.GET.get("stay_days", "1")
+                if not stay_days_raw.isascii() or not stay_days_raw.isdecimal() or len(stay_days_raw) > 3:
+                    raise ValueError
+                stay_days = int(stay_days_raw)
+                if not 1 <= stay_days <= 365:
+                    raise ValueError
+                block_checkout = block_date + timedelta(days=stay_days)
+            except (ValueError, OverflowError):
+                messages.error(request, _("Geçerli oda tarihi ve konaklama gün sayısı seçin."))
             else:
                 form.fields["room"].initial = block_room.pk
                 form.fields["room_type"].initial = block_room.room_type
                 form.fields["check_in"].initial = block_date
-                form.fields["check_out"].initial = block_date + timedelta(days=1)
+                form.fields["check_out"].initial = block_checkout
+                form.fields["stay_days"].initial = stay_days
     if request.method == "POST":
         exchange_rate, exchange_rate_date, rate_error = None, None, None
         if form.is_valid():
@@ -3712,6 +3720,7 @@ def _reservation_customer_context(reservation):
 @xframe_options_sameorigin
 @require_http_methods(["GET", "POST"])
 def reservation_screen(request, pk):
+    modal = request.GET.get("modal") == "1"
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
     # Quick Walk-in reservations open directly in the editable reservation form.
     # This keeps the reservation fields usable instead of rendering the read-only screen.
@@ -3899,7 +3908,7 @@ def reservation_screen(request, pk):
     if reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CANCELLED):
         status_form.fields["booking_status"].disabled = True
     return render(request, "hotel/reservation_form.html", {
-        "form": form, "reservation": reservation, "status_form": status_form,
+        "form": form, "reservation": reservation, "status_form": status_form, "modal": modal,
         "booking_cancelled": (
             reservation.status == Reservation.Status.CANCELLED
             or reservation.booking_status == Reservation.BookingStatus.CANCELLED
