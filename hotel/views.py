@@ -1465,7 +1465,7 @@ def room_transfer(request, pk):
                     status=Reservation.Status.CHECKED_IN,
                 )
                 locked_guest = get_object_or_404(
-                    Guest.objects.select_for_update().select_related("room_plan"), pk=guest_id,
+                    Guest.objects.select_for_update(), pk=guest_id,
                     reservation=locked_reservation,
                 )
                 target = Room.objects.select_for_update().filter(pk=target_id).first()
