@@ -82,8 +82,34 @@ const formatReservationRows = (reservation, availableNumbers = []) => {
     const row = document.createElement("tr");
     row.className = "block-assigned-room";
     row.dataset.roomId = assigned.id;
+    const roomCell = document.createElement("td");
+    const editForm = document.createElement("form");
+    editForm.method = "post";
+    editForm.className = "block-room-entry-form";
+    for (const [name, value] of [
+      ["csrfmiddlewaretoken", csrfToken], ["date", dateInput.value],
+      ["reservation", reservation.id], ["replace_room_id", assigned.id],
+    ]) {
+      const hidden = document.createElement("input");
+      hidden.type = "hidden";
+      hidden.name = name;
+      hidden.value = value || "";
+      editForm.append(hidden);
+    }
+    const roomInput = document.createElement("input");
+    roomInput.name = "room_number";
+    roomInput.maxLength = 10;
+    roomInput.autocomplete = "off";
+    roomInput.value = assigned.number;
+    roomInput.setAttribute("aria-label", "Atanmış oda numarasını değiştir");
+    roomInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") { event.preventDefault(); editForm.requestSubmit(); }
+    });
+    editForm.append(roomInput);
+    roomCell.append(editForm);
+    row.append(roomCell);
     for (const value of [
-      assigned.number, assigned.room_type, reservation.check_in_display,
+      assigned.room_type, reservation.check_in_display,
       reservation.check_out_display, reservation.guest_count,
     ]) {
       const cell = document.createElement("td");
@@ -115,6 +141,9 @@ const formatReservationRows = (reservation, availableNumbers = []) => {
     input.maxLength = 10;
     input.autocomplete = "off";
     input.required = true;
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") { event.preventDefault(); form.requestSubmit(); }
+    });
     form.append(input);
     roomCell.append(form);
     row.append(roomCell);
