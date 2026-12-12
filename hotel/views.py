@@ -1120,10 +1120,28 @@ def rooms_dashboard(request):
         ]
         active.sort(key=lambda item: (item[2] == Reservation.Status.CHECKED_IN, item[0].pk), reverse=True)
         selected = active[0] if active else None
+        displayed_room_guests = list(room_guests_by_room[room.pk])
+        if selected and selected[2] == Reservation.Status.CHECKED_IN:
+            owner_first = selected[0].guest_first_name.strip()
+            owner_last = selected[0].guest_last_name.strip()
+            owner_is_listed = any(
+                guest.first_name.strip().casefold() == owner_first.casefold()
+                and guest.last_name.strip().casefold() == owner_last.casefold()
+                for guest in displayed_room_guests
+            ) if owner_first or owner_last else False
+            if (
+                (owner_first or owner_last)
+                and selected[0].guest_name.strip().casefold() != "oda blokaj"
+                and not owner_is_listed
+            ):
+                displayed_room_guests.insert(0, {
+                    "first_name": selected[0].guest_first_name,
+                    "last_name": selected[0].guest_last_name,
+                })
         room_cards.append({
             "room": room,
             "reservations": reservations_by_room[room.pk],
-            "room_guests": room_guests_by_room[room.pk],
+            "room_guests": displayed_room_guests,
             "candidates": candidates,
             "reservation": selected[0] if selected else None,
             "room_plan": selected[1] if selected else None,
