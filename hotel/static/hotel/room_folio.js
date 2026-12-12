@@ -379,3 +379,57 @@ window.addEventListener("scroll", () => { movementMenu.hidden = true; }, true);
 guestTransferLink?.addEventListener("click", event => {
   if (guestTransferLink.getAttribute("aria-disabled") === "true") event.preventDefault();
 });
+
+
+// The folio note and the reservation form share Reservation.reservation_description.
+const folioNote = document.querySelector("[data-folio-reservation-description]");
+const folioNoteStatus = document.querySelector("[data-folio-note-status]");
+if (folioNote) {
+  let noteTimer = null;
+  let savedValue = folioNote.value;
+  let saveInFlight = false;
+  let saveAgain = false;
+  const saveFolioNote = async () => {
+    if (folioNote.value === savedValue) return;
+    if (saveInFlight) { saveAgain = true; return; }
+    saveInFlight = true;
+    saveAgain = false;
+    folioNoteStatus.textContent = "Kaydediliyor…";
+    const body = new URLSearchParams({
+      action: "save_reservation_description",
+      reservation_description: folioNote.value,
+      csrfmiddlewaretoken: document.querySelector('input[name="csrfmiddlewaretoken"]')?.value || "",
+    });
+    try {
+      const response = await fetch(folioNote.dataset.saveUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+          "X-Requested-With": "XMLHttpRequest",
+          "Accept": "application/json",
+        },
+        body,
+        credentials: "same-origin",
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "Not kaydedilemedi.");
+      savedValue = body.get("reservation_description");
+      folioNoteStatus.textContent = "Kaydedildi";
+    } catch (error) {
+      folioNoteStatus.textContent = "Kaydedilemedi — tekrar deneyin";
+      console.error("Rezervasyon açıklaması kaydedilemedi:", error);
+    } finally {
+      saveInFlight = false;
+      if (saveAgain || folioNote.value !== savedValue) saveFolioNote();
+    }
+  };
+  folioNote.addEventListener("input", () => {
+    folioNoteStatus.textContent = "Kaydedilmedi";
+    window.clearTimeout(noteTimer);
+    noteTimer = window.setTimeout(saveFolioNote, 500);
+  });
+  folioNote.addEventListener("blur", () => {
+    window.clearTimeout(noteTimer);
+    saveFolioNote();
+  });
+}
