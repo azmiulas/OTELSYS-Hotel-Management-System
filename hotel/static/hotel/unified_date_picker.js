@@ -214,7 +214,13 @@
         input.dispatchEvent(new Event("change", {bubbles: true}));
       }
     });
-    display.addEventListener("focus", () => open(input, display));
+    display.addEventListener("focus", () => {
+      if (display.dataset.skipNextCalendarOpen === "1") {
+        delete display.dataset.skipNextCalendarOpen;
+        return;
+      }
+      open(input, display);
+    });
     display.addEventListener("click", () => open(input, display));
     display.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(input, display); }
