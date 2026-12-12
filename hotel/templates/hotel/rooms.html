@@ -36,7 +36,7 @@
       <strong>{% translate "Oda" %} {{ item.room.number }} · {{ item.room.room_type }}</strong>
       <div>{% translate "Acente/Firma" %}: {{ item.reservation.agency|default:"—" }}</div>
       <div>{% translate "Rezervasyon No" %}: {{ item.reservation.reservation_id }}</div>
-      <div>{% translate "Rez. Grup Ad: Desteklenmiyor" %}</div>
+      <div>{% translate "Rez. Grup Adı" %}: {{ item.reservation.guest_name }}</div>
       <div>{% translate "Rezervasyon sahibi" %}: {{ item.reservation.guest_name }}</div>
       <div>{% translate "Kişi Adet" %}: {{ item.reservation.guest_count }}{% if item.reservation.children_count %} · {% translate "Çocuk" %}: {{ item.reservation.children_count }}{% endif %}</div>
       <div>{% translate "Giriş Tarihi" %}: {{ item.room_check_in|date:"d.m.Y" }}</div>
