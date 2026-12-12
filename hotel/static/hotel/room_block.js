@@ -464,28 +464,36 @@ if (blockCalendarScroller) {
       return;
     }
     const rect = blockCalendarScroller.getBoundingClientRect();
+    const edge = 84;
     const speedFor = (position, start, end) => {
-      if (position < start + edgeSize) {
-        return -maxStep * Math.min(1, (start + edgeSize - position) / edgeSize);
+      if (position < start + edge) {
+        return -maxStep * Math.min(1, (start + edge - position) / edge);
       }
-      if (position > end - edgeSize) {
-        return maxStep * Math.min(1, (position - (end - edgeSize)) / edgeSize);
+      if (position > end - edge) {
+        return maxStep * Math.min(1, (position - (end - edge)) / edge);
       }
       return 0;
     };
     const dx = speedFor(dragPoint.x, rect.left, rect.right);
     const dy = speedFor(dragPoint.y, rect.top, rect.bottom);
-    if (dx || dy) {
-      blockCalendarScroller.scrollBy({left: dx, top: dy, behavior: "auto"});
+    if (dx) {
+      const maxLeft = Math.max(0, blockCalendarScroller.scrollWidth - blockCalendarScroller.clientWidth);
+      blockCalendarScroller.scrollLeft = Math.max(0, Math.min(maxLeft, blockCalendarScroller.scrollLeft + dx));
+    }
+    if (dy) {
+      const maxTop = Math.max(0, blockCalendarScroller.scrollHeight - blockCalendarScroller.clientHeight);
+      blockCalendarScroller.scrollTop = Math.max(0, Math.min(maxTop, blockCalendarScroller.scrollTop + dy));
     }
     scrollFrame = requestAnimationFrame(scrollWhileDragging);
   };
 
-  blockCalendarScroller.addEventListener("dragover", event => {
+  // Capture drag coordinates at document level so moving across cells or
+  // reaching the calendar's right edge cannot interrupt horizontal scrolling.
+  document.addEventListener("dragover", event => {
     if (!event.dataTransfer?.types?.includes("text/plain")) return;
     dragPoint = {x: event.clientX, y: event.clientY};
     if (!scrollFrame) scrollFrame = requestAnimationFrame(scrollWhileDragging);
-  });
+  }, true);
   // Do not stop on dragleave: it bubbles from every calendar cell and can
   // fire while the pointer is merely moving between adjacent date/room cells.
   blockCalendarScroller.addEventListener("drop", stopAutoScroll);
