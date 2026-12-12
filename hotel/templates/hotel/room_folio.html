@@ -4,7 +4,7 @@
 
 
 {% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=guest-transfer-growing-lists-20261213"><script src="{% static 'hotel/room_folio.js' %}?v=guest-detail-selected-row-14" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=mobile-section-cards-20261213"><script src="{% static 'hotel/room_folio.js' %}?v=guest-detail-selected-row-14" defer></script>{% endblock %}
 {% block content %}
 <dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
   <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
@@ -97,7 +97,7 @@
     <a href="{% url 'rooms' %}"><span>×</span> {% translate "Kapat" %}</a>
   </nav>
   <div class="folio-top">
-    <section class="folio-guests" aria-label="{% translate 'Misafirler' %}">
+    <section class="folio-guests" data-section-title="Misafirler ({{ guest_page.paginator.count }})" aria-label="{% translate 'Misafirler' %}">
       <table class="folio-table guest-table">
         <thead><tr><th>{% translate "Soyad" %}</th><th>{% translate "Ad" %}</th><th>Checkin</th><th>Checkout</th><th>{% translate "Bakiye" %}</th><th>{% translate "Vücut Isısı" %}</th></tr></thead>
         <tbody>
@@ -111,7 +111,7 @@
         {% if guest_page.has_next %}<a href="?{{ folio_scope_query }}guests={{ guest_page.next_page_number }}&amp;movements={{ movement_page.number }}">{% translate "Sonraki ›" %}</a>{% endif %}
       </div>
     </section>
-    <aside class="folio-details" aria-label="{% translate 'Rezervasyon bilgileri' %}">
+    <aside class="folio-details" data-section-title="Rezervasyon Bilgileri" aria-label="{% translate 'Rezervasyon bilgileri' %}">
       <div class="folio-detail-grid">
         <div class="folio-field"><b>{% translate "Rez NO" %}</b><span title="{{ reservation.reservation_id }}">{{ reservation.reservation_id }}</span></div>
         <div class="folio-field"><b>{% translate "Folyo Arama" %}</b><span class="blank"></span></div>
@@ -147,7 +147,7 @@
         <span data-folio-note-status aria-live="polite"></span>
       </div>
       <div class="folio-filters"><label><input type="checkbox" disabled> {% translate "İptal Göster" %}</label><label><input type="checkbox" disabled> {% translate "Oda" %}</label><label><input type="checkbox" disabled> {% translate "Extralar" %}</label><label><input type="checkbox" disabled> Break Down</label></div>
-      <div class="folio-ledger-body">
+      <div class="folio-ledger-body" data-section-title="Folyo Hareketleri">
         <table class="folio-table movement-table" data-selection-key="folio-selection-{{ request.user.pk }}-{{ reservation.pk }}">
           <thead><tr><th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Kod" %}</th><th>{% translate "Posting Id" %}</th><th>{% translate "Belge No" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Alacak" %}</th><th>{% translate "Seç" %}</th><th>{% translate "Borç" %}</th><th>{% translate "Faturasız Mı" %}</th><th>{% translate "Ref Oda No" %}</th></tr></thead>
           <tbody>
@@ -180,7 +180,7 @@
       </div>
       <div class="folio-ledger-footer"><span data-selection-error role="alert" hidden>{% translate "Seçimler sayfa değiştirildiğinde korunamıyor." %}</span><span>{{ movement_page.paginator.count }} {% translate "hareket · TL" %}</span>{% if movement_page.has_previous %}<a href="?{{ folio_scope_query }}guests={{ guest_page.number }}&amp;movements={{ movement_page.previous_page_number }}">{% translate "‹ Önceki" %}</a>{% endif %}{% if movement_page.paginator.num_pages > 1 %}<span>{{ movement_page.number }} / {{ movement_page.paginator.num_pages }}</span>{% endif %}{% if movement_page.has_next %}<a href="?{{ folio_scope_query }}guests={{ guest_page.number }}&amp;movements={{ movement_page.next_page_number }}">{% translate "Sonraki ›" %}</a>{% endif %}<span>{% translate "Alacak:" %} <strong>{{ payment_total|floatformat:2 }} TL</strong></span><span>{% translate "Borç:" %} <strong>{{ posting_total|floatformat:2 }} TL</strong></span></div>
     </div>
-    <aside class="folio-summary" aria-label="{% translate 'Oda özeti' %}">
+    <aside class="folio-summary" data-section-title="Detay Bilgiler" aria-label="{% translate 'Oda özeti' %}">
       <div class="summary-counts">
         <div><b>{% translate "Kişi" %}</b><span>{{ reservation.guest_count }}</span></div><div><b>{% translate "Çocuk" %}</b><span>{{ reservation.children_count }}</span></div>
         <div><b>{% translate "Bebek" %}</b><span></span></div><div><b>{% translate "Yaşlı" %}</b><span></span></div>
