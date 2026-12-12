@@ -339,5 +339,10 @@ td [contenteditable="true"]:focus,
   border: 0 !important;
   outline: 0 !important;
   box-shadow: none !important;
-  background: transparent;
+  background: #ffffc0;
+}
+
+/* Guest-name cells in the reservation customer grid stay neutral while editing. */
+.reservation-customer-table td > input[data-guest-field]:focus {
+  background: transparent !important;
 }
