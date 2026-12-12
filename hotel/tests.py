@@ -6185,6 +6185,9 @@ class ReservationWorkflowTests(TestCase):
             self.assertIn('class="room-block-marker" aria-label="Bugün için odaya atanmış rezervasyon var">B</span>', card_for(reservation))
         for reservation in (future_reservation, continuing, checked_in_today, cancelled):
             self.assertNotIn("room-block-marker", card_for(reservation))
+        future_card = card_for(future_reservation)
+        self.assertIn("room-card free", future_card)
+        self.assertNotIn("room-card reserved", future_card)
 
     def test_only_due_checkout_cards_turn_red_after_business_day_advances(self):
         due = self.create_reservation(
