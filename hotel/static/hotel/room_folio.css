@@ -464,3 +464,25 @@ td [contenteditable="true"]:focus,
   .folio-summary .summary-field strong { min-width: 0; width: 58%; }
   .folio-statusbar { display: flex; flex-wrap: wrap; }
 }
+
+
+@media (max-width: 760px) {
+  .folio-toolbar .folio-top-actions {
+    display: contents;
+  }
+  .folio-toolbar .folio-top-actions button,
+  .folio-toolbar .folio-top-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 5px 9px;
+    border: 1px solid #8aa0bf;
+    border-radius: 3px;
+    background: linear-gradient(#f8fbff, #c7dbf0);
+    color: #111827;
+    font: bold 12px Arial, sans-serif;
+    text-decoration: none;
+  }
+  .folio-toolbar .folio-top-actions button:disabled { opacity: .55; }
+}
