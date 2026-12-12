@@ -26,6 +26,7 @@ document.addEventListener("click", (event) => {
   paymentFrame.title = title;
   paymentDialog.setAttribute("aria-label", title);
   const isPosting = Boolean(link.dataset.modalTitle);
+  paymentDialog.classList.toggle("is-posting", isPosting);
   paymentError.querySelector("[data-payment-error-text]").hidden = isPosting;
   paymentError.querySelector("[data-posting-error-text]").hidden = !isPosting;
   paymentFallback.textContent = isPosting ? paymentFallback.dataset.postingLabel : paymentFallback.dataset.paymentLabel;
@@ -42,6 +43,7 @@ paymentDialog.addEventListener("cancel", (event) => {
 });
 paymentDialog.addEventListener("close", () => {
   paymentBusy = false;
+  paymentDialog.classList.remove("is-posting");
   paymentFrame.removeAttribute("src");
 });
 paymentFrame.addEventListener("load", () => {
