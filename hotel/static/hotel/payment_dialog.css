@@ -5,3 +5,25 @@
 .payment-dialog-error { padding: 20px; font: 13px Arial, sans-serif; color: #172033; }
 .payment-dialog-error a, .payment-dialog-error button { display: block; margin-top: 12px; }
 .payment-dialog-error a { color: #164a91; text-decoration: underline; }
+
+
+/* POSTING opens as an overlay above Oda Planı, with a tall responsive workspace. */
+.payment-dialog.is-posting {
+  width: min(1120px, calc(100vw - 32px));
+  height: min(900px, calc(100dvh - 32px));
+  margin: auto;
+  border-radius: 12px;
+}
+.payment-dialog.is-posting iframe {
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 760px) {
+  .payment-dialog.is-posting {
+    width: calc(100vw - 12px);
+    max-width: none;
+    height: calc(100dvh - 16px);
+    max-height: none;
+    border-radius: 10px;
+  }
+}
