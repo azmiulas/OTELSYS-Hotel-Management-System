@@ -781,3 +781,15 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
   pointer-events: none;
   box-shadow: 0 2px 8px #17203344;
 }
+
+
+/* Touch drag support for room-to-room transfer on mobile. */
+@media (max-width: 760px) and (hover: none) {
+  .room-card-wrap[data-transfer-url] .room-card {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .room-card-wrap.is-room-transfer-dragging,
+  .room-card-wrap.is-transfer-drop-target { will-change: transform, opacity; }
+}
