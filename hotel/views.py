@@ -1826,6 +1826,8 @@ def room_block(request):
         reservation_value = request.POST.get("reservation", "")
         room_value = request.POST.get("room", "")
         room_number = request.POST.get("room_number", "").strip()
+        replace_value = request.POST.get("replace_room_id", "")
+        replace_room_id = int(replace_value) if replace_value.isascii() and replace_value.isdecimal() and len(replace_value) <= 18 else None
         stay_date_value = request.POST.get("stay_date", "")
         reservation_id = (
             int(reservation_value)
@@ -1878,8 +1880,10 @@ def room_block(request):
                     stay_date_value and not locked_reservation.check_in <= clicked_date < locked_reservation.check_out
                 ):
                     error = _("Rezervasyon tarihleri değişti. Lütfen yeniden deneyin.")
-                elif assigned_count >= max(1, locked_reservation.room_count):
+                elif replace_room_id is None and assigned_count >= max(1, locked_reservation.room_count):
                     error = _("Rezervasyon için gerekli oda sayısı zaten atanmış.")
+                elif replace_room_id is not None and replace_room_id not in {locked_reservation.room_id, *existing_extra_ids}:
+                    error = _("Değiştirilecek oda ataması bulunamadı; sayfayı yenileyin.")
                 elif room.pk == locked_reservation.room_id or room.pk in existing_extra_ids:
                     error = _("Bu oda rezervasyona zaten atanmış.")
                 elif not room_available_for_stay(
@@ -1890,6 +1894,7 @@ def room_block(request):
                 else:
                     confirmation_data = {
                         "reservation": locked_reservation.pk, "room": room.pk,
+                        "replace_room": replace_room_id,
                         "reservation_type": locked_reservation.room_type,
                         "room_type": room.room_type,
                         "check_in": locked_reservation.check_in.isoformat(),
@@ -1906,19 +1911,33 @@ def room_block(request):
                         block_confirmation = {
                             "token": signing.dumps(confirmation_data, salt="room-block-type"),
                             "room": room.pk, "reservation": locked_reservation.pk,
-                            "stay_date": stay_date_value,
+                            "replace_room": replace_room_id, "stay_date": stay_date_value,
                         }
                     else:
-                        if locked_reservation.room_id is None:
-                            locked_reservation.room = room
-                            locked_reservation.save(update_fields=["room"])
+                        if replace_room_id is not None:
+                            old_room_id = replace_room_id
+                            if locked_reservation.room_id == old_room_id:
+                                locked_reservation.room = room
+                                locked_reservation.save(update_fields=["room"])
+                            else:
+                                assignment = locked_reservation.additional_room_assignments.filter(room_id=old_room_id).first()
+                                assignment.room = room
+                                assignment.save(update_fields=["room"])
+                            locked_reservation.room_plans.filter(room_id=old_room_id).update(room=room)
+                            Guest.objects.filter(reservation=locked_reservation, room_id=old_room_id).update(room=room)
+                            RoomDateLock.objects.filter(reservation=locked_reservation, room_id=old_room_id).delete()
+                            messages.success(request, _("Oda %(old)s, %(new)s olarak değiştirildi.") % {"old": replace_room_id, "new": room.number})
                         else:
-                            ReservationAdditionalRoom.objects.create(
-                                reservation=locked_reservation, room=room,
-                            )
-                        assigned_count += 1
-                        messages.success(request, _("Oda %(room)s atandı.") % {"room": room.number})
-                        if assigned_count < max(1, locked_reservation.room_count):
+                            if locked_reservation.room_id is None:
+                                locked_reservation.room = room
+                                locked_reservation.save(update_fields=["room"])
+                            else:
+                                ReservationAdditionalRoom.objects.create(
+                                    reservation=locked_reservation, room=room,
+                                )
+                            assigned_count += 1
+                            messages.success(request, _("Oda %(room)s atandı.") % {"room": room.number})
+                        if replace_room_id is None and assigned_count < max(1, locked_reservation.room_count):
                             messages.info(
                                 request,
                                 _("Bu rezervasyon için %(remaining)s oda daha atanmalı.") % {
