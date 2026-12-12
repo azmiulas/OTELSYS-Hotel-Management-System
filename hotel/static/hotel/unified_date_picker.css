@@ -23,3 +23,8 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer}
 /* The custom OTELSYS calendar is the only date picker shown. */
 input[type="date"]{appearance:none;-webkit-appearance:none}
 input[type="date"]::-webkit-calendar-picker-indicator{display:none!important;opacity:0;pointer-events:none}
+
+/* All date controls display Turkish day-month-year while their original ISO fields remain form values. */
+.otelsys-date-input-wrap{position:relative;display:inline-block;width:100%;min-width:0}
+.otelsys-date-input-wrap>.otelsys-date-display{width:100%;box-sizing:border-box}
+.otelsys-date-input-wrap>.otelsys-date-source{position:absolute!important;inset:0 auto auto 0!important;width:1px!important;height:1px!important;min-width:0!important;max-width:1px!important;padding:0!important;margin:0!important;border:0!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important}
