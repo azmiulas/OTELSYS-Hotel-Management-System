@@ -222,3 +222,14 @@
 .customer-detail-dialog { width:min(796px,calc(100vw - 28px)); height:min(555px,calc(100dvh - 28px)); max-width:none; max-height:none; padding:0; border:1px solid #7f8fa8; border-radius:7px; overflow:hidden; background:#b0c4de; box-shadow:0 12px 36px #11182766; }
 .customer-detail-dialog::backdrop { background:#14213b55; }
 .customer-detail-dialog iframe { display:block; width:100%; height:100%; border:0; background:#b0c4de; }
+
+
+/* Keep the explicitly selected guest blue even after the pointer leaves the row. */
+.guest-table tbody tr[data-guest-row].guest-row-active td,
+.guest-table tbody tr[data-guest-row].guest-row-active:hover td {
+  background: #729cdb !important;
+  color: #fff !important;
+}
+.guest-table tbody tr[data-guest-row].guest-row-active a {
+  color: #fff !important;
+}
