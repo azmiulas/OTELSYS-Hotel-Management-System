@@ -7,7 +7,7 @@ if (stayForm) {
 
   // Parse calendar dates as UTC day numbers to avoid local timezone/DST drift.
   const dayNumber = (value) => {
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value || "");
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
     if (!match) return null;
     const year = Number(match[1]);
     const month = Number(match[2]) - 1;
@@ -41,7 +41,7 @@ if (stayForm) {
   const updateCheckOut = () => {
     const start = dayNumber(checkIn.value);
     const rawDays = stayDays.value.trim();
-    if (start === null || !/^\\d{1,3}$/.test(rawDays)) return;
+    if (start === null || !/^\d{1,3}$/.test(rawDays)) return;
     const nights = Number(rawDays);
     if (nights < 0 || nights > 365) return;
 
