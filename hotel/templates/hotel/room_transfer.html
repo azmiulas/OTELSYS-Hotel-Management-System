@@ -64,6 +64,10 @@
       </tbody>
     </table>
   </div>
+  <nav class="transfer-mobile-actions" aria-label="Mobil hızlı işlemler">
+    <button type="submit" form="room-transfer-form" disabled data-transfer-submit>Transfer Et</button>
+    <a href="{% url 'room_folio' reservation.pk %}{% if source_plan %}?room_plan={{ source_plan.pk }}{% endif %}">Kapat</a>
+  </nav>
   <div class="transfer-selection-status" data-transfer-selection-status>{% translate "Transfer edilecek yeni odayı takvimden seçin." %}</div>
   <form method="post" id="room-transfer-form" class="transfer-submit-form">{% csrf_token %}
     <input type="hidden" name="source_room" value="{{ source_room.pk }}">
