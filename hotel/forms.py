@@ -379,14 +379,14 @@ class ReservationForm(forms.ModelForm):
         check_in = cleaned_data.get("check_in")
         check_out = cleaned_data.get("check_out")
         stay_days = cleaned_data.get("stay_days")
-        if check_in and stay_days:
+        if check_in and stay_days is not None:
             check_out = check_in + timedelta(days=stay_days)
             cleaned_data["check_out"] = check_out
         room = cleaned_data.get("room")
         room_count = cleaned_data.get("room_count")
 
-        if check_in and check_out and check_out <= check_in:
-            self.add_error("check_out", _("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
+        if check_in and check_out and check_out < check_in:
+            self.add_error("check_out", _("Çıkış tarihi giriş tarihinden önce olamaz."))
 
         if check_in and check_out and room and check_out > check_in and cleaned_data.get("booking_status") != Reservation.BookingStatus.CANCELLED:
             if RoomDateLock.objects.filter(room=room, date__gte=check_in, date__lt=check_out).exists():
