@@ -188,9 +188,11 @@
 .daily-rate-channel select { min-height: 24px; border: 1px solid #849abe; background: #fff; font: 11px Arial, sans-serif; }
 .daily-rate-toggle { display: flex; align-items: center; gap: 6px; }
 .daily-rate-table-wrap { max-height: min(420px, 55dvh); overflow: auto; }
-.daily-rate-table {
-  width: max-content;
-  min-width: 0;
+/* The daily-rate popup reuses room-assignment-table; override its mobile 900px minimum. */
+.daily-rate-dialog .daily-rate-table {
+  display: table;
+  width: max-content !important;
+  min-width: 0 !important;
   max-width: 100%;
   table-layout: auto;
   background: #fff;
