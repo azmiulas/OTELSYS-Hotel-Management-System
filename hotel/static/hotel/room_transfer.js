@@ -6,6 +6,8 @@ const targetInput = document.querySelector("[data-transfer-target-room]");
 const transferButton = document.querySelector("[data-transfer-submit]");
 const syncTransferButtons = disabled => document.querySelectorAll("[data-transfer-submit]").forEach(button => { button.disabled = disabled; });
 const status = document.querySelector("[data-transfer-selection-status]");
+const guestTransferMode = document.querySelector(".transfer-screen")?.dataset.guestTransfer === "true";
+const transferDateInput = transferForm?.querySelector("[data-transfer-date]");
 const contextMenu = document.querySelector("[data-transfer-context-menu]");
 const lockForm = contextMenu?.querySelector("[data-transfer-lock-form]");
 const createLink = contextMenu?.querySelector("[data-create-reservation]");
@@ -219,12 +221,14 @@ const selectTargetRow = row => {
 // Satırın Tip, Oda, Kişi veya tarih hücresine tıklamak aynı hedef oda seçimini yapar.
 document.querySelectorAll("[data-transfer-room-row]").forEach(row => {
   row.addEventListener("click", event => {
+    if (guestTransferMode) return;
     if (event.target.closest("button, a, input, select, form")) return;
     selectTargetRow(row);
   });
 
   // Satırın herhangi bir noktasına çift tıklanınca uygun hedef oda doğrudan transfer edilir.
   row.addEventListener("dblclick", event => {
+    if (guestTransferMode) return;
     if (event.target.closest("button, a, input, select, form")) return;
     selectTargetRow(row);
     if (!transferButton?.disabled) {
@@ -259,7 +263,8 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
     const sameRoom = row?.classList.contains("is-source-room");
     selectRow(row);
     const unavailable = row?.dataset.available !== "true" || cell.dataset.stayDate !== "true" ||
-      cell.dataset.occupied === "true" || cell.dataset.locked === "true";
+      (guestTransferMode ? cell.dataset.guestTransferTarget !== "true" : cell.dataset.occupied === "true") ||
+      cell.dataset.locked === "true";
     document.querySelector(".transfer-calendar .is-selected")?.classList.remove("is-selected");
     document.querySelector(".transfer-calendar tr.is-target-room")?.classList.remove("is-target-room");
     if (sameRoom || unavailable) {
@@ -272,6 +277,7 @@ document.querySelectorAll("[data-transfer-cell]").forEach(cell => {
     cell.classList.add("is-selected");
     row.classList.add("is-target-room");
     targetInput.value = cell.dataset.roomId;
+    if (transferDateInput) transferDateInput.value = cell.dataset.date;
     transferButton.disabled = false;
     status.textContent = `Hedef oda seçildi: ${row.dataset.roomNumber}. Transfer için üstteki Transfer Et düğmesine basın.`;
   });
