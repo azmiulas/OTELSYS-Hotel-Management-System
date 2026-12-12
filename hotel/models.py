@@ -171,6 +171,12 @@ class Reservation(models.Model):
         verbose_name = "rezervasyon"
         verbose_name_plural = "rezervasyonlar"
 
+    def save(self, *args, **kwargs):
+        for field in ("guest_first_name", "guest_last_name"):
+            value = getattr(self, field, "")
+            setattr(self, field, value.upper() if value else value)
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.reservation_id} · {self.guest_first_name} {self.guest_last_name}"
 
@@ -348,6 +354,11 @@ class ReservationGuestDraft(models.Model):
     last_name = models.CharField(_("Soyad"), max_length=100, blank=True)
     vehicle_plate = models.CharField(_("Araç Plaka"), max_length=30, blank=True)
 
+    def save(self, *args, **kwargs):
+        self.first_name = self.first_name.upper()
+        self.last_name = self.last_name.upper()
+        super().save(*args, **kwargs)
+
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["room_plan", "slot_number"], name="one_room_guest_draft_slot"),
@@ -473,6 +484,11 @@ class Customer(models.Model):
     class Meta:
         ordering = ["last_name", "first_name", "pk"]
 
+    def save(self, *args, **kwargs):
+        self.first_name = self.first_name.upper()
+        self.last_name = self.last_name.upper()
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
 
@@ -517,6 +533,11 @@ class Guest(models.Model):
         ordering = ["created_at", "pk"]
         verbose_name = "misafir"
         verbose_name_plural = "misafirler"
+
+    def save(self, *args, **kwargs):
+        self.first_name = self.first_name.upper()
+        self.last_name = self.last_name.upper()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
