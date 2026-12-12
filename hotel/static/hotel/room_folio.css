@@ -609,3 +609,32 @@ td [contenteditable="true"]:focus,
   .folio-toolbar > details[open] { position: relative; z-index: 25; }
   .folio-toolbar > details[open] .folio-menu-options { min-width: 150px; }
 }
+
+
+/* Give the folio movement workspace more vertical room; keep detail summary compact. */
+@media (min-width: 761px) and (min-height: 740px) {
+  .folio-ledger {
+    min-height: clamp(360px, 48vh, 620px);
+    align-self: stretch;
+  }
+  .folio-ledger-body {
+    min-height: clamp(270px, 39vh, 500px);
+  }
+  .folio-summary {
+    min-height: 0 !important;
+    height: auto;
+    align-self: start;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+}
+@media (max-width: 760px), (max-height: 739px) {
+  .folio-summary {
+    min-height: 0 !important;
+    height: auto;
+    align-self: start;
+  }
+  .folio-ledger-body {
+    min-height: 230px;
+  }
+}
