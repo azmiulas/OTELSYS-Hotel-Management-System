@@ -676,3 +676,12 @@ td [contenteditable="true"]:focus,
   .folio-statusbar { grid-row: 9 !important; }
   .folio-summary { display: none !important; }
 }
+
+
+/* Folyo hareketlerinde her kayıt satırının altında aynı net hücre çizgisi bulunsun. */
+.movement-table tbody tr > td {
+  border-bottom: 1px solid #9aacc8 !important;
+}
+.movement-table tbody tr:last-child > td {
+  border-bottom: 1px solid #9aacc8 !important;
+}
