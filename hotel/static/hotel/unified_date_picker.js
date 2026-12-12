@@ -18,7 +18,7 @@
     return date ? pad(date.getDate()) + "." + pad(date.getMonth() + 1) + "." + date.getFullYear() : "";
   };
   const parseDisplay = (value) => {
-    const match = /^(\\d{1,2})[.\\/](\\d{1,2})[.\\/](\\d{4})$/.exec((value || "").trim());
+    const match = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec((value || "").trim());
     if (!match) return null;
     const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
     const date = new Date(year, month - 1, day);
@@ -26,7 +26,7 @@
       ? toISO(year, month - 1, day) : null;
   };
   const parseISO = (value) => {
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value || "");
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
     if (!match) return null;
     const y = Number(match[1]), m = Number(match[2]) - 1, d = Number(match[3]);
     const date = new Date(y, m, d);
