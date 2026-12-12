@@ -26,6 +26,8 @@ const roomTransferTypeYes = roomTransferTypeDialog?.querySelector("[data-room-tr
 const roomTransferTypeNo = roomTransferTypeDialog?.querySelector("[data-room-transfer-type-no]");
 let roomDragPending = false;
 let roomDragActive = false;
+let roomDragPointerType = "mouse";
+let roomTouchHoldTimer = null;
 let roomDragStart = null;
 let roomDragSource = null;
 let roomDragTarget = null;
@@ -91,14 +93,39 @@ document.addEventListener("pointerdown", event => {
   if (!source?.dataset.transferUrl) return;
   roomDragPending = true;
   roomDragActive = false;
+  roomDragPointerType = event.pointerType || "mouse";
   roomDragStart = {x: event.clientX, y: event.clientY};
   roomDragSource = source;
+  if (roomDragPointerType === "touch") {
+    clearTimeout(roomTouchHoldTimer);
+    roomTouchHoldTimer = window.setTimeout(() => {
+      if (!roomDragPending || !roomDragSource) return;
+      roomDragActive = true;
+      roomDragPending = false;
+      roomDragSource.classList.add("is-room-transfer-dragging");
+      roomMenus().forEach(closeRoomMenu);
+      document.querySelectorAll(".room-info").forEach(info => { info.hidden = true; });
+    }, 380);
+  }
 }, true);
 
 document.addEventListener("pointermove", event => {
   if (!roomDragPending && !roomDragActive) return;
   if (!roomDragActive) {
-    if (!roomDragStart || Math.hypot(event.clientX - roomDragStart.x, event.clientY - roomDragStart.y) < 8) return;
+    if (!roomDragStart) return;
+    const dx = event.clientX - roomDragStart.x;
+    const dy = event.clientY - roomDragStart.y;
+    const distance = Math.hypot(dx, dy);
+    if (roomDragPointerType === "touch") {
+      if (distance > 10) {
+        clearTimeout(roomTouchHoldTimer);
+        roomDragPending = false;
+        roomDragStart = null;
+        roomDragSource = null;
+      }
+      return;
+    }
+    if (distance < 8) return;
     roomDragActive = true;
     event.preventDefault();
     roomDragPending = false;
@@ -106,6 +133,7 @@ document.addEventListener("pointermove", event => {
     roomMenus().forEach(closeRoomMenu);
     document.querySelectorAll(".room-info").forEach(info => { info.hidden = true; });
   }
+  if (roomDragPointerType === "touch" && roomDragActive) event.preventDefault();
 
   const hit = document.elementFromPoint(event.clientX, event.clientY);
   const target = hit instanceof Element ? hit.closest(".room-card-wrap") : null;
@@ -123,6 +151,7 @@ document.addEventListener("pointermove", event => {
 
 document.addEventListener("pointerup", event => {
   if (event.button !== 0 || (!roomDragPending && !roomDragActive)) return;
+  clearTimeout(roomTouchHoldTimer);
   if (roomDragPending && !roomDragActive) {
     roomDragPending = false;
     roomDragStart = null;
@@ -171,6 +200,7 @@ document.addEventListener("pointerup", event => {
 }, true);
 
 document.addEventListener("pointercancel", () => {
+  clearTimeout(roomTouchHoldTimer);
   roomDragPending = false;
   roomDragActive = false;
   roomDragStart = null;
