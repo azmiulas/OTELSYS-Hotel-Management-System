@@ -7,6 +7,8 @@
   const shouldUppercase = (el) => {
     if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return false;
     if (el.disabled || el.readOnly || excluded(el)) return false;
+    // Email addresses must retain their original lowercase/mixed-case form.
+    if (el instanceof HTMLInputElement && (el.type === "email" || /(^|[_-])email($|[_-])/i.test(el.name))) return false;
     if (el instanceof HTMLInputElement && /^(hidden|checkbox|radio|file|submit|button|reset|password)$/i.test(el.type)) return false;
     return true;
   };
