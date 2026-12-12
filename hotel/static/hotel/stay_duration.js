@@ -87,6 +87,14 @@ if (stayForm) {
     }
   });
 
+  // Select the whole value on focus so typing replaces the default (e.g. 1)
+  // instead of placing the mobile caret before it. Leaving with Tab keeps it unchanged.
+  stayDays.addEventListener("focus", () => {
+    requestAnimationFrame(() => {
+      if (document.activeElement === stayDays) stayDays.select();
+    });
+  });
+
   // Changing the stay length recalculates checkout; changing either date
   // recalculates the displayed number of nights. Applies to new, future,
   // reserved and in-house reservation forms using this shared template.
