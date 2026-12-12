@@ -135,10 +135,10 @@ document.addEventListener("pointerup", event => {
   const source = roomDragSource;
   const target = releasedTarget && releasedTarget !== source ? releasedTarget : roomDragTarget;
 
+  const wasDragging = roomDragActive;
   roomDragPending = false;
   roomDragActive = false;
   roomDragStart = null;
-  const wasDragging = roomDragActive;
   source?.classList.remove("is-room-transfer-dragging");
   clearRoomDragPreview();
   roomDragSource = null;
