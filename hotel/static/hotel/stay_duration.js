@@ -31,6 +31,23 @@ if (stayForm) {
     ].join("-");
   };
 
+  const updateRoomCheckOutDates = () => {
+    // The main reservation checkout date is the default for every room row.
+    // Staff can still edit an individual room's date afterwards.
+    const roomDateFields = stayForm.querySelectorAll(
+      '[data-room-stay] [name="check_out"], [data-room-preview] [name="new_room_check_out"]',
+    );
+    for (const field of roomDateFields) {
+      if (field.value === checkOut.value) continue;
+      field.value = checkOut.value;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    for (const button of stayForm.querySelectorAll("[data-room-daily-rate-open], [data-new-room-daily-rate-open]")) {
+      button.dataset.checkOut = checkOut.value;
+    }
+  };
+
   const updateStayDays = () => {
     const start = dayNumber(checkIn.value);
     const end = dayNumber(checkOut.value);
@@ -60,7 +77,14 @@ if (stayForm) {
   stayDays.addEventListener("change", updateCheckOut);
   checkIn.addEventListener("input", updateCheckOut);
   checkIn.addEventListener("change", updateCheckOut);
-  checkOut.addEventListener("input", updateStayDays);
-  checkOut.addEventListener("change", updateStayDays);
+  checkOut.addEventListener("input", () => {
+    updateStayDays();
+    updateRoomCheckOutDates();
+  });
+  checkOut.addEventListener("change", () => {
+    updateStayDays();
+    updateRoomCheckOutDates();
+  });
   updateStayDays();
+  updateRoomCheckOutDates();
 }
