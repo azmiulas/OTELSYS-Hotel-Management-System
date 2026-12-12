@@ -1090,10 +1090,13 @@ def rooms_dashboard(request):
         ).distinct()
     )
     room_guests_by_room = defaultdict(list)
-    for guest in Guest.objects.filter(
-        room_id__in=[room.pk for room in rooms],
-        reservation__status=Reservation.Status.CHECKED_IN,
-    ).order_by("created_at", "pk"):
+    active_room_guests = _unique_active_room_guests(
+        Guest.objects.filter(
+            room_id__in=[room.pk for room in rooms],
+            reservation__status=Reservation.Status.CHECKED_IN,
+        ).select_related("customer").order_by("created_at", "pk")
+    )
+    for guest in active_room_guests:
         room_guests_by_room[guest.room_id].append(guest)
     reservations_by_room = defaultdict(list)
     for reservation in reservations:
@@ -3803,6 +3806,26 @@ def _room_plan_guest_queryset(plan):
     )
 
 
+def _unique_active_room_guests(queryset):
+    """Hide stale duplicate stay rows so one person is never shown in two rooms."""
+    unique = {}
+    for guest in queryset:
+        identity_number = (guest.turkish_identity_number or "").strip().casefold()
+        document_number = (guest.document_number or "").strip().casefold()
+        if identity_number:
+            key = ("identity", identity_number)
+        elif document_number:
+            key = ("document", (guest.document_type or "").strip().casefold(), document_number)
+        elif guest.customer_id:
+            key = ("customer", guest.customer_id)
+        else:
+            key = ("guest", guest.pk)
+        current = unique.get(key)
+        if current is None or (guest.created_at, guest.pk) > (current.created_at, current.pk):
+            unique[key] = guest
+    return sorted(unique.values(), key=lambda guest: (guest.created_at, guest.pk))
+
+
 def _reservation_customer_context(reservation):
     customer_rows = []
     room_plans = []
@@ -4564,9 +4587,14 @@ def room_folio(request, pk):
             raise Http404(_("Bu oda rezervasyona ait değil."))
     guest_queryset = reservation.guests.all()
     if selected_room:
-        guest_queryset = Guest.objects.filter(
-            room=selected_room, reservation__status=Reservation.Status.CHECKED_IN,
-        ).order_by("created_at", "pk")
+        guest_queryset = [
+            guest for guest in _unique_active_room_guests(
+                Guest.objects.filter(
+                    reservation__status=Reservation.Status.CHECKED_IN,
+                ).select_related("customer").order_by("created_at", "pk")
+            )
+            if guest.room_id == selected_room.pk
+        ]
     elif selected_plan:
         guest_filter = Q(room_plan=selected_plan)
         if selected_plan.room_id:
