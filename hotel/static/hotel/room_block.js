@@ -12,6 +12,19 @@ document.addEventListener("focusin", event => {
   requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
 });
 
+// Commit a manually entered room number as soon as the room cell loses focus.
+ // This lets staff type a room number and tap anywhere else without pressing Enter.
+document.addEventListener("change", event => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) ||
+      input.name !== "room_number" ||
+      !input.closest(".block-room-entry-form")) return;
+  const form = input.closest("form");
+  if (!form || !input.value.trim() || form.dataset.submitting === "true") return;
+  form.dataset.submitting = "true";
+  form.requestSubmit();
+});
+
 const normalize = (value) => value.toLocaleLowerCase("tr").trim();
 const filterRows = (input, selector) => {
   input?.addEventListener("input", () => {
