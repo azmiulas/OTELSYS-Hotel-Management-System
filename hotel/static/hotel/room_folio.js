@@ -82,7 +82,7 @@ if (guestTransferLink) {
   guestTransferLink.addEventListener("click", (event) => {
     event.preventDefault();
     const selectedRow = guestRows?.querySelector("tr[data-guest-row][aria-selected=\"true\"]") || guestRows?.querySelector("tr[data-guest-row].guest-row-active");
-    const guestId = selectedGuestId || selectedRow?.dataset.guestId || guestRows?.dataset.selectedGuestId;
+    const guestId = selectedGuestId || guestTransferLink.dataset.selectedGuestId || selectedRow?.dataset.guestId || guestRows?.dataset.selectedGuestId || selectedRow?.querySelector("a[href]")?.href.match(/\/(\d+)\/?(?:\?.*)?$/)?.[1];
     if (!guestId) {
       window.alert("Önce transfer edilecek misafir satırını seçin.");
       return;
@@ -106,6 +106,7 @@ function clearGuestSelection() {
   });
   selectedGuestId = "";
   if (guestRows) delete guestRows.dataset.selectedGuestId;
+  if (guestTransferLink) delete guestTransferLink.dataset.selectedGuestId;
   if (cancelGuestInput) cancelGuestInput.value = "";
   if (guestTransferLink) {
     // Bağlantıyı fiziksel olarak devre dışı bırakma: mobil tarayıcıda
@@ -133,9 +134,10 @@ function selectGuestRow(row) {
   row.querySelectorAll("a").forEach((link) => link.style.setProperty("color", "#fff", "important"));
   const guestLink = row.querySelector('a[href*="/guests/"]');
   const guestId = row.dataset.guestId ||
-    guestLink?.pathname.match(/\/guests\/(\d+)\/?$/)?.[1] || "";
+    guestLink?.href.match(/\/(\d+)\/?(?:\?.*)?$/)?.[1] || "";
   selectedGuestId = guestId;
   if (guestRows) guestRows.dataset.selectedGuestId = guestId;
+  if (guestTransferLink) guestTransferLink.dataset.selectedGuestId = guestId;
   if (cancelGuestInput) cancelGuestInput.value = guestId;
   if (guestTransferLink) {
     const allowed = Boolean(guestId);
