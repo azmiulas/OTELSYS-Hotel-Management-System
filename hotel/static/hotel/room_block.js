@@ -489,11 +489,16 @@ if (blockCalendarScroller) {
 
   // Capture drag coordinates at document level so moving across cells or
   // reaching the calendar's right edge cannot interrupt horizontal scrolling.
-  document.addEventListener("dragover", event => {
+  const updateDragPoint = event => {
     if (!event.dataTransfer?.types?.includes("text/plain")) return;
+    // Some browsers throttle dragover while the pointer crosses table gaps.
+    // The source's drag event continues to report the pointer coordinates.
+    if (event.clientX < 0 || event.clientY < 0) return;
     dragPoint = {x: event.clientX, y: event.clientY};
     if (!scrollFrame) scrollFrame = requestAnimationFrame(scrollWhileDragging);
-  }, true);
+  };
+  document.addEventListener("dragover", updateDragPoint, true);
+  document.addEventListener("drag", updateDragPoint, true);
   // Do not stop on dragleave: it bubbles from every calendar cell and can
   // fire while the pointer is merely moving between adjacent date/room cells.
   blockCalendarScroller.addEventListener("drop", stopAutoScroll);
