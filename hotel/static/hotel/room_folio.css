@@ -666,3 +666,13 @@ td [contenteditable="true"]:focus,
     height: auto !important;
   }
 }
+
+
+/* Remove the bottom reservation summary card; let the folio workspace use the full width. */
+.folio-bottom {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+@media (max-width: 760px) {
+  .folio-statusbar { grid-row: 9 !important; }
+  .folio-summary { display: none !important; }
+}
