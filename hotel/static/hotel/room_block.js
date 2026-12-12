@@ -218,22 +218,34 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     lockForm.elements.room.value = cell.dataset.room;
     lockForm.elements.stay_date.value = cell.dataset.date;
     lockForm.elements.reservation.value = cell.dataset.reservation || "";
-    lockMenu.querySelector("[data-block-lock]").disabled = cell.dataset.locked === "true" || cell.dataset.occupied !== "true";
-    lockMenu.querySelector("[data-block-unlock]").disabled = cell.dataset.locked !== "true";
+    const hasReservation = cell.dataset.occupied === "true";
+    const isLocked = cell.dataset.locked === "true";
     const link = lockMenu.querySelector("[data-block-new-reservation]");
-    link.hidden = cell.dataset.occupied === "true";
-    lockForm.hidden = cell.dataset.occupied !== "true";
-    const url = new URL(link.href, window.location.href);
-    url.searchParams.set("block_room", cell.dataset.room);
-    url.searchParams.set("block_date", cell.dataset.date);
-    link.href = url.href;
+    const lockButton = lockMenu.querySelector("[data-block-lock]");
+    const unlockButton = lockMenu.querySelector("[data-block-unlock]");
+
+    // Reservation stays available on every cell: create on empty cells, open details on reserved cells.
+    link.hidden = false;
+    if (hasReservation && cell.dataset.reservation) {
+      link.href = `/reservations/${cell.dataset.reservation}/`;
+      link.removeAttribute("data-reservation-modal");
+    } else {
+      const url = new URL(link.href, window.location.href);
+      url.searchParams.set("block_room", cell.dataset.room);
+      url.searchParams.set("block_date", cell.dataset.date);
+      link.href = url.href;
+      link.setAttribute("data-reservation-modal", "");
+    }
+
+    // Lock actions are available only for a reservation; only the applicable action is enabled.
+    lockButton.disabled = !hasReservation || isLocked;
+    unlockButton.disabled = !hasReservation || !isLocked;
+    lockForm.hidden = false;
     lockMenu.hidden = false;
     const rect = lockMenu.getBoundingClientRect();
     lockMenu.style.left = `${Math.max(0, Math.min(event.clientX, window.innerWidth - rect.width))}px`;
     lockMenu.style.top = `${Math.max(0, Math.min(event.clientY, window.innerHeight - rect.height))}px`;
-    (cell.dataset.occupied === "true"
-      ? lockMenu.querySelector(cell.dataset.locked === "true" ? "[data-block-unlock]" : "[data-block-lock]")
-      : link).focus();
+    link.focus();
   });
   cell.addEventListener("dragstart", event => {
     if (cell.dataset.occupied !== "true" || cell.dataset.locked === "true") {
