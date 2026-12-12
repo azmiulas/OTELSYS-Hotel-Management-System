@@ -134,6 +134,7 @@ class Reservation(models.Model):
     discount_description = models.CharField(_("İndirim açıklaması"), max_length=255, blank=True)
     origin_country = models.CharField(_("Geldiği Yer"), max_length=2, blank=True)
     reservation_description = models.TextField(_("Rezervasyon Açıklama"), blank=True)
+    ota_guest_note = models.TextField(_("OTA Misafir Notu"), blank=True)
     price = models.DecimalField(_("Fiyat"), max_digits=10, decimal_places=2, default=0)
     currency = models.CharField(_("Para birimi"), max_length=3, choices=CURRENCY_CHOICES, default="TRY")
     exchange_rate_type = models.CharField(
