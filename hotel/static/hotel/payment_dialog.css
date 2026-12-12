@@ -58,3 +58,24 @@
   min-width: 260px;
   min-height: 220px;
 }
+
+
+/* Let the iframe's own viewport drive the responsive layout; never force its
+   contents wider/taller than the resized popup. */
+.payment-dialog,
+.payment-dialog iframe {
+  min-width: 0;
+  min-height: 0;
+}
+.payment-dialog iframe {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .payment-dialog.is-posting,
+  .payment-dialog.is-checkout {
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 16px);
+  }
+}
