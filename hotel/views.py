@@ -1587,7 +1587,21 @@ def room_transfer(request, pk):
                     if locked_guest.reservation_id != previous_reservation.pk:
                         previous_reservation.guest_count = max(1, previous_reservation.guest_count - 1)
                         locked_guest.reservation.guest_count += 1
-                        previous_reservation.save(update_fields=["guest_count"])
+
+                        # The reservation holder may be the guest being moved.
+                        # Promote a guest who remains in the source reservation
+                        # so every room card/blue info panel uses the correct name.
+                        remaining_source_guest = previous_reservation.guests.exclude(
+                            pk=locked_guest.pk,
+                        ).order_by("created_at", "pk").first()
+                        if remaining_source_guest:
+                            previous_reservation.guest_first_name = remaining_source_guest.first_name
+                            previous_reservation.guest_last_name = remaining_source_guest.last_name
+                            previous_reservation.save(update_fields=[
+                                "guest_count", "guest_first_name", "guest_last_name",
+                            ])
+                        else:
+                            previous_reservation.save(update_fields=["guest_count"])
                         locked_guest.reservation.save(update_fields=["guest_count"])
 
                     messages.success(
