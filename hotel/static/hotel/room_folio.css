@@ -276,3 +276,59 @@ td [contenteditable="true"]:focus,
   box-shadow: none !important;
   background: #ffffc0;
 }
+
+
+/* Folio lists grow downward with their content; the document scrolls as a whole. */
+.folio-view {
+  height: auto !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible !important;
+}
+.folio-page {
+  flex: none !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.folio {
+  flex: none !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible !important;
+}
+.folio-top {
+  height: auto !important;
+  min-height: 0;
+  flex: none !important;
+  align-items: start;
+}
+.folio-guests {
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.folio-pagination {
+  margin-top: 0;
+}
+.folio-bottom {
+  flex: none !important;
+  min-height: 0 !important;
+  align-items: start;
+}
+.folio-ledger {
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.folio-ledger-body {
+  flex: none !important;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+.movement-table {
+  height: auto;
+}
+@media (min-width: 761px) and (min-height: 740px) {
+  .folio-view { height: auto !important; overflow: visible !important; }
+}
