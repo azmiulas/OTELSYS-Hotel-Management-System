@@ -137,7 +137,15 @@
   </div>
   <div class="folio-bottom">
     <div class="folio-ledger">
-      <div class="folio-note">{% translate "Oda mesajı / rezervasyon notu" %} <span></span></div>
+      <div class="folio-note" data-folio-note-wrap>
+        <label for="folio-reservation-description">{% translate "Oda mesajı / rezervasyon notu" %}</label>
+        <textarea id="folio-reservation-description" data-folio-reservation-description
+          data-save-url="{% url 'room_folio' reservation.pk %}"
+          {% if reservation.status == "Iptal" %}disabled{% endif %}
+          maxlength="10000" aria-label="{% translate 'Oda mesajı ve rezervasyon açıklaması' %}">{{ reservation.reservation_description }}</textarea>
+        {% csrf_token %}
+        <span data-folio-note-status aria-live="polite"></span>
+      </div>
       <div class="folio-filters"><label><input type="checkbox" disabled> {% translate "İptal Göster" %}</label><label><input type="checkbox" disabled> {% translate "Oda" %}</label><label><input type="checkbox" disabled> {% translate "Extralar" %}</label><label><input type="checkbox" disabled> Break Down</label></div>
       <div class="folio-ledger-body">
         <table class="folio-table movement-table" data-selection-key="folio-selection-{{ request.user.pk }}-{{ reservation.pk }}">
