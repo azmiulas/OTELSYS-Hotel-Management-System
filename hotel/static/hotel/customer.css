@@ -34,6 +34,8 @@ button:disabled { cursor: default; color: #999; }
 .customer-entry #id_document_number, .customer-entry #id_language, .customer-entry #id_title,
 .customer-entry #id_vip, .customer-entry #id_currency, .customer-entry #id_notification_type { max-width: 110px; }
 .customer-field .customer-id { display: inline-block !important; width: 64px !important; background: #eee !important; }
+.customer-id-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.customer-id-actions .old-button { min-height: 22px; padding: 2px 10px; white-space: nowrap; }
 .old-button { display: inline-block; padding: 1px 8px; border: 1px solid #aaa; color: #000; background: #f6f6f6; font-weight: bold; text-decoration: none; }
 .identity-fields { position: relative; }
 .identity-fields .customer-field { grid-template-columns: 130px minmax(0, 260px); padding-left: 18px; }
