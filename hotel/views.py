@@ -1548,7 +1548,10 @@ def room_transfer(request, pk):
                     messages.error(request, _("Geçerli ve mevcut odadan farklı bir hedef oda seçin."))
                 elif not transfer_date:
                     messages.error(request, _("Geçerli bir transfer tarihi seçin."))
-                elif source not in locked_reservation.assigned_rooms:
+                elif not (
+                    source in locked_reservation.assigned_rooms
+                    or locked_reservation.room_plans.filter(room=source).exists()
+                ):
                     messages.error(request, _("Misafirin mevcut odası bu rezervasyona ait değil."))
                 elif (
                     (locked_guest.room_id and locked_guest.room_id != source.pk)
