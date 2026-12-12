@@ -3851,8 +3851,8 @@ class ReservationWorkflowTests(TestCase):
         )
         departed = self.create_reservation(
             reservation_id="departed", room=Room.objects.create(number="T01", room_type="STD"),
-            status=Reservation.Status.CHECKED_OUT, checked_out_on=day,
-            check_in=day - timedelta(days=2), check_out=day,
+            status=Reservation.Status.CHECKED_OUT, checked_in_on=day - timedelta(days=2),
+            checked_out_on=day, check_in=day - timedelta(days=2), check_out=day,
         )
         checked_out_today = self.create_reservation(
             reservation_id="checked-out-today", room=Room.objects.create(number="T03", room_type="STD"),
@@ -3879,6 +3879,9 @@ class ReservationWorkflowTests(TestCase):
                 else:
                     self.assertNotContains(response, reverse("room_block"))
         response = self.client.get(reverse("reservation_search_popup"), {"tab": "departed"})
+        nights = {item.pk: item.search_nights for item in response.context["reservations"]}
+        self.assertEqual(nights[departed.pk], 2)
+        self.assertEqual(nights[checked_out_today.pk], 0)
         self.assertNotContains(response, reverse("room_folio", args=[old.pk]))
         self.assertContains(response, reverse("room_folio", args=[departed.pk]))
         self.assertEqual(self.client.get(reverse("reservation_search_popup"), {"tab": "invalid"}).status_code, 400)
