@@ -245,9 +245,9 @@ class RoomPaymentForm(forms.Form):
     document_number = forms.CharField(label=_("Belge No"), max_length=50, required=False)
     method = forms.ChoiceField(label=_("Hesap Adı"), choices=RoomPayment.Method.choices)
     amount = forms.DecimalField(
-        label=_("Birim Fiyat"), max_digits=12, decimal_places=2, min_value=Decimal("0.01"),
-        widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
-        error_messages={"min_value": _("Tutar en az 0,01 olmalıdır.")},
+        label=_("Birim Fiyat"), max_digits=20, decimal_places=8, min_value=Decimal("0.00000001"),
+        widget=forms.NumberInput(attrs={"min": "0.00000001", "step": "any", "inputmode": "decimal"}),
+        error_messages={"min_value": _("Tutar sıfırdan büyük olmalıdır.")},
     )
     currency = forms.ChoiceField(label=_("Döviz"), choices=CURRENCY_CHOICES)
     exchange_rate = forms.DecimalField(
