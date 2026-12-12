@@ -486,11 +486,9 @@ if (blockCalendarScroller) {
     dragPoint = {x: event.clientX, y: event.clientY};
     if (!scrollFrame) scrollFrame = requestAnimationFrame(scrollWhileDragging);
   });
-  ["drop", "dragleave"].forEach(type => {
-    blockCalendarScroller.addEventListener(type, event => {
-      if (type === "drop" || !event.relatedTarget) stopAutoScroll();
-    });
-  });
+  // Do not stop on dragleave: it bubbles from every calendar cell and can
+  // fire while the pointer is merely moving between adjacent date/room cells.
+  blockCalendarScroller.addEventListener("drop", stopAutoScroll);
   document.addEventListener("dragend", stopAutoScroll);
   window.addEventListener("blur", stopAutoScroll);
 }
