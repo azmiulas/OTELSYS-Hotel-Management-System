@@ -1733,11 +1733,15 @@ class ReservationWorkflowTests(TestCase):
         source = self.create_reservation(
             reservation_id="GUEST-MOVE-SOURCE", status=Reservation.Status.CHECKED_IN,
             guest_count=2, checked_in_on=self.business_date,
+            check_in=self.business_date - timedelta(days=1),
+            check_out=self.business_date + timedelta(days=2),
         )
         target = self.create_reservation(
             reservation_id="GUEST-MOVE-TARGET", room=target_room,
             status=Reservation.Status.CHECKED_IN, guest_count=1,
             checked_in_on=self.business_date, guest_first_name="Hicran",
+            check_in=self.business_date - timedelta(days=1),
+            check_out=self.business_date + timedelta(days=2),
         )
         doruk = self.create_saved_guest(
             source, first_name="Doruk", document_number="DORUK-PASSPORT",
