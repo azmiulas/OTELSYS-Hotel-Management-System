@@ -1469,12 +1469,10 @@ def room_transfer(request, pk):
             source = locked_guest.room or (locked_guest.room_plan.room if locked_guest.room_plan_id else None)
             source_plan = locked_reservation.room_plans.select_for_update().filter(room=source).first() if source else None
             target_plan = locked_reservation.room_plans.select_for_update().filter(room=target).first() if target else None
-            if not target or target == source or target not in assigned_rooms:
-                messages.error(request, _("Hedef oda aynı rezervasyona ait başka bir oda olmalıdır."))
-            elif not target_plan or target_plan.effective_status != Reservation.Status.CHECKED_IN:
-                messages.error(request, _("Hedef odada bu rezervasyona ait aktif check-in bulunamadı."))
-            elif not transfer_date or not (target_plan.effective_check_in <= transfer_date < target_plan.effective_check_out):
-                messages.error(request, _("Hedef odanın konaklama tarihleri içinde bir gün seçin."))
+            if not target or target == source:
+                messages.error(request, _("Geçerli ve mevcut odadan farklı bir hedef oda seçin."))
+            elif not transfer_date or not (source_plan.effective_check_in <= transfer_date < source_plan.effective_check_out if source_plan else locked_reservation.check_in <= transfer_date < locked_reservation.check_out):
+                messages.error(request, _("Rezervasyonun konaklama tarihleri içinde bir gün seçin."))
             elif source not in assigned_rooms or (locked_guest.room_id and locked_guest.room_id != source.pk) or (locked_guest.room_plan_id and locked_guest.room_plan.room_id != source.pk):
                 messages.error(request, _("Misafirin oda bilgisi değişmiş; lütfen ekranı yenileyin."))
             elif source_plan and source_plan.effective_status != Reservation.Status.CHECKED_IN:
@@ -1486,7 +1484,7 @@ def room_transfer(request, pk):
                 if source_plan and source_plan.planned_guest_count is not None:
                     source_plan.planned_guest_count = max(0, source_plan.planned_guest_count - 1)
                     source_plan.save(update_fields=["planned_guest_count"])
-                if target_plan.planned_guest_count is not None:
+                if target_plan and target_plan.planned_guest_count is not None:
                     target_plan.planned_guest_count += 1
                     target_plan.save(update_fields=["planned_guest_count"])
                 messages.success(
@@ -1495,7 +1493,10 @@ def room_transfer(request, pk):
                         "guest": str(locked_guest), "source": source.number, "target": target.number,
                     },
                 )
-                return redirect(f"{reverse('room_folio', args=[locked_reservation.pk])}?room_plan={target_plan.pk}")
+                return redirect(
+                    f"{reverse('room_folio', args=[locked_reservation.pk])}"
+                    + (f"?room_plan={target_plan.pk}" if target_plan else "")
+                )
         return redirect(f"{reverse('room_transfer', args=[reservation.pk])}?guest_id={guest_id}&date={selected_date.isoformat()}")
 
     if request.method == "POST" and request.POST.get("target_room"):
@@ -1669,10 +1670,7 @@ def room_transfer(request, pk):
     for room in rooms:
         target_room_plan = reservation.room_plans.filter(room=room).first() if guest_transfer else None
         can_transfer_to_room = (
-            room.pk in assigned_room_ids
-            and room.pk != source_room.pk
-            and bool(target_room_plan)
-            and target_room_plan.effective_status == Reservation.Status.CHECKED_IN
+            room.pk != source_room.pk
         ) if guest_transfer else (
             room.pk not in assigned_room_ids
             and room.number in available_room_numbers
