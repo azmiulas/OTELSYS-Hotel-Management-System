@@ -980,3 +980,106 @@ td [contenteditable="true"]:focus,
   cursor: pointer;
 }
 .room-block-duration-titlebar .room-block-close:hover { background: #d7e2f1; }
+
+
+/* Match the Gün Sayısı popup's visual frame to Posting / Payment windows.
+   Keep its existing form fields, actions and submission behavior unchanged. */
+.room-block-duration-dialog {
+  width: min(500px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  padding: 0;
+  border: 1px solid #8797aa;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #adbfda;
+  color: #172033;
+  box-shadow: 0 12px 40px #11182755;
+  font: 13px Arial, sans-serif;
+}
+.room-block-duration-dialog::backdrop { background: #14213b66; }
+.room-block-duration-dialog form {
+  display: grid;
+  grid-template-columns: auto minmax(72px, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px 18px;
+}
+.room-block-duration-dialog .room-block-duration-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid #9aabc2;
+  background: linear-gradient(180deg, #ffffff 0%, #edf2fa 55%, #dce6f4 100%);
+  color: #172033;
+  font: 600 15px Arial, sans-serif;
+  cursor: move;
+}
+.room-block-duration-dialog .room-block-duration-titlebar > span { flex: 1 1 auto; }
+.room-block-duration-dialog .room-block-close {
+  flex: 0 0 30px;
+  width: 30px;
+  min-width: 30px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #172033;
+  font: 24px/26px Arial, sans-serif;
+  cursor: pointer;
+}
+.room-block-duration-dialog .room-block-close:hover {
+  border-color: #a8b8ce;
+  background: linear-gradient(180deg, #fff, #dce7f5);
+}
+.room-block-duration-dialog label { font-weight: 600; }
+.room-block-duration-dialog input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 5px 9px;
+  border: 1px solid #8797aa;
+  border-radius: 4px;
+  background: #fff;
+  color: #172033;
+  font: 15px Arial, sans-serif;
+}
+.room-block-duration-dialog [data-room-block-error] {
+  margin: 0;
+  color: #9b1c1c;
+  font-size: 12px;
+}
+.room-block-duration-dialog .shared-confirmation-buttons {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 0 0;
+}
+.room-block-duration-dialog button:not(.room-block-close) {
+  min-height: 36px;
+  padding: 7px 16px;
+  border: 1px solid #8797aa;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fff 0%, #edf3fb 55%, #d7e4f4 100%);
+  color: #172033;
+  font: 600 13px Arial, sans-serif;
+  cursor: pointer;
+}
+.room-block-duration-dialog button:not(.room-block-close):hover {
+  background: linear-gradient(180deg, #fff, #d4e4f8);
+}
+@media (max-width: 480px) {
+  .room-block-duration-dialog { width: calc(100vw - 24px); }
+  .room-block-duration-dialog form {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 12px;
+  }
+  .room-block-duration-dialog .shared-confirmation-buttons { justify-content: stretch; }
+  .room-block-duration-dialog .shared-confirmation-buttons button { flex: 1 1 0; }
+}
