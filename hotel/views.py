@@ -2505,10 +2505,28 @@ def room_posting(request, pk):
             exchange_rate, exchange_rate_date = get_tcmb_rate(request.POST.get("currency", ""))
         except TCMBRateUnavailable as error:
             rate_error = str(error)
+    checkout_requested = request.GET.get("checkout") == "1"
+    checkout_plan_id = request.GET.get("checkout_plan", "")
+    checkout_plan = None
+    if checkout_plan_id:
+        if not checkout_plan_id.isascii() or not checkout_plan_id.isdecimal() or len(checkout_plan_id) > 18:
+            raise Http404
+        checkout_plan = get_object_or_404(reservation.room_plans.select_related("room_type_plan"), pk=int(checkout_plan_id))
+    posting_initial = {"currency": reservation.currency, "exchange_rate": exchange_rate}
+    if checkout_requested:
+        day = current_business_day()
+        accommodation = _checkout_accommodation_details(reservation, day.date, checkout_plan)
+        if accommodation:
+            posting_initial.update({
+                "account": ManualPosting.Account.ACCOMMODATION,
+                "amount": accommodation["amount"],
+                "currency": accommodation["currency"],
+                "description": _("Aynı gün erken çıkış konaklama bedeli"),
+            })
     form = ManualPostingForm(
         request.POST if request.method == "POST" else None,
         reservation=reservation, room_id=_financial_room_id(request),
-        initial={"currency": reservation.currency, "exchange_rate": exchange_rate},
+        initial=posting_initial,
     )
     if rate_error:
         form.add_error("currency", rate_error)
@@ -2545,9 +2563,46 @@ def room_posting(request, pk):
                     discount_percent=data["discount_percent"], total_currency=total_currency,
                     total_try=total_try, description=data["description"],
                 )
-                messages.success(request, _("Posting kaydedildi."))
+                if checkout_requested:
+                    if checkout_plan_id:
+                        plans = list(
+                            locked.room_plans.select_for_update().select_related("room", "room_type_plan").order_by("position")
+                        )
+                        target_plan = next((item for item in plans if item.pk == int(checkout_plan_id)), None)
+                        if target_plan and room_plan_balance(target_plan) == 0:
+                            room = Room.objects.select_for_update().get(pk=target_plan.room_id)
+                            _initialize_room_statuses(locked, plans)
+                            target_plan.status = Reservation.Status.CHECKED_OUT
+                            target_plan.checked_out_on = day.date
+                            target_plan.checked_out_at = timezone.now()
+                            target_plan.save(update_fields=["status", "checked_out_on", "checked_out_at"])
+                            room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                            room.housekeeping_updated_at = timezone.now()
+                            room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+                            _sync_reservation_status(locked, plans, day)
+                            messages.success(request, _("Konaklama postingi kaydedildi ve oda check-out yapıldı."))
+                            return redirect("rooms")
+                    elif locked.room_count == 1 and not _has_individual_stays(locked) and reservation_balance(locked) == 0:
+                        locked.status = Reservation.Status.CHECKED_OUT
+                        locked.checked_out_at = timezone.now()
+                        locked.checked_out_on = day.date
+                        locked.save(update_fields=["status", "checked_out_at", "checked_out_on"])
+                        rooms = Room.objects.select_for_update().filter(
+                            pk__in=[room.pk for room in locked.assigned_rooms],
+                        ).order_by("pk")
+                        for room in rooms:
+                            room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                            room.housekeeping_updated_at = timezone.now()
+                            room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+                        messages.success(request, _("Konaklama postingi kaydedildi ve oda check-out yapıldı."))
+                        return redirect("rooms")
+                    messages.warning(request, _("Posting kaydedildi ancak bakiye sıfır olmadığı için check-out yapılmadı."))
+                else:
+                    messages.success(request, _("Posting kaydedildi."))
                 if modal:
                     return redirect(f"{reverse('room_posting', args=[pk])}?modal=1&saved=1")
+                if checkout_plan_id:
+                    return redirect(f"{reverse('room_folio', args=[pk])}?room_plan={checkout_plan_id}")
                 return redirect("room_folio", pk=pk)
     return render(request, "hotel/room_payment.html", {
         "reservation": reservation, "form": form, "modal": modal, "posting_mode": True,
@@ -5541,6 +5596,8 @@ def _sync_reservation_status(reservation, plans, day):
 
 def _checkout_accommodation_details(reservation, business_date, plan=None):
     """Return the default accommodation charge for an early same-day checkout."""
+    if plan is None and reservation.room_count == 1:
+        plan = reservation.room_plans.select_related("room_type_plan").first()
     if plan:
         checked_in_on = plan.checked_in_on or reservation.checked_in_on
         room_plan_id = plan.pk
