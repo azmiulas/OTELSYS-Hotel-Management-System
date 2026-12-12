@@ -727,6 +727,9 @@ def room_folio(request, pk):
         "has_prepayment": bool(payments),
         "guest_rows": guest_rows,
         "guest_record_count": len(saved_guests),
+        "transfer_targets": Reservation.objects.filter(
+            status=Reservation.Status.CHECKED_IN, room__isnull=False,
+        ).exclude(pk=reservation.pk).select_related("room").order_by("room__number"),
         "guest_page": Paginator(saved_guests, 3).get_page(request.GET.get("guests")),
         "movement_page": Paginator(movements, 13).get_page(request.GET.get("movements")),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
@@ -1233,6 +1236,68 @@ def cancel_room_check_in(request, pk):
             messages.success(request, _("Oda check-in işlemi iptal edildi; oda rezervasyon durumuna döndü."))
     if request.POST.get("return_to") == "rooms":
         return redirect("rooms")
+    return redirect("room_folio", pk=pk)
+
+
+@login_required
+@require_POST
+def transfer_single_guest(request, pk):
+    """Move one saved guest record between two checked-in room reservations."""
+    guest_id = request.POST.get("guest_id", "")
+    target_id = request.POST.get("target_reservation_id", "")
+    if (
+        not guest_id.isascii() or not guest_id.isdigit() or len(guest_id) > 18
+        or not target_id.isascii() or not target_id.isdigit() or len(target_id) > 18
+    ):
+        messages.error(request, _("Misafir ve hedef rezervasyon seçimi geçersiz."))
+        return redirect("room_folio", pk=pk)
+
+    with transaction.atomic():
+        lock_business_day()
+        reservations = list(
+            Reservation.objects.select_for_update().filter(
+                pk__in=sorted((pk, int(target_id)))
+            ).order_by("pk")
+        )
+        by_id = {reservation.pk: reservation for reservation in reservations}
+        source = by_id.get(pk)
+        target = by_id.get(int(target_id))
+        if source is None:
+            return redirect("rooms")
+        if target is None:
+            messages.error(request, _("Hedef rezervasyon bulunamadı."))
+        elif (
+            source.status != Reservation.Status.CHECKED_IN
+            or target.status != Reservation.Status.CHECKED_IN
+            or source.room_id is None or target.room_id is None
+        ):
+            messages.error(request, _("Misafir transferi yalnızca odası atanmış check-in rezervasyonları arasında yapılabilir."))
+        elif source.pk == target.pk or source.room_id == target.room_id:
+            messages.error(request, _("Kaynak ve hedef rezervasyon farklı odalarda olmalıdır."))
+        else:
+            guest = Guest.objects.select_for_update().filter(
+                pk=int(guest_id), reservation=source,
+            ).first()
+            source_guest_count = source.guests.count()
+            if guest is None:
+                messages.error(request, _("Seçilen misafir kaynak rezervasyonda bulunamadı."))
+            elif source_guest_count <= 1 or source.guest_count <= 1:
+                messages.error(request, _("Transfer sonrası kaynak odada en az bir misafir kalmalıdır."))
+            elif target.guest_count >= MAX_GUESTS_PER_CHECK_IN:
+                messages.error(request, _("Hedef rezervasyonun kişi kapasitesi dolu."))
+            else:
+                guest.reservation = target
+                guest.save(update_fields=["reservation"])
+                source.guest_count = max(1, source.guest_count - 1)
+                target.guest_count += 1
+                source.save(update_fields=["guest_count"])
+                target.save(update_fields=["guest_count"])
+                messages.success(
+                    request,
+                    _("%(name)s misafiri %(source)s odasından %(target)s odasına transfer edildi.") % {
+                        "name": str(guest), "source": source.room.number, "target": target.room.number,
+                    },
+                )
     return redirect("room_folio", pk=pk)
 
 
