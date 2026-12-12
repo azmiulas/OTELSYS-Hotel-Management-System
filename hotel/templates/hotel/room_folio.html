@@ -88,7 +88,7 @@
     <details class="folio-menu">
       <summary><span>♙</span> {% translate "Misafir" %}</summary>
       <div class="folio-menu-options">
-        {% if guest_page.object_list %}<a data-guest-detail href="{% url 'folio_guest' reservation.pk guest_page.object_list.0.pk %}">{% translate "Kişi Detay" %}</a>{% else %}<button type="button" disabled title="{% translate 'Henüz misafir kaydı yok' %}">{% translate "Kişi Detay" %}</button>{% endif %}
+        {% if reservation.status == "Check-in" %}<a data-guest-detail data-guest-base-url="{% url 'folio_guest' reservation.pk 0 %}" data-guest-slot-url="{% url 'reservation_guest_slot_entry' reservation.pk 1 %}" href="{% if guest_page.object_list %}{% url 'folio_guest' reservation.pk guest_page.object_list.0.pk %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk 1 %}{% endif %}">{% translate "Kişi Detay" %}</a>{% else %}<button type="button" disabled title="{% translate 'Yalnızca check-in yapılmış konaklamalarda kullanılabilir' %}">{% translate "Kişi Detay" %}</button>{% endif %}
         {% if reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'customer_entry' reservation.pk %}">{% translate "Kişi Ekle" %}</a>{% else %}<button type="button" disabled title="{% translate 'Yalnızca check-in yapılmış konaklamalarda kullanılabilir' %}">{% translate "Kişi Ekle" %}</button>{% endif %}
       </div>
     </details>
