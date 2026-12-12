@@ -5,6 +5,13 @@ document.querySelectorAll("[data-block-refresh]").forEach(button => button.addEv
   window.location.reload();
 }));
 
+document.addEventListener("focusin", event => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || !input.closest(".block-room-entry-form") || input.dataset.caretPlaced) return;
+  input.dataset.caretPlaced = "true";
+  requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
+});
+
 const normalize = (value) => value.toLocaleLowerCase("tr").trim();
 const filterRows = (input, selector) => {
   input?.addEventListener("input", () => {
