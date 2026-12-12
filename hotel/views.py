@@ -1132,10 +1132,17 @@ def rooms_dashboard(request):
                 and guest.last_name.strip().casefold() == owner_last.casefold()
                 for guest in displayed_room_guests
             ) if owner_first or owner_last else False
+            owner_is_assigned_to_another_room = any(
+                guest.room_id != room.pk
+                and guest.first_name.strip().casefold() == owner_first.casefold()
+                and guest.last_name.strip().casefold() == owner_last.casefold()
+                for guest in active_room_guests
+            ) if owner_first or owner_last else False
             if (
                 (owner_first or owner_last)
                 and selected[0].guest_name.strip().casefold() != "oda blokaj"
                 and not owner_is_listed
+                and not owner_is_assigned_to_another_room
             ):
                 displayed_room_guests.insert(0, {
                     "first_name": selected[0].guest_first_name,
