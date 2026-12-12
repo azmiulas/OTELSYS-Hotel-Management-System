@@ -8,6 +8,21 @@ function closeRoomMenu(menu) {
 }
 const roomSelectionStatus = document.querySelector("[data-room-selection-status]");
 const roomBlockDialog = document.querySelector("[data-room-block-dialog]");
+
+// Close the Gün Sayısı dialog from its title-bar X (capture phase avoids
+// interference from the draggable title bar or form-level click handlers).
+document.addEventListener("click", event => {
+  const closeButton = event.target instanceof Element
+    ? event.target.closest("[data-room-block-close]")
+    : null;
+  if (!closeButton) return;
+  const dialog = closeButton.closest("[data-room-block-dialog]");
+  if (!dialog || !dialog.open) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  dialog.close();
+}, true);
+
 const roomBlockForm = roomBlockDialog?.querySelector("[data-room-block-form]");
 const roomBlockError = roomBlockDialog?.querySelector("[data-room-block-error]");
 let lastTouchCard = null;
@@ -333,9 +348,6 @@ if (roomBlockDialog) {
   });
   roomBlockDialog.querySelector("[data-room-block-cancel]").addEventListener("click", () => {
     roomBlockDialog.close();
-  });
-  roomBlockDialog.querySelector("[data-room-block-close]")?.addEventListener("click", () => {
-    if (!roomBlockSubmitting) roomBlockDialog.close();
   });
   // Delegate this action so it also works after the room grid is refreshed.
   document.addEventListener("click", event => {
