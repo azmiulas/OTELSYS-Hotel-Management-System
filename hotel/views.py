@@ -1510,9 +1510,9 @@ def room_transfer(request, pk):
                         },
                     )
                     return redirect(
-                        f"{reverse('room_folio', args=[locked_reservation.pk])}"
+                        f"{reverse('room_folio', args=[destination_plan.reservation_id if destination_plan else locked_reservation.pk])}"
                         + f"?room={target.pk}"
-                        + (f"&room_plan={target_plan.pk}" if target_plan else "")
+                        + (f"&room_plan={destination_plan.pk}" if destination_plan else "")
                     )
     
         except Exception:
@@ -4453,7 +4453,10 @@ def room_folio(request, pk):
     selected_room = selected_plan.room if selected_plan else None
     if room_id:
         selected_room = get_object_or_404(Room, pk=room_id)
-        if selected_room not in reservation.assigned_rooms:
+        if (
+            selected_room not in reservation.assigned_rooms
+            and not reservation.guests.filter(room=selected_room).exists()
+        ):
             raise Http404(_("Bu oda rezervasyona ait değil."))
     guest_queryset = reservation.guests.all()
     if selected_room:
@@ -4478,7 +4481,7 @@ def room_folio(request, pk):
     room_capacity = (
         selected_plan.planned_guest_count
         if selected_plan and selected_plan.planned_guest_count is not None
-        else reservation.guest_count
+        else len(saved_guests) if selected_room else reservation.guest_count
     )
     guest_rows.extend(
         {"pk": None, "first_name": "", "last_name": ""}
