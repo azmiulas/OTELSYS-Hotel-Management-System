@@ -142,11 +142,10 @@ body.room-block-view .drawer-backdrop { display: none !important; }
  .block-list-controls{min-height:34px;overflow-x:auto;justify-content:flex-start}.block-list-controls label{flex:0 0 auto}
  .block-list-controls label:first-child,.block-list-controls label:nth-last-child(2){display:none}
  .block-calendar-wrap{padding-bottom:54px;overflow:auto}
- .block-calendar,.block-calendar.is-monthly{width:100%;min-width:0;table-layout:fixed}
- .block-calendar th:first-child,.block-calendar td.room-type{width:22%;min-width:0}
- .block-calendar th:nth-child(2),.block-calendar td.room-number{width:16%;min-width:0}
- .block-calendar th:nth-child(n+4),.block-calendar td:nth-child(n+4){display:none}
- .block-calendar th:nth-child(3),.block-calendar td:nth-child(3){width:62%;min-width:0}
+ .block-calendar,.block-calendar.is-monthly{width:max-content;min-width:max-content;table-layout:fixed}
+ .block-calendar th:first-child,.block-calendar td.room-type{width:100px;min-width:100px}
+ .block-calendar th:nth-child(2),.block-calendar td.room-number{width:80px;min-width:80px}
+ .block-calendar th:nth-child(n+3),.block-calendar td:nth-child(n+3){width:120px;min-width:120px}
  .block-calendar th,.block-calendar td{height:30px;padding:3px 4px}
  .block-cell span{white-space:normal;overflow-wrap:anywhere;line-height:1.2}.block-cell button{min-height:30px}
  .block-context-menu{width:min(220px,calc(100vw - 24px))}
