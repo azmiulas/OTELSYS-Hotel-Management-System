@@ -44,6 +44,20 @@
     }
   }
 
+  // Reservation description is a textarea, but on mobile its keyboard
+  // must expose Next and advance into the lower reservation tabs instead
+  // of inserting a newline and trapping the user in the field.
+  form.querySelectorAll("textarea").forEach((field) => {
+    if (field.disabled || field.readOnly) return;
+    field.setAttribute("enterkeyhint", "next");
+    field.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.shiftKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      focusNext(field);
+    });
+  });
+
   // Make Android/iOS keyboard Next behave like Tab for ordinary entry
   // fields too. Skip tick boxes so the keyboard stays available throughout.
   form.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="date"]):not([type="time"]):not([data-searchable-select-input])').forEach((field) => {
