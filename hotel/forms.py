@@ -491,7 +491,7 @@ class ReservationForm(forms.ModelForm):
 
 
 class ReservationEntryForm(ReservationForm):
-    stay_days = forms.IntegerField(label=_("Kaç Gün"), min_value=1, max_value=365, required=True, widget=forms.NumberInput(attrs={"min": "1", "max": "365", "step": "1", "data-stay-days": "1"}))
+    stay_days = forms.IntegerField(label=_("Kaç Gün"), min_value=0, max_value=365, required=True, widget=forms.NumberInput(attrs={"min": "0", "max": "365", "step": "1", "data-stay-days": "1"}))
     commission_type = forms.ChoiceField(
         label=_("Komisyon Tip"), required=False,
         choices=[("", "")] + [(str(value), f"%{value}") for value in (10, 15, 20, 25, 30, 5)],
@@ -615,7 +615,16 @@ class ReservationEntryForm(ReservationForm):
             if self.instance.status == Reservation.Status.CANCELLED:
                 self.initial["booking_status"] = Reservation.BookingStatus.CANCELLED
         if self.instance.pk:
-            self.fields["stay_days"].initial = max(1, (self.instance.check_out - self.instance.check_in).days)
+            # Completed stays display actual occupied dates, not originally booked dates.
+            # A same-day stay is zero nights.
+            if self.instance.status == Reservation.Status.CHECKED_OUT:
+                actual_check_in = self.instance.checked_in_on or self.instance.check_in
+                actual_check_out = self.instance.checked_out_on or self.instance.check_out
+                self.initial["check_in"] = actual_check_in
+                self.initial["check_out"] = actual_check_out
+                self.fields["stay_days"].initial = max(0, (actual_check_out - actual_check_in).days)
+            else:
+                self.fields["stay_days"].initial = max(1, (self.instance.check_out - self.instance.check_in).days)
         else:
             self.fields["stay_days"].initial = 1
         if not self.is_bound and not self.instance.pk:
