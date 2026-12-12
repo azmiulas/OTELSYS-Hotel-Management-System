@@ -573,6 +573,7 @@ class ReservationEntryForm(ReservationForm):
             "Tatilsepeti",
             "Trip.com",
             "Webbeds",
+            "Walkin",
             "TripAdvisor",
             "Trivago",
         ]
