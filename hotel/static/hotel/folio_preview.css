@@ -6,7 +6,7 @@
 .preview-modes { display: flex; flex-wrap: wrap; gap: 12px 30px; padding: 8px; background: #f5dfb3; font: bold 11px Arial, sans-serif; }
 .preview-modes label:has(input:disabled) { color: #777; }
 .preview-canvas { overflow: auto; padding: 16px; }
-.preview-paper { box-sizing: border-box; width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 24mm 10mm; background: #fff; box-shadow: 0 0 3px #555; font: 10px/1.45 "Times New Roman", serif; }
+.preview-paper { box-sizing: border-box; width: 210mm; max-width: 100%; min-height: 0; margin: 0 auto; padding: 10mm 8mm; background: #fff; box-shadow: 0 0 3px #555; font: 10px/1.45 "Times New Roman", serif; }
 .preview-header { display: flex; justify-content: space-around; align-items: baseline; margin-bottom: 12px; }
 .preview-header strong { font-size: 15px; }
 .preview-header h1 { margin: 0; font-size: 22px; }
