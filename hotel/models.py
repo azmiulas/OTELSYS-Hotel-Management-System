@@ -77,6 +77,8 @@ class Reservation(models.Model):
         NON_REFUNDABLE = "non_refundable", "NON REFUNDABLE"
 
     reservation_id = models.CharField(_("Rezervasyon numarası"), max_length=30, unique=True)
+    staff_note = models.TextField(_("Personel notu"), blank=True)
+    ota_guest_note = models.TextField(_("OTA misafir notu"), blank=True)
     guest_first_name = models.CharField(_("Ad"), max_length=100)
     guest_last_name = models.CharField(_("Soyad"), max_length=100)
     agency = models.CharField(_("Acente"), max_length=100, blank=True)
