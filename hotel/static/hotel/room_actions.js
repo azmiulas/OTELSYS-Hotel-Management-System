@@ -35,6 +35,52 @@ let roomDragLabel = null;
 let pendingRoomTransfer = null;
 let roomTransferConfirmStage = "type";
 
+let roomAutoScrollFrame = 0;
+let roomAutoScrollLastTime = 0;
+let roomTouchX = 0;
+let roomTouchY = 0;
+const ROOM_AUTO_SCROLL_EDGE = 82;
+const ROOM_AUTO_SCROLL_MAX = 17;
+
+function stopRoomAutoScroll() {
+  if (roomAutoScrollFrame) cancelAnimationFrame(roomAutoScrollFrame);
+  roomAutoScrollFrame = 0;
+  roomAutoScrollLastTime = 0;
+}
+
+function roomAutoScrollStep(time) {
+  roomAutoScrollFrame = 0;
+  if (roomDragPointerType !== "touch" || !roomDragActive || !roomDragSource) return;
+  const elapsed = roomAutoScrollLastTime ? Math.min(32, time - roomAutoScrollLastTime) : 16;
+  roomAutoScrollLastTime = time;
+  const height = window.innerHeight;
+  let direction = 0;
+  let intensity = 0;
+
+  if (roomTouchY < ROOM_AUTO_SCROLL_EDGE) {
+    direction = -1;
+    intensity = Math.min(1, (ROOM_AUTO_SCROLL_EDGE - roomTouchY) / ROOM_AUTO_SCROLL_EDGE);
+  } else if (roomTouchY > height - ROOM_AUTO_SCROLL_EDGE) {
+    direction = 1;
+    intensity = Math.min(1, (roomTouchY - (height - ROOM_AUTO_SCROLL_EDGE)) / ROOM_AUTO_SCROLL_EDGE);
+  }
+
+  if (direction) {
+    const before = window.scrollY;
+    window.scrollBy(0, direction * Math.max(2, ROOM_AUTO_SCROLL_MAX * intensity) * elapsed / 16);
+    if (window.scrollY !== before) updateRoomDragTarget(roomTouchX, roomTouchY);
+  }
+  roomAutoScrollFrame = requestAnimationFrame(roomAutoScrollStep);
+}
+
+function scheduleRoomAutoScroll(x, y) {
+  roomTouchX = x;
+  roomTouchY = y;
+  if (roomDragActive && !roomAutoScrollFrame) {
+    roomAutoScrollFrame = requestAnimationFrame(roomAutoScrollStep);
+  }
+}
+
 document.addEventListener("dragstart", event => {
   const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
   if (card?.closest(".room-card-wrap")?.dataset.transferUrl) event.preventDefault();
@@ -111,6 +157,7 @@ function updateRoomDragTarget(x, y) {
 
 function finishRoomDrag(x, y) {
   clearTimeout(roomTouchHoldTimer);
+  stopRoomAutoScroll();
   if (roomDragPending && !roomDragActive) {
     roomDragPending = false;
     roomDragStart = null;
@@ -212,6 +259,7 @@ document.addEventListener("touchmove", event => {
     return;
   }
   event.preventDefault();
+  scheduleRoomAutoScroll(touch.clientX, touch.clientY);
   updateRoomDragTarget(touch.clientX, touch.clientY);
 }, {capture: true, passive: false});
 
@@ -225,6 +273,7 @@ document.addEventListener("touchend", event => {
 document.addEventListener("touchcancel", () => {
   if (roomDragPointerType !== "touch") return;
   clearTimeout(roomTouchHoldTimer);
+  stopRoomAutoScroll();
   roomDragPending = false;
   roomDragActive = false;
   roomDragStart = null;
