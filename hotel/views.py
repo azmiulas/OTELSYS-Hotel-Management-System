@@ -1401,7 +1401,17 @@ def room_transfer(request, pk):
     source_id = int(source_value) if source_value and source_value.isascii() and source_value.isdecimal() and len(source_value) <= 18 else None
     if guest_transfer:
         source_room = transfer_guest.room or (transfer_guest.room_plan.room if transfer_guest.room_plan_id else None)
-        if source_room not in reservation.assigned_rooms:
+        # Multi-room stays may have their room assignment recorded only on
+        # ReservationRoomPlan. Include those rooms when validating a guest's
+        # current room; assigned_rooms alone only covers the legacy fields.
+        source_room_is_assigned = bool(
+            source_room
+            and (
+                source_room in reservation.assigned_rooms
+                or reservation.room_plans.filter(room=source_room).exists()
+            )
+        )
+        if not source_room_is_assigned:
             raise Http404(_("Misafirin mevcut odası bu rezervasyona ait değil."))
     else:
         source_room = next((room for room in reservation.assigned_rooms if room.pk == source_id), None)
