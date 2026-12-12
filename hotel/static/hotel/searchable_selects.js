@@ -5,22 +5,21 @@
   if (!form) return;
 
   function focusNext(current) {
+    // Only move through real, visible form fields. Never include toolbar
+    // buttons, links, hidden tab panels or checkbox controls in the sequence.
     const candidates = Array.from(form.querySelectorAll(
-      'input:not([type="hidden"]), textarea, select, button, a[href], [tabindex]'
-    ));
-    const currentIndex = candidates.indexOf(current);
-    for (let i = currentIndex + 1; i < candidates.length; i += 1) {
-      const node = candidates[i];
-      if (node.disabled || node.tabIndex < 0 || node.closest("[hidden], [inert]")) continue;
-      if (node instanceof HTMLInputElement && ["checkbox", "radio"].includes(node.type)) continue;
-      if (node.getAttribute("aria-hidden") === "true") continue;
-      const rect = node.getBoundingClientRect();
-      if (!rect.width && !rect.height) continue;
-      node.focus();
-      if (node instanceof HTMLInputElement && node.type === "text") {
-        requestAnimationFrame(() => node.select());
-      }
-      return;
+      'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]), textarea, select'
+    )).filter((node) => !node.disabled && !node.readOnly && node.tabIndex >= 0 &&
+      !node.closest("[hidden], [inert]") &&
+      node.getAttribute("aria-hidden") !== "true" &&
+      getComputedStyle(node).visibility !== "hidden" &&
+      node.getClientRects().length > 0);
+    const index = candidates.indexOf(current);
+    const next = candidates[index + 1];
+    if (!next) return;
+    next.focus({ preventScroll: false });
+    if (next instanceof HTMLInputElement && next.type === "text") {
+      requestAnimationFrame(() => next.select());
     }
   }
 
@@ -49,18 +48,14 @@
     });
   });
 
-  // Native selects stay visible and keep their complete option lists.
-  // Enter confirms the highlighted option first, then advances just like Tab.
-  // Typing letters while a select is focused continues to use native
-  // type-to-select (important for the Agency field and long agency lists).
+  // Keep the native Android select untouched. Its picker owns Enter/selection;
+  // after a real value change, advance to the next field. This avoids racing
+  // the native picker and accidentally restoring the previous selection.
   form.querySelectorAll("select").forEach((field) => {
     if (field.disabled || field.multiple || field.tabIndex < 0) return;
     field.setAttribute("enterkeyhint", "next");
-    field.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" && event.key !== "NumpadEnter") return;
-      event.preventDefault();
-      event.stopPropagation();
-      requestAnimationFrame(() => focusNext(field));
+    field.addEventListener("change", () => {
+      window.setTimeout(() => focusNext(field), 80);
     });
   });
 })();
