@@ -2495,6 +2495,7 @@ def room_posting(request, pk):
     if request.method == "GET" and modal and request.GET.get("saved") == "1":
         return render(request, "hotel/payment_result.html", {
             "reservation": reservation, "saved": True, "posting_mode": True,
+            "checkout_completed": request.GET.get("checkout_completed") == "1",
         })
     if reservation.status != Reservation.Status.CHECKED_IN:
         if modal:
@@ -2596,6 +2597,8 @@ def room_posting(request, pk):
                             room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
                             _sync_reservation_status(locked, plans, day)
                             messages.success(request, _("Konaklama postingi kaydedildi ve oda check-out yapıldı."))
+                            if modal:
+                                return redirect(f"{reverse('room_posting', args=[pk])}?modal=1&saved=1&checkout_completed=1")
                             return redirect("rooms")
                     elif locked.room_count == 1 and not _has_individual_stays(locked) and reservation_balance(locked) == 0:
                         locked.status = Reservation.Status.CHECKED_OUT
@@ -2610,6 +2613,8 @@ def room_posting(request, pk):
                             room.housekeeping_updated_at = timezone.now()
                             room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
                         messages.success(request, _("Konaklama postingi kaydedildi ve oda check-out yapıldı."))
+                        if modal:
+                            return redirect(f"{reverse('room_posting', args=[pk])}?modal=1&saved=1&checkout_completed=1")
                         return redirect("rooms")
                     messages.warning(request, _("Posting kaydedildi ancak bakiye sıfır olmadığı için check-out yapılmadı."))
                 else:
@@ -5646,6 +5651,7 @@ def _checkout_accommodation_details(reservation, business_date, plan=None):
 @login_required
 @require_http_methods(["GET", "POST"])
 def room_plan_check_out(request, pk, room_plan_id):
+    modal = request.GET.get("modal") == "1"
     reservation = get_object_or_404(Reservation, pk=pk)
     plan = get_object_or_404(
         reservation.room_plans.select_related("room", "reservation"), pk=room_plan_id,
@@ -5658,16 +5664,16 @@ def room_plan_check_out(request, pk, room_plan_id):
         accommodation = _checkout_accommodation_details(reservation, day.date, plan)
         if accommodation:
             return redirect(
-                f"{reverse('room_posting', args=[pk])}?checkout=1&checkout_plan={plan.pk}&room={plan.room_id}"
+                f"{reverse('room_posting', args=[pk])}?checkout=1&checkout_plan={plan.pk}&room={plan.room_id}&modal=1"
             )
         return render(request, "hotel/checkout.html", {
-            "reservation": reservation, "plan": plan, "balance": room_plan_balance(plan),
+            "reservation": reservation, "plan": plan, "balance": room_plan_balance(plan), "modal": modal,
         })
     day = current_business_day()
     accommodation = _checkout_accommodation_details(reservation, day.date, plan)
     if accommodation:
         return redirect(
-            f"{reverse('room_posting', args=[pk])}?checkout=1&checkout_plan={plan.pk}&room={plan.room_id}"
+            f"{reverse('room_posting', args=[pk])}?checkout=1&checkout_plan={plan.pk}&room={plan.room_id}&modal=1"
         )
     with transaction.atomic():
         day = lock_business_day()
@@ -6304,6 +6310,7 @@ def cancel_guest_check_in(request, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 def check_out(request, pk):
+    modal = request.GET.get("modal") == "1"
     if request.method == "GET":
         reservation = get_object_or_404(
             Reservation.objects.select_related("room").prefetch_related(
@@ -6320,10 +6327,10 @@ def check_out(request, pk):
         day = current_business_day()
         accommodation = _checkout_accommodation_details(reservation, day.date)
         if accommodation:
-            return redirect(f"{reverse('room_posting', args=[pk])}?checkout=1")
+            return redirect(f"{reverse('room_posting', args=[pk])}?checkout=1&modal=1")
         return render(request, "hotel/checkout.html", {
             "reservation": reservation,
-            "balance": reservation_balance(reservation),
+            "balance": reservation_balance(reservation), "modal": modal,
         })
 
     reservation = get_object_or_404(
@@ -6334,7 +6341,7 @@ def check_out(request, pk):
     day = current_business_day()
     accommodation = _checkout_accommodation_details(reservation, day.date)
     if accommodation:
-        return redirect(f"{reverse('room_posting', args=[pk])}?checkout=1")
+        return redirect(f"{reverse('room_posting', args=[pk])}?checkout=1&modal=1")
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
