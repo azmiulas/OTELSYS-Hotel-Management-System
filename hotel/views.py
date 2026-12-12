@@ -1381,10 +1381,11 @@ def room_transfer(request, pk):
         range_end = date.fromisoformat(requested_end) if requested_end else None
     except ValueError:
         range_end = None
-    day_count = 30 if monthly or long_date else (
-        min(31, max(1, (range_end - selected_date).days + 1))
-        if range_end and range_end >= selected_date else 8
-    )
+    # Keep future dates available beyond the reservation's checkout date.
+    # The calendar is horizontally scrollable, so it should not end at the
+    # last currently-booked night.
+    requested_span = (range_end - selected_date).days + 1 if range_end and range_end >= selected_date else 0
+    day_count = 30 if monthly or long_date else min(90, max(31, requested_span))
     visible_dates = [selected_date + timedelta(days=offset) for offset in range(day_count)]
     transfer_confirmation = None
     if request.method == "POST" and request.POST.get("action") in ("lock_room", "unlock_room"):
