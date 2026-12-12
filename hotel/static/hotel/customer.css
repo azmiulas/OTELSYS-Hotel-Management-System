@@ -134,5 +134,5 @@ td [contenteditable="true"]:focus,
   border: 0 !important;
   outline: 0 !important;
   box-shadow: none !important;
-  background: #ffffc0;
+  background: transparent;
 }
