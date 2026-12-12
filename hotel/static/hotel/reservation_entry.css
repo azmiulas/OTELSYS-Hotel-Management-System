@@ -349,3 +349,16 @@ td [contenteditable="true"]:focus,
   outline: 0 !important;
   box-shadow: none !important;
 }
+
+/* Guest name cells: explicitly override the reservation form's yellow focus rule. */
+.reservation-entry .reservation-customer-table td input[data-guest-field],
+.reservation-entry .reservation-customer-table td input[data-guest-field]:hover,
+.reservation-entry .reservation-customer-table td input[data-guest-field]:focus,
+.reservation-entry .reservation-customer-table td input[data-guest-field]:focus-visible,
+.reservation-entry .reservation-customer-table td input[data-guest-field]:active,
+.reservation-entry .reservation-customer-table td:has(input[data-guest-field]:focus) {
+  background: transparent !important;
+  background-color: transparent !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
