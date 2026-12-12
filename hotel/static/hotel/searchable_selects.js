@@ -82,19 +82,35 @@
       input.required = select.required;
     };
 
+    const commitOption = (match) => {
+      if (!match) return null;
+      select.value = match.value;
+      input.value = optionLabel(match);
+      select.dispatchEvent(new Event("input", { bubbles: true }));
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      return match;
+    };
+
+    // A mobile datalist suggestion writes its label into the input and fires
+    // an input event. Commit that exact option immediately so tapping a
+    // suggestion updates the real select field, not just the visible text.
+    const chooseExact = () => {
+      const typed = input.value.trim().toLocaleLowerCase();
+      if (!typed) return null;
+      const match = enabledOptions(select).find((option) =>
+        optionLabel(option).toLocaleLowerCase() === typed
+      );
+      return commitOption(match);
+    };
+
+    // Enter can still accept a partially typed prefix and move to the next field.
     const choosePrefix = () => {
       const typed = input.value.trim().toLocaleLowerCase();
       if (!typed) return null;
       const match = enabledOptions(select).find((option) =>
         optionLabel(option).toLocaleLowerCase().startsWith(typed)
       );
-      if (match) {
-        select.value = match.value;
-        input.value = optionLabel(match);
-        select.dispatchEvent(new Event("input", { bubbles: true }));
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      return match || null;
+      return commitOption(match);
     };
 
     const restoreSelected = () => {
@@ -108,11 +124,14 @@
         if (document.activeElement === input) input.select();
       });
     });
+    input.addEventListener("input", () => {
+      chooseExact();
+    });
     input.addEventListener("change", () => {
-      if (!choosePrefix()) restoreSelected();
+      if (!chooseExact()) restoreSelected();
     });
     input.addEventListener("blur", () => {
-      if (!choosePrefix()) restoreSelected();
+      if (!chooseExact()) restoreSelected();
     });
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
