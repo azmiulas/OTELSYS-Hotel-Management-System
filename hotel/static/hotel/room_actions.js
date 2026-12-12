@@ -334,6 +334,9 @@ if (roomBlockDialog) {
   roomBlockDialog.querySelector("[data-room-block-cancel]").addEventListener("click", () => {
     roomBlockDialog.close();
   });
+  roomBlockDialog.querySelector("[data-room-block-close]")?.addEventListener("click", () => {
+    if (!roomBlockSubmitting) roomBlockDialog.close();
+  });
   // Delegate this action so it also works after the room grid is refreshed.
   document.addEventListener("click", event => {
     const button = event.target instanceof Element
