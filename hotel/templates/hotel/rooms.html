@@ -106,10 +106,7 @@
         <div class="room-actions-divider"></div>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Müşteri Fotoğrafları" %}</button>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Fotoğrafları" %}</button>
-        {% if item.reservation.status == "Check-in" %}
-        <div class="room-actions-divider"></div>
-        <a target="_blank" rel="noopener" href="{% url 'customer_entry' item.reservation.pk %}">{% translate "Misafir ekle" %}</a>
-        {% endif %}
+
       </div>
     </details>
   </div>
