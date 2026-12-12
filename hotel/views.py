@@ -4513,6 +4513,26 @@ def room_folio(request, pk):
         guest_queryset = guest_queryset.filter(guest_filter)
     saved_guests = list(guest_queryset)
     guest_rows = list(saved_guests)
+    owner_added_to_room = False
+    if selected_room and reservation.status == Reservation.Status.CHECKED_IN:
+        owner_first = reservation.guest_first_name.strip()
+        owner_last = reservation.guest_last_name.strip()
+        owner_is_listed = any(
+            guest.first_name.strip().casefold() == owner_first.casefold()
+            and guest.last_name.strip().casefold() == owner_last.casefold()
+            for guest in saved_guests
+        ) if owner_first or owner_last else False
+        if (
+            (owner_first or owner_last)
+            and reservation.guest_name.strip().casefold() != "oda blokaj"
+            and not owner_is_listed
+        ):
+            guest_rows.insert(0, {
+                "pk": None,
+                "first_name": reservation.guest_first_name,
+                "last_name": reservation.guest_last_name,
+            })
+            owner_added_to_room = True
     if not guest_rows and not scope_active:
         owner_name = reservation.guest_name.strip()
         if owner_name and owner_name.casefold() != "oda blokaj":
@@ -4526,6 +4546,8 @@ def room_folio(request, pk):
         if selected_plan and selected_plan.planned_guest_count is not None
         else len(saved_guests) if selected_room else reservation.guest_count
     )
+    if owner_added_to_room:
+        room_capacity = max(room_capacity, len(guest_rows))
     guest_rows.extend(
         {"pk": None, "first_name": "", "last_name": ""}
         for _ in range(max(0, room_capacity - len(guest_rows)))
