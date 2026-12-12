@@ -127,8 +127,8 @@
       if (advance) requestAnimationFrame(() => focusNext(input));
       else input.focus({ preventScroll: true });
     }
-    function render() {
-      const query = input.value.trim().toLocaleLowerCase("tr-TR");
+    function render(showAll = false) {
+      const query = showAll ? "" : input.value.trim().toLocaleLowerCase("tr-TR");
       filtered = options().filter((o) => !query || label(o).toLocaleLowerCase("tr-TR").includes(query));
       menu.replaceChildren();
       activeIndex = filtered.length ? 0 : -1;
@@ -169,7 +169,7 @@
     select.insertAdjacentElement("afterend", wrap);
     wrap.append(input, menu);
     syncValue();
-    input.addEventListener("focus", () => render());
+    input.addEventListener("focus", () => { input.select(); render(true); });
     input.addEventListener("input", () => render());
     input.addEventListener("keydown", (event) => {
       if (event.key === "ArrowDown") {
