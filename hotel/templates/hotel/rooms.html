@@ -27,7 +27,7 @@
       {% if item.reservation %}<div class="room-folder-document" aria-hidden="true"><span class="room-document-name">{% with guest=item.reservation.guests.all.0 %}{% if guest %}{{ guest.first_name }} {{ guest.last_name }}{% else %}{{ item.reservation.guest_name }}{% endif %}{% endwith %}</span><span class="room-document-agency">{% translate "Acente" %}: {{ item.reservation.agency|default:"—" }}</span></div>{% endif %}
       <div class="room-folder-face">
         <div class="room-card-top"><strong>{{ item.room.number }}</strong></div>
-        {% if item.has_arrival %}<span class="room-block-marker" aria-label="{% translate 'Bugün için odaya atanmış rezervasyon var' %}">B</span>{% endif %}
+        {% if item.departing and item.has_arrival %}<span class="room-block-marker" aria-label="{% translate 'Bugün için odaya atanmış rezervasyon var' %}">B</span>{% endif %}
         {% if item.reservation %}<span class="room-guest-count" aria-label="{% blocktranslate count count=item.display_guest_count %}{{ count }} kişi{% plural %}{{ count }} kişi{% endblocktranslate %}">{{ item.display_guest_count }}</span>{% endif %}
       </div>
     </a>
