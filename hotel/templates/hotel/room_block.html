@@ -145,6 +145,14 @@
     </table>
   </div>
 </section>
+<dialog class="block-confirmation block-stay-dialog" data-block-stay-dialog aria-labelledby="block-stay-title">
+  <form method="dialog" data-block-stay-form>
+    <div class="block-confirm-title" id="block-stay-title">Rezervasyon Süresi</div>
+    <label class="block-stay-label" for="block-stay-days">Kaç Gün?</label>
+    <input id="block-stay-days" name="stay_days" type="number" min="1" max="365" step="1" value="1" required>
+    <div class="block-confirm-buttons"><button type="submit" value="continue">Devam</button><button type="submit" value="cancel">Vazgeç</button></div>
+  </form>
+</dialog>
 <div class="block-context-menu" data-block-context-menu role="menu" hidden>
   <a role="menuitem" data-reservation-modal data-block-new-reservation href="{% url 'reservation_create' %}">{% translate "Rezervasyon" %}</a>
   <form method="post" data-block-lock-form>{% csrf_token %}
