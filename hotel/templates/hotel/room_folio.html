@@ -182,29 +182,7 @@
     </div>
 
   </div>
-    <aside class="folio-summary" data-section-title="Detay Bilgiler" aria-label="{% translate 'Oda özeti' %}">
-      <div class="summary-counts">
-        <div><b>{% translate "Kişi" %}</b><span>{{ reservation.guest_count }}</span></div><div><b>{% translate "Çocuk" %}</b><span>{{ reservation.children_count }}</span></div>
-        <div><b>{% translate "Bebek" %}</b><span></span></div><div><b>{% translate "Yaşlı" %}</b><span></span></div>
-        <div class="summary-status"><b>{% translate "Statü" %}</b><span>{{ reservation.get_status_display }}</span></div>
-      </div>
-      <div class="summary-field"><b>{% translate "Oda No" %}</b><strong>{% if reservation.assigned_room_numbers %}{{ reservation.assigned_room_numbers }}{% else %}{% endif %}</strong></div>
-      <div class="summary-field"><b>{% translate "Folyo Tip" %}</b><strong>{% translate "Oda" %}</strong></div>
-      <div class="summary-field"><b>{% translate "Folyo No" %}</b><strong></strong></div>
-      {% if room_balances %}
-      <div class="folio-room-balances">
-        <b>{% translate "Oda bakiyeleri" %}</b>
-        {% for row in room_balances %}
-        <div><a href="?room_plan={{ row.plan.pk }}">{% if row.plan.room %}{{ row.plan.room.number }}{% else %}{% translate "Oda planı" %} {{ row.plan.position }}{% endif %}</a><strong>{{ row.balance|floatformat:2 }} TL</strong></div>
-        {% endfor %}
-        <div><a href="?folio=shared">{% translate "Ortak / eski hareketler" %}</a><strong>{% if unassigned_balance is None %}{% translate "Eksik" %}{% else %}{{ unassigned_balance|floatformat:2 }} TL{% endif %}</strong></div>
-        {% if scope_active %}<a href="{% url 'room_folio' reservation.pk %}">{% translate "Tüm rezervasyon hareketleri" %}</a>{% endif %}
-      </div>
-      {% endif %}
-      <div class="summary-field small"><b>T.O.Gelir D.</b><strong></strong></div>
-      <div class="summary-field small"><b>T.O.Gelir</b><strong></strong></div>
-      <div class="summary-contact"><b>{% translate "İletişim" %}</b><span>{{ reservation.phone|default:"" }}</span><span>{{ reservation.email|default:"" }}</span><span>{% if has_prepayment %}{% translate "Ön ödeme alındı" %}{% else %}{% translate "Ön ödeme yok" %}{% endif %}</span></div>
-    </aside>
+ide>
   <footer class="folio-statusbar"><span>{% translate "Kullanıcı:" %} {{ request.user.get_username }}</span><span>{% translate "İş Günü:" %} {{ business_day.date|date:"d.m.Y" }}</span><span>{% translate "OTELSYS · Misafir Kartı" %}</span><span>{% translate "Görsel taslak · Soluk işlemler henüz kullanılamıyor" %}</span></footer>
 </section>
 <dialog class="folio-price-dialog" data-folio-price-dialog aria-labelledby="folio-price-title"{% if price_dialog_open %} open{% endif %}>
