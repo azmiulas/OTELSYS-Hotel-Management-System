@@ -188,8 +188,59 @@
 .daily-rate-channel select { min-height: 24px; border: 1px solid #849abe; background: #fff; font: 11px Arial, sans-serif; }
 .daily-rate-toggle { display: flex; align-items: center; gap: 6px; }
 .daily-rate-table-wrap { max-height: min(420px, 55dvh); overflow: auto; }
-.daily-rate-table { background: #fff; }
-.daily-rate-table input[type="text"], .daily-rate-table input[type="number"], .daily-rate-table select { width: 100%; min-width: 90px; height: 22px; padding: 1px 3px; border: 1px solid #849abe; border-radius: 0; background: #fff; color: #111; font: 11px Arial, sans-serif; }
+.daily-rate-table {
+  width: max-content;
+  min-width: 0;
+  max-width: 100%;
+  table-layout: auto;
+  background: #fff;
+}
+.daily-rate-table th,
+.daily-rate-table td { width: auto; white-space: nowrap; }
+.daily-rate-table th:nth-child(1),
+.daily-rate-table td:nth-child(1) { width: 1%; }
+.daily-rate-table th:nth-child(2),
+.daily-rate-table td:nth-child(2) { width: 1%; }
+.daily-rate-table th:nth-child(3),
+.daily-rate-table td:nth-child(3) { width: 1%; }
+.daily-rate-table th:nth-child(4),
+.daily-rate-table td:nth-child(4) { width: 1%; }
+.daily-rate-table input[type="text"] {
+  box-sizing: border-box;
+  width: 88px;
+  min-width: 0;
+  height: 22px;
+  padding: 1px 3px;
+  border: 1px solid #849abe;
+  border-radius: 0;
+  background: #fff;
+  color: #111;
+  font: 11px Arial, sans-serif;
+}
+.daily-rate-table select {
+  box-sizing: border-box;
+  width: 54px;
+  min-width: 0;
+  height: 22px;
+  padding: 1px 2px;
+  border: 1px solid #849abe;
+  border-radius: 0;
+  background: #fff;
+  color: #111;
+  font: 11px Arial, sans-serif;
+}
+.daily-rate-table input[type="number"] {
+  box-sizing: border-box;
+  width: 88px;
+  min-width: 0;
+  height: 22px;
+  padding: 1px 3px;
+  border: 1px solid #849abe;
+  border-radius: 0;
+  background: #fff;
+  color: #111;
+  font: 11px Arial, sans-serif;
+}
 .daily-rate-table input[type="checkbox"] { width: 14px; height: 14px; }
 .daily-rate-actions, .daily-rate-confirm > div { display: flex; justify-content: flex-end; gap: 6px; }
 .daily-rate-confirm { width: min(390px, calc(100vw - 32px)); padding: 12px; }
