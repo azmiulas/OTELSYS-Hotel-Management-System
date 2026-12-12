@@ -99,7 +99,9 @@
 .folio-price-actions button { min-width: 94px; min-height: 32px; border: 1px solid #164785; background: linear-gradient(#f6f7fa, #c2cadd); font: bold 11px Arial, sans-serif; cursor: pointer; }
 .folio-price-actions button:hover { background: #fff1c8; }
 .folio-bottom { display: grid; flex: 1; grid-template-columns: minmax(0, 7fr) minmax(190px, 1fr); min-height: 0; }
-.folio-note { min-height: 50px; padding: 3px 4px; background: #b60000; color: #fff; font-weight: bold; }
+.folio-note { min-height: 100px; padding: 3px 4px; background: #b60000; color: #fff; font-weight: bold; display: flex; flex-direction: column; gap: 3px; }
+.folio-note textarea { display: block; width: 100%; min-height: 66px; flex: 1; box-sizing: border-box; resize: vertical; border: 1px solid #6f829d; border-radius: 2px; padding: 5px 7px; background: #fff; color: #111; font: 14px Arial, sans-serif; font-weight: normal; }
+.folio-note [data-folio-note-status] { align-self: flex-end; font-size: 11px; font-weight: normal; }
 .folio-note span { font-weight: normal; }
 .folio-filters { display: flex; gap: 18px; align-items: center; min-height: 28px; padding: 2px 6px; font-weight: bold; }
 .folio-filters label { white-space: nowrap; }
