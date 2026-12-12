@@ -73,6 +73,25 @@ const guestRows = document.querySelector(".guest-table tbody");
 const guestTransferLink = document.querySelector("[data-guest-transfer]");
 const cancelGuestInput = document.querySelector("[data-cancel-guest-id]");
 
+// Kişi Transfer bağlantısı, seçimin DOM durumundan bağımsız olarak
+// tıklama anında aktif misafirin kimliğini alır.
+if (guestTransferLink) {
+  guestTransferLink.style.pointerEvents = "auto";
+  guestTransferLink.tabIndex = 0;
+  guestTransferLink.addEventListener("click", (event) => {
+    event.preventDefault();
+    const selectedRow = guestRows?.querySelector("tr[data-guest-row].guest-row-active");
+    const guestId = selectedRow?.dataset.guestId;
+    if (!guestId) {
+      window.alert("Önce transfer edilecek misafir satırını seçin.");
+      return;
+    }
+    const transferUrl = new URL(guestTransferLink.dataset.baseUrl, window.location.origin);
+    transferUrl.searchParams.set("guest_id", guestId);
+    window.location.assign(transferUrl.href);
+  });
+}
+
 function clearGuestSelection() {
   if (!guestRows) return;
   guestRows.querySelectorAll("[data-guest-row].guest-row-active").forEach((row) => {
