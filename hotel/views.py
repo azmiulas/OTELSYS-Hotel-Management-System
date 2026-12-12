@@ -5720,7 +5720,7 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
     else:
         customer_id = (
             request.POST.get("customer") if request.method == "POST" else request.GET.get("customer")
-        ) if slot_number is None else None
+        )
         if customer_id and (not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18):
             raise Http404
         customer = get_object_or_404(Customer, pk=customer_id) if customer_id else None
