@@ -221,7 +221,7 @@
 <dialog class="room-block-duration-dialog" data-room-block-dialog aria-labelledby="room-block-duration-title">
   <form data-room-block-form>
     {% csrf_token %}
-    <div class="shared-confirmation-title" id="room-block-duration-title" data-room-block-drag-handle>{% translate "Gün Sayısı" %}</div>
+    <div class="shared-confirmation-title room-block-duration-titlebar" id="room-block-duration-title" data-room-block-drag-handle><span>{% translate "Gün Sayısı" %}</span><button type="button" class="room-block-close" aria-label="Kapat" title="Kapat" data-room-block-close>×</button></div>
     <label for="room-block-nights">{% translate "Kaç Gün" %}</label>
     <input id="room-block-nights" name="nights" type="number" min="1" step="1" value="1" required data-room-block-nights>
     <p data-room-block-error role="alert" hidden></p>
