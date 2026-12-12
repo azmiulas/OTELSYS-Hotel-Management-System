@@ -113,3 +113,33 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Checkout details reflow instead of clipping when the popup gets narrower. */
+.checkout-window {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.checkout-window form { min-width: 0; }
+.checkout-details,
+.checkout-details dl,
+.checkout-details dd { min-width: 0; }
+.checkout-details dd { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .checkout-window { border-radius: 0.35rem; }
+  .checkout-window form { padding: 0.75rem; }
+  .checkout-details { grid-template-columns: minmax(0, 1fr); gap: 0.65rem; }
+  .checkout-details dl { grid-template-columns: minmax(6rem, 0.75fr) minmax(0, 1.25fr); }
+  .checkout-actions > * { flex: 1 1 130px; justify-content: center; }
+}
+@media (max-width: 390px) {
+  .checkout-details dl { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+  .checkout-details dd { min-height: 1.6rem; }
+  .checkout-window form { padding: 0.55rem; }
+}
+@media (max-height: 620px) {
+  .checkout-window { margin: 0 auto; }
+  .checkout-window form { padding-top: 0.55rem; padding-bottom: 0.55rem; }
+}
