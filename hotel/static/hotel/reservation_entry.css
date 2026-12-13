@@ -97,3 +97,44 @@
   .reservation-room-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reservation-footer { flex-wrap: wrap; }
 }
+
+
+/* Mobile reservation modal: keep the title and action bar fixed while
+   the reservation form beneath them remains vertically scrollable. */
+@media (max-width: 760px) {
+  .reservation-modal-view {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .reservation-modal-view .reservation-entry-page {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .reservation-modal-view .reservation-entry {
+    height: 100%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .reservation-modal-view .reservation-title {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex: 0 0 auto;
+  }
+  .reservation-modal-view .reservation-toolbar {
+    position: sticky;
+    top: 24px;
+    z-index: 29;
+    flex: 0 0 auto;
+  }
+  .reservation-modal-view .reservation-workspace,
+  .reservation-modal-view .reservation-footer {
+    flex-shrink: 0;
+  }
+}
