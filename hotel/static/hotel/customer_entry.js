@@ -42,6 +42,11 @@
   const discountField = document.querySelector("#id_discount_percent");
   if (discountField) discountField.setAttribute("inputmode", "decimal");
 
+  document.querySelector("[data-customer-delete]")?.addEventListener("click", event => {
+    if (!window.confirm("Bu müşteri kaydı silinsin mi? Konaklama geçmişi korunacak.")) {
+      event.preventDefault();
+    }
+  });
   const form = document.querySelector("#customer-form");
   const customerId = form.querySelector('input[name="customer"]');
   const tcField = form.querySelector("#id_turkish_identity_number");
