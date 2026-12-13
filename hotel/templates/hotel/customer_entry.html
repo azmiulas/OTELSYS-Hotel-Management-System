@@ -39,6 +39,7 @@
         {% for field in left_fields %}<div class="customer-field{% if field.name in highlighted %} required{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label><div>{{ field }}{{ field.errors }}</div></div>{% endfor %}
       </fieldset>
       <fieldset class="identity-fields"><legend>{% translate "Kimlik Detayları" %}</legend>
+        {% for field in right_fields %}<div class="customer-field{% if field.name in highlighted %} required{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label><div>{{ field }}{{ field.errors }}</div></div>{% endfor %}
         <div class="photo-placeholder">
           <div class="photo-frame"><img data-photo-preview alt="{% translate 'Misafir fotoğrafı' %}" {% if has_photo %}src="{% url 'customer_photo' customer.pk %}"{% else %}hidden{% endif %}><span data-photo-empty {% if has_photo %}hidden{% endif %}>{% translate "Fotoğraf yok" %}</span></div>
           {{ form.photo_upload }}
@@ -48,7 +49,6 @@
           {% if form.is_bound and form.errors %}<p>{% translate "Yeni fotoğraf seçtiyseniz kaydetmeden önce tekrar seçin." %}</p>{% endif %}
           <button type="button" disabled>{% translate "Müşteri Birleştir" %}</button>
         </div>
-        {% for field in right_fields %}<div class="customer-field{% if field.name in highlighted %} required{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label><div>{{ field }}{{ field.errors }}</div></div>{% endfor %}
         <div class="customer-flags">{% for field in flags %}<label>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}</div>
       </fieldset>
     </div>
