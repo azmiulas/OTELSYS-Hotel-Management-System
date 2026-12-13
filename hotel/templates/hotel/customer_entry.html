@@ -12,10 +12,10 @@
 <main class="customer-window customer-entry">
   <header class="window-title"><span aria-hidden="true">♙</span> {% translate "Müşteri Ekranı" %}{% if request.GET.popup == '1' %}<div class="customer-window-controls"><button type="button" data-customer-minimize aria-label="{% translate 'Küçült' %}" title="{% translate 'Küçült' %}">−</button><button type="button" data-customer-maximize aria-label="{% translate 'Büyüt veya eski boyuta getir' %}" title="{% translate 'Büyüt veya eski boyuta getir' %}">□</button><button type="button" class="customer-window-close" data-customer-popup-close aria-label="{% translate 'Kapat' %}" title="{% translate 'Kapat' %}">×</button></div>{% endif %}</header>
   <div class="customer-toolbar">
-    <button type="button" disabled><span aria-hidden="true">▤</span> {% translate "Yeni" %}</button>
+    <a href="{% url 'customer_create' %}{% if request.GET.popup == '1' %}?popup=1{% endif %}"><span aria-hidden="true">▤</span> {% translate "Yeni" %}</a>
     <button type="submit" form="customer-form"><span aria-hidden="true">▣</span> {% translate "Kaydet" %}</button>
-    <button type="button" disabled><span aria-hidden="true">⊗</span> {% translate "Sil" %}</button>
-    <button type="button" disabled><span aria-hidden="true">↶</span> {% translate "Vazgeç" %}</button>
+    {% if customer %}<button type="submit" form="customer-delete-form" data-customer-delete><span aria-hidden="true">⊗</span> {% translate "Sil" %}</button>{% else %}<button type="button" disabled><span aria-hidden="true">⊗</span> {% translate "Sil" %}</button>{% endif %}
+    <a href="{% url 'customer_create' %}{% if request.GET.popup == '1' %}?popup=1{% endif %}"><span aria-hidden="true">↶</span> {% translate "Vazgeç" %}</a>
     <button type="button" disabled><span aria-hidden="true">⌕</span> Log</button>
     <button type="button" disabled><span aria-hidden="true">▤</span> {% translate "Not" %}</button>
     <button type="button" disabled><span aria-hidden="true">⟳</span> {% translate "Yenile" %}</button>
@@ -53,11 +53,12 @@
       </fieldset>
     </div>
   </form>
+  {% if customer %}<form id="customer-delete-form" method="post" action="{% url 'customer_delete' customer.pk %}{% if request.GET.popup == '1' %}?popup=1{% endif %}" hidden>{% csrf_token %}</form>{% endif %}
 </main>
 {{ districts|json_script:"turkey-districts" }}
 <script src="{% static 'hotel/capital_input.js' %}?v=customer-capital-1" defer></script>
 <script src="{% static 'hotel/mobile_numeric_inputs.js' %}?v=customer-numeric-1" defer></script>
-<script src="{% static 'hotel/customer_entry.js' %}?v=customer-popup-controls-4" defer></script>
+<script src="{% static 'hotel/customer_entry.js' %}?v=customer-toolbar-actions-1" defer></script>
 <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
 </body>
 </html>
