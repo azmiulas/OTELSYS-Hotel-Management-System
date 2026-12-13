@@ -6528,6 +6528,39 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(page, '<button type="button" disabled>F</button>')
 
 
+    def test_g_fiyat_updates_reservation_display_price_only_for_checked_in_guest(self):
+        day = self.business_date
+        for status, reservation_id, expected_price in (
+            (Reservation.Status.CHECKED_IN, "GFIYAT-IN", Decimal("155.50")),
+            (Reservation.Status.RESERVED, "GFIYAT-NEW", Decimal("120.00")),
+        ):
+            reservation = self.create_reservation(
+                reservation_id=reservation_id, status=status,
+                check_in=day, check_out=day + timedelta(days=2),
+                room_count=1, price=Decimal("120.00"), currency="TRY",
+            )
+            plan = ReservationRoomTypePlan.objects.create(
+                reservation=reservation, position=1, room_type=self.room.room_type,
+                room_count=1, guest_count=reservation.guest_count,
+                price=Decimal("120.00"), currency="TRY",
+            )
+            response = self.client.post(reverse("reservation_edit", args=[reservation.pk]), {
+                "action": "save_daily_rates",
+                "room_type_plan": str(plan.pk),
+                "channel_room_type": self.room.room_type,
+                "daily_rate_enabled": "on",
+                "service_date": [day.isoformat(), (day + timedelta(days=1)).isoformat()],
+                "rate_currency": ["TRY", "TRY"],
+                "rate_amount": ["155.50", "160.00"],
+                "rate_is_free": ["off", "off"],
+            })
+            self.assertEqual(response.status_code, 302)
+            reservation.refresh_from_db()
+            plan.refresh_from_db()
+            self.assertEqual(reservation.price, expected_price)
+            self.assertEqual(plan.price, Decimal("155.50"))
+
+
 class BootstrapAdminCommandTests(TestCase):
     def test_bootstrap_creates_admin_from_environment(self):
         variables = {
