@@ -30,7 +30,13 @@ window.openReservationDialog = (link) => {
   document.querySelectorAll(".room-actions[open]").forEach((menu) => { menu.open = false; });
   const url = new URL(link.href, window.location.href);
   reservationFallback.href = url.href;
-  url.searchParams.set("modal", "1");
+  if (link.hasAttribute("data-customer-modal")) {
+    url.searchParams.set("popup", "1");
+    reservationRestore.textContent = "MÜŞTERİ EKRANI";
+  } else {
+    url.searchParams.set("modal", "1");
+    reservationRestore.textContent = "REZERVASYON EKRANI";
+  }
   reservationFrame.hidden = false;
   reservationError.hidden = true;
   reservationFrame.src = url.href;
@@ -67,7 +73,7 @@ reservationFrame.addEventListener("load", () => {
       reservationBusy = false;
       reservationDialog.close();
     }, true);
-    if (frameDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved]")) {
+    if (frameDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved], [data-customer-form]")) {
       reservationFrame.contentWindow.focusFirstEditable?.();
       return;
     }
@@ -80,7 +86,11 @@ reservationFrame.addEventListener("load", () => {
 window.addEventListener("message", (event) => {
   if (event.origin !== window.location.origin || event.source !== reservationFrame.contentWindow) return;
   if (event.data === "reservation-submitting") reservationBusy = true;
-  if (event.data === "walk-in-close" && !reservationBusy) reservationDialog.close();
+  if ((event.data === "walk-in-close" || event.data === "otelsys-customer-close") && !reservationBusy) reservationDialog.close();
+  if (event.data === "otelsys-customer-saved" && !reservationBusy) {
+    reservationDialog.close();
+    window.location.reload();
+  }
   if (event.data === "reservation-minimize" && !reservationBusy && reservationDialog.open) {
     reservationMinimized = true;
     reservationDialog.close();

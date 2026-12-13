@@ -31,3 +31,14 @@ document.querySelectorAll("[data-reservation-close]").forEach((link) => {
     window.parent.postMessage("walk-in-close", window.location.origin);
   });
 });
+
+
+// Customer details can be opened inside the active reservation popup frame.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[data-customer-modal]");
+  if (!link || event.defaultPrevented || event.button !== 0) return;
+  event.preventDefault();
+  const url = new URL(link.href, window.location.href);
+  url.searchParams.set("popup", "1");
+  window.location.assign(url.href);
+});

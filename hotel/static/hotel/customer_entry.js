@@ -1,6 +1,15 @@
 (() => {
+  const sendPopupMessage = message => {
+    if (window.parent !== window) window.parent.postMessage(message, location.origin);
+  };
   document.querySelectorAll("[data-customer-popup-close]").forEach(button => {
-    button.addEventListener("click", () => parent.postMessage("otelsys-customer-close", location.origin));
+    button.addEventListener("click", () => sendPopupMessage("otelsys-customer-close"));
+  });
+  document.querySelector("[data-customer-minimize]")?.addEventListener("click", () => {
+    sendPopupMessage("reservation-minimize");
+  });
+  document.querySelector("[data-customer-maximize]")?.addEventListener("click", () => {
+    sendPopupMessage("reservation-maximize");
   });
   const provinces = document.querySelector("#id_registry_province");
   const districts = document.querySelector("#id_registry_district");
