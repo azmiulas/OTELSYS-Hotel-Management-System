@@ -20,7 +20,17 @@
        href="{% if item.reservation %}{% url 'room_folio' item.reservation.pk %}?room={{ item.room.pk }}{% if item.reservation.room_count > 1 and item.room_plan %}&amp;room_plan={{ item.room_plan.pk }}{% endif %}{% else %}{% url 'reservation_create' %}?room={{ item.room.pk }}{% endif %}" aria-describedby="room-info-{{ item.room.pk }}">
       <div class="room-folder-back" aria-hidden="true"></div>
       <svg class="room-folder-outline" viewBox="0 0 100 15" preserveAspectRatio="none" aria-hidden="true"><path d="M 0.5 7 Q 0.5 1 4 1 L 22 1 C 30 1 30 9 38 9 L 95 9 Q 99.5 9 99.5 14" vector-effect="non-scaling-stroke" /></svg>
-      {% if item.reservation %}<div class="room-folder-document" aria-hidden="true"><span class="room-document-name">{% with guest=item.room_guests.0 %}{% if guest %}{{ guest.first_name }} {{ guest.last_name }}{% else %}{{ item.reservation.guest_name }}{% endif %}{% endwith %}</span><span class="room-document-agency">{% translate "Acente" %}: {{ item.reservation.agency|default:"—" }}</span></div>{% endif %}
+      {% if item.reservation %}<div class="room-folder-document" aria-hidden="true">
+        <div class="room-document-heading">{% translate "REZERVASYON BİLGİLERİ" %}</div>
+        <div class="room-document-meta"><span>{% translate "Rezervasyon" %} #{{ item.reservation.reservation_id }}</span><span>{% translate "Oda" %} {{ item.room.number }}</span></div>
+        <div class="room-document-guests">
+          <strong>{% translate "Misafirler" %} ({{ item.room_guests|length }})</strong>
+          {% for guest in item.room_guests %}<span>{{ guest.last_name|default:guest.customer.last_name }} {{ guest.first_name|default:guest.customer.first_name }}</span>{% empty %}{% if item.reservation.room_count == 1 %}<span>{{ item.reservation.guest_last_name }} {{ item.reservation.guest_first_name }}</span>{% else %}<span>{% translate "Misafir atanmamış" %}</span>{% endif %}{% endfor %}
+        </div>
+        <div class="room-document-dates">{{ item.room_check_in|date:"d.m.Y" }} – {{ item.room_check_out|date:"d.m.Y" }}</div>
+        {% if item.reservation.agency %}<div class="room-document-agency">{% translate "Acente" %}: {{ item.reservation.agency }}</div>{% endif %}
+        {% if item.reservation.reservation_description or item.reservation.ota_guest_note %}<div class="room-document-note">{% translate "ODA / REZERVASYON NOTU" %}<span>{{ item.reservation.reservation_description|default:item.reservation.ota_guest_note|truncatechars:110 }}</span></div>{% endif %}
+      </div>{% endif %}
       <div class="room-folder-face">
         <div class="room-card-top"><strong>{{ item.room.number }}</strong></div>
         {% if item.departing and item.has_arrival %}<span class="room-block-marker" aria-label="{% translate 'Bugün için odaya atanmış rezervasyon var' %}">B</span>{% endif %}
