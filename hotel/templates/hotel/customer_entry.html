@@ -14,7 +14,7 @@
   <div class="customer-toolbar">
     <a href="{% url 'customer_create' %}{% if request.GET.popup == '1' %}?popup=1{% endif %}"><span aria-hidden="true">▤</span> {% translate "Yeni" %}</a>
     <button type="submit" form="customer-form"><span aria-hidden="true">▣</span> {% translate "Kaydet" %}</button>
-    {% if customer %}<button type="submit" form="customer-delete-form" data-customer-delete><span aria-hidden="true">⊗</span> {% translate "Sil" %}</button>{% else %}<button type="button" disabled><span aria-hidden="true">⊗</span> {% translate "Sil" %}</button>{% endif %}
+    <button type="submit" form="customer-delete-form" data-customer-delete {% if not customer %}disabled{% endif %}><span aria-hidden="true">⊗</span> {% translate "Sil" %}</button>
     <a href="{% url 'customer_create' %}{% if request.GET.popup == '1' %}?popup=1{% endif %}"><span aria-hidden="true">↶</span> {% translate "Vazgeç" %}</a>
     <button type="button" disabled><span aria-hidden="true">⌕</span> Log</button>
     <button type="button" disabled><span aria-hidden="true">▤</span> {% translate "Not" %}</button>
@@ -27,7 +27,7 @@
     <span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Görüşme Kayıtları" %}</span><span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Özel İstekler" %}</span>
     <span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Notlar" %}</span><span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Paket İstekleri" %}</span><span aria-disabled="true" title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Tarihçe" %}</span>
   </div>
-  <form method="post" enctype="multipart/form-data" id="customer-form" class="customer-form" data-customer-form data-identity-lookup-url="{% url 'customer_identity_lookup' %}" data-clear-date="{% translate 'Temizle' %}" data-date-picker="{% translate 'Takvimi aç' %}">
+  <form method="post" enctype="multipart/form-data" id="customer-form" class="customer-form" data-customer-form data-identity-lookup-url="{% url 'customer_identity_lookup' %}" data-delete-url-template="{% url 'customer_delete' 0 %}" data-clear-date="{% translate 'Temizle' %}" data-date-picker="{% translate 'Takvimi aç' %}">
     {% csrf_token %}
     {% if draft_signature %}<input type="hidden" name="draft_signature" value="{{ draft_signature }}">{% endif %}
     <input type="hidden" name="customer" value="{{ customer.pk|default:'' }}">
@@ -53,7 +53,7 @@
       </fieldset>
     </div>
   </form>
-  {% if customer %}<form id="customer-delete-form" method="post" action="{% url 'customer_delete' customer.pk %}{% if request.GET.popup == '1' %}?popup=1{% endif %}" hidden>{% csrf_token %}</form>{% endif %}
+  <form id="customer-delete-form" method="post" action="{% if customer %}{% url 'customer_delete' customer.pk %}{% else %}{% url 'customer_delete' 0 %}{% endif %}{% if request.GET.popup == '1' %}?popup=1{% endif %}" hidden>{% csrf_token %}</form>
 </main>
 {{ districts|json_script:"turkey-districts" }}
 <script src="{% static 'hotel/capital_input.js' %}?v=customer-capital-1" defer></script>
