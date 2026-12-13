@@ -43,6 +43,68 @@
   if (discountField) discountField.setAttribute("inputmode", "decimal");
 
   const form = document.querySelector("#customer-form");
+  const customerId = form.querySelector('input[name="customer"]');
+  const tcField = form.querySelector("#id_turkish_identity_number");
+  const documentField = form.querySelector("#id_document_number");
+  const documentTypeField = form.querySelector("#id_document_type");
+  const nationalityField = form.querySelector("#id_nationality");
+  let identityLookupTimer = null;
+  let identityLookupKey = "";
+  async function lookupExistingCustomer() {
+    const tc = (tcField?.value || "").trim();
+    const documentNumber = (documentField?.value || "").trim();
+    const isTcReady = tc.length === 11 && /^\\d{11}$/.test(tc);
+    const isDocumentReady = documentNumber.length >= 3 && documentTypeField?.value && nationalityField?.value;
+    if (!isTcReady && !isDocumentReady) return;
+    const key = [tc, documentNumber, documentTypeField?.value || "", nationalityField?.value || ""].join("|");
+    if (key === identityLookupKey) return;
+    identityLookupKey = key;
+    const params = new URLSearchParams();
+    if (isTcReady) params.set("tc", tc);
+    if (isDocumentReady) {
+      params.set("document_number", documentNumber);
+      params.set("document_type", documentTypeField.value);
+      params.set("nationality", nationalityField.value);
+    }
+    try {
+      const response = await fetch(`/customers/identity-lookup/?${params.toString()}`, {
+        credentials: "same-origin",
+        headers: {"X-Requested-With": "XMLHttpRequest"},
+      });
+      if (!response.ok) return;
+      const result = await response.json();
+      if (!result.found) return;
+      if ((tcField?.value || "").trim() !== tc || (documentField?.value || "").trim() !== documentNumber) return;
+      customerId.value = String(result.customer_id);
+      for (const [name, value] of Object.entries(result.values)) {
+        const field = form.elements.namedItem(name);
+        if (!field || name === "id") continue;
+        if (field.type === "checkbox") field.checked = Boolean(value);
+        else if (field.type === "file") continue;
+        else field.value = value ?? "";
+        field.dispatchEvent(new Event("change", {bubbles: true}));
+      }
+      const idDisplay = form.querySelector(".customer-id");
+      if (idDisplay) idDisplay.value = String(result.customer_id);
+      const photo = document.querySelector("[data-photo-preview]");
+      const empty = document.querySelector("[data-photo-empty]");
+      if (photo && empty) {
+        photo.src = `/customers/${result.customer_id}/photo/?v=${Date.now()}`;
+        photo.hidden = false;
+        empty.hidden = true;
+      }
+      form.dataset.existingCustomerFound = "1";
+    } catch (error) {
+      console.error("Customer identity lookup failed", error);
+    }
+  }
+  for (const field of [tcField, documentField, documentTypeField, nationalityField]) {
+    field?.addEventListener("input", () => {
+      clearTimeout(identityLookupTimer);
+      identityLookupTimer = setTimeout(lookupExistingCustomer, 350);
+    });
+    field?.addEventListener("change", lookupExistingCustomer);
+  }
   const photoInput = form.querySelector("[data-photo-input]");
   const photoPreview = form.querySelector("[data-photo-preview]");
   const photoEmpty = form.querySelector("[data-photo-empty]");
