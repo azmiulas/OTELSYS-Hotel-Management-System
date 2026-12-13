@@ -4076,7 +4076,7 @@ def _reservation_customer_context(reservation):
 @xframe_options_sameorigin
 @require_http_methods(["GET", "POST"])
 def reservation_screen(request, pk):
-    modal = request.GET.get("modal") == "1"
+    modal = request.GET.get("modal") == "1" or request.POST.get("modal") == "1"
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
     # Quick Walk-in reservations open directly in the editable reservation form.
     # This keeps the reservation fields usable instead of rendering the read-only screen.
@@ -4250,7 +4250,8 @@ def reservation_screen(request, pk):
                     )
                     reservation.save(update_fields=["booking_status", "status"])
                     messages.success(request, _("Rezervasyon durumu kaydedildi."))
-                    return redirect("reservation_screen", pk=pk)
+                    target = reverse("reservation_screen", args=[pk])
+                    return redirect(f"{target}?modal=1" if modal else target)
     else:
         initial_status = reservation.booking_status
         if reservation.status == Reservation.Status.CANCELLED:
