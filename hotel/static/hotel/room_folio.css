@@ -928,3 +928,23 @@ td [contenteditable="true"]:focus,
   font: 16px Arial, sans-serif !important;
   box-shadow: none !important;
 }
+
+
+/* Checkout input is preceded by its visually-hidden accessible label. */
+.folio-details .folio-detail-grid > .folio-field:has(> label.sr-only + input[type="date"]) {
+  grid-template-columns: minmax(72px, 41%) minmax(0, 1fr) !important;
+}
+.folio-details .folio-detail-grid > .folio-field:has(> label.sr-only + input[type="date"]) > input[type="date"] {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 2px 6px !important;
+  border: 2px solid #111 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  color: #111 !important;
+  font: 16px Arial, sans-serif !important;
+  box-shadow: none !important;
+}
