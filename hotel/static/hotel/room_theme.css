@@ -400,35 +400,3 @@ html[data-room-theme="dark"] .folio-view .folio-table .empty-row {
     transition: background-color .12s ease, color .12s ease;
   }
 }
-
-
-/* Keep these legacy operational screens in their original light palette,
-   regardless of the user's global room-theme preference. */
-html[data-room-theme="dark"] body.reservation-list-view,
-html[data-room-theme="dark"] body.room-block-view {
-  color-scheme: light !important;
-  color: #111 !important;
-  background: #fff !important;
-}
-html[data-room-theme="dark"] body.reservation-list-view .page,
-html[data-room-theme="dark"] body.reservation-list-view .table-wrap,
-html[data-room-theme="dark"] body.room-block-view .page,
-html[data-room-theme="dark"] body.room-block-view .block-screen,
-html[data-room-theme="dark"] body.room-block-view .block-upper,
-html[data-room-theme="dark"] body.room-block-view .block-panel-scroll {
-  color: #111 !important;
-  background-color: initial;
-}
-html[data-room-theme="dark"] body.reservation-list-view .table-wrap,
-html[data-room-theme="dark"] body.reservation-list-view table,
-html[data-room-theme="dark"] body.reservation-list-view th,
-html[data-room-theme="dark"] body.reservation-list-view td {
-  color: #111 !important;
-  color-scheme: light !important;
-}
-html[data-room-theme="dark"] body.reservation-list-view .table-wrap {
-  background: #fff !important;
-}
-html[data-room-theme="dark"] body.room-block-view .block-screen {
-  background: #b0c5de !important;
-}
