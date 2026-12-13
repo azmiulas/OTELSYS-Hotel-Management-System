@@ -13,7 +13,18 @@
 
     try {
       const roomOptionsForm = document.getElementById("room-options-form");
-      if (roomOptionsForm) {
+      // Do not POST the separate room-plan form when none of its own fields
+      // changed. The main reservation form owns reservation-level dates;
+      // reservation_edit propagates those dates to inherited room plans.
+      const roomOptionsChanged = roomOptionsForm && Array.from(
+        roomOptionsForm.querySelectorAll("input:not([type=hidden]), input[type=hidden]:not([name=signature]):not([name=csrfmiddlewaretoken]), select, textarea")
+      ).some((field) => {
+        if (field instanceof HTMLSelectElement) {
+          return Array.from(field.options).some((option) => option.selected !== option.defaultSelected);
+        }
+        return field.value !== field.defaultValue;
+      });
+      if (roomOptionsForm && roomOptionsChanged) {
         const response = await fetch(roomOptionsForm.action, {
           method: "POST",
           body: new FormData(roomOptionsForm),
