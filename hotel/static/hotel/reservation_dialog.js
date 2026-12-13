@@ -96,9 +96,16 @@ reservationFrame.addEventListener("load", () => {
 });
 window.addEventListener("message", (event) => {
   if (event.origin !== window.location.origin || event.source !== reservationFrame.contentWindow) return;
-  if (event.data === "reservation-submitting") reservationBusy = true;
-  if (event.data === "walk-in-close" || event.data === "otelsys-customer-close") {
+  if (event.data === "reservation-submitting" || event.data === "payment-submitting") reservationBusy = true;
+  if (
+    event.data === "walk-in-close" || event.data === "otelsys-customer-close"
+    || event.data === "payment-close"
+  ) {
     closeReservationDialog();
+  }
+  if (event.data === "payment-saved") {
+    closeReservationDialog();
+    window.location.reload();
   }
   if (event.data === "otelsys-customer-saved" && !reservationBusy) {
     closeReservationDialog();

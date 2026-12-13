@@ -308,7 +308,7 @@
     </section>
     <section class="reservation-rooms reservation-detail-panel" aria-label="{% translate 'Erken Ödeme' %}" data-reservation-panel="early-payment" hidden>
       {% if reservation %}
-      <div class="reservation-detail-actions"><a target="_blank" rel="noopener" href="{% url 'room_payment' reservation.pk %}">{% translate "Ödeme ekranını aç" %}</a></div>
+      <div class="reservation-detail-actions"><a href="{% url 'room_payment' reservation.pk %}" data-reservation-modal>{% translate "Ödeme ekranını aç" %}</a></div>
       {% else %}<p>{% translate "Erken ödeme rezervasyon kaydedildikten sonra kullanılabilir." %}</p>{% endif %}
     </section>
     <section class="reservation-rooms reservation-detail-panel" aria-label="{% translate 'Folyo' %}" data-reservation-panel="folio" hidden>
