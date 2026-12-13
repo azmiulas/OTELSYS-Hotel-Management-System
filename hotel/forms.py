@@ -86,19 +86,37 @@ class AuditReservationForm(forms.Form):
         return check_out
 
 
-class FolioExtendStayForm(AuditReservationForm):
-    def __init__(self, *args, business_date, **kwargs):
+class FolioCheckoutDateForm(forms.Form):
+    check_out = forms.DateField(
+        label=_("Çıkış tarihi"),
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+    def __init__(self, *args, reservation, business_date, **kwargs):
         super().__init__(*args, **kwargs)
+        self.reservation = reservation
         self.business_date = business_date
-        earliest = max(self.reservation.check_out, business_date) + timedelta(days=1)
+        earliest = max(reservation.check_in + timedelta(days=1), business_date)
         self.fields["check_out"].widget.attrs["min"] = earliest.isoformat()
 
     def clean_check_out(self):
-        check_out = super().clean_check_out()
-        if check_out <= max(self.reservation.check_out, self.business_date):
-            raise forms.ValidationError(
-                _("Yeni çıkış tarihi mevcut çıkış tarihinden ve iş gününden sonra olmalıdır.")
-            )
+        check_out = self.cleaned_data["check_out"]
+        if check_out <= self.reservation.check_in:
+            raise forms.ValidationError(_("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
+        if (
+            self.reservation.status == Reservation.Status.CHECKED_IN
+            and check_out < self.business_date
+        ):
+            raise forms.ValidationError(_("Check-in yapılmış konaklamada çıkış tarihi otel iş gününden önce olamaz."))
+        if self.reservation.room_id and Reservation.objects.filter(
+            room_id=self.reservation.room_id,
+            check_in__lt=check_out,
+            check_out__gt=self.reservation.check_in,
+        ).exclude(pk=self.reservation.pk).exclude(
+            status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED]
+        ).exists():
+            raise forms.ValidationError(_("Bu tarihlerde oda için başka bir aktif rezervasyon var."))
         return check_out
 
 
