@@ -150,8 +150,6 @@
       <p data-room-preview-notice role="status" hidden>{% translate "Yeni oda satırlarında oda seçebilir veya oda numaralarını daha sonra atayabilirsiniz." %}</p>
       <p data-room-rate-error role="alert" data-invalid-draft="{% translate 'Günlük fiyat taslağı geçersiz; yeniden düzenleyin.' %}" data-invalid-dates="{% translate 'Günlük fiyat için geçerli giriş ve çıkış tarihleri girin.' %}" hidden></p>
       <p data-room-rate-status role="status" hidden>{% translate "Günlük fiyatlar ilgili satıra uygulandı. Değişiklikleri Kaydet ile saklayın." %}</p>
-      {% if room_prices_editable %}<p>{% translate "Sabit fiyatı veya dövizi değiştirmek yalnızca ilgili odanın günlük fiyatlarını kaldırır." %}</p>{% endif %}
-      {% if room_option_plans and room_options_editable %}<button type="submit" form="room-options-form">{% translate "Oda bilgilerini kaydet" %}</button>{% endif %}
       {% if mapping_room_plans %}
       <div class="room-assignment-table-wrap">
         <table class="room-assignment-table">
