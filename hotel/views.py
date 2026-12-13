@@ -3124,6 +3124,152 @@ def reservation_day_list(request, day):
     })
 
 
+
+@login_required
+def activity_log(request):
+    """Vista Palace-inspired operational log report; read-only."""
+    today = timezone.localdate()
+    start_raw = request.GET.get("start", "")
+    end_raw = request.GET.get("end", "")
+    reservation_no = request.GET.get("reservation", "").strip()
+    room_no = request.GET.get("room", "").strip()
+    activity_code = request.GET.get("activity", "").strip()
+    username = request.GET.get("user", "").strip()
+    query = request.GET.get("q", "").strip()
+
+    def parse_day(value):
+        try:
+            return date.fromisoformat(value) if value else None
+        except ValueError:
+            return None
+
+    start_day = parse_day(start_raw)
+    end_day = parse_day(end_raw)
+    if request.GET.get("period") == "today":
+        start_day = end_day = today
+    elif request.GET.get("period") == "yesterday":
+        start_day = end_day = today - timedelta(days=1)
+    elif request.GET.get("period") == "tomorrow":
+        start_day = end_day = today + timedelta(days=1)
+
+    activity_qs = ReservationActivityLog.objects.select_related(
+        "reservation", "room", "user",
+    )
+    if start_day:
+        activity_qs = activity_qs.filter(created_at__date__gte=start_day)
+    if end_day:
+        activity_qs = activity_qs.filter(created_at__date__lte=end_day)
+    if reservation_no:
+        activity_qs = activity_qs.filter(reservation_number__icontains=reservation_no)
+    if room_no:
+        activity_qs = activity_qs.filter(room_number__icontains=room_no)
+    if activity_code:
+        activity_qs = activity_qs.filter(activity_code=activity_code)
+    if username:
+        activity_qs = activity_qs.filter(username__icontains=username)
+    if query:
+        activity_qs = activity_qs.filter(
+            Q(description__icontains=query) | Q(old_value__icontains=query)
+            | Q(new_value__icontains=query) | Q(reason__icontains=query)
+            | Q(reservation_number__icontains=query) | Q(room_number__icontains=query)
+        )
+    activity_rows = list(activity_qs[:2000])
+
+    posting_rows = []
+    manual_qs = ManualPosting.objects.select_related(
+        "reservation", "room_plan__room", "created_by",
+    )
+    payment_qs = RoomPayment.objects.select_related(
+        "reservation", "room_plan__room", "created_by",
+    )
+    audit_qs = NightAuditPosting.objects.select_related(
+        "reservation", "room_plan__room", "audit__completed_by",
+    )
+    if start_day:
+        manual_qs = manual_qs.filter(created_at__date__gte=start_day)
+        payment_qs = payment_qs.filter(created_at__date__gte=start_day)
+        audit_qs = audit_qs.filter(audit__completed_at__date__gte=start_day)
+    if end_day:
+        manual_qs = manual_qs.filter(created_at__date__lte=end_day)
+        payment_qs = payment_qs.filter(created_at__date__lte=end_day)
+        audit_qs = audit_qs.filter(audit__completed_at__date__lte=end_day)
+    if reservation_no:
+        manual_qs = manual_qs.filter(reservation__reservation_id__icontains=reservation_no)
+        payment_qs = payment_qs.filter(reservation__reservation_id__icontains=reservation_no)
+        audit_qs = audit_qs.filter(reservation__reservation_id__icontains=reservation_no)
+    if room_no:
+        manual_qs = manual_qs.filter(Q(room_plan__room__number__icontains=room_no) | Q(reservation__room__number__icontains=room_no))
+        payment_qs = payment_qs.filter(Q(room_plan__room__number__icontains=room_no) | Q(reservation__room__number__icontains=room_no))
+        audit_qs = audit_qs.filter(Q(room_plan__room_number__icontains=room_no) | Q(room_number__icontains=room_no))
+    for item in manual_qs[:2000]:
+        posting_rows.append({
+            "created_at": item.created_at, "reservation_number": item.reservation.reservation_id,
+            "room_number": item.room_plan.room.number if item.room_plan_id and item.room_plan.room_id else item.reservation.room.number if item.reservation.room_id else "",
+            "account": item.get_account_display(), "source": "MANUEL",
+            "description": item.description or item.get_account_display(),
+            "foreign_amount": item.total_currency, "currency": item.currency,
+            "rate": item.exchange_rate, "amount": item.total_try,
+            "username": item.created_by.get_username(),
+        })
+    for item in payment_qs[:2000]:
+        posting_rows.append({
+            "created_at": item.created_at, "reservation_number": item.reservation.reservation_id,
+            "room_number": item.room_plan.room.number if item.room_plan_id and item.room_plan.room_id else item.reservation.room.number if item.reservation.room_id else "",
+            "account": item.get_method_display(), "source": "MANUEL",
+            "description": item.description or item.get_method_display(),
+            "foreign_amount": item.total_currency, "currency": item.currency,
+            "rate": item.exchange_rate, "amount": item.total_try,
+            "username": item.created_by.get_username(),
+        })
+    for item in audit_qs[:2000]:
+        posting_rows.append({
+            "created_at": item.audit.completed_at, "reservation_number": item.reservation.reservation_id,
+            "room_number": item.room_number, "account": _("Konaklama Bedeli / Accommodation"),
+            "source": "AUDIT",
+            "description": f"{item.room_number} · {item.amount} {item.currency}",
+            "foreign_amount": item.amount, "currency": item.currency,
+            "rate": item.exchange_rate, "amount": item.total_try,
+            "username": item.audit.completed_by.get_username(),
+        })
+    posting_rows.sort(key=lambda row: row["created_at"], reverse=True)
+    if username:
+        posting_rows = [row for row in posting_rows if username.casefold() in row["username"].casefold()]
+    if query:
+        posting_rows = [row for row in posting_rows if query.casefold() in " ".join(str(row.get(k, "")) for k in ("account", "source", "description", "reservation_number", "room_number", "username")).casefold()]
+
+    export = request.GET.get("export")
+    if export in {"activity", "posting"}:
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="otelsys-{export}-log.csv"'
+        response.write("\\ufeff")
+        writer = csv.writer(response, delimiter=";")
+        if export == "activity":
+            writer.writerow(["Tarih", "Saat", "Rez No", "Oda", "Kod", "Açıklama", "Eski", "Yeni", "Kullanıcı", "Neden"])
+            for item in activity_rows:
+                stamp = timezone.localtime(item.created_at)
+                writer.writerow([stamp.strftime("%d.%m.%Y"), stamp.strftime("%H:%M:%S"), item.reservation_number, item.room_number, item.activity_code, item.description, item.old_value, item.new_value, item.username, item.reason])
+        else:
+            writer.writerow(["Tarih", "Saat", "Rez No", "Oda", "Hesap", "Kaynak", "Açıklama", "D.Tutar", "Döviz", "Kur", "Tutar", "Kullanıcı"])
+            for item in posting_rows:
+                stamp = timezone.localtime(item["created_at"])
+                writer.writerow([stamp.strftime("%d.%m.%Y"), stamp.strftime("%H:%M:%S"), item["reservation_number"], item["room_number"], item["account"], item["source"], item["description"], item["foreign_amount"], item["currency"], item["rate"], item["amount"], item["username"]])
+        return response
+
+    codes = ReservationActivityLog.objects.order_by().values_list("activity_code", flat=True).distinct()
+    return render(request, "hotel/activity_log.html", {
+        "activity_rows": activity_rows,
+        "posting_rows": posting_rows[:2000],
+        "activity_codes": codes,
+        "filters": {
+            "start": start_raw, "end": end_raw, "reservation": reservation_no,
+            "room": room_no, "activity": activity_code, "user": username,
+            "q": query, "period": request.GET.get("period", ""),
+        },
+        "activity_count": len(activity_rows),
+        "posting_count": len(posting_rows),
+    })
+
+
 def reservation_list(request):
     reservations = Reservation.objects.select_related("room").prefetch_related(
         "payments", "additional_room_assignments__room",
