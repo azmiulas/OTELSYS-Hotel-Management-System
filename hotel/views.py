@@ -4877,6 +4877,7 @@ def room_folio(request, pk):
             initial={"check_out": reservation.check_out},
         )
     return render(request, "hotel/room_folio.html", {
+        "modal": request.GET.get("modal") == "1",
         "reservation": reservation,
         "price_form": price_form,
         "can_edit_folio_price": not scope_active and len(type_plans) <= 1,
