@@ -1197,3 +1197,33 @@ td [contenteditable="true"]:focus,
   box-shadow: none !important;
   background: transparent !important;
 }
+
+
+/* There must be ONE frame only: keep the wrapper border and strip every
+   border/outline/shadow from the nested native date input and its internals. */
+.folio-details .checkout-date-frame {
+  border: 1px solid #9eacc2 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: #fff !important;
+}
+.folio-details .checkout-date-frame input,
+.folio-details .checkout-date-frame input[type="date"] {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+}
+.folio-details .checkout-date-frame input[type="date"]::-webkit-datetime-edit,
+.folio-details .checkout-date-frame input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+.folio-details .checkout-date-frame input[type="date"]::-webkit-datetime-edit-text,
+.folio-details .checkout-date-frame input[type="date"]::-webkit-datetime-edit-month-field,
+.folio-details .checkout-date-frame input[type="date"]::-webkit-datetime-edit-day-field,
+.folio-details .checkout-date-frame input[type="date"]::-webkit-datetime-edit-year-field {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
