@@ -3366,6 +3366,9 @@ def reservation_room_options(request, pk):
         args=[pk],
     )
     target += f'?tab=rooms{"&modal=1" if request.POST.get("modal") == "1" else ""}'
+    ajax_save = request.headers.get("x-requested-with") == "XMLHttpRequest"
+    save_succeeded = False
+    save_message = _("Oda bilgileri kaydedilemedi; seçimleri kontrol edin.")
     with transaction.atomic():
         day = lock_business_day()
         Room.objects.select_for_update().order_by("pk").first()
@@ -3411,7 +3414,8 @@ def reservation_room_options(request, pk):
             or (assigned_rooms and len(assigned_rooms) != len(plans))
             or (daily_rates and len(daily_rates) != len(plans))
         ):
-            messages.error(request, _("Oda bilgileri geçersiz veya değişmiş; sayfayı yenileyip tekrar deneyin."))
+            save_message = _("Oda bilgileri geçersiz veya değişmiş; sayfayı yenileyip tekrar deneyin.")
+            messages.error(request, save_message)
         else:
             dates = []
             error = None
@@ -3518,6 +3522,7 @@ def reservation_room_options(request, pk):
                         break
                     parsed_daily_rates.append(payload)
             if error:
+                save_message = str(error)
                 messages.error(request, error)
             else:
                 for plan, (price, currency, changed) in zip(plans, parsed_prices):
@@ -3555,7 +3560,11 @@ def reservation_room_options(request, pk):
                     if plan.room_id != reservation.room_id:
                         ReservationAdditionalRoom.objects.get_or_create(reservation=reservation, room=plan.room)
                     Guest.objects.filter(reservation=reservation, room_plan=plan).update(room_id=plan.room_id)
-                messages.success(request, _("Oda bilgileri kaydedildi."))
+                save_succeeded = True
+                save_message = _("Oda bilgileri kaydedildi.")
+                messages.success(request, save_message)
+    if ajax_save:
+        return JsonResponse({"success": save_succeeded, "message": str(save_message)}, status=200 if save_succeeded else 400)
     return redirect(target)
 
 
