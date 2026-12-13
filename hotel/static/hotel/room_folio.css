@@ -813,3 +813,18 @@ td [contenteditable="true"]:focus,
   outline: 2px solid #102b49 !important;
   outline-offset: 1px !important;
 }
+
+
+/* Folio checkout date: the entire field stays white, without the beige frame. */
+.folio-field:has(input[type="date"]) {
+  background: #fff !important;
+}
+.folio-field input[type="date"] {
+  box-sizing: border-box;
+  width: 100%;
+  background: #fff !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  color: #111;
+}
