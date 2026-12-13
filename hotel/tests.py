@@ -5086,6 +5086,23 @@ class ReservationWorkflowTests(TestCase):
         self.assertTrue(available)
         self.assertTrue(all(room["room_type"] == "ECO" for room in available))
 
+    def test_room_search_uses_selected_non_eco_type_for_availability(self):
+        room = Room.objects.exclude(room_type="ECO").order_by("number").first()
+        self.assertIsNotNone(room)
+        room.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        room.save(update_fields=["housekeeping_status"])
+        check_in = self.business_date + timedelta(days=30)
+        response = self.client.get(reverse("reservation_room_search"), {
+            "check_in": check_in.isoformat(),
+            "check_out": (check_in + timedelta(days=1)).isoformat(),
+            "room_type": room.room_type,
+        })
+        self.assertEqual(response.status_code, 200)
+        available = response.json()["rooms"]
+        self.assertTrue(available)
+        self.assertTrue(all(item["room_type"] == room.room_type for item in available))
+        self.assertIn(room.number, [item["number"] for item in available])
+
     def test_room_search_all_rooms_includes_every_available_room_and_floor_status(self):
         response = self.client.get(reverse("reservation_room_search"), {
             "check_in": (self.business_date + timedelta(days=10)).isoformat(),
