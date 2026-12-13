@@ -169,6 +169,8 @@ html[data-room-theme="dark"] .reservation-entry select option {
 .room-search-dialog { width: min(720px, calc(100vw - 32px)); height: min(550px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid #758ba9; background: #adbfda; color: #080f1c; font: 12px Arial, sans-serif; }
 .room-search-dialog::backdrop { background: #17203370; }
 .room-search-heading { padding: 10px 12px; border-bottom: 1px solid #758ba9; background: #e8ebf3; }
+.daily-rate-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.daily-rate-top-close { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 30px; width: 30px; height: 30px; padding: 0; border: 1px solid #8da1bd; border-radius: 5px; background: #f7f9fc; color: #23364d; font: bold 23px/1 Arial, sans-serif; cursor: pointer; }
 .room-search-toolbar { display: flex; gap: 4px; padding: 5px; border-bottom: 1px solid #758ba9; background: #d7dbe7; }
 .room-search-toolbar button { min-height: 28px; padding: 2px 9px; }
 .room-search-toolbar button:disabled { color: #111; cursor: default; opacity: 1; }
