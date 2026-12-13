@@ -845,3 +845,25 @@ td [contenteditable="true"]:focus,
   box-shadow: none !important;
   color: #111 !important;
 }
+
+
+/* Checkout date: override every inherited field/input color so the whole cell is white. */
+.folio-detail-grid .folio-field:has(input[type="date"]) {
+  background: #fff !important;
+  border: 1px solid #fff !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.folio-detail-grid .folio-field:has(input[type="date"]) > *,
+.folio-detail-grid .folio-field:has(input[type="date"]) input[type="date"] {
+  background-color: #fff !important;
+  border-color: #fff !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.folio-detail-grid .folio-field:has(input[type="date"]) input[type="date"] {
+  appearance: none;
+  -webkit-appearance: none;
+  color: #111 !important;
+  -webkit-text-fill-color: #111 !important;
+}
