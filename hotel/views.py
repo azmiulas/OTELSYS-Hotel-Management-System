@@ -3958,7 +3958,8 @@ def reservation_edit(request, pk):
             locked_plan.daily_rate_enabled = True
             locked_plan.channel_room_type = channel_room_type
             locked_plan.save(update_fields=["price", "currency", "daily_rate_enabled", "channel_room_type"])
-            if locked.room_count == 1 and first_rate[1] == locked.currency:
+            if (locked.status == Reservation.Status.CHECKED_IN
+                    and locked.room_count == 1 and first_rate[1] == locked.currency):
                 locked.price = first_rate[2]
                 locked.save(update_fields=["price"])
         messages.success(request, _("Günlük fiyatlar kaydedildi."))
