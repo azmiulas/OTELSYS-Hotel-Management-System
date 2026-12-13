@@ -738,3 +738,18 @@ body.reservation-entry-view {
     display: none !important;
   }
 }
+
+
+/* Ensure the selected reservation tab panel is actually rendered in mobile modal and desktop views. */
+.reservation-entry .reservation-rooms:not([hidden]) {
+  display: flex !important;
+  flex-direction: column;
+  visibility: visible !important;
+  opacity: 1 !important;
+  min-height: 120px;
+}
+.reservation-entry .reservation-tabs button {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
