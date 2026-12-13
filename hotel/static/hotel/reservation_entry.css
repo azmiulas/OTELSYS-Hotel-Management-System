@@ -79,7 +79,7 @@
 .reservation-tabs span { background: #ffc286; color: #111; }
 .reservation-tabs button:disabled { cursor: not-allowed; }
 .reservation-rooms { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; padding: 5px 5px; border-bottom: 1px solid #8499b8; }
-.reservation-room-fields { display: grid; flex: 1; grid-template-columns: minmax(95px, 1.2fr) minmax(120px, 1.2fr) repeat(3, minmax(55px, .55fr)) minmax(85px, .9fr) minmax(70px, .7fr); gap: 5px; }
+.reservation-room-fields { display: grid; flex: 1; grid-template-columns: minmax(95px, 1.2fr) minmax(120px, 1.2fr) repeat(3, minmax(55px, .55fr)) minmax(85px, .9fr) minmax(70px, .7fr) 26px; gap: 5px; }
 .reservation-room-fields .entry-row { display: block; min-width: 0; }
 .reservation-room-fields label { display: block; padding: 0 0 3px; }
 .reservation-room-actions { display: flex; align-self: flex-end; gap: 3px; }
