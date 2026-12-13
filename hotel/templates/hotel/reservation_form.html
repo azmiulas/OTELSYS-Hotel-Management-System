@@ -437,7 +437,7 @@
   </div>
 </dialog>
 <dialog class="daily-rate-dialog" aria-labelledby="daily-rate-title" data-daily-rate-dialog data-open-plan-id="{{ daily_rate_plan_id }}" data-open-room-id="{{ daily_rate_room_id }}">
-  <div class="room-search-heading"><strong id="daily-rate-title">{% translate "GÜNLÜK FİYAT" %}</strong></div>
+  <div class="room-search-heading daily-rate-heading"><strong id="daily-rate-title">{% translate "GÜNLÜK FİYAT" %}</strong><button type="button" class="daily-rate-top-close" data-daily-rate-top-close aria-label="{% translate 'Kapat' %}" title="{% translate 'Kapat' %}">×</button></div>
   <form method="post"{% if reservation %} action="{% url 'reservation_edit' reservation.pk %}{% if modal %}?modal=1{% endif %}"{% endif %} data-daily-rate-form data-enabled-label="{% translate 'Var' %}" data-disabled-label="{% translate 'Yok' %}" data-apply-label="{% translate 'Uygula' %}" data-close-label="{% translate 'Kapat' %}">
     {% csrf_token %}
     <input type="hidden" name="action" value="save_daily_rates">
