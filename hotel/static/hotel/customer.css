@@ -508,3 +508,16 @@ td [contenteditable="true"]:focus,
   .customer-popup .window-title { flex-basis:42px; min-height:42px; height:42px; }
   .customer-popup .customer-window-controls button { width:32px; height:30px; }
 }
+
+
+/* Customer toolbar: make the delete action visibly enabled for saved records. */
+.customer-entry .customer-toolbar button[data-customer-delete] {
+  opacity: 1 !important;
+  color: #173455 !important;
+  background: #e8f0fb !important;
+  border: 1px solid #c8d8ed !important;
+  cursor: pointer !important;
+}
+.customer-entry .customer-toolbar button[data-customer-delete]:hover {
+  background: #dce9fa !important;
+}
