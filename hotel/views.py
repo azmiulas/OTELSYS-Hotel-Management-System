@@ -636,9 +636,6 @@ def reservation_screen(request, pk):
             form = ReservationEntryForm(request.POST, instance=reservation, business_date=business_date)
             form.fields["check_in"].disabled = True
             form.fields["booking_status"].disabled = True
-            if reservation.status == Reservation.Status.CHECKED_IN:
-                for field_name in ("room_type", "room", "room_count", "guest_count", "children_count", "price", "currency"):
-                    form.fields[field_name].disabled = True
             status_form = ReservationStatusForm(request.POST)
             if form.is_valid() and status_form.is_valid():
                 reservation = form.save(commit=False)
@@ -664,128 +661,8 @@ def reservation_screen(request, pk):
     # Arrival DATE alone is locked. Both clock fields and all other top fields remain editable.
     form.fields["check_in"].disabled = True
     form.fields["booking_status"].disabled = True
-    if reservation.status == Reservation.Status.CHECKED_IN:
-        for field_name in ("room_type", "room", "room_count", "guest_count", "children_count", "price", "currency"):
-            form.fields[field_name].disabled = True
     form.initial["check_in"] = reservation.check_in
     return render(request, "hotel/reservation_form.html", {"form": form, "reservation": reservation, "status_form": status_form})
-
-
-@login_required
-@xframe_options_sameorigin
-@require_http_methods(["GET", "POST"])
-def reservation_daily_rates(request, pk):
-    """Edit nightly prices only for an already checked-in reservation."""
-    business_date = current_business_day().date
-    if request.method == "POST":
-        with transaction.atomic():
-            lock_business_day()
-            reservation = get_object_or_404(
-                Reservation.objects.select_for_update().prefetch_related("nightly_rates"), pk=pk
-            )
-            if reservation.status != Reservation.Status.CHECKED_IN:
-                messages.error(request, _("G.Fiyat yalnızca içeride konaklayan misafirler için kullanılabilir."))
-                return redirect("reservation_screen", pk=pk)
-
-            existing = {row.service_date: row for row in reservation.nightly_rates.all()}
-            # Preserve historical fallback values before changing reservation.price.
-            historical_dates = [
-                reservation.check_in + timedelta(days=offset)
-                for offset in range(max(0, (reservation.check_out - reservation.check_in).days))
-                if reservation.check_in + timedelta(days=offset) < business_date
-                and reservation.check_in + timedelta(days=offset) not in existing
-            ]
-            if historical_dates:
-                ReservationNightlyRate.objects.bulk_create([
-                    ReservationNightlyRate(
-                        reservation=reservation, service_date=service_date, amount=reservation.price,
-                    )
-                    for service_date in historical_dates
-                ])
-            editable_dates = [
-                reservation.check_in + timedelta(days=offset)
-                for offset in range(max(0, (reservation.check_out - reservation.check_in).days))
-                if reservation.check_in + timedelta(days=offset) >= business_date
-            ]
-            submitted = []
-            for service_date in editable_dates:
-                raw = request.POST.get(f"rate-{service_date.isoformat()}", "").strip().replace(",", ".")
-                try:
-                    amount = Decimal(raw)
-                except (InvalidOperation, ValueError):
-                    messages.error(request, _("Her konaklama günü için geçerli bir fiyat girin."))
-                    return redirect("reservation_daily_rates", pk=pk)
-                if not amount.is_finite() or amount <= 0 or amount >= Decimal("100000000"):
-                    messages.error(request, _("Gecelik fiyat sıfırdan büyük ve geçerli olmalıdır."))
-                    return redirect("reservation_daily_rates", pk=pk)
-                if amount != amount.quantize(Decimal("0.01")):
-                    messages.error(request, _("Gecelik fiyat en fazla iki ondalık basamak içerebilir."))
-                    return redirect("reservation_daily_rates", pk=pk)
-                submitted.append((service_date, amount))
-
-            if not submitted:
-                messages.error(request, _("Düzenlenebilir konaklama günü bulunamadı."))
-                return redirect("reservation_daily_rates", pk=pk)
-
-            changed = False
-            for service_date, amount in submitted:
-                previous = existing.get(service_date)
-                old_amount = previous.amount if previous else reservation.price
-                if old_amount != amount:
-                    ReservationNightlyRate.objects.update_or_create(
-                        reservation=reservation, service_date=service_date,
-                        defaults={"amount": amount},
-                    )
-                    FolioChangeLog.objects.create(
-                        reservation=reservation, changed_by=request.user,
-                        field_name=f"nightly_rate_{service_date.isoformat()}",
-                        old_value=str(old_amount), new_value=str(amount),
-                    )
-                    changed = True
-
-            current_rate = next(
-                (amount for service_date, amount in submitted if service_date == business_date),
-                None,
-            )
-            if current_rate is None and submitted:
-                current_rate = submitted[0][1]
-            if current_rate is not None and reservation.price != current_rate:
-                old_price = reservation.price
-                reservation.price = current_rate
-                reservation.save(update_fields=["price"])
-                FolioChangeLog.objects.create(
-                    reservation=reservation, changed_by=request.user,
-                    field_name="price", old_value=str(old_price), new_value=str(current_rate),
-                )
-                changed = True
-
-            if changed:
-                messages.success(request, _("Günlük fiyatlar kaydedildi ve rezervasyon ekranlarına yansıtıldı."))
-            else:
-                messages.info(request, _("Kaydedilecek bir fiyat değişikliği bulunamadı."))
-        return redirect("reservation_daily_rates", pk=pk)
-
-    reservation = get_object_or_404(
-        Reservation.objects.select_related("room").prefetch_related("nightly_rates"), pk=pk
-    )
-    if reservation.status != Reservation.Status.CHECKED_IN:
-        messages.error(request, _("G.Fiyat yalnızca içeride konaklayan misafirler için kullanılabilir."))
-        return redirect("reservation_screen", pk=pk)
-
-    saved_rates = {row.service_date: row.amount for row in reservation.nightly_rates.all()}
-    rate_rows = []
-    for offset in range(max(0, (reservation.check_out - reservation.check_in).days)):
-        service_date = reservation.check_in + timedelta(days=offset)
-        rate_rows.append({
-            "date": service_date,
-            "amount": saved_rates.get(service_date, reservation.price),
-            "editable": service_date >= business_date,
-        })
-    return render(request, "hotel/reservation_daily_rates.html", {
-        "reservation": reservation,
-        "rate_rows": rate_rows,
-        "business_date": business_date,
-    })
 
 @login_required
 def reservation_detail(request, pk):
