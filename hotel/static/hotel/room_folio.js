@@ -1,3 +1,17 @@
+// Detect the folio's actual rendered theme (including the in-app dark-mode toggle).
+const guestThemeSample = document.querySelector(".guest-table tbody tr[data-guest-row] td, .guest-table tbody tr:first-child td");
+if (guestThemeSample) {
+  const bg = getComputedStyle(guestThemeSample).backgroundColor.match(/[\\d.]+/g)?.map(Number);
+  if (bg?.length >= 3) {
+    const [r, g, b] = bg.slice(0, 3).map((value) => {
+      const channel = value / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    if (luminance < 0.35) document.body.classList.add("folio-dark-guest-contrast");
+  }
+}
+
 const movementTable = document.querySelector(".movement-table");
 const movementRows = movementTable.querySelector("tbody");
 const selectionError = document.querySelector("[data-selection-error]");
