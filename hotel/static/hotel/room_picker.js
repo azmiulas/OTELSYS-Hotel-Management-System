@@ -271,36 +271,5 @@ if (roomPicker && reservationForm) {
   }
   updateAssignmentValues();
 
-  const combinedSaveButton = reservationForm.querySelector("[data-save-reservation-and-rooms]");
-  if (combinedSaveButton) {
-    combinedSaveButton.addEventListener("click", async () => {
-      const roomOptionsForm = document.getElementById("room-options-form");
-      if (!roomOptionsForm) {
-        reservationForm.action = combinedSaveButton.dataset.saveAction || reservationForm.action;
-        reservationForm.requestSubmit();
-        return;
-      }
-      combinedSaveButton.disabled = true;
-      try {
-        const response = await fetch(roomOptionsForm.action, {
-          method: "POST",
-          body: new FormData(roomOptionsForm),
-          credentials: "same-origin",
-          headers: { "X-Requested-With": "XMLHttpRequest", Accept: "application/json" },
-        });
-        const result = await response.json();
-        if (!response.ok || !result.success) {
-          window.alert(result.message || "Oda bilgileri kaydedilemedi.");
-          combinedSaveButton.disabled = false;
-          return;
-        }
-        reservationForm.action = combinedSaveButton.dataset.saveAction || reservationForm.action;
-        reservationForm.requestSubmit();
-      } catch {
-        window.alert("Oda bilgileri kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.");
-        combinedSaveButton.disabled = false;
-      }
-    });
-  }
 }
 })();
