@@ -2421,6 +2421,11 @@ def room_payment(request, pk):
         initial={
             "currency": reservation.currency,
             "exchange_rate": exchange_rate,
+            **({
+                "document_number": (
+                    _("DEPOSIT") if request.LANGUAGE_CODE.startswith("en") else _("DEPOZİTO")
+                )
+            } if request.GET.get("early_payment") == "1" else {}),
         },
     )
     if rate_error:
