@@ -1,0 +1,27 @@
+.daily-rate-window{display:flex;flex-direction:column;max-width:760px;margin:18px auto;background:#dce6f2;border:1px solid #8196b2;color:#111;font:12px Arial,sans-serif;box-shadow:0 8px 28px #0002}
+.daily-rate-title{display:flex;align-items:center;justify-content:space-between;min-height:32px;padding:0 9px;background:linear-gradient(#f7f8fa,#d5dbe5);border-bottom:1px solid #91a2ba}
+.daily-rate-title strong{font-size:12px;font-weight:normal}
+.daily-rate-title a{color:#111;text-decoration:none;font-size:22px;line-height:1}
+.daily-rate-toolbar{display:flex;gap:18px;padding:6px 9px;background:#c6d5e7;border-bottom:1px solid #91a2ba}
+.daily-rate-messages{padding:3px 9px;color:#14532d}
+.daily-rate-messages p{margin:2px 0}
+.daily-rate-form{display:flex;flex-direction:column;min-height:0}
+.daily-rate-table-wrap{overflow:auto;max-height:65vh}
+.daily-rate-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.daily-rate-table th,.daily-rate-table td{height:25px;padding:3px 6px;border:1px solid #9aacc2;text-align:left;white-space:nowrap}
+.daily-rate-table th{background:#e5e8ef;font-weight:bold}
+.daily-rate-table th:nth-child(1),.daily-rate-table td:nth-child(1){width:105px}
+.daily-rate-table th:nth-child(2),.daily-rate-table td:nth-child(2){width:65px}
+.daily-rate-table th:nth-child(3),.daily-rate-table td:nth-child(3){width:70px;text-align:center}
+.daily-rate-table th:nth-child(4),.daily-rate-table td:nth-child(4){width:130px}
+.daily-rate-table input[type=number]{box-sizing:border-box;width:8.5em;height:21px;padding:1px 4px;border:1px solid #8299b7;border-radius:0;background:#fff;color:#111;font:12px Arial,sans-serif;text-align:right}
+.daily-rate-table input[type=checkbox]{width:13px;height:13px}
+.daily-rate-historical{background:#e5e9ef;color:#687386}
+.daily-rate-footer{display:flex;justify-content:flex-end;gap:6px;padding:7px 9px;border-top:1px solid #91a2ba;background:#d5dbe5}
+.daily-rate-footer a,.daily-rate-footer button,.reservation-daily-rate-button,.reservation-daily-rate-compact{display:inline-flex;align-items:center;justify-content:center;min-height:24px;padding:2px 9px;border:1px solid #879bb7;border-radius:0;background:linear-gradient(#f6f7fa,#c2cadd);color:#111;text-decoration:none;font:11px Arial,sans-serif;cursor:pointer}
+.reservation-daily-rate-compact{align-self:end;min-width:23px;height:20px;min-height:20px;padding:0 4px;background:linear-gradient(#fff3b0,#edc34f);font-weight:bold}
+.reservation-room-fields-locked .entry-control input:disabled,.reservation-room-fields-locked .entry-control select:disabled{background:#e1e5eb;color:#697384;opacity:1;cursor:not-allowed}
+.reservation-room-fields-locked .entry-control{pointer-events:none}
+.reservation-room-fields-locked .reservation-daily-rate-compact{pointer-events:auto}
+.reservation-room-actions .reservation-daily-rate-button{min-height:28px;padding:2px 8px}
+@media(max-width:760px){.daily-rate-window{margin:0;max-width:none;min-height:100vh;min-height:100dvh}.daily-rate-table-wrap{max-height:none;flex:1}.daily-rate-footer{position:sticky;bottom:0}.daily-rate-toolbar{flex-wrap:wrap;gap:8px 14px}}
