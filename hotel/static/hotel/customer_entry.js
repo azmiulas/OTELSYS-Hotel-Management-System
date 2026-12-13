@@ -13,6 +13,26 @@
     }
   });
 
+  // Mobile keyboards: use telephone keypad for phone, numeric keypad for numeric identifiers.
+  const phoneField = document.querySelector("#id_phone");
+  if (phoneField) {
+    phoneField.setAttribute("type", "tel");
+    phoneField.setAttribute("inputmode", "tel");
+    phoneField.setAttribute("autocomplete", "tel");
+  }
+  for (const name of [
+    "turkish_identity_number", "tax_number", "volume_number",
+    "family_number", "sequence_number",
+  ]) {
+    const field = document.querySelector(`#id_${name}`);
+    if (!field) continue;
+    field.setAttribute("inputmode", "numeric");
+    field.setAttribute("pattern", "[0-9]*");
+    field.setAttribute("autocomplete", "off");
+  }
+  const discountField = document.querySelector("#id_discount_percent");
+  if (discountField) discountField.setAttribute("inputmode", "decimal");
+
   const form = document.querySelector("#customer-form");
   const photoInput = form.querySelector("[data-photo-input]");
   const photoPreview = form.querySelector("[data-photo-preview]");
