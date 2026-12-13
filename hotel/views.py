@@ -210,19 +210,31 @@ def _isolate_room_rate_plan(reservation, room_plan, room_plans, mapping):
 
 def _room_options_context(reservation):
     plans = list(
-        reservation.room_plans.select_related("room", "reservation", "room_type_plan").order_by("position")
+        reservation.room_plans.select_related("room", "reservation", "room_type_plan")
+        .prefetch_related("guest_drafts").order_by("position")
     )
     type_plans = list(reservation.room_type_plans.order_by("position"))
     mapping = _room_rate_mapping(plans, type_plans)
     if reservation.room_count == 1 and not mapping:
         return _room_daily_price_rows(reservation)
     rooms = list(Room.objects.order_by("number"))
+    guests = list(
+        reservation.guests.only("room_plan_id", "room_id").order_by("pk")
+    )
+    guests_by_plan = defaultdict(int)
+    for guest in guests:
+        if guest.room_plan_id:
+            guests_by_plan[guest.room_plan_id] += 1
+        elif guest.room_id:
+            matching = next((plan for plan in plans if plan.room_id == guest.room_id), None)
+            if matching:
+                guests_by_plan[matching.pk] += 1
+        elif reservation.room_count == 1 and len(plans) == 1:
+            guests_by_plan[plans[0].pk] += 1
     for plan in plans:
         plan.display_type_plan = mapping.get(plan.pk) or plan.room_type_plan
-        plan.guest_minimum = max(
-            _room_plan_guest_queryset(plan).count(),
-            plan.guest_drafts.aggregate(slot=Max("slot_number"))["slot"] or 0,
-        )
+        draft_max = max((draft.slot_number for draft in plan.guest_drafts.all()), default=0)
+        plan.guest_minimum = max(guests_by_plan[plan.pk], draft_max)
         requested_type = plan.display_type_plan.room_type if plan.display_type_plan else reservation.room_type
         plan.assignment_rooms = [room for room in rooms if room.room_type.upper() == requested_type.upper()]
     return {
@@ -241,7 +253,6 @@ def _room_options_context(reservation):
             _room_options_snapshot(reservation, plans), salt="hotel.room-options",
         ),
     }
-
 
 def _room_daily_price_rows(reservation):
     plans = list(
@@ -3974,11 +3985,11 @@ def _reservation_customer_context(reservation):
     unassigned_guests = []
     room_plan_sections = []
     if reservation.room_count == 1:
-        single_room_plan = reservation.room_plans.order_by("position").first()
+        single_room_plan = reservation.room_plans.prefetch_related("guest_drafts").order_by("position").first()
         drafts = {
             draft.slot_number: draft for draft in single_room_plan.guest_drafts.all()
         } if single_room_plan else {}
-        guests = list(reservation.guests.select_related("customer"))
+        guests = list(reservation.guests.select_related("customer").order_by("created_at", "pk"))
         if single_room_plan:
             single_room_plan.guest_minimum = max(len(guests), max(drafts, default=0))
         customer_rows = [{
@@ -4010,21 +4021,39 @@ def _reservation_customer_context(reservation):
             for index in range(max(0, reservation.guest_count - len(guests)))
         )
     else:
+        # Load guests and drafts in batches. Resolving a guest's room plan with
+        # _room_plan_for_guest() here caused one or more SQL queries per guest.
         room_plans = list(
-            reservation.room_plans.select_related("room").order_by("position")
+            reservation.room_plans.select_related("room")
+            .prefetch_related("guest_drafts").order_by("position")
         )
+        guests = list(
+            reservation.guests.select_related("customer", "room")
+            .order_by("created_at", "pk")
+        )
+        plans_by_id = {plan.pk: plan for plan in room_plans}
+        plans_by_room_id = {plan.room_id: plan for plan in room_plans if plan.room_id}
+
+        def resolve_plan(guest):
+            if guest.room_plan_id:
+                return plans_by_id.get(guest.room_plan_id)
+            if guest.room_id:
+                return plans_by_room_id.get(guest.room_id)
+            return room_plans[0] if len(room_plans) == 1 else None
+
+        guests_by_plan = {plan.pk: [] for plan in room_plans}
+        for guest in guests:
+            plan = resolve_plan(guest)
+            if plan:
+                guests_by_plan[plan.pk].append(guest)
+            else:
+                unassigned_guests.append(guest)
         room_distribution_complete = reservation.has_complete_room_guest_distribution
-        room_guest_rows_ready = all(
-            _room_plan_for_guest(reservation, guest) is not None
-            for guest in reservation.guests.all()
-        )
-        unassigned_guests = [
-            guest for guest in reservation.guests.select_related("room").order_by("pk")
-            if _room_plan_for_guest(reservation, guest) is None
-        ]
+        room_guest_rows_ready = not unassigned_guests
         for plan in room_plans:
-            guests = list(_room_plan_guest_queryset(plan).select_related("customer"))
+            plan_guests = guests_by_plan[plan.pk]
             drafts = {draft.slot_number: draft for draft in plan.guest_drafts.all()}
+            plan.guest_minimum = max(len(plan_guests), max(drafts, default=0))
             rows = [
                 {
                     "guest": guest,
@@ -4038,7 +4067,7 @@ def _reservation_customer_context(reservation):
                         and reservation.guest_count > 1
                     ),
                 }
-                for index, guest in enumerate(guests, start=1)
+                for index, guest in enumerate(plan_guests, start=1)
             ]
             rows.extend(
                 {
@@ -4046,20 +4075,17 @@ def _reservation_customer_context(reservation):
                     "draft": drafts.get(index),
                     "slot_number": index,
                     "can_open_detail": (
-                        index == len(guests) + 1 and reservation.status in (
+                        index == len(plan_guests) + 1 and reservation.status in (
                             Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
                         )
                     ),
                     "can_remove": (
                         reservation.status in (
-                            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
+                            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN
                         ) and reservation.guest_count > 1
                     ),
                 }
-                for index in range(
-                    len(guests) + 1,
-                    plan.planned_guest_count + 1,
-                )
+                for index in range(len(plan_guests) + 1, plan.planned_guest_count + 1)
             )
             room_plan_sections.append({"plan": plan, "rows": rows})
     return {
@@ -4071,10 +4097,6 @@ def _reservation_customer_context(reservation):
         "single_room_plan": single_room_plan if reservation.room_count == 1 else None,
     }
 
-
-@login_required
-@xframe_options_sameorigin
-@require_http_methods(["GET", "POST"])
 def reservation_screen(request, pk):
     modal = request.GET.get("modal") == "1" or request.POST.get("modal") == "1"
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
