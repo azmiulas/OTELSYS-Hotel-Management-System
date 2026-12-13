@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% translate "Müşteri Ekranı" %} · OTELSYS</title>
-  <link rel="stylesheet" href="{% static 'hotel/customer.css' %}?v=popup-scroll-2">
+  <link rel="stylesheet" href="{% static 'hotel/customer.css' %}?v=keyboard-capital-numeric-3">
 </head>
 <body{% if request.GET.popup == '1' %} class="customer-popup"{% endif %}>
 <main class="customer-window customer-entry">
@@ -55,7 +55,9 @@
   </form>
 </main>
 {{ districts|json_script:"turkey-districts" }}
-<script src="{% static 'hotel/customer_entry.js' %}" defer></script>
+<script src="{% static 'hotel/capital_input.js' %}?v=customer-capital-1" defer></script>
+<script src="{% static 'hotel/mobile_numeric_inputs.js' %}?v=customer-numeric-1" defer></script>
+<script src="{% static 'hotel/customer_entry.js' %}?v=keyboard-capital-numeric-3" defer></script>
 <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
 </body>
 </html>
