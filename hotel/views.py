@@ -3950,9 +3950,17 @@ def reservation_edit(request, pk):
                 )
                 for service_date, currency, amount, is_free in parsed_rates
             ])
+            # Keep the reservation's displayed/base nightly price aligned with
+            # the first night in G.Fiyat. The dated rates remain authoritative
+            # for each stay night (including nights with different prices).
+            first_rate = parsed_rates[0]
+            locked_plan.price, locked_plan.currency = first_rate[2], first_rate[1]
             locked_plan.daily_rate_enabled = True
             locked_plan.channel_room_type = channel_room_type
-            locked_plan.save(update_fields=["daily_rate_enabled", "channel_room_type"])
+            locked_plan.save(update_fields=["price", "currency", "daily_rate_enabled", "channel_room_type"])
+            if locked.room_count == 1 and first_rate[1] == locked.currency:
+                locked.price = first_rate[2]
+                locked.save(update_fields=["price"])
         messages.success(request, _("Günlük fiyatlar kaydedildi."))
         return redirect(return_url)
 
