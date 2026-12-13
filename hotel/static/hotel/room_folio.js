@@ -421,60 +421,6 @@ guestTransferLink?.addEventListener("click", event => {
 });
 
 
-// The folio note and the reservation form share Reservation.reservation_description.
-const folioNote = document.querySelector("[data-folio-reservation-description]");
-const folioNoteStatus = document.querySelector("[data-folio-note-status]");
-if (folioNote) {
-  let noteTimer = null;
-  let savedValue = folioNote.value;
-  let saveInFlight = false;
-  let saveAgain = false;
-  const saveFolioNote = async () => {
-    if (folioNote.value === savedValue) return;
-    if (saveInFlight) { saveAgain = true; return; }
-    saveInFlight = true;
-    saveAgain = false;
-    folioNoteStatus.textContent = "Kaydediliyor…";
-    const body = new URLSearchParams({
-      action: "save_reservation_description",
-      reservation_description: folioNote.value,
-      csrfmiddlewaretoken: document.querySelector('input[name="csrfmiddlewaretoken"]')?.value || "",
-    });
-    try {
-      const response = await fetch(folioNote.dataset.saveUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-          "X-Requested-With": "XMLHttpRequest",
-          "Accept": "application/json",
-        },
-        body,
-        credentials: "same-origin",
-      });
-      const result = await response.json();
-      if (!response.ok || !result.ok) throw new Error(result.error || "Not kaydedilemedi.");
-      savedValue = body.get("reservation_description");
-      folioNoteStatus.textContent = "Kaydedildi";
-    } catch (error) {
-      folioNoteStatus.textContent = "Kaydedilemedi — tekrar deneyin";
-      console.error("Rezervasyon açıklaması kaydedilemedi:", error);
-    } finally {
-      saveInFlight = false;
-      if (saveAgain || folioNote.value !== savedValue) saveFolioNote();
-    }
-  };
-  folioNote.addEventListener("input", () => {
-    folioNoteStatus.textContent = "Kaydedilmedi";
-    window.clearTimeout(noteTimer);
-    noteTimer = window.setTimeout(saveFolioNote, 500);
-  });
-  folioNote.addEventListener("blur", () => {
-    window.clearTimeout(noteTimer);
-    saveFolioNote();
-  });
-}
-
-
 // Close the parent room-dashboard popup from the folio's own Kapat action.
 document.addEventListener("click", (event) => {
   const closeLink = event.target.closest("[data-folio-close]");
@@ -492,3 +438,9 @@ document.querySelector("[data-folio-popup-close]")?.addEventListener("click", ()
     window.history.back();
   }
 });
+
+const folioNote = document.querySelector("[data-folio-reservation-description]");
+const folioSaveButton = document.querySelector("#folio-save-form button[type=submit]");
+if (folioNote && folioSaveButton) {
+  folioNote.addEventListener("input", () => { folioSaveButton.textContent = "Kaydet *"; });
+}

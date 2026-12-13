@@ -142,7 +142,7 @@
       <div class="folio-note" data-folio-note-wrap>
         <label for="folio-reservation-description">{% translate "Oda mesajı / rezervasyon notu" %}</label>
         <textarea id="folio-reservation-description" data-folio-reservation-description
-          data-save-url="{% url 'room_folio' reservation.pk %}"
+          name="reservation_description" form="folio-save-form"
           {% if reservation.status == "Iptal" %}disabled{% endif %}
           maxlength="10000" aria-label="{% translate 'Oda mesajı ve rezervasyon açıklaması' %}">{{ reservation.reservation_description }}</textarea>
         {% csrf_token %}

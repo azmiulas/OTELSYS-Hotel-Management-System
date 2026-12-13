@@ -5302,6 +5302,11 @@ def save_folio(request, pk):
             return redirect(target_url)
         checkout = form.cleaned_data["check_out"]
         target_room = form.cleaned_data["room"]
+        description = request.POST.get("reservation_description", "")
+        if len(description) > 10000:
+            messages.error(request, _("Açıklama en fazla 10.000 karakter olabilir."))
+            return redirect(target_url)
+        old_description = reservation.reservation_description
         source_room = reservation.room
         if target_room:
             locked_rooms = list(Room.objects.select_for_update().filter(
@@ -5318,12 +5323,19 @@ def save_folio(request, pk):
         new_room_number = target_room.number if target_room else ""
         checkout_changed = old_checkout != checkout
         room_changed = reservation.room_id != (target_room.pk if target_room else None)
+        description_changed = old_description != description
         if checkout_changed:
             reservation.check_out = checkout
         if room_changed:
             reservation.room = target_room
-        if checkout_changed or room_changed:
-            reservation.save(update_fields=["check_out", "room"])
+        if description_changed:
+            reservation.reservation_description = description
+        if checkout_changed or room_changed or description_changed:
+            update_fields = []
+            if checkout_changed: update_fields.append("check_out")
+            if room_changed: update_fields.append("room")
+            if description_changed: update_fields.append("reservation_description")
+            reservation.save(update_fields=update_fields)
             if room_changed:
                 if source_room:
                     ReservationRoomPlan.objects.filter(
@@ -5353,6 +5365,14 @@ def save_folio(request, pk):
                     room=target_room or source_room,
                     old_value=old_checkout.isoformat(),
                     new_value=checkout.isoformat(),
+                )
+            if description_changed:
+                _log_reservation_activity(
+                    reservation=reservation, user=request.user,
+                    activity_code="folio_note_changed",
+                    description=_("Folyo notu güncellendi."),
+                    room=target_room or source_room,
+                    old_value=old_description[:255], new_value=description[:255],
                 )
             messages.success(request, _("Folyo değişiklikleri kaydedildi."))
         else:
