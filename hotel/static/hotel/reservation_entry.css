@@ -428,3 +428,41 @@ td [contenteditable="true"]:focus,
   outline: 0 !important;
   box-shadow: none !important;
 }
+
+
+/* In the reservation popup, keep the window title and action toolbar fixed.
+   The complete reservation workspace below them is the single vertical scroller. */
+.reservation-entry-view.reservation-modal-view {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.reservation-modal-view .reservation-entry-page {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.reservation-modal-view .reservation-entry {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.reservation-modal-view .reservation-title,
+.reservation-modal-view .reservation-toolbar {
+  flex-shrink: 0;
+}
+.reservation-modal-view .reservation-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 900px) {
+  .reservation-modal-view .reservation-columns {
+    overflow: visible;
+  }
+}
