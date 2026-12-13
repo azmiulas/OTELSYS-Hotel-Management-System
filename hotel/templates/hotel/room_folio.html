@@ -112,7 +112,7 @@
       </div>
     </section>
     <aside class="folio-details" data-section-title="Rezervasyon Bilgileri" aria-label="{% translate 'Rezervasyon bilgileri' %}">
-      <form id="folio-save-form" method="post" action="{% url 'save_folio' reservation.pk %}">{% csrf_token %}
+      <form id="folio-save-form" method="post" action="{% url 'save_folio' reservation.pk %}{% if modal %}?modal=1{% endif %}">{% csrf_token %}
       <div class="folio-detail-grid">
         <div class="folio-field"><b>{% translate "Rez NO" %}</b><span title="{{ reservation.reservation_id }}">{{ reservation.reservation_id }}</span></div>
         <div class="folio-field"><b>{% translate "Folyo Arama" %}</b><span class="blank"></span></div>
