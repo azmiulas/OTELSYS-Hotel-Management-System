@@ -80,7 +80,7 @@ reservationFrame.addEventListener("load", () => {
       event.stopPropagation();
       closeReservationDialog();
     }, true);
-    if (frameDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved], [data-customer-form]")) {
+    if (frameDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved], [data-customer-form], [data-payment-form], [data-payment-saved]")) {
       // Only operational entry screens should receive initial input focus.
       // Customer cards must remain keyboard-free until the user taps a field.
       if (frameDocument.querySelector("[data-reservation-form], [data-walk-in-form]")) {
