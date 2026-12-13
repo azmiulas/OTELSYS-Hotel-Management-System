@@ -828,3 +828,20 @@ td [contenteditable="true"]:focus,
   box-shadow: none !important;
   color: #111;
 }
+
+
+/* Checkout editor: make the complete date cell white, including its frame. */
+.folio-field:has(input[type="date"]) {
+  background: #fff !important;
+  border: 1px solid #fff !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.folio-field:has(input[type="date"]) input,
+.folio-field:has(input[type="date"]) input[type="date"] {
+  background: #fff !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  color: #111 !important;
+}
