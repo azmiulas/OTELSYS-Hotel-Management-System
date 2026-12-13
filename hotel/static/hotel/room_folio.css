@@ -869,3 +869,39 @@ td [contenteditable="true"]:focus,
   color: #111 !important;
   -webkit-text-fill-color: #111 !important;
 }
+
+
+/* Checkout row: keep the label outside; frame only the date value.
+   Match the value boxes in the Check-in and Reservation Group rows. */
+.folio-detail-grid .folio-field:has(input[type="date"]) {
+  display: grid !important;
+  grid-template-columns: minmax(72px, 41%) minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 3px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.folio-detail-grid .folio-field:has(input[type="date"]) > label.sr-only {
+  display: none !important;
+}
+.folio-detail-grid .folio-field:has(input[type="date"]) input[type="date"] {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 18px !important;
+  height: 18px !important;
+  margin: 0 !important;
+  padding: 1px 4px !important;
+  border: 1px solid #9eacc2 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  color: #111 !important;
+  font: 10px Arial, sans-serif !important;
+  -webkit-text-fill-color: #111 !important;
+}
