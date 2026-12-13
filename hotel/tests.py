@@ -6589,6 +6589,25 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(plan.nightly_rates.count(), 2)
 
 
+    def test_checked_in_single_room_row_permissions_and_choices(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=day, check_out=day + timedelta(days=2),
+        )
+        page = self.client.get(reverse("reservation_edit", args=[reservation.pk]))
+        self.assertContains(page, 'data-single-room-date="check_in"')
+        self.assertContains(page, 'data-single-room-date="check_out"')
+        self.assertContains(page, 'data-single-room-field="price" disabled')
+        self.assertContains(page, 'data-single-room-field="currency" disabled')
+        self.assertContains(page, 'data-single-room-field="board"')
+        self.assertContains(page, '<option value="RO">RO</option>')
+        self.assertContains(page, '<option value="BB">BB</option>')
+        self.assertContains(page, 'data-single-room-field="credit_type"')
+        self.assertContains(page, 'data-single-room-field="payment_type"')
+        self.assertContains(page, 'data-daily-rate-open data-plan-id=""')
+
+
 class BootstrapAdminCommandTests(TestCase):
     def test_bootstrap_creates_admin_from_environment(self):
         variables = {
