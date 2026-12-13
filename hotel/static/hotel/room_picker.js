@@ -62,8 +62,19 @@ if (roomPicker && reservationForm) {
       || row.querySelector('[name="check_in"]') || checkIn;
     const rowCheckOut = row.querySelector('[name="new_room_check_out"]')
       || row.querySelector('[name="check_out"]') || checkOut;
-    const rowType = row.querySelector('[data-preview-value="room_type"]')?.textContent
-      || row.dataset.roomType || roomType.value;
+    // Search by the currently selected room-type plan, not the room's old
+    // assigned type. An ECO room can remain assigned while its plan is changed to TWN.
+    const planRows = [...reservationForm.querySelectorAll("[data-room-type-plan-row]")];
+    const linkedPlan = row.dataset.typePlanId
+      ? planRows.find((item) => item.dataset.planId === row.dataset.typePlanId)
+      : row.dataset.sourceKey
+        ? planRows.find((item) => item.dataset.previewKey === row.dataset.sourceKey)
+        : planRows[0];
+    const selectedPlanType = linkedPlan?.querySelector('[data-room-type-plan-field="room_type"]')?.value;
+    const rowType = selectedPlanType
+      || row.querySelector('[data-preview-value="room_type"]')?.textContent?.trim()
+      || roomType.value
+      || row.dataset.roomType;
     if (!rowCheckIn.value || !rowCheckOut.value) {
       status.textContent = roomPicker.dataset.errorMessage;
       return;
