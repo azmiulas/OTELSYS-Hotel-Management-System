@@ -447,6 +447,42 @@ if (folioNote && folioSaveButton) {
 
 const folioSaveForm = document.querySelector("#folio-save-form");
 if (folioSaveForm) {
+  // Submit inside the dashboard iframe without navigating the iframe to the
+  // POST response. Fetch follows Django's redirect, then reloads the final
+  // folio GET URL in the same modal frame.
+  folioSaveForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submitButton = folioSaveForm.querySelector('button[type="submit"]');
+    if (submitButton?.disabled) return;
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "Kaydediliyor...";
+    }
+    try {
+      const response = await fetch(folioSaveForm.action, {
+        method: "POST",
+        body: new FormData(folioSaveForm),
+        credentials: "same-origin",
+        redirect: "follow",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      });
+      if (!response.ok) {
+        throw new Error(`Kaydetme başarısız (HTTP ${response.status}).`);
+      }
+      const finalUrl = new URL(response.url || window.location.href, window.location.origin);
+      if (finalUrl.origin !== window.location.origin) {
+        throw new Error("Güvenli olmayan yanıt adresi.");
+      }
+      window.location.replace(finalUrl.href);
+    } catch (error) {
+      console.error("Folyo kaydetme hatası:", error);
+      window.alert(error.message || "Folyo kaydedilemedi. Lütfen tekrar deneyin.");
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = "Kaydet";
+      }
+    }
+  });
   const saveButton = folioSaveForm.querySelector('button[type="submit"]');
   const folioNote = document.querySelector("[data-folio-reservation-description]");
   const initial = new FormData(folioSaveForm);
