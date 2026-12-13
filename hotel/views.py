@@ -40,7 +40,7 @@ from .help_agent import (
 from .models import (
     CURRENCY_CHOICES, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
     ReservationAdditionalRoom, ReservationGuestDraft, ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan,
-    Room, RoomDateLock, RoomPayment, RoomTypeRate,
+    Room, RoomDateLock, RoomPayment, RoomTypeRate, ReservationActivityLog,
 )
 from .night_audit import (
     audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
@@ -55,6 +55,24 @@ from .online_rates import OnlineRateUnavailable, search_online_hotel_rates
 from .registration_card_pdf import UnsupportedCardText, registration_card_pdf
 
 logger = logging.getLogger(__name__)
+
+
+
+def _log_reservation_activity(*, reservation, user, activity_code, description="", room=None, old_value="", new_value="", reason=""):
+    """Create an immutable audit event at the moment an operation succeeds."""
+    ReservationActivityLog.objects.create(
+        reservation=reservation,
+        reservation_number=reservation.reservation_id,
+        room=room,
+        room_number=room.number if room else "",
+        activity_code=activity_code,
+        description=description,
+        old_value=old_value,
+        new_value=new_value,
+        reason=reason,
+        user=user if getattr(user, "is_authenticated", False) else None,
+        username=user.get_username() if getattr(user, "is_authenticated", False) else "SYSTEM",
+    )
 
 
 def _reservation_room_type_choices():
@@ -5616,9 +5634,15 @@ def room_plan_check_in(request, pk, room_plan_id):
                 messages.error(request, _("Oda bu tarihlerde müsait değil."))
             else:
                 _initialize_room_statuses(reservation, plans)
+                previous_status = plan.effective_status
                 plan.status = Reservation.Status.CHECKED_IN
                 plan.checked_in_on = day.date
                 plan.save(update_fields=["status", "checked_in_on"])
+                _log_reservation_activity(
+                    reservation=reservation, user=request.user, room=plan.room,
+                    activity_code="ODA CHECKIN", description="Oda bazında check-in işlemi",
+                    old_value=previous_status, new_value=Reservation.Status.CHECKED_IN,
+                )
                 _sync_reservation_status(reservation, plans, day)
                 messages.success(request, _("Oda check-in işlemi tamamlandı."))
     return redirect("rooms")
@@ -5814,6 +5838,12 @@ def check_in(request, pk):
                 reservation.status = Reservation.Status.CHECKED_IN
                 reservation.checked_in_on = day.date
                 reservation.save(update_fields=["status", "checked_in_on"])
+                for checked_room in reservation.assigned_rooms:
+                    _log_reservation_activity(
+                        reservation=reservation, user=request.user, room=checked_room,
+                        activity_code="ODA CHECKIN", description="Oda check-in işlemi",
+                        old_value=Reservation.Status.RESERVED, new_value=Reservation.Status.CHECKED_IN,
+                    )
                 if not saved_guests:
                     messages.success(request, _("Check-in tamamlandı. Misafir bilgilerini daha sonra ekleyin."))
                 else:
@@ -6347,6 +6377,12 @@ def group_check_in(request):
                     reservation.status = Reservation.Status.CHECKED_IN
                     reservation.checked_in_on = day.date
                     reservation.save(update_fields=["status", "checked_in_on"])
+                    for checked_room in reservation.assigned_rooms:
+                        _log_reservation_activity(
+                            reservation=reservation, user=request.user, room=checked_room,
+                            activity_code="ODA CHECKIN", description="Toplu oda check-in işlemi",
+                            old_value=Reservation.Status.RESERVED, new_value=Reservation.Status.CHECKED_IN,
+                        )
             messages.success(request, _("Seçilen odaların check-in işlemleri tamamlandı."))
             return redirect("rooms")
     return render(request, "hotel/group_check_in.html", {"groups": groups})
