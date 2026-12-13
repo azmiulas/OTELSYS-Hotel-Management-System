@@ -19,6 +19,9 @@
 
   window.focusFirstEditable = focusFirstEditable;
   document.addEventListener("DOMContentLoaded", () => {
+    // Customer/guest cards are primarily lookup and review screens; do not
+    // summon the mobile keyboard just because the popup opened.
+    if (document.body.classList.contains("customer-popup")) return;
     if (document.activeElement === document.body || document.activeElement?.hasAttribute("autofocus")) {
       focusFirstEditable();
     }
