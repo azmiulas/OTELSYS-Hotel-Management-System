@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from .forms import (
-    MAX_GUESTS_PER_CHECK_IN, AssistantAvailabilityForm,
+    MAX_GUESTS_PER_CHECK_IN, AssistantAvailabilityForm, FolioSaveForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, NightAuditPriceForm,
     OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
@@ -30,7 +30,7 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    CURRENCY_CHOICES, Guest, NightAudit, NightAuditPosting, Reservation,
+    CURRENCY_CHOICES, FolioChangeLog, Guest, NightAudit, NightAuditPosting, Reservation,
     ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
@@ -682,85 +682,93 @@ def room_folio(request, pk):
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
             "guests", "payments__created_by", "audit_postings__audit",
+            "folio_change_logs__changed_by",
         ), pk=pk,
     )
     payments = list(reservation.payments.all())
     postings = list(reservation.audit_postings.all())
     movements = [
-        {"kind": "payment", "date": payment.business_date, "timestamp": payment.created_at,
-         "payment": payment}
-        for payment in payments
+        {"kind": "payment", "date": p.business_date, "timestamp": p.created_at, "payment": p}
+        for p in payments
     ] + [
-        {"kind": "posting", "date": posting.audit.date, "timestamp": posting.audit.completed_at,
-         "posting": posting}
-        for posting in postings
+        {"kind": "posting", "date": p.audit.date, "timestamp": p.audit.completed_at, "posting": p}
+        for p in postings
     ]
     movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
     business_date = current_business_day().date
-    extend_form = None
-    if (
-        reservation.status == Reservation.Status.CHECKED_IN
-        and reservation.room_id
-        and reservation.check_out <= business_date
-    ):
-        extend_form = FolioExtendStayForm(
-            reservation=reservation, business_date=business_date,
-            initial={"check_out": reservation.check_out},
-        )
+    folio_form = None
+    if reservation.status in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
+        folio_form = FolioSaveForm(reservation=reservation, business_date=business_date,
+                                   initial={"check_out": reservation.check_out, "room": reservation.room_id})
     saved_guests = list(reservation.guests.all())
     guest_rows = list(saved_guests)
     if reservation.status == Reservation.Status.RESERVED and not saved_guests:
-        guest_rows.append({
-            "pk": None,
-            "first_name": reservation.guest_first_name,
-            "last_name": reservation.guest_last_name,
-        })
-    guest_rows.extend(
-        {"pk": None, "first_name": "", "last_name": ""}
-        for _ in range(max(0, reservation.guest_count - len(guest_rows)))
-    )
+        guest_rows.append({"pk": None, "first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name})
+    guest_rows.extend({"pk": None, "first_name": "", "last_name": ""} for _ in range(max(0, reservation.guest_count - len(guest_rows))))
     return render(request, "hotel/room_folio.html", {
         "reservation": reservation,
         "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
-        "extend_form": extend_form,
+        "folio_form": folio_form,
+        "folio_logs": reservation.folio_change_logs.all()[:30],
         "balance": reservation_balance(reservation),
         "has_prepayment": bool(payments),
         "guest_rows": guest_rows,
         "guest_record_count": len(saved_guests),
-        "transfer_targets": Reservation.objects.filter(
-            status=Reservation.Status.CHECKED_IN, room__isnull=False,
-        ).exclude(pk=reservation.pk).select_related("room").order_by("room__number"),
+        "transfer_targets": Reservation.objects.filter(status=Reservation.Status.CHECKED_IN, room__isnull=False).exclude(pk=reservation.pk).select_related("room").order_by("room__number"),
         "guest_page": Paginator(saved_guests, 3).get_page(request.GET.get("guests")),
         "movement_page": Paginator(movements, 13).get_page(request.GET.get("movements")),
-        "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
-        "posting_total": sum((posting.total_try for posting in postings), Decimal("0")),
+        "payment_total": sum((p.total_try for p in payments), Decimal("0")),
+        "posting_total": sum((p.total_try for p in postings), Decimal("0")),
     })
 
 
 @login_required
 @require_POST
-def extend_folio_stay(request, pk):
+def save_folio(request, pk):
     with transaction.atomic():
         day = lock_business_day()
-        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-        if (
-            reservation.status != Reservation.Status.CHECKED_IN
-            or reservation.room_id is None
-            or reservation.check_out > day.date
-        ):
-            messages.error(request, _("Yalnızca çıkış tarihi gelmiş konaklamalar uzatılabilir."))
-        else:
-            Room.objects.select_for_update().get(pk=reservation.room_id)
-            form = FolioExtendStayForm(
-                request.POST, reservation=reservation, business_date=day.date,
-            )
-            if form.is_valid():
-                reservation.check_out = form.cleaned_data["check_out"]
-                reservation.save(update_fields=["check_out"])
-                messages.success(request, _("Çıkış tarihi uzatıldı."))
-            else:
-                for error in form.errors.get("check_out", []):
+        reservation = get_object_or_404(Reservation.objects.select_for_update().select_related("room"), pk=pk)
+        if reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
+            messages.error(request, _("Yalnızca aktif rezervasyonların folyo bilgileri düzenlenebilir."))
+            return redirect("room_folio", pk=pk)
+        form = FolioSaveForm(request.POST, reservation=reservation, business_date=day.date)
+        if not form.is_valid():
+            for errors in form.errors.values():
+                for error in errors:
                     messages.error(request, error)
+            return redirect("room_folio", pk=pk)
+        checkout, target = form.cleaned_data["check_out"], form.cleaned_data["room"]
+        source = reservation.room
+        if target:
+            Room.objects.select_for_update().get(pk=target.pk)
+            conflict = Reservation.objects.select_for_update().filter(
+                room=target, check_in__lt=checkout, check_out__gt=reservation.check_in,
+            ).exclude(pk=reservation.pk).exclude(
+                status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED]
+            ).exists()
+            if conflict:
+                messages.error(request, _("Seçilen oda bu tarihler için artık müsait değil."))
+                return redirect("room_folio", pk=pk)
+        changes = []
+        if reservation.check_out != checkout:
+            changes.append(("check_out", reservation.check_out.isoformat(), checkout.isoformat()))
+            reservation.check_out = checkout
+        if reservation.room_id != (target.pk if target else None):
+            changes.append(("room", source.number if source else "", target.number if target else ""))
+            reservation.room = target
+        if changes:
+            reservation.save(update_fields=["check_out", "room"])
+            if source and source.pk != reservation.room_id and reservation.status == Reservation.Status.CHECKED_IN:
+                source = Room.objects.select_for_update().get(pk=source.pk)
+                source.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                source.housekeeping_updated_at = timezone.now()
+                source.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+            for field_name, old_value, new_value in changes:
+                FolioChangeLog.objects.create(reservation=reservation, changed_by=request.user,
+                                              field_name=field_name, old_value=old_value, new_value=new_value)
+            messages.success(request, _("Folyo değişiklikleri kaydedildi."))
+        else:
+            messages.info(request, _("Kaydedilecek bir değişiklik bulunamadı."))
     return redirect("room_folio", pk=pk)
 
 

@@ -136,6 +136,18 @@ class Reservation(models.Model):
         return f"{self.guest_first_name} {self.guest_last_name}".strip()
 
 
+class FolioChangeLog(models.Model):
+    reservation = models.ForeignKey(Reservation, on_delete=models.CASCADE, related_name="folio_change_logs")
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="folio_change_logs")
+    field_name = models.CharField(max_length=40)
+    old_value = models.CharField(max_length=255, blank=True)
+    new_value = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+
 class RoomTypeRate(models.Model):
     room_type = models.CharField(_("Oda tipi"), max_length=30)
     valid_from = models.DateField(_("Başlangıç tarihi"))
