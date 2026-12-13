@@ -38,11 +38,6 @@
     const syncSingleRoomControl = (control, targetName) => {
       const target = form.elements.namedItem(targetName);
       if (!target || !control) return;
-      if (control.value && [...(control.options || [])].some((option) => option.value === control.value)) {
-        target.value = control.value;
-      } else if (control.tagName !== "SELECT") {
-        target.value = control.value;
-      }
       control.addEventListener("change", () => {
         target.value = control.value;
         target.dispatchEvent(new Event("change", {bubbles: true}));
