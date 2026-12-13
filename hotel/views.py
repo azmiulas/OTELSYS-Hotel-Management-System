@@ -3241,7 +3241,7 @@ def activity_log(request):
     if export in {"activity", "posting"}:
         response = HttpResponse(content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="otelsys-{export}-log.csv"'
-        response.write("\\ufeff")
+        response.write("\ufeff")
         writer = csv.writer(response, delimiter=";")
         if export == "activity":
             writer.writerow(["Tarih", "Saat", "Rez No", "Oda", "Kod", "Açıklama", "Eski", "Yeni", "Kullanıcı", "Neden"])
