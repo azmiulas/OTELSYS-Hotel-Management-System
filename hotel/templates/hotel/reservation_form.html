@@ -276,32 +276,6 @@
       </div>
       <input type="hidden" name="new_guest_drafts" data-new-guest-drafts>
     </section>
-    <section class="reservation-rooms reservation-detail-panel" aria-label="{% translate 'Demirbaş' %}" data-reservation-panel="assets" hidden>
-      <p>{% translate "Rezervasyona bağlı demirbaş kayıtları henüz kullanılmıyor." %}</p>
-    </section>
-    <section class="reservation-rooms reservation-detail-panel" aria-label="{% translate 'Özel İstek' %}" data-reservation-panel="special-requests" hidden>
-      <p>{% translate "Rezervasyon özel istekleri aşağıdaki açıklama alanından yönetilebilir." %}</p>
-      {% if reservation %}<textarea data-panel-description-readonly rows="4" readonly>{{ form.reservation_description.value|default:'' }}</textarea>{% else %}<textarea data-panel-description-readonly rows="4" readonly>{% translate "Yeni rezervasyon kaydedildikten sonra özel istekler girilebilir." %}</textarea>{% endif %}
-    </section>
-    <section class="reservation-rooms reservation-detail-panel" aria-label="{% translate 'Not' %}" data-reservation-panel="notes" hidden>
-      <p>{% translate "Rezervasyon notları henüz ayrı bir sekmede kullanılmıyor." %}</p>
-    </section>
-    <section class="reservation-rooms reservation-detail-panel" aria-label="Transfer" data-reservation-panel="transfer" hidden>
-      {% if reservation %}
-      <div class="reservation-detail-actions">
-        <a target="_blank" rel="noopener" href="{% url 'room_posting' reservation.pk %}">{% translate "Folyo transferleri" %}</a>
-      </div>
-      {% else %}
-      <p>{% translate "Transfer işlemleri rezervasyon kaydedildikten sonra kullanılabilir." %}</p>
-      {% endif %}
-    </section>
-    <section class="reservation-rooms reservation-detail-panel" aria-label="{% translate 'Dosya' %}" data-reservation-panel="files" hidden>
-      {% if reservation %}
-      <a target="_blank" rel="noopener" href="{% url 'customer_search' %}">{% translate "Müşteri dosyalarını aç" %}</a>
-      {% else %}
-      <p>{% translate "Dosya işlemleri rezervasyon kaydedildikten sonra kullanılabilir." %}</p>
-      {% endif %}
-    </section>
     <section class="reservation-rooms reservation-detail-panel classic-tab-panel" aria-label="{% translate 'Demirbaş' %}" data-reservation-panel="assets" hidden>
       <div class="classic-panel-toolbar"><button type="button">▦＋ {% translate "Yeni" %}</button><button type="button">▦✎ {% translate "Düzelt" %}</button></div>
       <div class="classic-table-wrap"><table class="classic-grid"><thead><tr><th>{% translate "Demirbaş" %}</th><th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Adet" %}</th><th>{% translate "Alındı" %}</th></tr></thead><tbody><tr class="classic-filter-row"><td colspan="5">⌕</td></tr></tbody></table></div>
@@ -465,6 +439,7 @@
 </dialog>
 <script src="{% static 'hotel/room_picker.js' %}?v=row-room-assignment-fix-20261213" defer></script>
 <script src="{% static 'hotel/reservation_save.js' %}?v=toolbar-save-fix-20261213" defer></script>
+<script src="{% static 'hotel/reservation_tabs.js' %}?v=tab-switch-fix-20261213" defer></script>
 <script src="{% static 'hotel/reservation_total.js' %}" defer></script>
 <script src="{% static 'hotel/reservation_cancellation.js' %}" defer></script>
 <script src="{% static 'hotel/stay_duration.js' %}" defer></script>
