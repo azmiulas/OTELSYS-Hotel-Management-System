@@ -6512,6 +6512,23 @@ class ReservationWorkflowTests(TestCase):
         )
 
 
+    def test_checked_in_room_type_tab_locks_values_but_keeps_add_and_daily_rate_actions(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+        )
+        page = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+        self.assertTrue(page.context["room_type_plans_readonly"])
+        self.assertContains(page, '<fieldset class="reservation-room-fields" disabled>')
+        self.assertContains(page, 'data-room-type-add aria-label="Oda tipi ekle">+</button>')
+        self.assertContains(page, 'data-room-type-remove aria-label="Oda tipini sil" disabled>X</button>')
+        self.assertContains(page, 'data-daily-rate-open data-plan-id=', count=2)
+        self.assertContains(page, 'class="reservation-room-daily-rate-shortcut" data-daily-rate-open')
+        self.assertContains(page, 'data-room-daily-rate-open=')
+        self.assertContains(page, '<button type="button" disabled>F</button>')
+
+
 class BootstrapAdminCommandTests(TestCase):
     def test_bootstrap_creates_admin_from_environment(self):
         variables = {
