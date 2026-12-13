@@ -53,7 +53,15 @@
         selectButton.click();
       } else {
         const targetUrl = row.dataset.entryUrl || row.dataset.selectUrl;
-        if (targetUrl) window.location.assign(targetUrl);
+        if (targetUrl && typeof window.openReservationDialog === "function") {
+          const entryLink = document.createElement("a");
+          entryLink.href = targetUrl;
+          entryLink.setAttribute("data-reservation-modal", "");
+          entryLink.setAttribute("data-customer-modal", "");
+          window.openReservationDialog(entryLink);
+        } else if (targetUrl) {
+          window.location.assign(targetUrl);
+        }
       }
     });
     row.addEventListener("keydown", event => {
