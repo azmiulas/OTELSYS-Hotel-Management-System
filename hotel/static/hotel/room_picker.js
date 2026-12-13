@@ -67,7 +67,7 @@ if (roomPicker && reservationForm) {
     const display = activeCell.querySelector("[data-room-number-display]");
     if (display) {
       display.textContent = room.number;
-      if (display.tagName !== "A" && field?.type === "hidden") display.hidden = false;
+      if (display.tagName !== "A") display.hidden = false;
     }
     roomPicker.close();
   };
