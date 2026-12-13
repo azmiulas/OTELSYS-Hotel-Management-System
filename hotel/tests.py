@@ -1961,6 +1961,29 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.guests.count(), 2)
         self.assertEqual(self.client.get(reverse("folio_guest", args=[old_reservation.pk, guest.pk])).status_code, 404)
 
+    def test_folio_guest_save_updates_selected_existing_customer_profile(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        guest = self.create_saved_guest(reservation)
+        customer = Customer.objects.create(**{
+            **self.guest_data(first_name="Eski"), "birth_date": date(1990, 1, 1),
+        })
+        url = reverse("folio_guest", args=[reservation.pk, guest.pk])
+        data = {
+            **self.guest_data(first_name="Güncel"),
+            "credit_type": "standard", "discount_percent": "0",
+            "customer": str(customer.pk),
+        }
+
+        response = self.client.post(url, data)
+
+        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
+        customer.refresh_from_db()
+        guest.refresh_from_db()
+        self.assertEqual(customer.first_name, "Güncel")
+        self.assertEqual(guest.customer_id, customer.pk)
+        self.assertEqual(guest.first_name, "Güncel")
+        self.assertEqual(Customer.objects.count(), 1)
+
     def test_folio_guest_without_profile_gets_one_on_valid_save(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
         guest = self.create_saved_guest(reservation)
