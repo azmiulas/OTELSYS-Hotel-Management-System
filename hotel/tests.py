@@ -6523,7 +6523,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(page, '<fieldset class="reservation-room-fields" disabled>')
         self.assertContains(page, 'data-room-type-add aria-label="Oda tipi ekle">+</button>')
         self.assertContains(page, 'data-room-type-remove aria-label="Oda tipini sil" disabled>X</button>')
-        self.assertContains(page, 'data-daily-rate-open data-plan-id=', count=2)
+        self.assertContains(page, 'data-daily-rate-open data-plan-id=', count=3)
         self.assertContains(page, 'class="reservation-room-daily-rate-shortcut" data-daily-rate-open')
         self.assertContains(page, '<button type="button" disabled>F</button>')
 
