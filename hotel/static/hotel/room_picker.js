@@ -23,19 +23,44 @@ if (roomPicker && reservationForm) {
     loadRooms();
   };
 
+  const setRoomField = (field, room) => {
+    if (!field) return;
+    if (field.tagName === "SELECT") {
+      let option = [...field.options].find((item) => item.value === String(room.id));
+      // The search endpoint can return a valid room that is not in a stale
+      // rendered option list. Add it so the chosen value is actually retained.
+      if (!option) {
+        option = document.createElement("option");
+        option.value = String(room.id);
+        option.textContent = room.number;
+        field.append(option);
+      }
+      field.value = String(room.id);
+    } else {
+      field.value = room.id;
+    }
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
   const selectRoom = (room) => {
-    // New-reservation room rows store their chosen room in a row-specific
-    // hidden input. Do not fall back to the main reservation room field.
-    const field = activeCell.querySelector("[data-room-picker-value]")
-      || activeCell.querySelector('[name="new_room_assigned_room_id"]')
-      || activeCell.querySelector('[name="assigned_room_id"]')
-      || activeCell.querySelector('[name="room_plan_room_id"]')
-      || roomField;
-    field.value = room.id;
+    // The first row of a not-yet-saved reservation is backed by the main
+    // ReservationForm.room field. Additional new rows use their own hidden
+    // assignment input; saved reservation rows use the room-options form.
+    const primaryNewRow = activeCell.closest("[data-primary-room]");
+    const field = primaryNewRow
+      ? roomField
+      : activeCell.querySelector("[data-room-picker-value]")
+        || activeCell.querySelector('[name="new_room_assigned_room_id"]')
+        || activeCell.querySelector('[name="assigned_room_id"]')
+        || activeCell.querySelector('[name="room_plan_room_id"]')
+        || roomField;
+    setRoomField(field, room);
     activeCell.dataset.roomNumber = room.number;
     const display = activeCell.querySelector("[data-room-number-display]");
-    if (display) display.textContent = room.number;
-    field.dispatchEvent(new Event("change", {bubbles: true}));
+    if (display) {
+      display.textContent = room.number;
+      if (display.tagName !== "A") display.hidden = false;
+    }
     roomPicker.close();
   };
 
