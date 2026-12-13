@@ -6073,6 +6073,21 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
 
 
 @login_required
+@require_POST
+def customer_delete(request, pk):
+    with transaction.atomic():
+        customer = get_object_or_404(Customer.objects.select_for_update(), pk=pk)
+        # Keep the historical guest and reservation snapshot, but detach the
+        # customer master record so it can be safely removed.
+        Guest.objects.filter(customer=customer).update(customer=None)
+        customer.delete()
+    messages.success(request, _("Müşteri kaydı silindi. Konaklama geçmişi korundu."))
+    if request.GET.get("popup") == "1":
+        return HttpResponse("<!doctype html><script>parent.postMessage('otelsys-customer-deleted', location.origin);</script>")
+    return redirect("customer_search")
+
+
+@login_required
 @require_GET
 def customer_search(request):
     reservation = None
