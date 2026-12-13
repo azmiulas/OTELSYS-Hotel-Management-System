@@ -636,6 +636,9 @@ def reservation_screen(request, pk):
             form = ReservationEntryForm(request.POST, instance=reservation, business_date=business_date)
             form.fields["check_in"].disabled = True
             form.fields["booking_status"].disabled = True
+            if reservation.status == Reservation.Status.CHECKED_IN:
+                for field_name in ("room_type", "room", "room_count", "guest_count", "children_count", "price", "currency"):
+                    form.fields[field_name].disabled = True
             status_form = ReservationStatusForm(request.POST)
             if form.is_valid() and status_form.is_valid():
                 reservation = form.save(commit=False)
@@ -661,6 +664,9 @@ def reservation_screen(request, pk):
     # Arrival DATE alone is locked. Both clock fields and all other top fields remain editable.
     form.fields["check_in"].disabled = True
     form.fields["booking_status"].disabled = True
+    if reservation.status == Reservation.Status.CHECKED_IN:
+        for field_name in ("room_type", "room", "room_count", "guest_count", "children_count", "price", "currency"):
+            form.fields[field_name].disabled = True
     form.initial["check_in"] = reservation.check_in
     return render(request, "hotel/reservation_form.html", {"form": form, "reservation": reservation, "status_form": status_form})
 
@@ -682,6 +688,20 @@ def reservation_daily_rates(request, pk):
                 return redirect("reservation_screen", pk=pk)
 
             existing = {row.service_date: row for row in reservation.nightly_rates.all()}
+            # Preserve historical fallback values before changing reservation.price.
+            historical_dates = [
+                reservation.check_in + timedelta(days=offset)
+                for offset in range(max(0, (reservation.check_out - reservation.check_in).days))
+                if reservation.check_in + timedelta(days=offset) < business_date
+                and reservation.check_in + timedelta(days=offset) not in existing
+            ]
+            if historical_dates:
+                ReservationNightlyRate.objects.bulk_create([
+                    ReservationNightlyRate(
+                        reservation=reservation, service_date=service_date, amount=reservation.price,
+                    )
+                    for service_date in historical_dates
+                ])
             editable_dates = [
                 reservation.check_in + timedelta(days=offset)
                 for offset in range(max(0, (reservation.check_out - reservation.check_in).days))
