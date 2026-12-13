@@ -42,13 +42,29 @@
   const discountField = document.querySelector("#id_discount_percent");
   if (discountField) discountField.setAttribute("inputmode", "decimal");
 
-  document.querySelector("[data-customer-delete]")?.addEventListener("click", event => {
-    if (!window.confirm("Bu müşteri kaydı silinsin mi? Konaklama geçmişi korunacak.")) {
-      event.preventDefault();
-    }
-  });
   const form = document.querySelector("#customer-form");
   const customerId = form.querySelector('input[name="customer"]');
+  const deleteButton = document.querySelector("[data-customer-delete]");
+  const deleteForm = document.querySelector("#customer-delete-form");
+  function setDeleteTarget(id) {
+    const validId = Boolean(id && /^\\d+$/.test(String(id)) && Number(id) > 0);
+    deleteButton.disabled = !validId;
+    if (validId) {
+      const target = form.dataset.deleteUrlTemplate.replace(/0\\/?$/, String(id) + "/");
+      deleteForm.action = target + (new URLSearchParams(location.search).get("popup") === "1" ? "?popup=1" : "");
+    } else {
+      deleteForm.action = form.dataset.deleteUrlTemplate;
+    }
+  }
+  setDeleteTarget(customerId.value);
+  deleteForm.addEventListener("submit", event => {
+    const firstName = form.querySelector("#id_first_name")?.value?.trim() || "";
+    const lastName = form.querySelector("#id_last_name")?.value?.trim() || "";
+    const fullName = [firstName, lastName].filter(Boolean).join(" ") || "Bu müşteri";
+    if (deleteButton.disabled || !customerId.value || !window.confirm(
+      fullName + " adlı müşteri kaydı silinecektir. Emin misiniz? Rezervasyon ve konaklama geçmişi korunacak; müşteri detayları ve fotoğrafı silinecektir."
+    )) event.preventDefault();
+  });
   const tcField = form.querySelector("#id_turkish_identity_number");
   const documentField = form.querySelector("#id_document_number");
   const documentTypeField = form.querySelector("#id_document_type");
@@ -78,9 +94,15 @@
       });
       if (!response.ok) return;
       const result = await response.json();
-      if (!result.found) return;
       if ((tcField?.value || "").trim() !== tc || (documentField?.value || "").trim() !== documentNumber) return;
+      if (!result.found) {
+        customerId.value = "";
+        form.dataset.existingCustomerFound = "";
+        setDeleteTarget("");
+        return;
+      }
       customerId.value = String(result.customer_id);
+      setDeleteTarget(result.customer_id);
       for (const [name, value] of Object.entries(result.values)) {
         const field = form.elements.namedItem(name);
         if (!field || name === "id") continue;
