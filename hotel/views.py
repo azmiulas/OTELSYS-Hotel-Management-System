@@ -3145,11 +3145,12 @@ def activity_log(request):
 
     start_day = parse_day(start_raw)
     end_day = parse_day(end_raw)
-    if request.GET.get("period") == "today":
+    selected_period = request.GET.get("period") or "today"
+    if selected_period == "today":
         start_day = end_day = today
-    elif request.GET.get("period") == "yesterday":
+    elif selected_period == "yesterday":
         start_day = end_day = today - timedelta(days=1)
-    elif request.GET.get("period") == "tomorrow":
+    elif selected_period == "tomorrow":
         start_day = end_day = today + timedelta(days=1)
 
     activity_qs = ReservationActivityLog.objects.select_related(
@@ -3263,7 +3264,7 @@ def activity_log(request):
         "filters": {
             "start": start_raw, "end": end_raw, "reservation": reservation_no,
             "room": room_no, "activity": activity_code, "user": username,
-            "q": query, "period": request.GET.get("period", ""),
+            "q": query, "period": selected_period,
         },
         "activity_count": len(activity_rows),
         "posting_count": len(posting_rows),
