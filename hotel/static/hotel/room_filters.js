@@ -60,7 +60,6 @@
   toggle.addEventListener("click", () => {
     const open = panel.classList.toggle("is-open");
     toggle.setAttribute("aria-expanded", String(open));
-    if (open) search.focus();
   });
   panel.querySelector("[data-filters-close]").addEventListener("click", () => {
     closePanel();
