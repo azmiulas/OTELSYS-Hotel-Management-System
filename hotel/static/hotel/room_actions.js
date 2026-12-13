@@ -400,13 +400,30 @@ if (roomBlockDialog) {
 function selectRoom(card) {
   document.querySelector(".room-card.is-selected")?.classList.remove("is-selected");
   card.classList.add("is-selected");
+  const roomWrap = card.closest(".room-card-wrap");
   const postingShortcut = document.querySelector("[data-posting-shortcut]");
   if (postingShortcut) {
-    const postingLink = card.closest(".room-card-wrap").querySelector("[data-room-posting]");
+    const postingLink = roomWrap.querySelector("[data-room-posting]");
     postingShortcut.disabled = !postingLink;
-    postingShortcut.title = postingLink
-      ? ""
-      : postingShortcut.dataset.unavailableTitle;
+    postingShortcut.title = postingLink ? "" : postingShortcut.dataset.unavailableTitle;
+  }
+  const paymentShortcut = document.querySelector("[data-payment-shortcut]");
+  if (paymentShortcut) {
+    const paymentLink = roomWrap.querySelector("[data-room-payment]");
+    if (paymentLink) {
+      paymentShortcut.href = paymentLink.href;
+      paymentShortcut.removeAttribute("aria-disabled");
+      paymentShortcut.removeAttribute("tabindex");
+      paymentShortcut.setAttribute("data-payment-modal", "");
+      paymentShortcut.dataset.modalTitle = paymentLink.dataset.modalTitle || "Ödeme penceresi";
+      paymentShortcut.title = "";
+    } else {
+      paymentShortcut.href = "#";
+      paymentShortcut.setAttribute("aria-disabled", "true");
+      paymentShortcut.tabIndex = -1;
+      paymentShortcut.removeAttribute("data-payment-modal");
+      paymentShortcut.title = paymentShortcut.dataset.unavailableTitle;
+    }
   }
   roomSelectionStatus.textContent = roomSelectionStatus.dataset.message.replace("{number}", card.querySelector(".room-card-top strong").textContent);
 }
@@ -621,6 +638,13 @@ initializeRoomCards();
 document.addEventListener("rooms:updated", (event) => initializeRoomCards(event.detail || document));
 
 document.addEventListener("click", (event) => {
+  const unavailablePayment = event.target instanceof Element
+    ? event.target.closest("[data-payment-shortcut][aria-disabled='true']")
+    : null;
+  if (unavailablePayment) {
+    event.preventDefault();
+    return;
+  }
   if (lastTouchCard && !lastTouchCard.contains(event.target)) {
     clearTimeout(touchTapTimer);
     lastTouchCard = null;
