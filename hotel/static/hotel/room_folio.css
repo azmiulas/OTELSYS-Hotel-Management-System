@@ -1156,3 +1156,21 @@ td [contenteditable="true"]:focus,
   font: 10px Arial, sans-serif !important;
   box-shadow: none !important;
 }
+
+
+/* Checkout date must never inherit the beige/yellow folio-field fill. */
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame,
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame * ,
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"],
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"]::-webkit-datetime-edit,
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"]::-webkit-calendar-picker-indicator {
+  background-color: #fff !important;
+}
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame {
+  background: #fff !important;
+}
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"] {
+  background: #fff !important;
+  color: #111 !important;
+  -webkit-text-fill-color: #111 !important;
+}
