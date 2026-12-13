@@ -459,3 +459,12 @@ if (folioNote) {
     saveFolioNote();
   });
 }
+
+
+// Close the parent room-dashboard popup from the folio's own Kapat action.
+document.addEventListener("click", (event) => {
+  const closeLink = event.target.closest("[data-folio-close]");
+  if (!closeLink || window.parent === window) return;
+  event.preventDefault();
+  window.parent.postMessage("folio-close", window.location.origin);
+});
