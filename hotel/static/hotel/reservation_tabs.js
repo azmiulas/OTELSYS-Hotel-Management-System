@@ -4,11 +4,9 @@
   const form = document.querySelector("[data-reservation-form]");
   if (!form) return;
 
-  const tabs = [...form.querySelectorAll("[data-reservation-tab]")];
-  const panels = [...form.querySelectorAll("[data-reservation-panel]")];
-  if (!tabs.length || !panels.length) return;
-
   const activate = (name, focusTab = false) => {
+    const tabs = [...form.querySelectorAll("[data-reservation-tab]")];
+    const panels = [...form.querySelectorAll("[data-reservation-panel]")];
     const target = tabs.find((tab) => tab.dataset.reservationTab === name && !tab.disabled)
       || tabs.find((tab) => !tab.disabled);
     if (!target) return;
@@ -21,27 +19,42 @@
     });
     panels.forEach((panel) => {
       const selected = panel.dataset.reservationPanel === activeName;
-      panel.hidden = !selected;
-      if (selected) panel.removeAttribute("inert");
-      else panel.setAttribute("inert", "");
+      if (selected) {
+        panel.hidden = false;
+        panel.removeAttribute("inert");
+        panel.style.setProperty("display", "flex", "important");
+        panel.setAttribute("aria-hidden", "false");
+      } else {
+        panel.hidden = true;
+        panel.setAttribute("inert", "");
+        panel.style.removeProperty("display");
+        panel.setAttribute("aria-hidden", "true");
+      }
     });
     if (focusTab) target.focus();
   };
 
-  tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => activate(tab.dataset.reservationTab));
-    tab.addEventListener("keydown", (event) => {
-      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-      event.preventDefault();
-      const enabled = tabs.filter((item) => !item.disabled);
-      const current = enabled.indexOf(tab);
-      const next = event.key === "Home" ? 0
-        : event.key === "End" ? enabled.length - 1
-        : (current + (event.key === "ArrowRight" ? 1 : -1) + enabled.length) % enabled.length;
-      activate(enabled[next].dataset.reservationTab, true);
-    });
+  // Delegation keeps the tab controls working even if the form is refreshed
+  // or parts of its markup are replaced by another reservation script.
+  form.addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-reservation-tab]");
+    if (!tab || !form.contains(tab) || tab.disabled) return;
+    event.preventDefault();
+    event.stopPropagation();
+    activate(tab.dataset.reservationTab);
+  }, true);
+
+  form.addEventListener("keydown", (event) => {
+    const tab = event.target.closest("[data-reservation-tab]");
+    if (!tab || tab.disabled || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const enabled = [...form.querySelectorAll("[data-reservation-tab]:not(:disabled)")];
+    const current = enabled.indexOf(tab);
+    const next = event.key === "Home" ? 0
+      : event.key === "End" ? enabled.length - 1
+      : (current + (event.key === "ArrowRight" ? 1 : -1) + enabled.length) % enabled.length;
+    activate(enabled[next].dataset.reservationTab, true);
   });
 
-  const initial = form.dataset.initialTab || "room-type";
-  activate(initial);
+  activate(form.dataset.initialTab || "room-type");
 })();
