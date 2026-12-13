@@ -5911,6 +5911,8 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
             if not reservation:
                 save_customer()
                 messages.success(request, _("Müşteri bilgileri kaydedildi."))
+                if request.GET.get("popup") == "1":
+                    return HttpResponse("<!doctype html><script>parent.postMessage('otelsys-customer-saved', location.origin);</script>")
                 return redirect("customer_search")
             reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
             if slot_number is None and not guest and reservation.status != Reservation.Status.CHECKED_IN:
