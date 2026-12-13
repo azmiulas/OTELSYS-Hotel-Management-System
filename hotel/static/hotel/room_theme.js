@@ -4,8 +4,8 @@
   let storageError = false;
   let currentTheme = "light";
 
-  // These operational screens must stay light even when the global preference is dark.
-  const isLightOnlyPage = (doc = document) => Boolean(doc.body?.matches("body.reservation-list-view, body.reservation-plan-view, body.reservation-day-view, body.room-block-view"));
+  // Dark mode is supported only on the room-plan dashboard.
+  const isRoomPlanPage = (doc = document) => Boolean(doc.body?.classList.contains("rooms-view"));
 
   const readTheme = () => {
     try {
@@ -21,7 +21,7 @@
     try {
       const frameRoot = frame.contentDocument?.documentElement;
       if (!frameRoot) return;
-      if (currentTheme === "dark" && !isLightOnlyPage(frame.contentDocument)) frameRoot.dataset.roomTheme = "dark";
+      if (currentTheme === "dark" && isRoomPlanPage(frame.contentDocument)) frameRoot.dataset.roomTheme = "dark";
       else delete frameRoot.dataset.roomTheme;
       frame.contentDocument.querySelectorAll("iframe").forEach(syncFrame);
     } catch (error) {
@@ -46,7 +46,7 @@
 
   const applyTheme = (theme, persist = false) => {
     currentTheme = theme === "dark" ? "dark" : "light";
-    if (currentTheme === "dark" && !isLightOnlyPage()) root.dataset.roomTheme = "dark";
+    if (currentTheme === "dark" && isRoomPlanPage()) root.dataset.roomTheme = "dark";
     else delete root.dataset.roomTheme;
 
     if (persist) {
