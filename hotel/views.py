@@ -5845,7 +5845,7 @@ def customer_identity_lookup(request):
             continue
         value = getattr(customer, field.name)
         values[field.name] = value.isoformat() if hasattr(value, "isoformat") else value
-    return JsonResponse({"found": True, "customer_id": customer.pk, "values": values})
+    return JsonResponse({"found": True, "customer_id": customer.pk, "has_photo": CustomerPhoto.objects.filter(customer=customer).exists(), "values": values})
 
 
 def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_id=None):
