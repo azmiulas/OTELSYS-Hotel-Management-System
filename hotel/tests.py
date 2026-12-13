@@ -2875,6 +2875,67 @@ class ReservationWorkflowTests(TestCase):
         )
 
 
+    def test_daily_rates_are_available_only_for_checked_in_reservations(self):
+        reserved = self.create_reservation()
+        response = self.client.get(reverse("reservation_daily_rates", args=[reserved.pk]))
+        self.assertRedirects(response, reverse("reservation_screen", args=[reserved.pk]))
+
+        checked_in = self.create_reservation(
+            reservation_id="1001",
+            status=Reservation.Status.CHECKED_IN,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+        )
+        response = self.client.get(reverse("reservation_daily_rates", args=[checked_in.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "GÜNLÜK FİYAT")
+        self.assertContains(response, f'name="rate-{self.business_date.isoformat()}"')
+
+    def test_daily_rate_save_updates_live_reservation_and_keeps_history(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=self.business_date - timedelta(days=1),
+            check_out=self.business_date + timedelta(days=2),
+            price=Decimal("120.00"),
+        )
+        url = reverse("reservation_daily_rates", args=[reservation.pk])
+        response = self.client.post(url, {
+            f"rate-{self.business_date.isoformat()}": "155.50",
+            f"rate-{(self.business_date + timedelta(days=1)).isoformat()}": "160.00",
+        })
+        self.assertRedirects(response, url)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.price, Decimal("155.50"))
+        self.assertEqual(
+            reservation.nightly_rates.get(service_date=self.business_date - timedelta(days=1)).amount,
+            Decimal("120.00"),
+        )
+        self.assertEqual(
+            reservation.nightly_rates.get(service_date=self.business_date).amount,
+            Decimal("155.50"),
+        )
+        self.assertEqual(
+            reservation.nightly_rates.get(service_date=self.business_date + timedelta(days=1)).amount,
+            Decimal("160.00"),
+        )
+        detail = self.client.get(reverse("reservation_detail", args=[reservation.pk]))
+        self.assertContains(detail, "155.50")
+        folio = self.client.get(reverse("room_folio", args=[reservation.pk]))
+        self.assertContains(folio, "155,50")
+
+    def test_checked_in_reservation_room_type_fields_are_disabled_but_daily_rate_actions_are_shared(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+        )
+        response = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+        for field_name in ("room_type", "room", "room_count", "guest_count", "children_count", "price", "currency"):
+            self.assertTrue(response.context["form"].fields[field_name].disabled)
+        self.assertContains(response, reverse("reservation_daily_rates", args=[reservation.pk]), count=2)
+        self.assertContains(response, '<button type="button" title="Oda ekle">+</button>')
+
+
 class BootstrapAdminCommandTests(TestCase):
     def test_bootstrap_creates_admin_from_environment(self):
         variables = {
