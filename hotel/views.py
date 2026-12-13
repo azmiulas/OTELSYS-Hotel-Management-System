@@ -3121,14 +3121,19 @@ def reservation_room_search(request):
     if not all_rooms and room_type not in known_types:
         return JsonResponse({"error": _("Geçerli bir oda tipi seçin.")}, status=400)
 
-    available_numbers = {
-        number
-        for option in availability_options(
-            "ECO", check_in, check_out, include_tariffs=False,
-            ignore_reservation_id=ignore_reservation_id,
-        )["options"]
-        for number in option["room_numbers"]
-    }
+    # Availability must be calculated for the requested room type. Using ECO
+    # here silently excluded rooms of other types (for example TWN) from search.
+    search_types = known_types if all_rooms else {room_type}
+    available_numbers = set()
+    for requested_type in search_types:
+        available_numbers.update(
+            number
+            for option in availability_options(
+                requested_type, check_in, check_out, include_tariffs=False,
+                ignore_reservation_id=ignore_reservation_id,
+            )["options"]
+            for number in option["room_numbers"]
+        )
     rooms = Room.objects.filter(number__in=available_numbers)
     if not all_rooms:
         rooms = rooms.filter(room_type=room_type)
