@@ -1112,6 +1112,9 @@ class FolioSaveForm(forms.Form):
         self.fields["check_out"].widget.attrs["min"] = (
             reservation.check_in + timedelta(days=1)
         ).isoformat()
+        self.fields["room"].required = (
+            reservation.status == Reservation.Status.CHECKED_IN or reservation.room_id is not None
+        )
         self.initial.setdefault("check_out", reservation.check_out)
         self.initial.setdefault("room", reservation.room_id)
 
