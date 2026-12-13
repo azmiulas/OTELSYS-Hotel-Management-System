@@ -352,7 +352,6 @@
       <div class="reservation-detail-actions"><a target="_blank" rel="noopener" href="{% url 'room_invoice' reservation.pk %}">{% translate "Fatura taslağı" %}</a></div>
       {% else %}<p>{% translate "Fatura taslağı rezervasyon kaydedildikten sonra kullanılabilir." %}</p>{% endif %}
     </section>
-  </div>
   <section class="reservation-rooms reservation-daily-prices" aria-label="{% translate 'Fiyat Kontrol' %}" data-reservation-panel="price-control" hidden>
     <p data-price-control-incomplete role="status"{% if not room_daily_prices_incomplete %} hidden{% endif %}>{% translate "Eksik veya geçersiz fiyat ya da tarih nedeniyle toplam hesaplanamıyor." %}</p>
     <div class="room-assignment-table-wrap daily-price-summary-wrap">
@@ -376,6 +375,7 @@
   {{ legacy_daily_rates|default_if_none:""|json_script:"legacy-daily-rates" }}
   {{ new_guest_draft_values|default_if_none:""|json_script:"new-guest-draft-values" }}
   <footer class="reservation-footer" data-room-total-footer><span>{% translate "Oda Toplamı:" %} <strong data-room-total></strong></span><span>{% if reservation and reservation.status == "Rezervasyon" or edit_mode %}{% translate "Rezervasyon bilgilerini düzenleyip kaydedin." %}{% else %}{% translate "Soluk alanlar ve işlemler henüz kullanılamıyor." %}{% endif %}</span></footer>
+  </div>
 </form>
 {% if room_option_plans and room_options_editable %}
 <form method="post" id="room-options-form" action="{% url 'reservation_room_options' reservation.pk %}">
