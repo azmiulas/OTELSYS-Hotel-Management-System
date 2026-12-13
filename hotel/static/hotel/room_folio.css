@@ -1037,3 +1037,42 @@ td [contenteditable="true"]:focus,
 .folio-details .checkout-date-frame input[type="date"]::-webkit-calendar-picker-indicator {
   background-color: #fff !important;
 }
+
+
+/* Final alignment: Checkout value uses the exact same outer dimensions as
+   the neighboring folio value boxes, while keeping its fill pure white. */
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame {
+  display: flex !important;
+  align-items: center !important;
+  justify-self: stretch !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  margin: 0 !important;
+  padding: 2px 4px !important;
+  border: 1px solid #111 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  color: #111 !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"] {
+  display: block !important;
+  flex: 1 1 auto !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: #fff !important;
+  color: #111 !important;
+  -webkit-text-fill-color: #111 !important;
+  font: 10px Arial, sans-serif !important;
+  box-shadow: none !important;
+}
