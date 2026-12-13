@@ -6,6 +6,13 @@ const reservationRestore = document.querySelector("[data-reservation-restore]");
 let reservationBusy = false;
 let reservationMinimized = false;
 
+function closeReservationDialog() {
+  reservationBusy = false;
+  reservationMinimized = false;
+  reservationRestore.hidden = true;
+  if (reservationDialog.open) reservationDialog.close();
+}
+
 function restoreReservation() {
   reservationMinimized = false;
   reservationRestore.hidden = true;
@@ -59,7 +66,7 @@ reservationDialog.addEventListener("close", () => {
   reservationFrame.removeAttribute("src");
 });
 reservationRestore.addEventListener("click", restoreReservation);
-reservationDialog.querySelector("[data-reservation-dismiss]").addEventListener("click", () => reservationDialog.close());
+reservationDialog.querySelector("[data-reservation-dismiss]").addEventListener("click", closeReservationDialog);
 reservationFrame.addEventListener("load", () => {
   reservationBusy = false;
   if (!reservationDialog.open || !reservationFrame.hasAttribute("src")) return;
@@ -71,11 +78,7 @@ reservationFrame.addEventListener("load", () => {
       event.preventDefault();
       event.stopImmediatePropagation();
       event.stopPropagation();
-      // An explicit close control must always close the popup, even if a
-      // previous submit attempt left the busy flag set.
-      reservationBusy = false;
-      reservationMinimized = false;
-      if (reservationDialog.open) reservationDialog.close();
+      closeReservationDialog();
     }, true);
     if (frameDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved], [data-customer-form]")) {
       // Only operational entry screens should receive initial input focus.
@@ -95,12 +98,10 @@ window.addEventListener("message", (event) => {
   if (event.origin !== window.location.origin || event.source !== reservationFrame.contentWindow) return;
   if (event.data === "reservation-submitting") reservationBusy = true;
   if (event.data === "walk-in-close" || event.data === "otelsys-customer-close") {
-    reservationBusy = false;
-    reservationMinimized = false;
-    if (reservationDialog.open) reservationDialog.close();
+    closeReservationDialog();
   }
   if (event.data === "otelsys-customer-saved" && !reservationBusy) {
-    reservationDialog.close();
+    closeReservationDialog();
     window.location.reload();
   }
   if (event.data === "reservation-minimize" && !reservationBusy && reservationDialog.open) {
