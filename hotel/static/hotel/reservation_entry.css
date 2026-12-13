@@ -642,3 +642,99 @@ body.reservation-entry-view {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* Final mobile modal layout: fixed caption/actions, one live scroll area.
+   Keep the full reservation form interactive and expose every lower tab/panel. */
+@media (max-width: 760px) {
+  html:has(body.reservation-entry-view.reservation-modal-view) {
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden !important;
+  }
+  body.reservation-entry-view.reservation-modal-view {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100%;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    pointer-events: auto !important;
+  }
+  body.reservation-entry-view.reservation-modal-view .reservation-entry-page {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    flex-direction: column !important;
+    width: 100%;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  body.reservation-entry-view.reservation-modal-view .reservation-entry {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    flex-direction: column !important;
+    width: 100%;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    pointer-events: auto !important;
+  }
+  body.reservation-entry-view.reservation-modal-view .reservation-title,
+  body.reservation-entry-view.reservation-modal-view .reservation-toolbar {
+    position: relative !important;
+    z-index: 5;
+    flex: 0 0 auto !important;
+    pointer-events: auto !important;
+  }
+  body.reservation-entry-view.reservation-modal-view .reservation-workspace {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    flex-direction: column !important;
+    width: 100%;
+    min-width: 0;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    pointer-events: auto !important;
+  }
+  body.reservation-entry-view.reservation-modal-view .reservation-columns {
+    display: grid !important;
+    flex: 0 0 auto !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-height: max-content !important;
+    overflow: visible !important;
+  }
+  body.reservation-entry-view.reservation-modal-view .reservation-side-columns {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  body.reservation-entry-view.reservation-modal-view .reservation-report-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    transform: none !important;
+  }
+  body.reservation-entry-view.reservation-modal-view .reservation-shortcuts,
+  body.reservation-entry-view.reservation-modal-view .reservation-tabs,
+  body.reservation-entry-view.reservation-modal-view .reservation-rooms,
+  body.reservation-entry-view.reservation-modal-view .reservation-footer {
+    flex: 0 0 auto !important;
+    min-height: max-content !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
+  }
+  body.reservation-entry-view.reservation-modal-view .reservation-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    touch-action: pan-x;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.reservation-entry-view.reservation-modal-view .reservation-rooms[hidden] {
+    display: none !important;
+  }
+}
