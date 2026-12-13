@@ -1,0 +1,73 @@
+{% extends "hotel/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Log Kayıtları" %} · OTELSYS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/activity_log.css' %}?v=20261214-1">{% endblock %}
+{% block content %}
+<main class="activity-log-page">
+  <header class="activity-log-heading">
+    <div>
+      <div class="activity-log-breadcrumb">{% translate "Raporlar" %} / {% translate "Log Kayıtları" %}</div>
+      <h1>{% translate "Oda Detay Log Raporu" %}</h1>
+      <p>{% translate "Rezervasyon ve posting hareketlerinin geçmişi" %}</p>
+    </div>
+    <div class="activity-log-heading-meta"><span>{% translate "Kullanıcı" %}: {{ request.user.get_username }}</span><span>{% now "d.m.Y H:i" %}</span></div>
+  </header>
+
+  <form class="activity-log-filters" method="get">
+    <section class="activity-filter-date">
+      <label>{% translate "Tarih" %}</label>
+      <div class="activity-periods">
+        <label><input type="radio" name="period" value="yesterday" {% if filters.period == "yesterday" %}checked{% endif %}> {% translate "Dün" %}</label>
+        <label><input type="radio" name="period" value="today" {% if not filters.period or filters.period == "today" %}checked{% endif %}> {% translate "Bugün" %}</label>
+        <label><input type="radio" name="period" value="tomorrow" {% if filters.period == "tomorrow" %}checked{% endif %}> {% translate "Yarın" %}</label>
+        <label><input type="radio" name="period" value="custom" {% if filters.period == "custom" %}checked{% endif %}> {% translate "Özel Tarih" %}</label>
+      </div>
+      <div class="activity-date-inputs">
+        <input type="date" name="start" value="{{ filters.start }}" aria-label="{% translate 'Başlangıç tarihi' %}">
+        <span>–</span>
+        <input type="date" name="end" value="{{ filters.end }}" aria-label="{% translate 'Bitiş tarihi' %}">
+      </div>
+    </section>
+    <label>{% translate "Rez No" %}<input name="reservation" value="{{ filters.reservation }}" placeholder="{% translate 'Rezervasyon No' %}"></label>
+    <label>{% translate "Oda" %}<input name="room" value="{{ filters.room }}" placeholder="{% translate 'Oda No' %}"></label>
+    <label>{% translate "İşlem" %}
+      <select name="activity"><option value="">{% translate "Tümü" %}</option>{% for code in activity_codes %}<option value="{{ code }}" {% if filters.activity == code %}selected{% endif %}>{{ code }}</option>{% endfor %}</select>
+    </label>
+    <label>{% translate "Kullanıcı" %}<input name="user" value="{{ filters.user }}" placeholder="{% translate 'Personel' %}"></label>
+    <label class="activity-filter-search">{% translate "Filtre" %}<input name="q" value="{{ filters.q }}" placeholder="{% translate 'Açıklama, eski/yeni değer...' %}"></label>
+    <div class="activity-filter-actions"><button class="activity-primary" type="submit">{% translate "Göster" %}</button><a href="{% url 'activity_log' %}">{% translate "Temizle" %}</a></div>
+    <input type="hidden" name="period" value="custom">
+  </form>
+
+  <div class="activity-log-toolbar">
+    <button type="button" onclick="window.print()">{% translate "Yazdır" %}</button>
+    <a href="?{% for key,value in request.GET.items %}{% if key != 'export' %}{{ key }}={{ value|urlencode }}&{% endif %}{% endfor %}export=activity">{% translate "Oda Detay Excel'e Aktar (CSV)" %}</a>
+    <a href="?{% for key,value in request.GET.items %}{% if key != 'export' %}{{ key }}={{ value|urlencode }}&{% endif %}{% endfor %}export=posting">{% translate "Posting Excel'e Aktar (CSV)" %}</a>
+    <span>{% translate "Oda Detay" %}: {{ activity_count }} · {% translate "Posting" %}: {{ posting_count }}</span>
+  </div>
+
+  <section class="activity-log-section">
+    <div class="activity-section-title"><h2>{% translate "Oda Detay Log" %}</h2><span>{{ activity_count }} {% translate "kayıt" %}</span></div>
+    <div class="activity-table-wrap">
+      <table class="activity-table">
+        <thead><tr><th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Rez No" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Kod" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Eski" %}</th><th>{% translate "Yeni" %}</th><th>{% translate "Kullanıcı" %}</th><th>{% translate "Neden" %}</th></tr></thead>
+        <tbody>{% for item in activity_rows %}
+          <tr><td data-label="{% translate 'Tarih' %}">{{ item.created_at|date:"d.m.Y" }}</td><td data-label="{% translate 'Saat' %}">{{ item.created_at|date:"H:i:s" }}</td><td data-label="{% translate 'Rez No' %}">{{ item.reservation_number }}</td><td data-label="{% translate 'Oda' %}">{{ item.room_number }}</td><td data-label="{% translate 'Kod' %}">{{ item.activity_code }}</td><td data-label="{% translate 'Açıklama' %}">{{ item.description|default:"—" }}</td><td data-label="{% translate 'Eski' %}">{{ item.old_value|default:"—" }}</td><td data-label="{% translate 'Yeni' %}">{{ item.new_value|default:"—" }}</td><td data-label="{% translate 'Kullanıcı' %}">{{ item.username }}</td><td data-label="{% translate 'Neden' %}">{{ item.reason|default:"—" }}</td></tr>
+        {% empty %}<tr><td colspan="10" class="activity-empty">{% translate "Bu filtrelerle eşleşen işlem kaydı bulunamadı." %}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="activity-log-section posting-log-section">
+    <div class="activity-section-title"><h2>{% translate "Posting Log" %}</h2><span>{{ posting_count }} {% translate "kayıt" %}</span></div>
+    <div class="activity-table-wrap">
+      <table class="activity-table posting-table">
+        <thead><tr><th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Rez No" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Kaynak" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "D.Tutar" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Kur" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Kullanıcı" %}</th></tr></thead>
+        <tbody>{% for item in posting_rows %}
+          <tr><td data-label="{% translate 'Tarih' %}">{{ item.created_at|date:"d.m.Y" }}</td><td data-label="{% translate 'Saat' %}">{{ item.created_at|date:"H:i:s" }}</td><td data-label="{% translate 'Rez No' %}">{{ item.reservation_number }}</td><td data-label="{% translate 'Oda' %}">{{ item.room_number }}</td><td data-label="{% translate 'Hesap' %}">{{ item.account }}</td><td data-label="{% translate 'Kaynak' %}">{{ item.source }}</td><td data-label="{% translate 'Açıklama' %}">{{ item.description }}</td><td data-label="{% translate 'D.Tutar' %}">{{ item.foreign_amount|floatformat:2 }}</td><td data-label="{% translate 'Döviz' %}">{{ item.currency }}</td><td data-label="{% translate 'Kur' %}">{{ item.rate|floatformat:4 }}</td><td data-label="{% translate 'Tutar' %}">{{ item.amount|floatformat:2 }}</td><td data-label="{% translate 'Kullanıcı' %}">{{ item.username }}</td></tr>
+        {% empty %}<tr><td colspan="12" class="activity-empty">{% translate "Bu filtrelerle eşleşen posting kaydı bulunamadı." %}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{% endblock %}
