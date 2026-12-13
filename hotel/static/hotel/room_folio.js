@@ -468,3 +468,13 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
   window.parent.postMessage("folio-close", window.location.origin);
 });
+
+
+// The folio popup header stays visible while the remaining folio content scrolls.
+document.querySelector("[data-folio-popup-close]")?.addEventListener("click", () => {
+  if (window.parent !== window) {
+    window.parent.postMessage("folio-close", window.location.origin);
+  } else {
+    window.history.back();
+  }
+});
