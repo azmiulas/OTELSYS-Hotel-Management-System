@@ -74,6 +74,9 @@
   function enhance(select) {
     if (!(select instanceof HTMLSelectElement) || select.multiple ||
         select.disabled || select.dataset.imeEnhanced === "1") return;
+    // Native select controls expose their complete option list reliably on mobile.
+    // Replacing them with datalist-backed text inputs hid choices in Android Chrome.
+    return;
     // Reservation status is a short fixed list; keep its native mobile dropdown
     // so every status option is shown directly instead of hiding them in a datalist.
     if (select.name === "booking_status") return;
