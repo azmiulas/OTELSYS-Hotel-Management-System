@@ -5280,9 +5280,12 @@ def room_invoice(request, pk):
 
 
 @login_required
+@xframe_options_sameorigin
 @require_POST
 def save_folio(request, pk):
     target_url = reverse("room_folio", args=[pk])
+    if request.GET.get("modal") == "1":
+        target_url += "?modal=1"
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(
