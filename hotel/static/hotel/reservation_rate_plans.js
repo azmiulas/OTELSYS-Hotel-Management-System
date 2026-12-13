@@ -555,7 +555,7 @@
 
   const openRateDialog = (planRow, roomButton = null) => {
     const roomRow = roomButton?.closest("[data-room-preview], [data-room-stay]");
-    if (!planRow || (!planRow.dataset.planId && !roomRow)) return;
+    if (!planRow) return;
     if (!dateRange(roomButton).length) {
       showRateError("invalidDates");
       return;
