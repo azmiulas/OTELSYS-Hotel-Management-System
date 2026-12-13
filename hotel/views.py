@@ -4652,6 +4652,7 @@ def folio_preview(request, pk):
 
 
 @login_required
+@xframe_options_sameorigin
 @require_http_methods(["GET", "POST"])
 def room_folio(request, pk):
     reservation = get_object_or_404(
