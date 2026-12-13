@@ -5821,6 +5821,33 @@ def customer_photo(request, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 @xframe_options_sameorigin
+@login_required
+@require_GET
+def customer_identity_lookup(request):
+    identity_number = (request.GET.get("tc") or "").strip()
+    document_number = (request.GET.get("document_number") or "").strip()
+    document_type = (request.GET.get("document_type") or "").strip()
+    nationality = (request.GET.get("nationality") or "").strip()
+    customer = None
+    if len(identity_number) == 11 and identity_number.isascii() and identity_number.isdigit():
+        customer = Customer.objects.filter(turkish_identity_number=identity_number).first()
+    if customer is None and len(document_number) >= 3 and document_type and nationality:
+        customer = Customer.objects.filter(
+            document_number__iexact=document_number,
+            document_type=document_type,
+            nationality=nationality,
+        ).first()
+    if customer is None:
+        return JsonResponse({"found": False})
+    values = {}
+    for field in Customer._meta.concrete_fields:
+        if field.name in ("id",):
+            continue
+        value = getattr(customer, field.name)
+        values[field.name] = value.isoformat() if hasattr(value, "isoformat") else value
+    return JsonResponse({"found": True, "customer_id": customer.pk, "values": values})
+
+
 def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_id=None):
     reservation = get_object_or_404(Reservation, pk=pk) if pk is not None else None
     guest = get_object_or_404(Guest.objects.select_related("customer"), pk=guest_pk, reservation=reservation) if guest_pk is not None else None
