@@ -136,3 +136,12 @@
   .folio-table th, .folio-table td { padding: 3px 2px; }
   .folio-toolbar a, .folio-toolbar button { min-height: 27px; padding: 2px 5px; }
 }
+
+
+/* Keep guest names readable when the device/browser uses dark appearance. */
+@media (prefers-color-scheme: dark) {
+  .folio-view .guest-table tbody td {
+    color: #fff !important;
+    -webkit-text-fill-color: #fff;
+  }
+}
