@@ -47,10 +47,10 @@
   const deleteButton = document.querySelector("[data-customer-delete]");
   const deleteForm = document.querySelector("#customer-delete-form");
   function setDeleteTarget(id) {
-    const validId = Boolean(id && /^\\d+$/.test(String(id)) && Number(id) > 0);
+    const validId = Boolean(id && /^\d+$/.test(String(id)) && Number(id) > 0);
     deleteButton.disabled = !validId;
     if (validId) {
-      const target = form.dataset.deleteUrlTemplate.replace(/0\\/?$/, String(id) + "/");
+      const target = form.dataset.deleteUrlTemplate.replace(/0\/$/, String(id) + "/");
       deleteForm.action = target + (new URLSearchParams(location.search).get("popup") === "1" ? "?popup=1" : "");
     } else {
       deleteForm.action = form.dataset.deleteUrlTemplate;
