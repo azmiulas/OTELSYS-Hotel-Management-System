@@ -444,3 +444,19 @@ const folioSaveButton = document.querySelector("#folio-save-form button[type=sub
 if (folioNote && folioSaveButton) {
   folioNote.addEventListener("input", () => { folioSaveButton.textContent = "Kaydet *"; });
 }
+
+const folioSaveForm = document.querySelector("#folio-save-form");
+if (folioSaveForm) {
+  const saveButton = folioSaveForm.querySelector('button[type="submit"]');
+  const folioNote = document.querySelector("[data-folio-reservation-description]");
+  const initial = new FormData(folioSaveForm);
+  const isDirty = () => [...new FormData(folioSaveForm).entries()].some(
+    ([key, value]) => initial.get(key) !== value
+  );
+  const markDirty = () => {
+    if (saveButton) saveButton.textContent = isDirty() ? "Kaydet *" : "Kaydet";
+  };
+  folioSaveForm.addEventListener("input", markDirty);
+  folioSaveForm.addEventListener("change", markDirty);
+  folioNote?.addEventListener("input", markDirty);
+}
