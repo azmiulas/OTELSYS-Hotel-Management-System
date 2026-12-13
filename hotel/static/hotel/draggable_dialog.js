@@ -38,7 +38,7 @@
       frame.addEventListener("load", () => {
         try {
           const frameDocument = frame.contentDocument;
-          const handle = frameDocument?.querySelector(".reservation-title, .walk-in-title, .payment-title, .search-title");
+          const handle = frameDocument?.querySelector(".reservation-title, .walk-in-title, .payment-title, .search-title, .folio-title");
           window.makeDialogDraggable(frame.parentElement, handle);
           frameDocument?.addEventListener("keydown", event => {
             if (event.key !== "Escape" || event.defaultPrevented || frameDocument.querySelector("dialog:modal")) return;
