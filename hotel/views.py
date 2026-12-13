@@ -257,6 +257,7 @@ def _room_options_context(reservation):
 def _room_daily_price_rows(reservation):
     plans = list(
         reservation.room_plans.select_related("room", "room_type_plan")
+        .prefetch_related("room_type_plan__nightly_rates")
         .order_by("position")
     )
     type_plans = list(
