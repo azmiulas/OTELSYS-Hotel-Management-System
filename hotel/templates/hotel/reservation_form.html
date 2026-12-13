@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n l10n %}
 {% block title %}{% if reservation %}{% translate "Rezervasyon" %} {{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}?v=reservation-popup-scroll-area-2">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}?v=reservation-select-visibility-20261213">{% endblock %}
 {% block content %}
 <form method="post" class="reservation-entry" data-reservation-form{% if reservation and reservation.status == "Iptal" or reservation and reservation.booking_status == "cancelled" or form.data.booking_status == "cancelled" %} data-booking-cancelled="true"{% endif %}{% if request.GET.tab == "customers" %} data-initial-tab="customers"{% elif request.GET.tab == "rooms" %} data-initial-tab="rooms"{% endif %}>
   {% csrf_token %}
@@ -467,7 +467,7 @@
 <script src="{% static 'hotel/reservation_total.js' %}" defer></script>
 <script src="{% static 'hotel/reservation_cancellation.js' %}" defer></script>
 <script src="{% static 'hotel/stay_duration.js' %}" defer></script>
-<script src="{% static 'hotel/reservation_rate_plans.js' %}" defer></script>
+<script src="{% static 'hotel/reservation_rate_plans.js' %}?v=room-type-sync-20261213" defer></script>
 <script src="{% static 'hotel/reservation_customers.js' %}" defer></script>
 {% if not modal %}<script src="{% static 'hotel/reservation_modal.js' %}" defer></script>{% endif %}
 {% endblock %}
