@@ -708,3 +708,53 @@ td [contenteditable="true"]:focus,
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
+
+
+/* In the folio popup, keep only the room/reservation identity bar pinned.
+   All controls and the folio workspace remain in the independently scrolling body. */
+.folio-modal-view .folio-title {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  flex: 0 0 auto;
+  min-height: 42px;
+  align-items: center;
+  padding: 6px 46px 6px 10px;
+  box-sizing: border-box;
+  background: linear-gradient(110deg, rgba(255,255,255,.99), rgba(232,243,255,.98));
+  box-shadow: 0 2px 5px rgba(25,55,90,.12);
+}
+.folio-modal-view .folio-title strong { min-width: 0; }
+.folio-modal-view .folio-title-room { white-space: nowrap; }
+.folio-popup-close {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #9eb8d8;
+  border-radius: 7px;
+  background: linear-gradient(#fff, #e5effb);
+  color: #17385f;
+  font: 24px/1 Arial, sans-serif;
+  cursor: pointer;
+  z-index: 2;
+}
+.folio-popup-close:hover { background: #fff0d0; }
+@media (max-width: 760px) {
+  .folio-modal-view .folio-title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    align-items: center;
+    padding: 7px 46px 7px 8px;
+  }
+  .folio-modal-view .folio-title strong { grid-column: 1; }
+  .folio-modal-view .folio-title-room { grid-column: 2; grid-row: 1; }
+  .folio-modal-view .folio-title > span:last-of-type { grid-column: 1 / -1; }
+}
