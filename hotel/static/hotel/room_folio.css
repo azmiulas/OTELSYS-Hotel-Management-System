@@ -775,3 +775,41 @@ td [contenteditable="true"]:focus,
   color: #fff !important;
   -webkit-text-fill-color: #fff !important;
 }
+
+
+
+/* High-contrast, clearly visible close control in the folio popup. */
+.folio-modal-view .folio-title {
+  padding-right: 58px !important;
+}
+.folio-modal-view .folio-popup-close {
+  position: absolute !important;
+  top: 50% !important;
+  right: 8px !important;
+  transform: translateY(-50%) !important;
+  z-index: 100 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border: 2px solid #31577f !important;
+  border-radius: 7px !important;
+  background: #ffffff !important;
+  color: #102b49 !important;
+  -webkit-text-fill-color: #102b49 !important;
+  font: 700 30px/1 Arial, sans-serif !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,.28) !important;
+  cursor: pointer !important;
+}
+.folio-modal-view .folio-popup-close:hover,
+.folio-modal-view .folio-popup-close:focus-visible {
+  background: #ffedc2 !important;
+  outline: 2px solid #102b49 !important;
+  outline-offset: 1px !important;
+}
