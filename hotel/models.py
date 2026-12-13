@@ -700,3 +700,53 @@ class NightAuditPosting(models.Model):
                 name="audit_posting_positive_values",
             ),
         ]
+
+
+class ReservationActivityLog(models.Model):
+    """Append-only operational history for reservation and room activity."""
+
+    reservation = models.ForeignKey(
+        Reservation, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="activity_logs",
+    )
+    reservation_number = models.CharField(max_length=30, blank=True, db_index=True)
+    room = models.ForeignKey(
+        Room, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="activity_logs",
+    )
+    room_number = models.CharField(max_length=10, blank=True, db_index=True)
+    activity_code = models.CharField(max_length=60, db_index=True)
+    description = models.TextField(blank=True)
+    old_value = models.TextField(blank=True)
+    new_value = models.TextField(blank=True)
+    reason = models.TextField(blank=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="reservation_activity_logs",
+    )
+    username = models.CharField(max_length=150, blank=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        indexes = [
+            models.Index(fields=["reservation_number", "created_at"], name="activity_res_date_idx"),
+            models.Index(fields=["room_number", "created_at"], name="activity_room_date_idx"),
+            models.Index(fields=["activity_code", "created_at"], name="activity_code_date_idx"),
+        ]
+        verbose_name = "rezervasyon işlem kaydı"
+        verbose_name_plural = "rezervasyon işlem kayıtları"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValueError("İşlem kayıtları değiştirilemez; yeni kayıt oluşturun.")
+        if self.user_id and not self.username:
+            self.username = self.user.get_username()
+        if self.reservation_id and not self.reservation_number:
+            self.reservation_number = self.reservation.reservation_id
+        if self.room_id and not self.room_number:
+            self.room_number = self.room.number
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("İşlem kayıtları silinemez.")
