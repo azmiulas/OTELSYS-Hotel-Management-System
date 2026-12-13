@@ -53,7 +53,7 @@
   async function lookupExistingCustomer() {
     const tc = (tcField?.value || "").trim();
     const documentNumber = (documentField?.value || "").trim();
-    const isTcReady = tc.length === 11 && /^\\d{11}$/.test(tc);
+    const isTcReady = tc.length === 11 && /^[0-9]{11}$/.test(tc);
     const isDocumentReady = documentNumber.length >= 3 && documentTypeField?.value && nationalityField?.value;
     if (!isTcReady && !isDocumentReady) return;
     const key = [tc, documentNumber, documentTypeField?.value || "", nationalityField?.value || ""].join("|");
