@@ -59,6 +59,8 @@
       </div>
     </section>
     <aside class="folio-details" aria-label="{% translate 'Rezervasyon bilgileri' %}">
+      <form id="folio-save-form" method="post" action="{% url 'save_folio' reservation.pk %}">{% csrf_token %}
+      {% if folio_form and folio_form.errors %}<div class="folio-form-errors" role="alert">{% for field, errors in folio_form.errors.items %}{% for error in errors %}<p>{{ error }}</p>{% endfor %}{% endfor %}</div>{% endif %}
       <div class="folio-detail-grid">
         <div class="folio-field"><b>{% translate "Rez NO" %}</b><span title="{{ reservation.reservation_id }}">{{ reservation.reservation_id }}</span></div>
         <div class="folio-field"><b>{% translate "Folyo Arama" %}</b><span class="blank">—</span></div>
@@ -75,11 +77,14 @@
         <div class="folio-field"><b>{% translate "Folyo No" %}</b><span>—</span></div>
         <div class="folio-field"><b>Check-in</b><span>{{ reservation.check_in|date:"d.m.Y" }}</span></div>
         <div class="folio-field"><b>{% translate "Bakiye" %}</b><span class="balance">{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
-        <div class="folio-field"><b>Checkout</b>{% if extend_form %}<form id="extend-stay-form" method="post" action="{% url 'extend_folio_stay' reservation.pk %}">{% csrf_token %}<label class="sr-only" for="{{ extend_form.check_out.id_for_label }}">{% translate "Yeni çıkış tarihi" %}</label>{{ extend_form.check_out }}</form>{% else %}<span>{{ reservation.check_out|date:"d.m.Y" }}</span>{% endif %}</div>
+        <div class="folio-field"><b>Checkout</b>{% if folio_form %}<label class="sr-only" for="{{ folio_form.check_out.id_for_label }}">{% translate "Yeni çıkış tarihi" %}</label>{{ folio_form.check_out }}{% else %}<span>{{ reservation.check_out|date:"d.m.Y" }}</span>{% endif %}</div>
         <div class="folio-field"><b>{% translate "Döviz Bakiye" %}</b><span>—</span></div>
         <div class="folio-field"><b>{% translate "Rezervasyon Grup" %}</b><span>—</span></div>
+        <div class="folio-field"><b>{% translate "Oda" %}</b>{% if folio_form %}{{ folio_form.room }}{% else %}<span>{% if reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</span>{% endif %}</div>
       </div>
-      <div class="folio-detail-actions">{% if extend_form %}<button type="submit" form="extend-stay-form" title="{% translate 'Yeni gecelerde günlük fiyat yoksa kayıtlı gecelik fiyat kullanılır.' %}">{% translate "Çıkışı uzat" %}</button>{% else %}<button type="button" disabled>{% translate "Kaydet" %}</button>{% endif %}<button type="button" disabled>Log</button><button type="button" disabled>{% translate "Fiyat" %}</button><a target="_blank" rel="noopener" href="{% url 'reservation_screen' reservation.pk %}">{% translate "Rezervasyon" %}</a></div>
+      <div class="folio-detail-actions">{% if folio_form %}<button type="submit">{% translate "Kaydet" %}</button>{% else %}<button type="button" disabled>{% translate "Kaydet" %}</button>{% endif %}<button type="button" disabled>{% translate "Fiyat" %}</button><a target="_blank" rel="noopener" href="{% url 'reservation_screen' reservation.pk %}">{% translate "Rezervasyon" %}</a></div>
+      </form>
+      <details class="folio-log"><summary>Log ({{ folio_logs|length }})</summary>{% for item in folio_logs %}<div>{{ item.created_at|date:"d.m.Y H:i" }} · {{ item.changed_by.get_username }} · {{ item.field_name }}: {{ item.old_value|default:"—" }} → {{ item.new_value|default:"—" }}</div>{% empty %}<div>{% translate "Henüz değişiklik kaydı yok." %}</div>{% endfor %}</details>
     </aside>
   </div>
   <div class="folio-bottom">

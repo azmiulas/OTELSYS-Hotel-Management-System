@@ -582,3 +582,32 @@ def guest_formset(reservation, data=None, prefix="form", allow_empty=False):
     if allow_empty and formset.forms:
         formset.forms[0].empty_permitted = True
     return formset
+
+
+class FolioSaveForm(forms.Form):
+    check_out = forms.DateField(label=_("Çıkış tarihi"), input_formats=["%Y-%m-%d"], widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
+    room = forms.ModelChoiceField(label=_("Oda"), queryset=Room.objects.all().order_by("number"), required=False, empty_label=_("Oda seçin"))
+
+    def __init__(self, *args, reservation, business_date, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.reservation = reservation
+        self.business_date = business_date
+        earliest = reservation.check_in + timedelta(days=1)
+        if reservation.status == Reservation.Status.CHECKED_IN:
+            earliest = max(earliest, business_date)
+        self.fields["check_out"].widget.attrs["min"] = earliest.isoformat()
+        self.initial.setdefault("check_out", reservation.check_out)
+        self.initial.setdefault("room", reservation.room_id)
+
+    def clean(self):
+        data = super().clean()
+        checkout, room = data.get("check_out"), data.get("room")
+        if checkout and checkout <= self.reservation.check_in:
+            self.add_error("check_out", _("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
+        if self.reservation.status == Reservation.Status.CHECKED_IN and checkout and checkout < self.business_date:
+            self.add_error("check_out", _("Check-in yapılmış konaklamada çıkış tarihi otel iş gününden önce olamaz."))
+        if checkout and room:
+            overlap = Reservation.objects.filter(room=room, check_in__lt=checkout, check_out__gt=self.reservation.check_in).exclude(pk=self.reservation.pk).exclude(status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED])
+            if overlap.exists():
+                self.add_error("room", _("Seçilen oda bu konaklama tarihleri için müsait değil."))
+        return data

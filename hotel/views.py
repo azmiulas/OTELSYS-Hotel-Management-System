@@ -20,7 +20,7 @@ from django.utils.translation import gettext as _
 
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, AssistantAvailabilityForm,
-    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, FolioExtendStayForm, NightAuditPriceForm,
+    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, NightAuditPriceForm,
     OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
 )

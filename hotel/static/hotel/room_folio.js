@@ -82,3 +82,13 @@ document.addEventListener("keydown", (event) => {
 });
 window.addEventListener("resize", () => { movementMenu.hidden = true; });
 window.addEventListener("scroll", () => { movementMenu.hidden = true; }, true);
+
+const folioSaveForm = document.querySelector("#folio-save-form");
+if (folioSaveForm) {
+  const saveButton = folioSaveForm.querySelector('button[type="submit"]');
+  const original = new FormData(folioSaveForm);
+  const changed = () => [...new FormData(folioSaveForm).entries()].some(([key, value]) => original.get(key) !== value);
+  const mark = () => { if (saveButton) saveButton.textContent = changed() ? "Kaydet *" : "Kaydet"; };
+  folioSaveForm.addEventListener("input", mark);
+  folioSaveForm.addEventListener("change", mark);
+}
