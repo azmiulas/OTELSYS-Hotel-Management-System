@@ -6561,6 +6561,34 @@ class ReservationWorkflowTests(TestCase):
             self.assertEqual(plan.price, Decimal("155.50"))
 
 
+    def test_g_fiyat_materializes_missing_legacy_plan_for_checked_in_guest(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=day, check_out=day + timedelta(days=2),
+            room_count=1, price=Decimal("120.00"), currency="TRY",
+        )
+        page = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+        self.assertContains(page, 'data-daily-rate-open data-plan-id=""')
+        response = self.client.post(reverse("reservation_edit", args=[reservation.pk]), {
+            "action": "save_daily_rates",
+            "room_type_plan": "",
+            "channel_room_type": self.room.room_type,
+            "daily_rate_enabled": "on",
+            "service_date": [day.isoformat(), (day + timedelta(days=1)).isoformat()],
+            "rate_currency": ["TRY", "TRY"],
+            "rate_amount": ["155.50", "160.00"],
+            "rate_is_free": ["off", "off"],
+            "return_screen": "on",
+        })
+        self.assertRedirects(response, reverse("reservation_screen", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        plan = reservation.room_type_plans.get()
+        self.assertEqual(plan.price, Decimal("155.50"))
+        self.assertEqual(reservation.price, Decimal("155.50"))
+        self.assertEqual(plan.nightly_rates.count(), 2)
+
+
 class BootstrapAdminCommandTests(TestCase):
     def test_bootstrap_creates_admin_from_environment(self):
         variables = {
