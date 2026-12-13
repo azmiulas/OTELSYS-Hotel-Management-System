@@ -93,6 +93,7 @@
         <ul class="workspace-submenu-options" aria-label="{% translate 'Raporlar' %}">
           <li class="submenu-link"><a href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}>{% translate "Raporlar" %} <span>(CTRL+R)</span></a></li>
           <li class="submenu-link"><a href="{% url 'reports' %}?report=housekeeping">{% translate "Housekeeping Raporu" %}</a></li>
+          <li class="submenu-link"><a href="{% url 'activity_log' %}"{% if request.resolver_match.url_name == "activity_log" %} aria-current="page"{% endif %}>{% translate "Log Kayıtları" %}</a></li>
           <li aria-disabled="true">{% translate "Cost & Pos Raporları" %}</li>
         </ul>
       </details>
