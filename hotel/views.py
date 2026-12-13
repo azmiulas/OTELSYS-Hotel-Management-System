@@ -3833,13 +3833,15 @@ def reservation_edit(request, pk):
     form.fields["check_in"].disabled = True
 
     if request.method == "POST" and request.POST.get("action") == "save_daily_rates":
+        raw_plan_id = request.POST.get("room_type_plan", "").strip()
         try:
-            plan_id = int(request.POST.get("room_type_plan", ""))
+            plan_id = int(raw_plan_id) if raw_plan_id else None
         except (TypeError, ValueError):
             plan_id = None
         plan = reservation.room_type_plans.filter(pk=plan_id).first() if plan_id else None
         create_legacy_plan = (
-            plan_id is None
+            not raw_plan_id
+            and plan_id is None
             and reservation.status == Reservation.Status.CHECKED_IN
             and not reservation.room_type_plans.exists()
         )
