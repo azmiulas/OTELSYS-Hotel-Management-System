@@ -1227,3 +1227,29 @@ td [contenteditable="true"]:focus,
   box-shadow: none !important;
   background: transparent !important;
 }
+
+
+/* Final correction from the screenshot: remove the inset date-input rectangle.
+   The wrapper is the ONLY visible box; the date control fills it edge-to-edge. */
+.folio-details .folio-field .checkout-date-frame {
+  padding: 0 !important;
+  border: 1px solid #9eacc2 !important;
+  background: #fff !important;
+  overflow: hidden !important;
+}
+.folio-details .folio-field .checkout-date-frame > input {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 18px !important;
+  margin: 0 !important;
+  padding: 0 4px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+}
