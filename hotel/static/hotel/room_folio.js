@@ -1,7 +1,7 @@
 // Detect the folio's actual rendered theme (including the in-app dark-mode toggle).
 const guestThemeSample = document.querySelector(".guest-table tbody tr[data-guest-row] td, .guest-table tbody tr:first-child td");
 if (guestThemeSample) {
-  const bg = getComputedStyle(guestThemeSample).backgroundColor.match(/[\\d.]+/g)?.map(Number);
+  const bg = getComputedStyle(guestThemeSample).backgroundColor.match(/[\d.]+/g)?.map(Number);
   if (bg?.length >= 3) {
     const [r, g, b] = bg.slice(0, 3).map((value) => {
       const channel = value / 255;
