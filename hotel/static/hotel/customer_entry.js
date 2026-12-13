@@ -90,7 +90,12 @@
       if (!response.ok) return;
       const result = await response.json();
       if (!result.found) return;
-      if ((tcField?.value || "").trim() !== tc || (documentField?.value || "").trim() !== documentNumber) return;
+      if (
+        (tcField?.value || "").trim() !== tc ||
+        (documentField?.value || "").trim() !== documentNumber ||
+        (documentTypeField?.value || "") !== (params.get("document_type") || documentTypeField?.value || "") ||
+        (nationalityField?.value || "") !== (params.get("nationality") || nationalityField?.value || "")
+      ) return;
       customerId.value = String(result.customer_id);
       for (const [name, value] of Object.entries(result.values)) {
         const field = form.elements.namedItem(name);
@@ -105,9 +110,15 @@
       const photo = document.querySelector("[data-photo-preview]");
       const empty = document.querySelector("[data-photo-empty]");
       if (photo && empty) {
-        photo.src = `/customers/${result.customer_id}/photo/?v=${Date.now()}`;
-        photo.hidden = false;
-        empty.hidden = true;
+        if (result.has_photo) {
+          photo.src = `/customers/${result.customer_id}/photo/?v=${Date.now()}`;
+          photo.hidden = false;
+          empty.hidden = true;
+        } else {
+          photo.removeAttribute("src");
+          photo.hidden = true;
+          empty.hidden = false;
+        }
       }
       form.dataset.existingCustomerFound = "1";
     } catch (error) {
