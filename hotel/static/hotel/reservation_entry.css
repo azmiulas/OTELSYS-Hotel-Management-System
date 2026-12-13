@@ -584,3 +584,11 @@ body.reservation-entry-view {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
+
+
+/* Room assignment is performed through the classic ellipsis picker, not a native select. */
+.reservation-rooms-panel .room-assignment-picker-cell > select[name="room"],
+.reservation-rooms-panel .room-assignment-picker-cell > select[name="assigned_room_id"] { display: none !important; }
+.reservation-rooms-panel .room-assignment-picker-cell > [data-room-number-display] { display: inline-block; min-width: 12px; min-height: 16px; vertical-align: middle; }
+.reservation-rooms-panel .room-assignment-picker-cell > button[data-room-picker-open] { display: inline-flex !important; align-items: center; justify-content: center; position: absolute; top: 1px; right: 1px; width: 24px; min-width: 24px; height: 20px; padding: 0; border: 1px solid #879bb7; border-radius: 3px; background: linear-gradient(#f6f7fa, #c2cadd); color: #111; font: bold 13px Arial, sans-serif; cursor: pointer; }
+.reservation-rooms-panel .room-assignment-picker-cell > button[data-room-picker-open]:disabled { opacity: .45; cursor: not-allowed; }
