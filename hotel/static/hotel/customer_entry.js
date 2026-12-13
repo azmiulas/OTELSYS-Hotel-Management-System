@@ -67,7 +67,7 @@
       params.set("nationality", nationalityField.value);
     }
     try {
-      const response = await fetch(`/customers/identity-lookup/?${params.toString()}`, {
+      const response = await fetch(`${form.dataset.identityLookupUrl}?${params.toString()}`, {
         credentials: "same-origin",
         headers: {"X-Requested-With": "XMLHttpRequest"},
       });
