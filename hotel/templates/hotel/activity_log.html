@@ -36,7 +36,6 @@
     <label>{% translate "Kullanıcı" %}<input name="user" value="{{ filters.user }}" placeholder="{% translate 'Personel' %}"></label>
     <label class="activity-filter-search">{% translate "Filtre" %}<input name="q" value="{{ filters.q }}" placeholder="{% translate 'Açıklama, eski/yeni değer...' %}"></label>
     <div class="activity-filter-actions"><button class="activity-primary" type="submit">{% translate "Göster" %}</button><a href="{% url 'activity_log' %}">{% translate "Temizle" %}</a></div>
-    <input type="hidden" name="period" value="custom">
   </form>
 
   <div class="activity-log-toolbar">
