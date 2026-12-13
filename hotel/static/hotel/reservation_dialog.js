@@ -69,9 +69,13 @@ reservationFrame.addEventListener("load", () => {
       const closeLink = event.target.closest("[data-reservation-close], [data-walk-in-close]");
       if (!closeLink) return;
       event.preventDefault();
+      event.stopImmediatePropagation();
       event.stopPropagation();
+      // An explicit close control must always close the popup, even if a
+      // previous submit attempt left the busy flag set.
       reservationBusy = false;
-      reservationDialog.close();
+      reservationMinimized = false;
+      if (reservationDialog.open) reservationDialog.close();
     }, true);
     if (frameDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved], [data-customer-form]")) {
       reservationFrame.contentWindow.focusFirstEditable?.();
