@@ -52,6 +52,19 @@
         .map((row) => [`${row.dataset.sourceKey}:${row.dataset.sourceIndex}`, row]));
       const used = new Set();
       const savedRows = [...body.querySelectorAll("[data-room-stay]")];
+      // Mirror each selected room-type plan into its matching room-tab row.
+      // This keeps the room type selected in the first tab visible in the assignment tab.
+      for (const stay of savedRows) {
+        const planRow = rows().find((item) => item.dataset.planId === stay.dataset.typePlanId);
+        const typeCell = stay.querySelector('[data-room-value="room-type"]') || stay.cells[1];
+        if (planRow && typeCell) {
+          typeCell.textContent = planRow.querySelector('[data-room-type-plan-field="room_type"]').value;
+        }
+      }
+      const primaryTypeCell = body.querySelector('[data-room-assignment-row] [data-room-value="room-type"]');
+      if (primaryTypeCell) {
+        primaryTypeCell.textContent = rows()[0]?.querySelector('[data-room-type-plan-field="room_type"]').value || "";
+      }
       const savedCount = savedRows.length;
       const primary = body.querySelector("[data-primary-room]");
       const baseCount = savedCount || (primary ? 0 : 1);
