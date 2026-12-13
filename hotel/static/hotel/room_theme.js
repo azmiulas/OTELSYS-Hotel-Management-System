@@ -4,6 +4,9 @@
   let storageError = false;
   let currentTheme = "light";
 
+  // Dark mode is supported only on the room-plan dashboard.
+  const isRoomPlanPage = (doc = document) => Boolean(doc.body?.classList.contains("rooms-view"));
+
   const readTheme = () => {
     try {
       currentTheme = localStorage.getItem(key) === "dark" ? "dark" : "light";
@@ -18,7 +21,7 @@
     try {
       const frameRoot = frame.contentDocument?.documentElement;
       if (!frameRoot) return;
-      if (currentTheme === "dark") frameRoot.dataset.roomTheme = "dark";
+      if (currentTheme === "dark" && isRoomPlanPage(frame.contentDocument)) frameRoot.dataset.roomTheme = "dark";
       else delete frameRoot.dataset.roomTheme;
       frame.contentDocument.querySelectorAll("iframe").forEach(syncFrame);
     } catch (error) {
@@ -43,7 +46,7 @@
 
   const applyTheme = (theme, persist = false) => {
     currentTheme = theme === "dark" ? "dark" : "light";
-    if (currentTheme === "dark") root.dataset.roomTheme = "dark";
+    if (currentTheme === "dark" && isRoomPlanPage()) root.dataset.roomTheme = "dark";
     else delete root.dataset.roomTheme;
 
     if (persist) {
