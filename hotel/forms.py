@@ -952,10 +952,21 @@ class CustomerForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
+        identity_number = (cleaned_data.get("turkish_identity_number") or "").strip()
         if cleaned_data.get("nationality") == "TC":
-            identity_number = cleaned_data.get("turkish_identity_number", "")
             if len(identity_number) != 11 or not identity_number.isascii() or not identity_number.isdigit():
                 self.add_error("turkish_identity_number", _("11 haneli T.C. kimlik numarası girin."))
+            elif Customer.objects.filter(turkish_identity_number=identity_number).exclude(pk=self.instance.pk).exists():
+                self.add_error("turkish_identity_number", _("Bu T.C. kimlik numarası başka bir müşteri kaydında zaten mevcut. Mevcut kaydı açın."))
+        document_number = (cleaned_data.get("document_number") or "").strip()
+        if document_number:
+            duplicate = Customer.objects.filter(
+                document_number__iexact=document_number,
+                document_type=cleaned_data.get("document_type", ""),
+                nationality=cleaned_data.get("nationality", ""),
+            ).exclude(pk=self.instance.pk).exists()
+            if duplicate:
+                self.add_error("document_number", _("Bu kimlik / seri numarası bu kimlik türüyle zaten kayıtlı. Mevcut kaydı açın."))
         return cleaned_data
 
 
