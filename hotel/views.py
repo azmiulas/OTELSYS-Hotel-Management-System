@@ -5820,7 +5820,6 @@ def customer_photo(request, pk):
 
 @login_required
 @require_http_methods(["GET", "POST"])
-@xframe_options_sameorigin
 @login_required
 @require_GET
 def customer_identity_lookup(request):
@@ -5848,6 +5847,7 @@ def customer_identity_lookup(request):
     return JsonResponse({"found": True, "customer_id": customer.pk, "values": values})
 
 
+@xframe_options_sameorigin
 def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_id=None):
     reservation = get_object_or_404(Reservation, pk=pk) if pk is not None else None
     guest = get_object_or_404(Guest.objects.select_related("customer"), pk=guest_pk, reservation=reservation) if guest_pk is not None else None
