@@ -28,7 +28,7 @@ from django.utils.translation import gettext as _
 
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CustomerForm,
-    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm,
+    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, FolioSaveForm,
     FolioInvoiceForm, FolioManualPriceForm, HousekeepingReportForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
 )
@@ -5076,16 +5076,15 @@ def room_folio(request, pk):
                 messages.success(request, _("Gecelik fiyat ve kur bilgileri kaydedildi."))
             return redirect("room_folio", pk=pk)
 
-    extend_form = None
+    folio_form = None
     if (
         not scope_active
-        and reservation.status == Reservation.Status.CHECKED_IN
-        and reservation.has_all_rooms_assigned
-        and reservation.check_out <= business_date
+        and reservation.room_count == 1
+        and reservation.status in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
     ):
-        extend_form = FolioExtendStayForm(
+        folio_form = FolioSaveForm(
             reservation=reservation, business_date=business_date,
-            initial={"check_out": reservation.check_out},
+            initial={"check_out": reservation.check_out, "room": reservation.room_id},
         )
     return render(request, "hotel/room_folio.html", {
         "modal": request.GET.get("modal") == "1",
@@ -5096,7 +5095,7 @@ def room_folio(request, pk):
         "displayed_currency": displayed_currency,
         "price_dialog_open": request.method == "POST" and request.POST.get("action") == "set_manual_price",
         "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
-        "extend_form": extend_form,
+        "folio_form": folio_form,
         "balance": balance,
         "selected_plan": selected_plan, "shared_folio": shared_folio, "scope_active": scope_active,
         "folio_scope_query": (
@@ -5278,6 +5277,87 @@ def room_invoice(request, pk):
         "payment_total": sum((Decimal(payment["amount"]) for payment in payment_rows), Decimal("0")),
         "draft_number": f"TASLAK-{reservation.pk:06d}",
     })
+
+
+@login_required
+@require_POST
+def save_folio(request, pk):
+    target_url = reverse("room_folio", args=[pk])
+    with transaction.atomic():
+        day = lock_business_day()
+        reservation = get_object_or_404(
+            Reservation.objects.select_for_update().select_related("room"), pk=pk,
+        )
+        if (
+            reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
+            or reservation.room_count != 1
+        ):
+            messages.error(request, _("Bu folyo kapsamındaki oda bilgileri bu ekrandan düzenlenemiyor."))
+            return redirect(target_url)
+        form = FolioSaveForm(request.POST, reservation=reservation, business_date=day.date)
+        if not form.is_valid():
+            for errors in form.errors.values():
+                for error in errors:
+                    messages.error(request, error)
+            return redirect(target_url)
+        checkout = form.cleaned_data["check_out"]
+        target_room = form.cleaned_data["room"]
+        source_room = reservation.room
+        if target_room:
+            locked_rooms = list(Room.objects.select_for_update().filter(
+                pk__in=[room.pk for room in (source_room, target_room) if room],
+            ).order_by("pk"))
+            if not room_available_for_stay(
+                target_room, reservation.check_in, checkout,
+                ignore_reservation_id=reservation.pk,
+            ):
+                messages.error(request, _("Seçilen oda bu konaklama tarihleri için müsait değil."))
+                return redirect(target_url)
+        old_checkout = reservation.check_out
+        old_room_number = source_room.number if source_room else ""
+        new_room_number = target_room.number if target_room else ""
+        checkout_changed = old_checkout != checkout
+        room_changed = reservation.room_id != (target_room.pk if target_room else None)
+        if checkout_changed:
+            reservation.check_out = checkout
+        if room_changed:
+            reservation.room = target_room
+        if checkout_changed or room_changed:
+            reservation.save(update_fields=["check_out", "room"])
+            if room_changed:
+                if source_room:
+                    ReservationRoomPlan.objects.filter(
+                        reservation=reservation, room=source_room,
+                    ).update(room=target_room)
+                    Guest.objects.filter(reservation=reservation, room=source_room).update(room=target_room)
+                    RoomDateLock.objects.filter(
+                        reservation=reservation, room=source_room,
+                    ).delete()
+                    if reservation.status == Reservation.Status.CHECKED_IN:
+                        source_room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                        source_room.housekeeping_updated_at = timezone.now()
+                        source_room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+                if target_room:
+                    _log_reservation_activity(
+                        reservation=reservation, user=request.user,
+                        activity_code="folio_room_changed",
+                        description=_("Folyo ekranından oda değiştirildi."),
+                        room=target_room, old_value=old_room_number,
+                        new_value=new_room_number,
+                    )
+            if checkout_changed:
+                _log_reservation_activity(
+                    reservation=reservation, user=request.user,
+                    activity_code="folio_checkout_changed",
+                    description=_("Folyo ekranından çıkış tarihi güncellendi."),
+                    room=target_room or source_room,
+                    old_value=old_checkout.isoformat(),
+                    new_value=checkout.isoformat(),
+                )
+            messages.success(request, _("Folyo değişiklikleri kaydedildi."))
+        else:
+            messages.info(request, _("Kaydedilecek bir değişiklik bulunamadı."))
+    return redirect(target_url)
 
 
 @login_required
