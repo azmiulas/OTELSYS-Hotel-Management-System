@@ -5887,7 +5887,20 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
         messages.error(request, _("Misafir bilgileri yalnızca check-in yapılmış konaklamaya eklenebilir."))
         return redirect("reservation_detail", pk=pk)
     if guest:
-        customer = guest.customer
+        # The customer ID submitted by the form is authoritative when an old
+        # customer record was selected in the identity lookup. This ensures
+        # saving edits updates that Customer row instead of creating a new one.
+        customer_id = (
+            request.POST.get("customer") if request.method == "POST" else request.GET.get("customer")
+        )
+        if customer_id and (
+            not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18
+        ):
+            raise Http404
+        customer = (
+            get_object_or_404(Customer, pk=customer_id)
+            if customer_id else guest.customer
+        )
         initial = {field: getattr(guest, field) for field in CUSTOMER_GUEST_FIELDS}
         if guest.vehicle_plate is not None:
             initial["vehicle_plate"] = guest.vehicle_plate
