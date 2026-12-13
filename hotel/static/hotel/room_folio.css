@@ -986,3 +986,13 @@ td [contenteditable="true"]:focus,
   font: 11px Arial, sans-serif !important;
   box-shadow: none !important;
 }
+
+
+/* Final checkout date border: exactly 1 pixel around the date value. */
+.folio-details .folio-detail-grid .folio-field:has(> label.sr-only + input[type="date"]) > input[type="date"] {
+  box-sizing: border-box !important;
+  border: 1px solid #111 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: #fff !important;
+}
