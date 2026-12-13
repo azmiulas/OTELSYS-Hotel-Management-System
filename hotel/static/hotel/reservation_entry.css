@@ -57,6 +57,26 @@
   border-radius: 0; background: #fff; color: #0b0f16; font: 11px Arial, sans-serif;
 }
 .entry-control select { padding: 0 2px; }
+.reservation-entry .entry-control select,
+.reservation-entry .reservation-room-fields select,
+.reservation-entry .room-assignment-table select {
+  color-scheme: light;
+}
+.reservation-entry select option {
+  background: #fff;
+  color: #111;
+}
+html[data-room-theme="dark"] .reservation-entry .entry-control select,
+html[data-room-theme="dark"] .reservation-entry .reservation-room-fields select,
+html[data-room-theme="dark"] .reservation-entry .room-assignment-table select {
+  color-scheme: dark;
+  background: #101a29;
+  color: #e6edf3;
+}
+html[data-room-theme="dark"] .reservation-entry select option {
+  background: #101a29;
+  color: #e6edf3;
+}
 .reservation-entry .entry-control input:not(:disabled):is(:hover, :focus),
 .reservation-entry .entry-control select:not(:disabled):is(:hover, :focus) { background: #ffffc0; }
 .reservation-entry .entry-control select option { background: #fff; }
