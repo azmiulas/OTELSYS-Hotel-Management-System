@@ -16,7 +16,7 @@ from django.core import signing
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, F, Max, Prefetch, Q, Sum
+from django.db.models import Count, F, Max, Q, Sum
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -1098,11 +1098,7 @@ def rooms_dashboard(request):
             | Q(status=Reservation.Status.CHECKED_OUT, checked_in_on=business_day.date)
             | Q(status=Reservation.Status.CHECKED_OUT, checked_out_on=business_day.date),
         ).select_related("room").prefetch_related(
-            Prefetch(
-                "guests",
-                queryset=Guest.objects.select_related("room", "room_plan__room", "customer").order_by("created_at", "pk"),
-            ),
-            "payments", "additional_room_assignments__room", "room_plans__room",
+            "guests", "payments", "additional_room_assignments__room", "room_plans__room",
         ).distinct()
     )
     room_guests_by_room = defaultdict(list)
@@ -1115,20 +1111,11 @@ def rooms_dashboard(request):
     for guest in active_room_guests:
         room_guests_by_room[guest.room_id].append(guest)
     reservations_by_room = defaultdict(list)
-    reservation_guests_by_room = defaultdict(list)
     for reservation in reservations:
         if reservation.room_id:
             reservations_by_room[reservation.room_id].append(reservation)
         for assignment in reservation.additional_room_assignments.all():
             reservations_by_room[assignment.room_id].append(reservation)
-        for guest in reservation.guests.all():
-            assigned_room_id = guest.room_id or (
-                guest.room_plan.room_id if guest.room_plan_id and guest.room_plan else None
-            )
-            if assigned_room_id is None and reservation.room_count == 1:
-                assigned_room_id = reservation.room_id
-            if assigned_room_id:
-                reservation_guests_by_room[(reservation.pk, assigned_room_id)].append(guest)
     room_cards = []
     for room in rooms:
         candidates = []
@@ -1148,10 +1135,7 @@ def rooms_dashboard(request):
         ]
         active.sort(key=lambda item: (item[2] == Reservation.Status.CHECKED_IN, item[0].pk), reverse=True)
         selected = active[0] if active else None
-        displayed_room_guests = (
-            list(reservation_guests_by_room[(selected[0].pk, room.pk)])
-            if selected else []
-        )
+        displayed_room_guests = list(room_guests_by_room[room.pk])
         if selected and selected[2] == Reservation.Status.CHECKED_IN:
             owner_first = selected[0].guest_first_name.strip()
             owner_last = selected[0].guest_last_name.strip()
