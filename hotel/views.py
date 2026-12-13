@@ -625,6 +625,7 @@ def reservation_create(request):
 @xframe_options_sameorigin
 @require_http_methods(["GET", "POST"])
 def reservation_screen(request, pk):
+    modal = request.GET.get("modal") == "1" or request.POST.get("modal") == "1"
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
     business_date = current_business_day().date
     if request.method == "POST":
@@ -649,7 +650,7 @@ def reservation_screen(request, pk):
                         reservation.status = Reservation.Status.CANCELLED
                     reservation.save()
                     messages.success(request, _("Rezervasyon bilgileri kaydedildi."))
-                    return redirect("reservation_screen", pk=pk)
+                    return redirect(f"{reverse('reservation_screen', args=[pk])}{'?modal=1' if modal else ''}")
     else:
         initial_status = reservation.booking_status
         if reservation.status == Reservation.Status.CANCELLED:
@@ -662,7 +663,7 @@ def reservation_screen(request, pk):
     form.fields["check_in"].disabled = True
     form.fields["booking_status"].disabled = True
     form.initial["check_in"] = reservation.check_in
-    return render(request, "hotel/reservation_form.html", {"form": form, "reservation": reservation, "status_form": status_form})
+    return render(request, "hotel/reservation_form.html", {"form": form, "reservation": reservation, "status_form": status_form, "modal": modal})
 
 @login_required
 def reservation_detail(request, pk):
