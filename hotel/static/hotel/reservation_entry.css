@@ -522,3 +522,65 @@ td [contenteditable="true"]:focus,
     flex: 0 0 auto;
   }
 }
+
+
+/* Standalone reservation popup: remove the inherited dashboard masthead and
+   keep only the reservation caption fixed while the form content scrolls. */
+body.reservation-entry-view .topbar,
+body.reservation-entry-view .workspace-navigation {
+  display: none !important;
+}
+body.reservation-entry-view {
+  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
+}
+.reservation-entry-view .reservation-entry-page {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.reservation-entry-view .reservation-entry {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.reservation-entry-view .reservation-title {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.reservation-entry-view .reservation-title > strong {
+  flex: 0 0 auto;
+}
+.reservation-entry-view .reservation-title > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.reservation-entry-view .reservation-window-controls {
+  flex: 0 0 auto;
+  margin: -5px -9px -5px 0;
+}
+.reservation-entry-view .reservation-window-controls button {
+  display: none;
+}
+.reservation-entry-view .reservation-window-controls a {
+  width: 42px;
+  min-height: 36px;
+  font-size: 22px;
+}
+.reservation-entry-view .reservation-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
