@@ -276,6 +276,7 @@ if (roomPicker && reservationForm) {
     combinedSaveButton.addEventListener("click", async () => {
       const roomOptionsForm = document.getElementById("room-options-form");
       if (!roomOptionsForm) {
+        reservationForm.action = combinedSaveButton.dataset.saveAction || reservationForm.action;
         reservationForm.requestSubmit();
         return;
       }
@@ -293,6 +294,7 @@ if (roomPicker && reservationForm) {
           combinedSaveButton.disabled = false;
           return;
         }
+        reservationForm.action = combinedSaveButton.dataset.saveAction || reservationForm.action;
         reservationForm.requestSubmit();
       } catch {
         window.alert("Oda bilgileri kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.");
