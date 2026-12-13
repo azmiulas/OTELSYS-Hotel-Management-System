@@ -78,7 +78,11 @@ reservationFrame.addEventListener("load", () => {
       if (reservationDialog.open) reservationDialog.close();
     }, true);
     if (frameDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved], [data-customer-form]")) {
-      reservationFrame.contentWindow.focusFirstEditable?.();
+      // Only operational entry screens should receive initial input focus.
+      // Customer cards must remain keyboard-free until the user taps a field.
+      if (frameDocument.querySelector("[data-reservation-form], [data-walk-in-form]")) {
+        reservationFrame.contentWindow.focusFirstEditable?.();
+      }
       return;
     }
   } catch (error) {
