@@ -85,6 +85,7 @@
           <li class="menu-separator" aria-disabled="true">{% translate "Oda Bağlama Kayıtları" %}</li>
           <li aria-disabled="true">{% translate "Oda/Folyo Transfer Hareketleri" %}</li>
           <li aria-disabled="true">{% translate "Oda Müşteri Değiştirme Hareketleri" %}</li>
+          <li class="menu-separator submenu-link"><a href="{% url 'activity_log' %}?period=all">{% translate "Log Kayıtları" %}</a></li>
         </ul>
       </details>
       <a target="_blank" rel="noopener" href="{% url 'night_audit' %}"{% if request.resolver_match.url_name == "night_audit" %} aria-current="page"{% endif %}>{% translate "Gün Sonu" %}</a>
