@@ -758,3 +758,12 @@ td [contenteditable="true"]:focus,
   .folio-modal-view .folio-title-room { grid-column: 2; grid-row: 1; }
   .folio-modal-view .folio-title > span:last-of-type { grid-column: 1 / -1; }
 }
+
+
+/* Keep guest names readable when the device/browser uses dark appearance. */
+@media (prefers-color-scheme: dark) {
+  .folio-view .guest-table tbody td {
+    color: #fff !important;
+    -webkit-text-fill-color: #fff;
+  }
+}
