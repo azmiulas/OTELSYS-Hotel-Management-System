@@ -767,3 +767,11 @@ td [contenteditable="true"]:focus,
     -webkit-text-fill-color: #fff;
   }
 }
+
+
+/* In-app dark mode is detected from the rendered guest-row background. */
+.folio-view.folio-dark-guest-contrast .guest-table tbody td,
+.folio-view.folio-dark-guest-contrast .guest-table tbody td a {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
