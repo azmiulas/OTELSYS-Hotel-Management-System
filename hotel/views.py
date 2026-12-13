@@ -3200,7 +3200,7 @@ def activity_log(request):
     if room_no:
         manual_qs = manual_qs.filter(Q(room_plan__room__number__icontains=room_no) | Q(reservation__room__number__icontains=room_no))
         payment_qs = payment_qs.filter(Q(room_plan__room__number__icontains=room_no) | Q(reservation__room__number__icontains=room_no))
-        audit_qs = audit_qs.filter(Q(room_plan__room_number__icontains=room_no) | Q(room_number__icontains=room_no))
+        audit_qs = audit_qs.filter(Q(room_plan__room__number__icontains=room_no) | Q(room_number__icontains=room_no))
     for item in manual_qs[:2000]:
         posting_rows.append({
             "created_at": item.created_at, "reservation_number": item.reservation.reservation_id,
