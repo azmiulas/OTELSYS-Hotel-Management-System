@@ -948,3 +948,41 @@ td [contenteditable="true"]:focus,
   font: 16px Arial, sans-serif !important;
   box-shadow: none !important;
 }
+
+
+/* Checkout date: draw the frame on a dedicated wrapper, not the native date input. */
+.folio-details .checkout-date-frame {
+  display: flex !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 4px !important;
+  border: 2px solid #111 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  color: #111 !important;
+  overflow: hidden !important;
+  font: 11px Arial, sans-serif !important;
+  box-shadow: none !important;
+}
+.folio-details .checkout-date-frame input[type="date"] {
+  display: block !important;
+  flex: 1 1 auto !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  color: #111 !important;
+  -webkit-text-fill-color: #111 !important;
+  font: 11px Arial, sans-serif !important;
+  box-shadow: none !important;
+}
