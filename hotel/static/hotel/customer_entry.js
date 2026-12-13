@@ -44,16 +44,32 @@
 
   const form = document.querySelector("#customer-form");
   const customerId = form.querySelector('input[name="customer"]');
-  const tcField = form.querySelector("#id_turkish_identity_number");
   const documentField = form.querySelector("#id_document_number");
   const documentTypeField = form.querySelector("#id_document_type");
   const nationalityField = form.querySelector("#id_nationality");
+  const tcField = form.querySelector("#id_turkish_identity_number");
+  function syncIdentityFieldState() {
+    if (!tcField || !nationalityField) return;
+    const isTurkish = nationalityField.value === "TC";
+    tcField.disabled = !isTurkish;
+    tcField.setAttribute("aria-disabled", String(!isTurkish));
+    if (!isTurkish) {
+      tcField.value = "";
+      tcField.removeAttribute("required");
+    }
+  }
+  nationalityField?.addEventListener("change", () => {
+    identityLookupKey = "";
+    syncIdentityFieldState();
+    lookupExistingCustomer();
+  });
+  syncIdentityFieldState();
   let identityLookupTimer = null;
   let identityLookupKey = "";
   async function lookupExistingCustomer() {
     const tc = (tcField?.value || "").trim();
     const documentNumber = (documentField?.value || "").trim();
-    const isTcReady = tc.length === 11 && /^[0-9]{11}$/.test(tc);
+    const isTcReady = nationalityField?.value === "TC" && tc.length === 11 && /^[0-9]{11}$/.test(tc);
     const isDocumentReady = documentNumber.length >= 3 && documentTypeField?.value && nationalityField?.value;
     if (!isTcReady && !isDocumentReady) return;
     const key = [tc, documentNumber, documentTypeField?.value || "", nationalityField?.value || ""].join("|");
