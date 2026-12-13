@@ -600,6 +600,7 @@ function initializeRoomCards(root = document) {
       if (lastTouchCard === card && now - lastTouchTime <= 700) {
         lastTouchCard = null;
         if (card.hasAttribute("data-reservation-modal")) window.openReservationDialog(card);
+        else if (card.hasAttribute("data-folio-modal")) window.openFolioDialog?.(card);
         else window.location.assign(card.href);
       } else {
         lastTouchCard = card;
@@ -618,6 +619,7 @@ function initializeRoomCards(root = document) {
     event.preventDefault();
     if (touchClick) return;
     if (card.hasAttribute("data-reservation-modal")) window.openReservationDialog(card);
+    else if (card.hasAttribute("data-folio-modal")) window.openFolioDialog?.(card);
     else window.open(card.href, "_blank", "noopener");
   });
   room.addEventListener("contextmenu", (event) => {
