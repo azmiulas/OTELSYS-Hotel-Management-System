@@ -24,8 +24,13 @@ if (roomPicker && reservationForm) {
   };
 
   const selectRoom = (room) => {
+    // New-reservation room rows store their chosen room in a row-specific
+    // hidden input. Do not fall back to the main reservation room field.
     const field = activeCell.querySelector("[data-room-picker-value]")
-      || activeCell.querySelector('[name="assigned_room_id"]') || roomField;
+      || activeCell.querySelector('[name="new_room_assigned_room_id"]')
+      || activeCell.querySelector('[name="assigned_room_id"]')
+      || activeCell.querySelector('[name="room_plan_room_id"]')
+      || roomField;
     field.value = room.id;
     activeCell.dataset.roomNumber = room.number;
     const display = activeCell.querySelector("[data-room-number-display]");
