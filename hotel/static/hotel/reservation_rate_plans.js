@@ -650,6 +650,10 @@
       applyRates();
     }
   });
+  dialog.querySelector("[data-daily-rate-top-close]").addEventListener("click", () => {
+    dialog.querySelector("[data-daily-rate-close]").click();
+  });
+
   dialog.querySelector("[data-daily-rate-close]").addEventListener("click", () => {
     if (!toggle.checked) {
       applyRates();
