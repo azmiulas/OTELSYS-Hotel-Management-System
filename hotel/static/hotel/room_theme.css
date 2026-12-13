@@ -131,3 +131,272 @@ dialog.room-transfer-type-dialog .room-transfer-type-actions button:focus-visibl
 dialog.room-transfer-type-dialog::backdrop {
   background: rgba(0, 0, 0, 0.48) !important;
 }
+
+
+/* Global OTELSYS theme: this stylesheet is loaded by every page, including popup iframe documents. */
+html[data-room-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e6edf3;
+  --muted: #9aa7b7;
+  --line: #354253;
+  --surface: #182231;
+  --canvas: #0d1420;
+  --blue: #65a9ff;
+}
+html[data-room-theme="dark"] body {
+  color: #e6edf3;
+  background: #0d1420;
+}
+html[data-room-theme="dark"] .page,
+html[data-room-theme="dark"] .reservation-entry-page,
+html[data-room-theme="dark"] .reservation-plan-page,
+html[data-room-theme="dark"] .reservation-day-main,
+html[data-room-theme="dark"] .table-wrap,
+html[data-room-theme="dark"] .form-panel,
+html[data-room-theme="dark"] .detail-panel,
+html[data-room-theme="dark"] .check-in-panel,
+html[data-room-theme="dark"] .guest-fields,
+html[data-room-theme="dark"] .cash-dashboard,
+html[data-room-theme="dark"] .assistant-panel,
+html[data-room-theme="dark"] .assistant-history {
+  color: #e6edf3;
+  background-color: #182231;
+  border-color: #354253;
+}
+html[data-room-theme="dark"] .topbar,
+html[data-room-theme="dark"] .workspace-inner,
+html[data-room-theme="dark"] .workspace-navigation,
+html[data-room-theme="dark"] .workspace-submenu-options,
+html[data-room-theme="dark"] .room-actions-menu,
+html[data-room-theme="dark"] .room-status-submenu form,
+html[data-room-theme="dark"] .room-info,
+html[data-room-theme="dark"] .room-info-empty {
+  color: #e6edf3;
+  background-color: #182231;
+  border-color: #354253;
+}
+html[data-room-theme="dark"] .room-actions-menu a:hover,
+html[data-room-theme="dark"] .room-actions-menu button:hover:not(:disabled),
+html[data-room-theme="dark"] .room-status-submenu button:hover,
+html[data-room-theme="dark"] .workspace-navigation a:hover,
+html[data-room-theme="dark"] .workspace-navigation button:hover {
+  background: #2a3a4e;
+  color: #fff;
+}
+html[data-room-theme="dark"] .field label,
+html[data-room-theme="dark"] .guest-fields legend,
+html[data-room-theme="dark"] .detail-panel dt,
+html[data-room-theme="dark"] .legend,
+html[data-room-theme="dark"] .muted,
+html[data-room-theme="dark"] .eyebrow,
+html[data-room-theme="dark"] .account,
+html[data-room-theme="dark"] .field-hint {
+  color: #a9b8c9;
+}
+html[data-room-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-room-theme="dark"] select,
+html[data-room-theme="dark"] textarea {
+  color-scheme: dark;
+  color: #e6edf3;
+  background-color: #101a29;
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] input::placeholder,
+html[data-room-theme="dark"] textarea::placeholder {
+  color: #8b9aad;
+}
+html[data-room-theme="dark"] input:disabled,
+html[data-room-theme="dark"] select:disabled,
+html[data-room-theme="dark"] textarea:disabled {
+  color: #9aa7b7;
+  background-color: #202c3b;
+}
+html[data-room-theme="dark"] table th,
+html[data-room-theme="dark"] table td {
+  color: #dce6f1;
+  border-color: #3b4b60;
+}
+html[data-room-theme="dark"] table th {
+  background: #26364a;
+  color: #c6d5e5;
+}
+html[data-room-theme="dark"] table tbody tr:nth-child(even) td {
+  background-color: #1b2939;
+}
+html[data-room-theme="dark"] .status,
+html[data-room-theme="dark"] .housekeeping-count,
+html[data-room-theme="dark"] .housekeeping-toolbar,
+html[data-room-theme="dark"] .room-filter-actions button,
+html[data-room-theme="dark"] .room-filter-actions a,
+html[data-room-theme="dark"] .secondary {
+  color: #dce6f1;
+  background: #26364a;
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] .primary { color: #fff; background: #176b3a; }
+html[data-room-theme="dark"] .primary:hover { background: #218548; }
+html[data-room-theme="dark"] button:not(.primary):not(.danger):not(.room-card):not(.room-theme-toggle) {
+  color: #e6edf3;
+}
+html[data-room-theme="dark"] dialog,
+html[data-room-theme="dark"] .reservation-dialog,
+html[data-room-theme="dark"] .reservation-search-dialog,
+html[data-room-theme="dark"] .payment-dialog,
+html[data-room-theme="dark"] .folio-dialog,
+html[data-room-theme="dark"] .shared-confirmation,
+html[data-room-theme="dark"] .room-block-duration-dialog,
+html[data-room-theme="dark"] .folio-price-dialog,
+html[data-room-theme="dark"] .folio-cancel-dialog,
+html[data-room-theme="dark"] .customer-detail-dialog {
+  color: #e6edf3;
+  background: #182536;
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] .shared-confirmation-title,
+html[data-room-theme="dark"] .folio-price-title,
+html[data-room-theme="dark"] .folio-cancel-title {
+  color: #e6edf3;
+  background: #26364a;
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] .shared-confirmation p,
+html[data-room-theme="dark"] .reservation-dialog-error,
+html[data-room-theme="dark"] .payment-dialog-error {
+  color: #e6edf3;
+  background: #182536;
+}
+html[data-room-theme="dark"] .reservation-restore {
+  color: #e6edf3;
+  background: #26364a;
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] .reservation-dialog::backdrop,
+html[data-room-theme="dark"] .payment-dialog::backdrop,
+html[data-room-theme="dark"] .folio-dialog::backdrop,
+html[data-room-theme="dark"] dialog::backdrop {
+  background: #020711aa;
+}
+
+/* Folio detail screens and their nested dialogs. */
+html[data-room-theme="dark"] .folio-view,
+html[data-room-theme="dark"] .folio-view .folio,
+html[data-room-theme="dark"] .folio-view .workspace-inner,
+html[data-room-theme="dark"] .folio-view .folio-toolbar,
+html[data-room-theme="dark"] .folio-view .folio-guests,
+html[data-room-theme="dark"] .folio-view .folio-details,
+html[data-room-theme="dark"] .folio-view .folio-ledger,
+html[data-room-theme="dark"] .folio-view .folio-summary,
+html[data-room-theme="dark"] .folio-view .folio-pagination,
+html[data-room-theme="dark"] .folio-view .folio-ledger-footer,
+html[data-room-theme="dark"] .folio-view .folio-statusbar,
+html[data-room-theme="dark"] .folio-view .folio-room-balances {
+  color: #e6edf3;
+  background-color: #182536;
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] .folio-view .folio-title,
+html[data-room-theme="dark"] .folio-view .folio-table th,
+html[data-room-theme="dark"] .folio-view .folio-pagination,
+html[data-room-theme="dark"] .folio-view .folio-ledger-footer,
+html[data-room-theme="dark"] .folio-view .folio-statusbar {
+  color: #e6edf3;
+  background: #26364a;
+}
+html[data-room-theme="dark"] .folio-view .folio-table th,
+html[data-room-theme="dark"] .folio-view .folio-table td {
+  color: #dce6f1;
+  border-color: #46566b;
+  background: #182536;
+}
+html[data-room-theme="dark"] .folio-view .folio-table tbody tr:nth-child(even) td {
+  background: #202f42;
+}
+html[data-room-theme="dark"] .folio-view .guest-table tbody tr[data-guest-row] td,
+html[data-room-theme="dark"] .folio-view .guest-table tbody tr:first-child td:not(.empty-row),
+html[data-room-theme="dark"] .folio-view .movement-table tbody tr.payment-row td,
+html[data-room-theme="dark"] .folio-view .movement-table tbody tr.movement-active td {
+  color: #dce6f1;
+  background: #1b2939;
+}
+html[data-room-theme="dark"] .folio-view .guest-table tbody tr.guest-row-active td,
+html[data-room-theme="dark"] .folio-view .movement-table tbody tr.movement-row-active td {
+  color: #fff !important;
+  background: #315b8b !important;
+}
+html[data-room-theme="dark"] .folio-view .folio-field span,
+html[data-room-theme="dark"] .folio-view .folio-field span.blank,
+html[data-room-theme="dark"] .folio-view .summary-counts span,
+html[data-room-theme="dark"] .folio-view .summary-field strong,
+html[data-room-theme="dark"] .folio-view .folio-room-balances {
+  color: #e6edf3;
+  background: #26364a;
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] .folio-view .folio-field span.balance {
+  color: #fff;
+  background: #a91f2b;
+}
+html[data-room-theme="dark"] .folio-view .folio-note,
+html[data-room-theme="dark"] .folio-view .folio-note textarea {
+  color: #fff;
+  background: #8f1018;
+}
+html[data-room-theme="dark"] .folio-view .folio-toolbar a,
+html[data-room-theme="dark"] .folio-view .folio-toolbar button,
+html[data-room-theme="dark"] .folio-view .folio-detail-actions a,
+html[data-room-theme="dark"] .folio-view .folio-detail-actions button,
+html[data-room-theme="dark"] .folio-view .folio-menu > summary,
+html[data-room-theme="dark"] .folio-view .folio-menu-options,
+html[data-room-theme="dark"] .folio-view .movement-menu,
+html[data-room-theme="dark"] .folio-view .folio-price-actions button,
+html[data-room-theme="dark"] .folio-view .folio-cancel-actions button {
+  color: #e6edf3;
+  background: #26364a;
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] .folio-view .folio-menu-options button,
+html[data-room-theme="dark"] .folio-view .movement-menu button {
+  color: #e6edf3;
+  background: transparent;
+}
+html[data-room-theme="dark"] .folio-view .folio-menu-options button:hover,
+html[data-room-theme="dark"] .folio-view .movement-menu button:hover:not(:disabled) {
+  color: #fff;
+  background: #344b66;
+}
+html[data-room-theme="dark"] .folio-view .folio-field input,
+html[data-room-theme="dark"] .folio-view .folio-price-fields input,
+html[data-room-theme="dark"] .folio-view .folio-price-fields select,
+html[data-room-theme="dark"] .folio-view .folio-cancel-fields select {
+  color: #e6edf3;
+  background: #101a29;
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] .folio-view .folio-ledger-footer strong {
+  color: #e6edf3;
+  background: #101a29;
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] .folio-view .folio-statusbar span {
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] .folio-view .folio-cancel-fields span {
+  color: #e6edf3;
+  background: #26364a;
+  border-color: #46566b;
+}
+html[data-room-theme="dark"] .folio-view .folio-pagination a,
+html[data-room-theme="dark"] .folio-view .folio-ledger-footer a {
+  color: #83bdff;
+}
+html[data-room-theme="dark"] .folio-view .folio-table .empty-row {
+  color: #a9b8c9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-room-theme="dark"] body,
+  html[data-room-theme="dark"] dialog,
+  html[data-room-theme="dark"] .page,
+  html[data-room-theme="dark"] .folio {
+    transition: background-color .12s ease, color .12s ease;
+  }
+}
