@@ -1174,3 +1174,26 @@ td [contenteditable="true"]:focus,
   color: #111 !important;
   -webkit-text-fill-color: #111 !important;
 }
+
+
+/* Remove the native inner date-control frame; keep only the outer field border. */
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"]::-webkit-datetime-edit,
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"]::-webkit-datetime-edit-text,
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"]::-webkit-datetime-edit-month-field,
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"]::-webkit-datetime-edit-day-field,
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame input[type="date"]::-webkit-datetime-edit-year-field {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
