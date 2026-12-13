@@ -35,6 +35,25 @@
     const guestCountField = form.elements.guest_count;
     const priceField = form.elements.price;
     const currencyField = form.elements.currency;
+    const syncSingleRoomControl = (control, targetName) => {
+      const target = form.elements.namedItem(targetName);
+      if (!target || !control) return;
+      if (control.value && [...(control.options || [])].some((option) => option.value === control.value)) {
+        target.value = control.value;
+      } else if (control.tagName !== "SELECT") {
+        target.value = control.value;
+      }
+      control.addEventListener("change", () => {
+        target.value = control.value;
+        target.dispatchEvent(new Event("change", {bubbles: true}));
+      });
+    };
+    for (const control of form.querySelectorAll("[data-single-room-field]")) {
+      syncSingleRoomControl(control, control.dataset.singleRoomField);
+    }
+    for (const control of form.querySelectorAll("[data-single-room-date]")) {
+      syncSingleRoomControl(control, control.dataset.singleRoomDate);
+    }
     const restoredNewRows = JSON.parse(document.querySelector("#new-room-values")?.textContent || "[]");
     const legacyRates = JSON.parse(document.querySelector("#legacy-daily-rates")?.textContent || "{}") || {};
     const summary = form.querySelector("[data-daily-price-summary]");
@@ -595,6 +614,12 @@
   });
 
   form.addEventListener("click", (event) => {
+    const singleRoomRateButton = event.target.closest("[data-daily-rate-open]");
+    if (singleRoomRateButton && !singleRoomRateButton.disabled && !planList.contains(singleRoomRateButton)) {
+      const planRow = rows().find((row) => row.dataset.planId === singleRoomRateButton.dataset.planId);
+      if (planRow) openRateDialog(planRow);
+      return;
+    }
     const button = event.target.closest("[data-room-daily-rate-open], [data-new-room-daily-rate-open]");
     if (!button) return;
     const roomRow = button.closest("[data-room-preview], [data-room-stay]");
