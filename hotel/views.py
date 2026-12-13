@@ -5334,6 +5334,11 @@ def save_folio(request, pk):
         if description_changed:
             reservation.reservation_description = description
         if checkout_changed or room_changed or description_changed:
+            logger.info(
+                "FOLIO_SAVE reservation_pk=%s checkout_changed=%s room_changed=%s description_changed=%s old_checkout=%s new_checkout=%s",
+                reservation.pk, checkout_changed, room_changed, description_changed,
+                old_checkout, checkout,
+            )
             update_fields = []
             if checkout_changed: update_fields.append("check_out")
             if room_changed: update_fields.append("room")
