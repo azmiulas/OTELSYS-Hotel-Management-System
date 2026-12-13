@@ -3837,7 +3837,12 @@ def reservation_edit(request, pk):
             plan_id = int(request.POST.get("room_type_plan", ""))
         except (TypeError, ValueError):
             plan_id = None
-        plan = reservation.room_type_plans.filter(pk=plan_id).first()
+        plan = reservation.room_type_plans.filter(pk=plan_id).first() if plan_id else None
+        create_legacy_plan = (
+            plan_id is None
+            and reservation.status == Reservation.Status.CHECKED_IN
+            and not reservation.room_type_plans.exists()
+        )
         return_screen = request.POST.get("return_screen") == "on"
         rate_url = (
             f'{reverse("reservation_edit", args=[pk])}?daily_rate_plan={plan_id or ""}'
@@ -3852,7 +3857,7 @@ def reservation_edit(request, pk):
                 messages.error(request, _("Geçerli bir oda planı seçin."))
                 return redirect(return_url)
             rate_url += f"&daily_rate_room={raw_room_plan}"
-        if plan is None or reservation.status not in editable_statuses:
+        if (plan is None and not create_legacy_plan) or reservation.status not in editable_statuses:
             messages.error(request, _("Günlük fiyat planı bulunamadı veya artık düzenlenemiyor."))
             return redirect(f'{reverse("reservation_edit", args=[pk])}?modal={int(modal)}')
 
@@ -3861,10 +3866,27 @@ def reservation_edit(request, pk):
             locked = get_object_or_404(
                 Reservation.objects.select_for_update(), pk=pk,
             )
-            locked_plan = get_object_or_404(
-                ReservationRoomTypePlan.objects.select_for_update(),
-                pk=plan.pk, reservation=locked,
-            )
+            if create_legacy_plan:
+                locked_plan = locked.room_type_plans.select_for_update().order_by("position").first()
+                if locked_plan is None:
+                    locked_plan = ReservationRoomTypePlan.objects.create(
+                        reservation=locked, position=1,
+                        room_type=locked.room_type,
+                        room_count=locked.room_count,
+                        guest_count=locked.guest_count,
+                        price=locked.price,
+                        currency=locked.currency,
+                        channel_room_type=locked.room_type,
+                    )
+                rate_url = (
+                    f'{reverse("reservation_edit", args=[pk])}?daily_rate_plan={locked_plan.pk}'
+                    f'&return_screen={int(return_screen)}&modal={int(modal)}'
+                )
+            else:
+                locked_plan = get_object_or_404(
+                    ReservationRoomTypePlan.objects.select_for_update(),
+                    pk=plan.pk, reservation=locked,
+                )
             rate_start, rate_end = locked.check_in, locked.check_out
             room_plan = None
             if raw_room_plan:
