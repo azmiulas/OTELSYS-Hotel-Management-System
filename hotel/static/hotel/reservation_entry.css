@@ -570,18 +570,34 @@ body.reservation-entry-view {
   margin: -5px -9px -5px 0;
 }
 .reservation-entry-view .reservation-window-controls button {
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 27px;
+  min-width: 27px;
+  height: 24px;
+  min-height: 24px;
+  margin-left: 4px;
+  padding: 0;
+  border: 1px solid #9da6b2;
+  border-radius: 2px;
+  background: linear-gradient(#ffffff, #e7e9ed);
+  color: #20242a;
+  font: 18px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+.reservation-entry-view .reservation-window-controls button:hover {
+  background: linear-gradient(#f8f9fb, #d9dee6);
+  border-color: #737e8c;
 }
 .reservation-entry-view .reservation-window-controls button[data-reservation-close] {
-  display: inline-flex;
-  width: 42px;
-  min-height: 36px;
-  font-size: 22px;
-  background: #c42b1c;
-  color: #fff;
+  background: linear-gradient(#ffffff, #e7e9ed);
+  color: #20242a;
 }
 .reservation-entry-view .reservation-window-controls button[data-reservation-close]:hover {
-  background: #a91f14;
+  background: #c42b1c;
+  border-color: #a91f14;
   color: #fff;
 }
 .reservation-entry-view .reservation-window-controls a {
