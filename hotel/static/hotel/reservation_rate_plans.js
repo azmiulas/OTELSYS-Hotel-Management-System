@@ -263,8 +263,10 @@
         const priceValue = row.querySelector('[data-room-type-plan-field="price"]').value;
         const basePrice = priceValue === "" ? NaN : Number(priceValue);
         const currency = row.querySelector('[data-room-type-plan-field="currency"]').value;
-        if (!Number.isInteger(roomCount) || roomCount < 1 ||
-            !Number.isFinite(basePrice) || basePrice < 0 || !currency) {
+        // A complete set of nightly rates can calculate the stay even when
+        // the plan's fallback/base price is blank. The nightly loop below
+        // validates the actual amount for every service date.
+        if (!Number.isInteger(roomCount) || roomCount < 1 || !currency) {
           incomplete = true;
           continue;
         }
