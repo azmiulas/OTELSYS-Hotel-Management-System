@@ -548,32 +548,22 @@
       price.setAttribute("aria-label", "Fiyat");
       priceCell.append(price);
 
-      const freeCell = document.createElement("td");
       const freeFlag = document.createElement("input");
       freeFlag.type = "hidden";
       freeFlag.name = "rate_is_free";
-      freeFlag.value = saved.is_free ? "on" : "off";
-      const free = document.createElement("input");
-      free.type = "checkbox";
-      free.checked = Boolean(saved.is_free);
-      free.setAttribute("aria-label", "Ücretsiz");
-      free.addEventListener("change", () => {
-        freeFlag.value = free.checked ? "on" : "off";
-        price.readOnly = free.checked;
-        price.min = free.checked ? "0" : "0.01";
-        price.value = free.checked ? "0" : "";
+      freeFlag.value = Number(price.value) === 0 && price.value !== "" ? "on" : "off";
+      price.min = "0";
+      price.addEventListener("input", () => {
+        freeFlag.value = price.value !== "" && Number(price.value) === 0 ? "on" : "off";
       });
-      freeCell.append(free, freeFlag);
-      row.append(dateCell, currencyCell, priceCell, freeCell);
+      priceCell.append(freeFlag);
+      row.append(dateCell, currencyCell, priceCell);
       rateRows.append(row);
     }
     for (const control of rateRows.querySelectorAll("select, input")) {
       if (control.type !== "hidden") control.disabled = !toggle.checked;
     }
-    for (const row of rateRows.querySelectorAll("tr")) {
-      row.querySelector('[name="rate_amount"]').readOnly =
-        row.querySelector('input[type="checkbox"]').checked;
-    }
+
   };
 
   const openRateDialog = (planRow, roomButton = null) => {
@@ -644,10 +634,7 @@
         control.disabled = !toggle.checked;
       }
     }
-    for (const row of rateRows.querySelectorAll("tr")) {
-      row.querySelector('[name="rate_amount"]').readOnly =
-        row.querySelector('input[type="checkbox"]').checked;
-    }
+
   });
 
   const applyRates = () => {
@@ -662,7 +649,7 @@
         service_date: row.querySelector('[name="service_date"]').value,
         currency: row.querySelector('[name="rate_currency"]').value,
         amount: row.querySelector('[name="rate_amount"]').value,
-        is_free: row.querySelector('input[type="checkbox"]').checked,
+        is_free: row.querySelector('[name="rate_is_free"]').value === "on",
       })) : [],
     };
     const input = activeRoomRow.querySelector("[data-room-daily-rates]");
@@ -694,8 +681,7 @@
     }
     const missing = [...rateRows.querySelectorAll("tr")].find((row) => {
       const price = row.querySelector('[name="rate_amount"]');
-      const free = row.querySelector('input[type="checkbox"]');
-      return !free.checked && (!price.value || Number(price.value) <= 0);
+      return price.value === "";
     });
     if (missing) {
       confirmDialog.showModal();
