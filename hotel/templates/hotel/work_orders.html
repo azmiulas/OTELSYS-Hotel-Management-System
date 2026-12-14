@@ -41,8 +41,8 @@
           <label>{% translate "Teknisyen" %}</label><input name="technician" value="{{ selected.technician|default:'' }}">
           <label>{% translate "İşlem" %}</label><textarea name="action_taken">{{ selected.action_taken|default:'' }}</textarea>
           <label>{% translate "Başlama Tarih" %}</label><input type="date" name="start_date" required value="{{ selected.start_date|date:'Y-m-d'|default:today|date:'Y-m-d' }}">
-          <label>{% translate "Bitiş Tarih" %}</label><input type="date" name="end_date" required value="{{ selected.end_date|date:'Y-m-d'|default:today|date:'Y-m-d' }}">
-          <label>{% translate "Tamam" %}</label><span class="wo-complete"><input type="checkbox" name="completed" {% if selected.completed %}checked{% endif %}></span>
+          <label>{% translate "Bitiş Tarih" %}</label><input type="date" name="end_date" required data-work-order-end-date value="{{ selected.end_date|date:'Y-m-d'|default:today|date:'Y-m-d' }}">
+          <label>{% translate "Tamam" %}</label><span class="wo-complete"><input type="checkbox" name="completed" data-work-order-complete {% if selected.completed %}checked{% endif %}></span>
         </div>
       </section>
       <section class="wo-panel">
@@ -63,4 +63,21 @@
     </table>
   </div>
 </div>
+
+<script>
+(() => {
+  const completed = document.querySelector("[data-work-order-complete]");
+  const endDate = document.querySelector("[data-work-order-end-date]");
+  if (!completed || !endDate) return;
+  const today = new Date();
+  const localToday = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0")
+  ].join("-");
+  completed.addEventListener("change", () => {
+    if (completed.checked) endDate.value = localToday;
+  });
+})();
+</script>
 {% endblock %}
