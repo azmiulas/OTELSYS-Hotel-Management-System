@@ -1,0 +1,86 @@
+{% extends "hotel/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Posting Transfer Ekranı" %} · OTELSYS{% endblock %}
+{% block extra_head %}
+<style>
+.folio-transfer-screen{padding:12px;background:#b1c6df;min-height:calc(100vh - 150px);color:#172536}
+.folio-transfer-actions{display:flex;gap:8px;margin-bottom:10px}
+.folio-transfer-actions button,.folio-transfer-actions a{border:1px solid #7e91a8;background:linear-gradient(#fff,#d7e1ed);padding:7px 14px;color:#172536;text-decoration:none;font-weight:600;cursor:pointer}
+.folio-transfer-title{font-weight:700;margin:4px 0 10px}
+.folio-transfer-table-wrap{max-height:calc(100vh - 260px);overflow:auto;border:1px solid #8499b4;background:#fff}
+.folio-transfer-table{border-collapse:collapse;width:100%;font-size:13px}
+.folio-transfer-table th,.folio-transfer-table td{border:1px solid #a8b7ca;padding:5px 8px;text-align:left;white-space:nowrap}
+.folio-transfer-table thead th{position:sticky;top:0;background:#dce6f2;z-index:2}
+.folio-transfer-table tbody tr:nth-child(even){background:#edf3fa}
+.folio-transfer-table tbody tr:hover{background:#d5e7fb}
+.folio-transfer-table .room-filter{width:90px;max-width:100%;padding:4px;border:1px solid #879ab1}
+.folio-transfer-table .target-radio{width:16px;height:16px}
+.folio-transfer-status{margin-top:9px;font-weight:600}
+.folio-transfer-selected{margin:8px 0;padding:8px;background:#e6edf6;border:1px solid #9aacc4}
+@media(max-width:700px){.folio-transfer-table{font-size:11px}.folio-transfer-table th,.folio-transfer-table td{padding:5px}}
+</style>
+{% endblock %}
+{% block content %}
+<section class="folio-transfer-screen">
+  <div class="folio-transfer-actions">
+    <button type="submit" form="folio-transfer-form">⇄ {% translate "Transfer Et" %}</button>
+    <a href="{% url 'room_folio' source_reservation.pk %}">✖ {% translate "Kapat" %}</a>
+  </div>
+  <div class="folio-transfer-title">{% translate "POSTING TRANSFER EKRANI" %} · {{ source_reservation.reservation_id }}</div>
+  <div class="folio-transfer-selected">
+    <strong>{% translate "Seçilen hareketler:" %}</strong>
+    {% for row in selected_rows %}<span>{{ row.label }} · {{ row.amount|floatformat:2 }} TL{% if not forloop.last %}　|　{% endif %}</span>{% endfor %}
+  </div>
+  <form method="post" id="folio-transfer-form">
+    {% csrf_token %}
+    {% for value in selected_values %}<input type="hidden" name="movement" value="{{ value }}">{% endfor %}
+    <input type="hidden" name="target_room" data-target-room>
+    <div class="folio-transfer-table-wrap">
+      <table class="folio-transfer-table">
+        <thead><tr>
+          <th>{% translate "Seç" %}</th>
+          <th>{% translate "Oda No" %}<br><input class="room-filter" type="search" placeholder="{% translate 'Oda No' %}" aria-label="{% translate 'Oda numarasına göre filtrele' %}" data-room-filter></th>
+          <th>{% translate "Tip" %}</th><th>{% translate "Grup" %}</th><th>{% translate "Rezervasyon" %}</th>
+          <th>{% translate "Misafir" %}</th><th>{% translate "Bakiye" %}</th>
+        </tr></thead>
+        <tbody>
+        {% for row in destination_rows %}
+          <tr data-target-row data-room-number="{{ row.room.number|lower }}">
+            <td><input class="target-radio" type="radio" name="target-choice" value="{{ row.room.pk }}" aria-label="{{ row.room.number }} numaralı odayı seç"></td>
+            <td><strong>{{ row.room.number }}</strong></td><td>{{ row.room.room_type }}</td>
+            <td>{{ row.reservation.reservation_group|default:"—" }}</td><td>{{ row.reservation_number }}</td>
+            <td>{{ row.guest_name }}</td><td>{{ row.balance|floatformat:2 }} TL</td>
+          </tr>
+        {% empty %}<tr><td colspan="7">{% translate "Aktif check-in folyosu bulunan oda yok." %}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="folio-transfer-status" data-transfer-status>{% translate "Transfer yapılacak hedef odayı seçin." %}</div>
+  </form>
+</section>
+<script>
+(() => {
+  const filter = document.querySelector("[data-room-filter]");
+  const rows = [...document.querySelectorAll("[data-target-row]")];
+  const target = document.querySelector("[data-target-room]");
+  const status = document.querySelector("[data-transfer-status]");
+  const form = document.querySelector("#folio-transfer-form");
+  filter?.addEventListener("input", () => {
+    const query = filter.value.trim().toLocaleLowerCase("tr");
+    rows.forEach(row => { row.hidden = !row.dataset.roomNumber.includes(query); });
+  });
+  document.querySelectorAll(".target-radio").forEach(radio => {
+    radio.addEventListener("change", () => {
+      target.value = radio.value;
+      status.textContent = radio.closest("tr").cells[1].textContent.trim() + " numaralı odanın aktif folyosu seçildi.";
+    });
+  });
+  form?.addEventListener("submit", event => {
+    if (!target?.value) {
+      event.preventDefault();
+      status.textContent = "Önce transfer yapılacak oda numarasını seçin.";
+    }
+  });
+})();
+</script>
+{% endblock %}
