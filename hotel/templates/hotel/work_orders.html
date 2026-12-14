@@ -45,13 +45,13 @@
           <label>{% translate "Tamam" %}</label><span class="wo-complete"><input type="checkbox" name="completed" data-work-order-complete {% if selected.completed %}checked{% endif %}></span>
         </div>
         {% if selected %}
-          <div style="grid-column:1/-1;border-top:1px solid #9aafc3;margin-top:5px;padding-top:7px;font-size:12px;line-height:1.7">
-            <strong>{% translate "Kayıt ve tarih bilgileri" %}</strong><br>
-            {% translate "Kayıt tarihi" %}: {{ selected.created_at|date:'d.m.Y H:i' }} ·
-            {% translate "Bildirim tarihi" %}: {{ selected.reported_at|date:'d.m.Y' }}<br>
-            {% translate "Başlama" %}: {{ selected.start_date|date:'d.m.Y' }} ·
-            {% translate "Bitiş" %}: {{ selected.end_date|date:'d.m.Y' }}<br>
-            {% if selected.completed_at %}{% translate "Tamamlanma tarihi" %}: {{ selected.completed_at|date:'d.m.Y H:i' }}{% else %}{% translate "Tamamlanma" %}: {% translate "Henüz tamamlanmadı" %}{% endif %}
+          <div class="wo-history-summary" style="grid-column:1/-1;border:1px solid #6d879f;background:#fff;padding:9px;margin:8px;font-size:12px;line-height:1.8;color:#172033">
+            <strong style="display:block;font-size:13px;margin-bottom:4px">{% translate "İŞ EMRİ GEÇMİŞİ VE TARİHLER" %}</strong>
+            <div><b>{% translate "Kayıt tarihi" %}:</b> {{ selected.created_at|date:'d.m.Y H:i' }}</div>
+            <div><b>{% translate "Bildirim tarihi" %}:</b> {{ selected.reported_at|date:'d.m.Y' }}</div>
+            <div><b>{% translate "Başlama tarihi" %}:</b> {{ selected.start_date|date:'d.m.Y' }} &nbsp; · &nbsp; <b>{% translate "Bitiş tarihi" %}:</b> {{ selected.end_date|date:'d.m.Y' }}</div>
+            <div><b>{% translate "Tamamlanma tarihi" %}:</b> {% if selected.completed_at %}{{ selected.completed_at|date:'d.m.Y H:i' }}{% else %}{% translate "Henüz tamamlanmadı" %}{% endif %}</div>
+            <div><b>{% translate "İş emri durumu" %}:</b> {% if selected.completed %}{% translate "Tamamlandı" %}{% else %}{% translate "Açık" %}{% endif %}</div>
           </div>
         {% endif %}
       </section>
