@@ -1085,17 +1085,7 @@ td [contenteditable="true"]:focus,
 }
 
 
-/* Compact, freely resizable Gün Sayısı dialog. */
-.room-block-duration-dialog {
-  width: min(320px, calc(100vw - 24px));
-  min-width: 180px;
-  min-height: 112px;
-  max-width: calc(100vw - 12px);
-  max-height: calc(100dvh - 12px);
-  height: auto;
-  resize: both;
-  overflow: auto;
-}
+null
 .room-block-duration-dialog form {
   grid-template-columns: minmax(0, 1fr) minmax(64px, 84px);
   gap: 8px;
