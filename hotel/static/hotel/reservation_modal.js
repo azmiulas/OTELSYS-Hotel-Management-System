@@ -15,7 +15,7 @@ if (reservationForm) {
   checkIn.addEventListener("change", updateStayDays);
   checkOut.addEventListener("change", updateStayDays);
   updateStayDays();
-  reservationForm.querySelector("[data-window-minimize]").addEventListener("click", () => {
+  reservationForm.querySelector("[data-window-minimize]")?.addEventListener("click", () => {
     if (window.parent !== window) {
       window.parent.postMessage("reservation-minimize", window.location.origin);
     } else {
@@ -24,7 +24,7 @@ if (reservationForm) {
       document.querySelector("[data-window-restore]").focus();
     }
   });
-  reservationForm.querySelector("[data-window-maximize]").addEventListener("click", () => {
+  reservationForm.querySelector("[data-window-maximize]")?.addEventListener("click", () => {
     if (window.parent !== window) {
       window.parent.postMessage("reservation-maximize", window.location.origin);
     } else {
