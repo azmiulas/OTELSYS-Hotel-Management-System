@@ -76,6 +76,95 @@ def _log_reservation_activity(*, reservation, user, activity_code, description="
     )
 
 
+_RESERVATION_LOG_LABELS = {
+    "guest_last_name": "Soyad",
+    "guest_first_name": "Ad",
+    "check_in": "Giriş Tarihi",
+    "check_out": "Çıkış Tarihi",
+    "check_in_time": "Giriş Saati",
+    "check_out_time": "Çıkış Saati",
+    "room_type": "Oda Tipi",
+    "room_count": "Oda Adedi",
+    "guest_count": "Yetişkin Adet",
+    "children_count": "Çocuk Adet",
+    "agency": "Acente",
+    "agency_reference": "Acente Ref No",
+    "board": "Pansiyon Tip",
+    "payment_type": "Ödeme Tip",
+    "source": "Rezervasyon Kaynağı",
+    "credit_type": "Kredi Tip",
+    "reservation_group": "Rezervasyon Grup",
+    "booking_status": "Rezervasyon Durum",
+    "status": "Giriş Durum",
+    "room": "Oda",
+    "price": "Günlük Fiyat",
+    "currency": "Döviz",
+    "phone": "Telefon",
+    "email": "E-posta",
+    "reservation_description": "Rezervasyon Açıklama",
+    "ota_guest_note": "Misafir Notu",
+    "commission_type": "Komisyon Tip",
+    "quota": "Kontenjan",
+    "free_apply": "Ücretsiz Uygula",
+    "early_discount_enabled": "Erken İndirim",
+    "early_discount_percent": "Erken İndirim Yüzde",
+    "discount_enabled": "İndirim Uygula",
+    "discount_percent": "İndirim Yüzde",
+    "discount_amount": "İndirim Tutar",
+    "discount_description": "İndirim Açıklaması",
+    "origin_country": "Geldiği Yer",
+    "no_show": "No-show",
+}
+
+
+def _reservation_log_value(reservation, field_name):
+    field = Reservation._meta.get_field(field_name)
+    value = getattr(reservation, field_name)
+    if value is None or value == "":
+        return ""
+    if field_name == "room":
+        return value.number if reservation.room_id else ""
+    display_method = getattr(reservation, f"get_{field_name}_display", None)
+    if callable(display_method) and field.choices:
+        return str(display_method())
+    if isinstance(value, (date, datetime)):
+        return value.strftime("%d.%m.%Y" if isinstance(value, date) and not isinstance(value, datetime) else "%d.%m.%Y %H:%M")
+    if isinstance(value, bool):
+        return "Evet" if value else "Hayır"
+    return str(value)
+
+
+def _reservation_log_snapshot(reservation):
+    return {
+        field_name: _reservation_log_value(reservation, field_name)
+        for field_name in _RESERVATION_LOG_LABELS
+    }
+
+
+def _log_reservation_snapshot(*, reservation, user, old_snapshot=None, created=False):
+    new_snapshot = _reservation_log_snapshot(reservation)
+    old_snapshot = old_snapshot or {}
+    changes = []
+    if created:
+        changes.append(("Kayıt Tarih", "", timezone.localtime(reservation.created_at).strftime("%d.%m.%Y %H:%M")))
+    changes.append(("Rezervasyon No", "", reservation.reservation_id)) if created else None
+    for field_name, label in _RESERVATION_LOG_LABELS.items():
+        new_value = new_snapshot.get(field_name, "")
+        old_value = old_snapshot.get(field_name, "")
+        if created:
+            if new_value:
+                changes.append((label, "", new_value))
+        elif old_value != new_value:
+            changes.append((label, old_value, new_value))
+    for label, old_value, new_value in changes:
+        _log_reservation_activity(
+            reservation=reservation, user=user,
+            activity_code="RESERVATION_CREATED" if created else "RESERVATION_UPDATED",
+            description=label, old_value=str(old_value), new_value=str(new_value),
+            reason="Rezervasyon oluşturuldu" if created else "Rezervasyon bilgisi değiştirildi",
+        )
+
+
 def _reservation_room_type_choices():
     return sorted(
         set(Room.objects.values_list("room_type", flat=True))
@@ -3712,6 +3801,7 @@ def reservation_create(request):
                     numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
                     reservation.reservation_id = str(max([999, *numeric_ids]) + 1)
                     reservation.save()
+                    _log_reservation_snapshot(reservation=reservation, user=request.user, created=True)
                     if not walk_in and room_type_rows:
                         _save_room_type_plans(reservation, room_type_rows)
                     new_room_error = _save_new_room_rows(reservation, new_room_rows)
@@ -4320,6 +4410,7 @@ def reservation_edit(request, pk):
                         if new_room_error:
                             form.add_error(None, new_room_error)
                 if form.is_valid():
+                    old_reservation_snapshot = _reservation_log_snapshot(locked)
                     updated = form.save(commit=False)
                     room_block_walkin = (
                         locked_status == Reservation.Status.RESERVED
@@ -4338,6 +4429,10 @@ def reservation_edit(request, pk):
                     if requested_currency != locked_currency:
                         updated.exchange_rate, updated.exchange_rate_date = rate, rate_date
                     updated.save()
+                    _log_reservation_snapshot(
+                        reservation=updated, user=request.user,
+                        old_snapshot=old_reservation_snapshot,
+                    )
                     # Propagate reservation-level date edits to room plans that
                     # still inherit the original reservation dates. Preserve any
                     # room-specific dates that staff entered separately.
