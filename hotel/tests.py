@@ -61,7 +61,7 @@ class TCMBRateServiceTests(TestCase):
         )
         xml_data = f'<Tarih_Date Tarih="02.01.2025">{entries}</Tarih_Date>'.encode()
         with patch("hotel.exchange_rates.urlopen", return_value=BytesIO(xml_data)) as fetch:
-            result = get_tcmb_rates()
+            result = get_tcmb_rates(force_refresh=True)
             cached_result = get_tcmb_rates()
 
         self.assertEqual(result["rates"]["TRY"], Decimal("1"))
@@ -74,7 +74,7 @@ class TCMBRateServiceTests(TestCase):
     def test_network_failure_is_reported_without_a_fallback_rate(self):
         with patch("hotel.exchange_rates.urlopen", side_effect=OSError("offline")):
             with self.assertRaises(TCMBRateUnavailable):
-                get_tcmb_rates()
+                get_tcmb_rates(force_refresh=True)
 
     def test_network_failure_uses_recent_rate_with_original_bulletin_date(self):
         published_date = date(2025, 1, 2)
@@ -85,11 +85,31 @@ class TCMBRateServiceTests(TestCase):
         }
         cache.set("tcmb_latest_published_rates", cached_rates, 60)
         with patch("hotel.exchange_rates.urlopen", side_effect=OSError("offline")):
-            result = get_tcmb_rates()
+            result = get_tcmb_rates(force_refresh=True)
 
         self.assertEqual(result["rates"]["USD"], Decimal("35.1234"))
         self.assertEqual(result["published_date"], published_date)
         self.assertTrue(result["is_fallback"])
+
+    def test_user_facing_rate_read_never_calls_tcmb_without_a_cache(self):
+        with patch("hotel.exchange_rates.urlopen") as fetch:
+            with self.assertRaises(TCMBRateUnavailable):
+                get_tcmb_rates()
+        fetch.assert_not_called()
+
+    def test_user_facing_rate_read_uses_last_known_cache_without_network(self):
+        published_date = date(2026, 12, 14)
+        cached_rates = {
+            "rates": {"TRY": Decimal("1"), "USD": Decimal("42.1234")},
+            "published_date": published_date,
+            "is_fallback": False,
+        }
+        cache.set("tcmb_latest_published_rates", cached_rates, 60)
+        with patch("hotel.exchange_rates.urlopen") as fetch:
+            result = get_tcmb_rates()
+        self.assertEqual(result["rates"]["USD"], Decimal("42.1234"))
+        self.assertTrue(result["is_fallback"])
+        fetch.assert_not_called()
 
     def test_historical_rate_uses_the_most_recent_available_archive_date(self):
         xml_data = (
