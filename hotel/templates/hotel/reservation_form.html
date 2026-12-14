@@ -431,7 +431,7 @@
     {% if not edit_mode or return_screen %}<input type="hidden" name="return_screen" value="on">{% endif %}
     <label class="daily-rate-channel"><span>{% translate "Kanal Yönetimi" %}</span><select name="channel_room_type" data-channel-room-type>{% for value in channel_room_type_choices %}<option value="{{ value }}">{{ value }}</option>{% endfor %}</select></label>
     <label class="daily-rate-toggle"><input type="checkbox" name="daily_rate_enabled" data-daily-rate-toggle> {% translate "Günlük fiyat var mı" %}</label>
-    <div class="daily-rate-table-wrap">
+    <div class="daily-rate-table-wrap" hidden>
       <table class="room-assignment-table daily-rate-table">
         <thead><tr><th>{% translate "Tarih" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Ücretsiz" %}</th></tr></thead>
         <tbody data-daily-rate-rows></tbody>
