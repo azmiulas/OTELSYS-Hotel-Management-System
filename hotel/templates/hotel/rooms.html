@@ -30,6 +30,7 @@
     {% if item.reservation %}
     <div class="room-info" id="room-info-{{ item.room.pk }}" role="tooltip" hidden>
       <strong>{% translate "Oda" %} {{ item.room.number }} · {{ item.room.room_type }}</strong>
+      {% if item.active_work_order %}<div><b>{% translate "İş Emri Saat" %}:</b> {{ item.active_work_order.created_at|date:"H:i" }}</div><div>{{ item.active_work_order.description|linebreaksbr }}</div>{% endif %}
       <div>{% translate "Acente/Firma" %}: {{ item.reservation.agency|default:"—" }}</div>
       <div>{% translate "Rezervasyon No" %}: {{ item.reservation.reservation_id }}</div>
       <div>{% translate "Rez. Grup Adı" %}: {{ item.reservation.guest_name }}</div>
@@ -46,6 +47,7 @@
     {% else %}
     <div class="room-info room-info-empty" id="room-info-{{ item.room.pk }}" role="tooltip" hidden>
       <strong>{{ item.room.number }} {{ item.room.room_type }}</strong>
+      {% if item.active_work_order %}<div><b>{% translate "İş Emri Saat" %}:</b> {{ item.active_work_order.created_at|date:"H:i" }}</div><div>{{ item.active_work_order.description|linebreaksbr }}</div>{% endif %}
       <div>{% translate "Pansiyon Tip" %}</div>
     </div>
     {% endif %}
