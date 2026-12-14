@@ -42,7 +42,7 @@
     <button type="button" onclick="window.print()">{% translate "Yazdır" %}</button>
     <a href="?{% for key,value in request.GET.items %}{% if key != 'export' %}{{ key }}={{ value|urlencode }}&{% endif %}{% endfor %}export=activity">{% translate "Oda Detay Excel'e Aktar (CSV)" %}</a>
     <a href="?{% for key,value in request.GET.items %}{% if key != 'export' %}{{ key }}={{ value|urlencode }}&{% endif %}{% endfor %}export=posting">{% translate "Posting Excel'e Aktar (CSV)" %}</a>
-    <span>{% translate "Oda Detay" %}: {{ activity_count }} · {% translate "Posting" %}: {{ posting_count }}</span>
+    <span>{% translate "Rezervasyon" %}: {{ reservation_activity_count }} · {% translate "Oda Detay" %}: {{ activity_count }} · {% translate "Posting" %}: {{ posting_count }}</span>
   </div>
 
   <section class="activity-log-section reservation-log-section">
