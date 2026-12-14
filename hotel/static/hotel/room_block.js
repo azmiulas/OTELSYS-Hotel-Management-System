@@ -384,7 +384,7 @@ newReservationLink?.addEventListener("click", event => {
   event.preventDefault();
   lockMenu.hidden = true;
   if (newReservationLink.dataset.blockOccupied === "true") {
-    window.openReservationDialog?.(newReservationLink);
+    window.open(newReservationLink.href, "_blank", "noopener");
     return;
   }
   if (!stayDialog?.showModal) return;
