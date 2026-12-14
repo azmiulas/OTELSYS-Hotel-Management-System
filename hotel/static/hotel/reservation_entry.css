@@ -138,6 +138,7 @@ html[data-room-theme="dark"] .reservation-entry select option {
 .reservation-room-actions { display: flex; align-items: center; gap: 6px; }
 .reservation-room-actions button { min-height: 22px; min-width: 32px; padding: 1px 4px; }
 .reservation-room-actions button:first-child { min-width: 22px; background: #001fe8; color: #fff; }
+.reservation-room-actions button:first-child.is-manual-price { background: #e32636; color: #fff; }
 .reservation-room-actions [data-room-type-add], .reservation-room-actions [data-room-type-remove] { min-width: 45px; }
 .reservation-room-actions [data-daily-rate-open] { min-width: 53px; background: #ffe500; color: #111; font-weight: bold; }
 .reservation-room-actions [data-daily-rate-open]:disabled { color: #707886; }
