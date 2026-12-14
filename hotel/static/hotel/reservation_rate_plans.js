@@ -477,9 +477,13 @@
   const toggle = dialog?.querySelector("[data-daily-rate-toggle]");
   const channelRoomType = dialog?.querySelector("[data-channel-room-type]");
   const rateRows = dialog?.querySelector("[data-daily-rate-rows]");
+  const rateTableWrap = dialog?.querySelector(".daily-rate-table-wrap");
   const confirmDialog = document.querySelector("[data-daily-rate-confirm]");
   if (!dialog || !rateForm || !toggle || !rateRows || !confirmDialog || !form || !planList) return;
   let activeRoomRow = null;
+  const syncRateTableVisibility = () => {
+    if (rateTableWrap) rateTableWrap.hidden = !toggle.checked;
+  };
 
   const dateRange = (roomButton) => {
     const roomRow = roomButton?.closest("[data-room-preview], [data-room-stay]");
@@ -600,6 +604,7 @@
     const fixed = price && (Number(price.value) !== Number(planRow.querySelector('[data-room-type-plan-field="price"]').value)
       || currency.value !== planRow.querySelector('[data-room-type-plan-field="currency"]').value);
     toggle.checked = draft ? draft.enabled : planRow.dataset.dailyRateEnabled === "true" && !fixed;
+    syncRateTableVisibility();
     dialog.querySelector("[data-daily-rate-close]").textContent = roomRow
       ? rateForm.dataset.applyLabel : rateForm.dataset.closeLabel;
     populateRates(planRow, roomButton, draft);
@@ -633,6 +638,7 @@
   });
 
   toggle.addEventListener("change", () => {
+    syncRateTableVisibility();
     for (const control of rateRows.querySelectorAll("select, input")) {
       if (control.type !== "hidden") {
         control.disabled = !toggle.checked;
