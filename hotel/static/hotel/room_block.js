@@ -285,7 +285,7 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
     link.dataset.blockOccupied = hasReservation && Boolean(cell.dataset.reservation) ? "true" : "false";
     if (link.dataset.blockOccupied === "true") {
       const url = new URL(`/reservations/${cell.dataset.reservation}/screen/`, window.location.href);
-      url.searchParams.set("modal", "1");
+      url.searchParams.delete("modal");
       link.href = url.href;
     } else {
       const url = new URL(link.href, window.location.href);
@@ -408,7 +408,7 @@ stayForm?.addEventListener("submit", event => {
   url.searchParams.set("stay_days", String(nights));
   newReservationLink.href = url.href;
   stayDialog.close();
-  window.openReservationDialog?.(newReservationLink);
+  window.open(url.href, "_blank", "noopener");
 });
 
 document.addEventListener("click", event => {
