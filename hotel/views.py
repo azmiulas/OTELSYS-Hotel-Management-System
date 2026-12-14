@@ -1136,6 +1136,12 @@ def rooms_dashboard(request):
             reservations_by_room[reservation.room_id].append(reservation)
         for assignment in reservation.additional_room_assignments.all():
             reservations_by_room[assignment.room_id].append(reservation)
+    active_ooo_by_room = {
+        order.room_id: order
+        for order in WorkOrder.objects.filter(
+            completed=False, service_status=WorkOrder.ServiceStatus.OOO,
+        ).select_related("room").order_by("-created_at", "-pk")
+    }
     room_cards = []
     for room in rooms:
         candidates = []
@@ -1182,6 +1188,7 @@ def rooms_dashboard(request):
                 })
         room_cards.append({
             "room": room,
+            "work_order": active_ooo_by_room.get(room.pk),
             "reservations": reservations_by_room[room.pk],
             "room_guests": displayed_room_guests,
             "candidates": candidates,
@@ -2952,6 +2959,11 @@ def housekeeping(request):
 def work_orders(request):
     selected_id = request.GET.get("id") or request.POST.get("work_order_id")
     selected = WorkOrder.objects.filter(pk=selected_id).select_related("room").first() if selected_id else None
+    if selected is None and request.method == "GET" and request.GET.get("room"):
+        selected = WorkOrder.objects.filter(
+            room_id=request.GET.get("room"), completed=False,
+            service_status=WorkOrder.ServiceStatus.OOO,
+        ).select_related("room").order_by("-created_at", "-pk").first()
     if request.method == "POST":
         room = get_object_or_404(Room, pk=request.POST.get("room"))
         start_date = parse_date(request.POST.get("start_date", ""))
@@ -2973,9 +2985,9 @@ def work_orders(request):
         order.technician = request.POST.get("technician", "").strip()
         order.action_taken = request.POST.get("action_taken", "").strip()
         order.start_date = start_date
-        order.end_date = end_date
         was_completed = order.completed
         order.completed = request.POST.get("completed") == "on"
+        order.end_date = timezone.localdate() if order.completed else end_date
         if order.completed and not was_completed:
             order.completed_at = timezone.now()
         elif not order.completed:
@@ -2984,7 +2996,7 @@ def work_orders(request):
         for uploaded in request.FILES.getlist("attachments"):
             WorkOrderAttachment.objects.create(work_order=order, file=uploaded, original_name=uploaded.name)
         messages.success(request, _("İş emri kaydedildi ve listeye eklendi."))
-        return redirect(f"{reverse('work_orders')}?id={order.pk}" if not order.completed else "work_orders")
+        return redirect("rooms" if order.completed else f"{reverse('work_orders')}?id={order.pk}")
     show_closed = request.GET.get("closed") == "1"
     orders = WorkOrder.objects.select_related("room").prefetch_related("attachments")
     if not show_closed:
