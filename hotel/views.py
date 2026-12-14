@@ -4369,7 +4369,7 @@ def reservation_edit(request, pk):
                 )
                 messages.success(request, _("Rezervasyon iptal edildi."))
                 if modal:
-                    return render(request, "hotel/walk_in_saved.html", {"reservation": locked})
+                    return render(request, "hotel/walk_in_saved.html", {"reservation": locked, "rooms_changed": True})
                 return redirect("reservation_screen", pk=pk)
         return redirect("reservation_screen", pk=pk)
 
