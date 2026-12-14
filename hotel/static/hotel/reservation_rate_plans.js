@@ -205,8 +205,9 @@
     };
     const updateRows = () => {
       const currentRows = rows();
+      const plansReadOnly = planList.dataset.roomTypePlansReadonly === "true";
       currentRows.forEach((row) => {
-        row.querySelector("[data-room-type-remove]").disabled = currentRows.length < 2;
+        row.querySelector("[data-room-type-remove]").disabled = plansReadOnly || currentRows.length < 2;
       });
       roomTypeField.value = currentRows[0]?.querySelector('[data-room-type-plan-field="room_type"]').value || "";
       roomCountField.value = currentRows.reduce((total, row) =>
@@ -391,6 +392,10 @@
           if (field.tagName === "INPUT" && field.dataset.roomTypePlanField === "room_count") {
             field.value = "1";
           }
+        }
+        if (planList.dataset.inhouseAddEnabled === "true") {
+          row.querySelector(".reservation-room-fields")?.removeAttribute("disabled");
+          row.querySelectorAll("[data-room-type-plan-locked-value]").forEach((input) => input.remove());
         }
         row.querySelector("[data-daily-rate-open]").disabled = true;
         planList.append(row);
