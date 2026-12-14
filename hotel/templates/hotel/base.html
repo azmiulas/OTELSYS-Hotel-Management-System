@@ -24,7 +24,7 @@
     <nav>
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">{% translate "Odalar" %}</a>
       <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %}</a>
-      <a class="nav-action" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "Yeni rezervasyon" %}</a>
+      <a class="nav-action" target="_blank" rel="noopener" href="{% url 'reservation_create' %}">{% translate "Yeni rezervasyon" %}</a>
     </nav>
     <div class="account">
       <span class="business-day-label">{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }} · {% translate "Saat" %}: {{ local_datetime|date:"H:i" }}</span>
@@ -40,7 +40,7 @@
     <nav class="drawer-shortcuts" aria-label="{% translate 'Hızlı erişim' %}">
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">{% translate "Odalar" %}</a>
       <a href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %}</a>
-      <a data-reservation-modal href="{% url 'reservation_create' %}">{% translate "Yeni rezervasyon" %}</a>
+      <a target="_blank" rel="noopener" href="{% url 'reservation_create' %}">{% translate "Yeni rezervasyon" %}</a>
     </nav>
     <nav class="workspace-flow" aria-label="{% translate 'Çalışma alanı menüsü' %}">
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Satış" %}</button>
@@ -158,12 +158,6 @@
   </dialog>
   {% if not modal %}
   <script src="{% static 'hotel/navigation_drawer.js' %}" defer></script>
-  <dialog class="reservation-dialog" aria-label="{% translate 'Rezervasyon oluştur' %}">
-    <iframe title="{% translate 'Rezervasyon oluştur' %}" data-reservation-frame></iframe>
-    <div class="reservation-dialog-error" data-reservation-error role="alert" hidden>{% translate "Rezervasyon ekranı açılamadı." %} <a data-reservation-fallback>{% translate "Sayfada aç" %}</a> <button type="button" data-reservation-dismiss>{% translate "Kapat" %}</button></div>
-  </dialog>
-  <button type="button" class="reservation-restore" data-reservation-restore hidden>{% translate "REZERVASYON EKRANI" %}</button>
-  <script src="{% static 'hotel/reservation_dialog.js' %}?v=keyboard-target-fix-20261213" defer></script>
   <dialog class="payment-dialog" aria-label="{% translate 'Ödeme penceresi' %}">
     <iframe title="{% translate 'Ödeme penceresi' %}" data-payment-frame></iframe>
     <div class="payment-dialog-error" data-payment-frame-error role="alert" hidden>
@@ -174,13 +168,6 @@
     </div>
   </dialog>
   <script src="{% static 'hotel/payment_dialog.js' %}" defer></script>
-  {% if request.resolver_match.url_name == "rooms" %}
-  <dialog class="folio-dialog" aria-label="{% translate 'Misafir Kartı' %}" data-folio-dialog>
-    <iframe title="{% translate 'Misafir Kartı' %}" data-folio-frame></iframe>
-  </dialog>
-  <script src="{% static 'hotel/folio_dialog.js' %}?v=folio-popup-3" defer></script>
-  {% endif %}
-
   {% else %}
   <script src="{% static 'hotel/reservation_modal.js' %}" defer></script>
   {% endif %}
