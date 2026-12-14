@@ -99,7 +99,7 @@ window.addEventListener("message", (event) => {
   if (event.data === "reservation-submitting" || event.data === "payment-submitting") reservationBusy = true;
   if (
     event.data === "walk-in-close" || event.data === "otelsys-customer-close"
-    || event.data === "payment-close"
+    || event.data === "payment-close" || event.data === "reservation-close"
   ) {
     closeReservationDialog();
   }
