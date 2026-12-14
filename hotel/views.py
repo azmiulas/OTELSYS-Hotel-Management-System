@@ -3869,7 +3869,6 @@ def room_block_quick_check_in(request, room_id):
     if nights < 1:
         return JsonResponse({"error": _("Gün sayısı en az 1 olmalıdır.")}, status=400)
 
-null
 
 
 @login_required
