@@ -79,14 +79,15 @@
   const completed = document.querySelector("[data-work-order-complete]");
   const endDate = document.querySelector("[data-work-order-end-date]");
   if (!completed || !endDate) return;
-  const today = new Date();
-  const localToday = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0")
-  ].join("-");
   completed.addEventListener("change", () => {
-    if (completed.checked) endDate.value = localToday;
+    if (!completed.checked) return;
+    // Use the actual local date at the moment the checkbox is ticked.
+    const tickedAt = new Date();
+    endDate.value = [
+      tickedAt.getFullYear(),
+      String(tickedAt.getMonth() + 1).padStart(2, "0"),
+      String(tickedAt.getDate()).padStart(2, "0")
+    ].join("-");
   });
 })();
 </script>
