@@ -3863,13 +3863,25 @@ def reservation_create(request):
 @require_POST
 def room_block_quick_check_in(request, room_id):
     raw_nights = request.POST.get("nights", "")
-    if not raw_nights.isascii() or not raw_nights.isdecimal() or len(raw_nights) > 6:
+    if not raw_nights.isascii() or not raw_nights.isdecimal() or len(raw_nights) > 3:
         return JsonResponse({"error": _("Geçerli bir gün sayısı girin.")}, status=400)
     nights = int(raw_nights)
-    if nights < 1:
-        return JsonResponse({"error": _("Gün sayısı en az 1 olmalıdır.")}, status=400)
+    if not 1 <= nights <= 365:
+        return JsonResponse({"error": _("Gün sayısı 1 ile 365 arasında olmalıdır.")}, status=400)
 
+    room = get_object_or_404(Room, pk=room_id)
+    business_date = current_business_day().date
+    try:
+        check_out = business_date + timedelta(days=nights)
+    except OverflowError:
+        return JsonResponse({"error": _("Geçerli bir çıkış tarihi oluşturulamadı.")}, status=400)
 
+    # This action opens the ordinary new-reservation form; it must not create
+    # or check in a reservation before the user completes and saves that form.
+    redirect_url = reverse("reservation_create") + (
+        f"?block_room={room.pk}&block_date={business_date.isoformat()}&stay_days={nights}"
+    )
+    return JsonResponse({"redirect_url": redirect_url})
 
 @login_required
 @require_POST
