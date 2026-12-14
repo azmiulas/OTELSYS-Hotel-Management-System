@@ -21,6 +21,7 @@ from django.http import Http404, HttpResponse, HttpResponseNotAllowed, JsonRespo
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -2955,6 +2956,24 @@ def room_posting(request, pk):
 def tcmb_rates(request):
     try:
         result = get_tcmb_rates()
+    except TCMBRateUnavailable as error:
+        return JsonResponse({"error": str(error)}, status=503)
+    return JsonResponse({
+        "rates": {code: str(rate) for code, rate in result["rates"].items()},
+        "published_date": result["published_date"].isoformat(),
+        "is_fallback": result.get("is_fallback", False),
+    })
+
+
+@csrf_exempt
+@require_POST
+def internal_tcmb_refresh(request):
+    expected = settings.TCMB_REFRESH_TOKEN
+    provided = request.headers.get("Authorization", "")
+    if not expected or not secrets.compare_digest(provided, f"Bearer {expected}"):
+        return HttpResponse(status=404)
+    try:
+        result = get_tcmb_rates(force_refresh=True)
     except TCMBRateUnavailable as error:
         return JsonResponse({"error": str(error)}, status=503)
     return JsonResponse({
