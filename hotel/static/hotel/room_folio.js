@@ -430,6 +430,15 @@ document.addEventListener("click", (event) => {
 });
 
 
+// Folio popup window controls mirror the reservation window controls.
+const folioScreen = document.querySelector("[data-folio-screen]");
+document.querySelector("[data-folio-minimize]")?.addEventListener("click", () => {
+  folioScreen?.classList.toggle("is-folio-minimized");
+});
+document.querySelector("[data-folio-maximize]")?.addEventListener("click", () => {
+  folioScreen?.classList.toggle("is-folio-maximized");
+});
+
 // The folio popup header stays visible while the remaining folio content scrolls.
 document.querySelector("[data-folio-popup-close]")?.addEventListener("click", () => {
   if (window.parent !== window) {
