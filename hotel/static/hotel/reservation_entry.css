@@ -1634,3 +1634,211 @@ body.reservation-entry-view {
   }
 }
 
+
+
+/* Modern room-type tab and plan editor — visual-only refresh. */
+.reservation-entry .reservation-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  min-height: 44px;
+  padding: 5px 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid #dce6f4;
+  border-radius: 11px;
+  background: #eaf0f9;
+  box-shadow: inset 0 1px 2px rgba(31, 58, 99, .035);
+  scrollbar-width: thin;
+  scrollbar-color: #b7c8e1 transparent;
+}
+.reservation-entry .reservation-tabs button,
+.reservation-entry .reservation-tabs span {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #52627c;
+  font: 600 12px "Segoe UI", Arial, sans-serif;
+  letter-spacing: .05px;
+  white-space: nowrap;
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.reservation-entry .reservation-tabs button:hover:not(:disabled):not([aria-selected="true"]) {
+  border-color: #d6e2f2;
+  background: #f8faff;
+  color: #1d3e70;
+}
+.reservation-entry .reservation-tabs button[aria-selected="true"],
+.reservation-entry .reservation-tabs span[aria-selected="true"] {
+  border-color: #1265d8;
+  background: linear-gradient(180deg, #1680f3 0%, #075bd7 100%);
+  color: #fff;
+  box-shadow: 0 2px 5px rgba(8, 91, 215, .22), inset 0 1px rgba(255,255,255,.18);
+  font-weight: 700;
+}
+.reservation-entry .reservation-tabs button:focus-visible {
+  outline: 3px solid rgba(31, 115, 226, .24);
+  outline-offset: 1px;
+}
+.reservation-entry .reservation-tabs button:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: #a6b1c1;
+  opacity: .72;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="room-type"] {
+  gap: 10px;
+  padding: 10px 12px 12px;
+  border: 1px solid #dce6f4;
+  border-top: 0;
+  border-radius: 0 0 11px 11px;
+  background: #fff;
+}
+.reservation-entry .reservation-room-heading {
+  min-height: 40px;
+  align-items: center;
+  padding: 7px 12px;
+  border: 1px solid #dce6f4;
+  border-radius: 9px 9px 0 0;
+  background: linear-gradient(180deg, #f5f8fe 0%, #eaf1fb 100%);
+  color: #30445f;
+  font: 700 12px "Segoe UI", Arial, sans-serif;
+}
+.reservation-entry [data-room-type-plan-list] {
+  overflow-x: auto;
+  border: 1px solid #e0e8f2;
+  border-radius: 0 0 9px 9px;
+  background: #fff;
+}
+.reservation-entry .reservation-room-entry {
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 9px 10px;
+  border-bottom: 1px solid #e8eef6;
+  background: #fff;
+  transition: background-color .15s ease;
+}
+.reservation-entry .reservation-room-entry:hover {
+  background: #f8fbff;
+}
+.reservation-entry .reservation-room-fields {
+  gap: 7px;
+  align-items: end;
+}
+.reservation-entry .reservation-room-fields .entry-control {
+  padding: 0;
+}
+.reservation-entry .reservation-room-fields label {
+  min-height: 34px;
+  justify-content: stretch;
+}
+.reservation-entry .reservation-room-fields label select,
+.reservation-entry .reservation-room-fields label input {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 6px 9px;
+  border: 1px solid #cbd7e7;
+  border-radius: 7px;
+  background: #fff;
+  color: #253650;
+  font: 500 12px "Segoe UI", Arial, sans-serif;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.reservation-entry .reservation-room-fields label select:focus,
+.reservation-entry .reservation-room-fields label input:focus {
+  border-color: #3985e8;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(20, 115, 230, .11);
+}
+.reservation-entry .reservation-room-actions {
+  align-self: end;
+  gap: 6px;
+}
+.reservation-entry .reservation-room-actions button {
+  min-width: 36px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #d3deec;
+  border-radius: 7px;
+  background: #fff;
+  color: #34445f;
+  font: 650 12px "Segoe UI", Arial, sans-serif;
+  box-shadow: 0 1px 2px rgba(31, 58, 99, .04);
+  cursor: pointer;
+}
+.reservation-entry .reservation-room-actions button:hover:not(:disabled) {
+  border-color: #aebfd5;
+  background: #f4f7fc;
+}
+.reservation-entry .reservation-room-actions button:first-child {
+  border-color: #1680e8;
+  background: linear-gradient(180deg, #36a0f5 0%, #0870d8 100%);
+  color: #fff;
+}
+.reservation-entry .reservation-room-actions button:first-child.is-manual-price {
+  border-color: #d84a5b;
+  background: linear-gradient(180deg, #f26c7a 0%, #d83c50 100%);
+  color: #fff;
+}
+.reservation-entry .reservation-room-actions [data-daily-rate-open] {
+  min-width: 58px;
+  border-color: #e5c24b;
+  background: linear-gradient(180deg, #ffec9c 0%, #ffd84d 100%);
+  color: #493800;
+  font-weight: 750;
+}
+.reservation-entry .reservation-room-actions [data-daily-rate-open]:hover:not(:disabled) {
+  border-color: #d7a900;
+  background: linear-gradient(180deg, #fff0ae 0%, #ffcf35 100%);
+}
+.reservation-entry .reservation-room-actions button:disabled {
+  border-color: #e0e5ed;
+  background: #f1f3f7;
+  color: #a2adbd;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+@media (max-width: 600px) {
+  .reservation-entry .reservation-tabs {
+    min-height: 42px;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 9px;
+  }
+  .reservation-entry .reservation-tabs button,
+  .reservation-entry .reservation-tabs span {
+    min-height: 36px;
+    padding: 7px 11px;
+    font-size: 11px;
+  }
+  .reservation-entry .reservation-rooms[data-reservation-panel="room-type"] {
+    padding: 8px;
+  }
+  .reservation-entry .reservation-room-heading {
+    min-height: 36px;
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+  .reservation-entry .reservation-room-entry {
+    padding: 8px;
+  }
+  .reservation-entry .reservation-room-fields label select,
+  .reservation-entry .reservation-room-fields label input {
+    height: 38px;
+    font-size: 13px;
+  }
+  .reservation-entry .reservation-room-actions button {
+    min-height: 38px;
+  }
+}
