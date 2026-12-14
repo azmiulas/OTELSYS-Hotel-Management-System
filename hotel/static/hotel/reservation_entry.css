@@ -1181,3 +1181,24 @@ body.reservation-entry-view {
     font-size: 11px;
   }
 }
+
+
+/* Highlight the enabled daily-rate action in the room-type row. */
+.reservation-entry .reservation-room-actions [data-daily-rate-open] {
+  border: 1px solid #e6c34b;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #ffe98a 0%, #ffd64d 100%);
+  color: #493800;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(122, 91, 0, .12);
+}
+.reservation-entry .reservation-room-actions [data-daily-rate-open]:hover:not(:disabled) {
+  border-color: #d7a900;
+  background: linear-gradient(180deg, #ffed9f 0%, #ffcf35 100%);
+}
+.reservation-entry .reservation-room-actions [data-daily-rate-open]:disabled {
+  border-color: #e0e5ed;
+  background: #f1f3f7;
+  color: #9aa5b5;
+  box-shadow: none;
+}
