@@ -3,7 +3,7 @@ name: OTELSYS regression tests
 on:
   push:
     branches:
-      - feature/reservation-visual-only-live-base
+      - feature/gfiyat-draft-live-current
   pull_request:
     branches:
       - azmiulas-django-web-migration
