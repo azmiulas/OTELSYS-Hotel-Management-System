@@ -1393,3 +1393,107 @@ body.reservation-entry-view {
     min-height: 33px;
   }
 }
+
+
+/* Compact sizing across every existing reservation tab and its table cells. */
+.reservation-entry .reservation-tabs {
+  min-height: 32px;
+  gap: 3px;
+  padding: 3px 5px;
+}
+.reservation-entry .reservation-tabs button,
+.reservation-entry .reservation-tabs span {
+  flex: 0 0 auto;
+  min-height: 26px;
+  padding: 4px 8px;
+  font-size: 11px;
+  line-height: 1.15;
+}
+.reservation-entry .classic-panel-toolbar {
+  flex-basis: 31px;
+  min-height: 31px;
+  gap: 4px;
+  padding: 2px 6px;
+}
+.reservation-entry .classic-panel-toolbar button {
+  min-width: 0;
+  min-height: 24px;
+  padding: 2px 7px;
+}
+.reservation-entry .classic-subtabs {
+  min-height: 24px;
+}
+.reservation-entry .classic-subtabs span {
+  padding: 3px 8px;
+  font-size: 10px;
+}
+.reservation-entry .classic-table-wrap,
+.reservation-entry .room-assignment-table-wrap,
+.reservation-entry .daily-price-summary-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+}
+.reservation-entry .classic-grid {
+  width: max-content;
+  min-width: 100%;
+  table-layout: auto;
+  font-size: 10px;
+}
+.reservation-entry .classic-grid th,
+.reservation-entry .classic-grid td {
+  height: 22px;
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+.reservation-entry .classic-grid .classic-filter-row td {
+  height: 20px;
+}
+.reservation-entry .reservation-rooms .room-assignment-table {
+  width: max-content;
+  min-width: 100%;
+  table-layout: auto;
+  font-size: 10px;
+}
+.reservation-entry .reservation-rooms .room-assignment-table th,
+.reservation-entry .reservation-rooms .room-assignment-table td {
+  height: 22px;
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+.reservation-entry .reservation-rooms .room-assignment-table input,
+.reservation-entry .reservation-rooms .room-assignment-table select {
+  max-width: 100%;
+  min-width: 0;
+  font-size: 10px;
+}
+.reservation-entry .reservation-detail-panel {
+  gap: 5px;
+  padding: 6px;
+}
+.reservation-entry .reservation-detail-actions {
+  gap: 5px;
+  padding: 6px;
+}
+.reservation-entry .reservation-detail-actions a {
+  min-height: 25px;
+  padding: 2px 8px;
+  font-size: 10px;
+}
+@media (max-width: 760px) {
+  .reservation-entry .reservation-tabs {
+    min-height: 30px;
+    gap: 2px;
+    padding: 2px 3px;
+  }
+  .reservation-entry .reservation-tabs button,
+  .reservation-entry .reservation-tabs span {
+    min-height: 25px;
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+  .reservation-entry .classic-grid,
+  .reservation-entry .reservation-rooms .room-assignment-table {
+    min-width: 100%;
+  }
+}
