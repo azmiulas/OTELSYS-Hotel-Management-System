@@ -2984,7 +2984,7 @@ def work_orders(request):
         for uploaded in request.FILES.getlist("attachments"):
             WorkOrderAttachment.objects.create(work_order=order, file=uploaded, original_name=uploaded.name)
         messages.success(request, _("İş emri kaydedildi ve listeye eklendi."))
-        return redirect("work_orders" if order.completed else "work_orders") + (f"?id={order.pk}" if not order.completed else "")
+        return redirect(f"{reverse('work_orders')}?id={order.pk}" if not order.completed else "work_orders")
     show_closed = request.GET.get("closed") == "1"
     orders = WorkOrder.objects.select_related("room").prefetch_related("attachments")
     if not show_closed:
