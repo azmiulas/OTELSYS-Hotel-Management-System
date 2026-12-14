@@ -1253,3 +1253,54 @@ td [contenteditable="true"]:focus,
   appearance: none !important;
   -webkit-appearance: none !important;
 }
+
+
+/* Match the reservation window controls in the folio popup title bar. */
+.folio-modal-view .folio-title { padding-right: 104px; }
+.folio-window-controls {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 3;
+}
+.folio-window-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 27px;
+  min-width: 27px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 1px solid #9da6b2;
+  border-radius: 2px;
+  background: linear-gradient(#fff, #e7e9ed);
+  color: #20242a;
+  font: 18px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+.folio-window-controls button:hover {
+  background: linear-gradient(#f8f9fb, #d9dee6);
+  border-color: #737e8c;
+}
+.folio-window-controls button[data-folio-popup-close]:hover {
+  background: #c42b1c;
+  border-color: #a91f14;
+  color: #fff;
+}
+.folio-modal-view .folio-popup-close { display: none; }
+.folio.is-folio-maximized {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+}
+.folio.is-folio-minimized > :not(.folio-title) { display: none; }
