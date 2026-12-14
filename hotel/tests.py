@@ -6525,6 +6525,9 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(page, 'data-room-type-remove aria-label="Oda tipini sil" disabled>X</button>')
         self.assertContains(page, 'data-daily-rate-open data-plan-id=', count=3)
         self.assertContains(page, 'class="reservation-room-daily-rate-shortcut" data-daily-rate-open')
+        edit_page = self.client.get(reverse("reservation_edit", args=[reservation.pk]))
+        self.assertTrue(edit_page.context["room_type_plans_readonly"])
+        self.assertContains(edit_page, "data-room-type-plan-locked-value")
         self.assertContains(page, '<button type="button" disabled>F</button>')
 
 
