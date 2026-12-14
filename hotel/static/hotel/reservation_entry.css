@@ -1112,3 +1112,72 @@ body.reservation-entry-view {
   .room-assignment-table { min-width: 760px; }
   .reservation-footer { position: static; flex-wrap: wrap; gap: 6px; }
 }
+
+
+/* Reservation detail tabs — polished, modern segmented navigation */
+.reservation-entry .reservation-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  min-height: 44px;
+  padding: 5px 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid #dce6f4;
+  border-radius: 11px;
+  background: #eaf0f9;
+  box-shadow: inset 0 1px 2px rgba(31, 58, 99, .035);
+  scrollbar-width: thin;
+  scrollbar-color: #b7c8e1 transparent;
+}
+.reservation-entry .reservation-tabs button {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #52627c;
+  font: 600 12px "Segoe UI", Arial, sans-serif;
+  letter-spacing: .05px;
+  white-space: nowrap;
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.reservation-entry .reservation-tabs button:hover:not(:disabled):not([aria-selected="true"]) {
+  border-color: #d6e2f2;
+  background: #f8faff;
+  color: #1d3e70;
+}
+.reservation-entry .reservation-tabs button[aria-selected="true"] {
+  border-color: #1265d8;
+  background: linear-gradient(180deg, #1680f3 0%, #075bd7 100%);
+  color: #fff;
+  box-shadow: 0 2px 5px rgba(8, 91, 215, .22), inset 0 1px rgba(255,255,255,.18);
+  font-weight: 700;
+}
+.reservation-entry .reservation-tabs button:focus-visible {
+  outline: 3px solid rgba(31, 115, 226, .24);
+  outline-offset: 1px;
+}
+.reservation-entry .reservation-tabs button:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: #a6b1c1;
+  opacity: .72;
+  cursor: not-allowed;
+}
+@media (max-width: 600px) {
+  .reservation-entry .reservation-tabs {
+    min-height: 42px;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 9px;
+  }
+  .reservation-entry .reservation-tabs button {
+    min-height: 33px;
+    padding: 7px 11px;
+    font-size: 11px;
+  }
+}
