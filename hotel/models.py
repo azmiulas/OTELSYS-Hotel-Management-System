@@ -750,3 +750,62 @@ class ReservationActivityLog(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValueError("İşlem kayıtları silinemez.")
+
+
+class WorkOrder(models.Model):
+    class ServiceStatus(models.TextChoices):
+        OOO = "O.O.O", "O.O.O"
+        OOS = "O.O.S", "O.O.S"
+
+    class WorkType(models.TextChoices):
+        REPAIR = "Oda Tamirat", "Oda Tamirat"
+        CLEANING = "Oda Temizlik", "Oda Temizlik"
+        FOOD_SERVICE = "Yemek Servis", "Yemek Servis"
+
+    class Priority(models.TextChoices):
+        LOW = "Düşük", "Düşük"
+        NORMAL = "Normal", "Normal"
+        IMPORTANT = "Önemli", "Önemli"
+        URGENT = "Acil", "Acil"
+
+    class Department(models.TextChoices):
+        HOUSEKEEPING = "Housekeeping", "Housekeeping"
+        TECHNICAL = "Teknik Servis", "Teknik Servis"
+
+    room = models.ForeignKey(Room, on_delete=models.PROTECT, related_name="work_orders")
+    service_status = models.CharField(max_length=10, choices=ServiceStatus.choices, default=ServiceStatus.OOO)
+    work_type = models.CharField(max_length=40, choices=WorkType.choices, blank=True)
+    priority = models.CharField(max_length=20, choices=Priority.choices, default=Priority.NORMAL)
+    department = models.CharField(max_length=30, choices=Department.choices, blank=True)
+    document_number = models.CharField(max_length=40, blank=True, db_index=True)
+    description = models.TextField(blank=True)
+    reported_by = models.CharField(max_length=150, blank=True)
+    reported_at = models.DateField(default=timezone.localdate)
+    technician = models.CharField(max_length=150, blank=True)
+    action_taken = models.TextField(blank=True)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    completed = models.BooleanField(default=False)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = "iş emri"
+        verbose_name_plural = "iş emirleri"
+
+    def __str__(self):
+        return f"#{self.pk} · {self.room.number} · {self.service_status}"
+
+
+class WorkOrderAttachment(models.Model):
+    work_order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name="attachments")
+    file = models.FileField(upload_to="work-orders/%Y/%m/")
+    original_name = models.CharField(max_length=255, blank=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        if self.file and not self.original_name:
+            self.original_name = self.file.name.rsplit("/", 1)[-1]
+        super().save(*args, **kwargs)
