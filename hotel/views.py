@@ -4112,6 +4112,7 @@ def reservation_edit(request, pk):
         "new_room_values": _new_room_values(post_data),
         "new_guest_draft_values": guest_drafts,
         "room_type_plan_rows": room_type_plans,
+        "room_type_plans_readonly": reservation.status != Reservation.Status.RESERVED,
         "room_type_choices": _reservation_room_type_choices(),
         "currency_choices": CURRENCY_CHOICES,
         "channel_room_type_choices": _channel_room_type_choices(reservation),
