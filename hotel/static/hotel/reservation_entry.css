@@ -804,3 +804,17 @@ body.reservation-entry-view {
   color: #707886;
   cursor: not-allowed;
 }
+
+
+/* Standalone reservation tab window controls. */
+.reservation-entry.is-window-maximized {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  overflow: auto;
+}
+.reservation-entry.is-window-minimized > :not(.reservation-title) { display: none; }
