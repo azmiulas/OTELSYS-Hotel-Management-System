@@ -160,8 +160,36 @@ def _log_reservation_snapshot(*, reservation, user, old_snapshot=None, created=F
         _log_reservation_activity(
             reservation=reservation, user=user,
             activity_code="RESERVATION_CREATED" if created else "RESERVATION_UPDATED",
+            room=reservation.room if reservation.room_id else None,
             description=label, old_value=str(old_value), new_value=str(new_value),
             reason="Rezervasyon oluşturuldu" if created else "Rezervasyon bilgisi değiştirildi",
+        )
+
+
+def _reservation_room_log_snapshot(reservation):
+    return {
+        plan.position: (plan.room.number if plan.room_id else "")
+        for plan in reservation.room_plans.select_related("room").order_by("position")
+    }
+
+
+def _log_reservation_room_changes(*, reservation, user, old_snapshot=None, created=False):
+    old_snapshot = old_snapshot or {}
+    current = _reservation_room_log_snapshot(reservation)
+    for position in sorted(set(old_snapshot) | set(current)):
+        old_room = old_snapshot.get(position, "")
+        new_room = current.get(position, "")
+        if created and not new_room:
+            continue
+        if not created and old_room == new_room:
+            continue
+        plan = reservation.room_plans.filter(position=position).select_related("room").first()
+        _log_reservation_activity(
+            reservation=reservation, user=user,
+            room=plan.room if plan and plan.room_id else None,
+            activity_code="RESERVATION_CREATED" if created else "RESERVATION_UPDATED",
+            description="Oda", old_value=old_room, new_value=new_room,
+            reason="Rezervasyon oda ataması oluşturuldu" if created else "Rezervasyon oda ataması değiştirildi",
         )
 
 
@@ -3811,6 +3839,7 @@ def reservation_create(request):
                         transaction.set_rollback(True)
                         form.add_error(None, new_room_error)
                     else:
+                        _log_reservation_room_changes(reservation=reservation, user=request.user, created=True)
                         messages.success(request, _("Rezervasyon oluşturuldu."))
                         if modal:
                             return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
@@ -4411,6 +4440,7 @@ def reservation_edit(request, pk):
                             form.add_error(None, new_room_error)
                 if form.is_valid():
                     old_reservation_snapshot = _reservation_log_snapshot(locked)
+                    old_room_assignment_snapshot = _reservation_room_log_snapshot(locked)
                     updated = form.save(commit=False)
                     room_block_walkin = (
                         locked_status == Reservation.Status.RESERVED
@@ -4445,6 +4475,11 @@ def reservation_edit(request, pk):
                     new_room_error = _save_new_room_rows(updated, new_room_rows)
                     if not new_room_error:
                         new_room_error = _save_new_guest_drafts(updated, guest_drafts)
+                    if not new_room_error:
+                        _log_reservation_room_changes(
+                            reservation=updated, user=request.user,
+                            old_snapshot=old_room_assignment_snapshot,
+                        )
                     if new_room_error:
                         transaction.set_rollback(True)
                         form.add_error(None, new_room_error)
