@@ -45,14 +45,26 @@
     <span>{% translate "Oda Detay" %}: {{ activity_count }} · {% translate "Posting" %}: {{ posting_count }}</span>
   </div>
 
-  <section class="activity-log-section">
-    <div class="activity-section-title"><h2>{% translate "Oda Detay Log" %}</h2><span>{{ activity_count }} {% translate "kayıt" %}</span></div>
+  <section class="activity-log-section reservation-log-section">
+    <div class="activity-section-title"><h2>{% translate "Rezervasyon Log" %}</h2><span>{{ reservation_activity_count }} {% translate "kayıt" %}</span></div>
     <div class="activity-table-wrap">
       <table class="activity-table">
         <thead><tr><th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Rez No" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Kod" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Eski" %}</th><th>{% translate "Yeni" %}</th><th>{% translate "Kullanıcı" %}</th><th>{% translate "Neden" %}</th></tr></thead>
-        <tbody>{% for item in activity_rows %}
-          <tr><td data-label="{% translate 'Tarih' %}">{{ item.created_at|date:"d.m.Y" }}</td><td data-label="{% translate 'Saat' %}">{{ item.created_at|date:"H:i:s" }}</td><td data-label="{% translate 'Rez No' %}">{{ item.reservation_number }}</td><td data-label="{% translate 'Oda' %}">{{ item.room_number }}</td><td data-label="{% translate 'Kod' %}">{{ item.activity_code }}</td><td data-label="{% translate 'Açıklama' %}">{{ item.description|default:"—" }}</td><td data-label="{% translate 'Eski' %}">{{ item.old_value|default:"—" }}</td><td data-label="{% translate 'Yeni' %}">{{ item.new_value|default:"—" }}</td><td data-label="{% translate 'Kullanıcı' %}">{{ item.username }}</td><td data-label="{% translate 'Neden' %}">{{ item.reason|default:"—" }}</td></tr>
-        {% empty %}<tr><td colspan="10" class="activity-empty">{% translate "Bu filtrelerle eşleşen işlem kaydı bulunamadı." %}</td></tr>{% endfor %}</tbody>
+        <tbody>{% for item in reservation_activity_rows %}
+          <tr><td>{{ item.created_at|date:"d.m.Y" }}</td><td>{{ item.created_at|date:"H:i:s" }}</td><td>{{ item.reservation_number }}</td><td>{{ item.room_number }}</td><td>{{ item.activity_code }}</td><td>{{ item.description|default:"—" }}</td><td>{{ item.old_value|default:"—" }}</td><td>{{ item.new_value|default:"—" }}</td><td>{{ item.username }}</td><td>{{ item.reason|default:"—" }}</td></tr>
+        {% empty %}<tr><td colspan="10" class="activity-empty">{% translate "Bu filtrelerle eşleşen rezervasyon kaydı bulunamadı." %}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="activity-log-section room-detail-log-section">
+    <div class="activity-section-title"><h2>{% translate "Oda Detay Log" %}</h2><span>{{ activity_count }} {% translate "kayıt" %}</span></div>
+    <div class="activity-table-wrap">
+      <table class="activity-table">
+        <thead><tr><th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Rez No" %}</th><th>{% translate "Kod" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Eski" %}</th><th>{% translate "Yeni" %}</th><th>{% translate "Kullanıcı" %}</th><th>{% translate "Neden" %}</th></tr></thead>
+        <tbody>{% for item in room_activity_rows %}
+          <tr><td>{{ item.created_at|date:"d.m.Y" }}</td><td>{{ item.created_at|date:"H:i:s" }}</td><td>{{ item.reservation_number }}</td><td>{{ item.activity_code }}</td><td>{{ item.description|default:"—" }}</td><td>{{ item.old_value|default:"—" }}</td><td>{{ item.new_value|default:"—" }}</td><td>{{ item.username }}</td><td>{{ item.reason|default:"—" }}</td></tr>
+        {% empty %}<tr><td colspan="9" class="activity-empty">{% translate "Bu filtrelerle eşleşen oda detay kaydı bulunamadı." %}</td></tr>{% endfor %}</tbody>
       </table>
     </div>
   </section>
