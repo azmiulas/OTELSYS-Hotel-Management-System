@@ -3417,6 +3417,20 @@ def activity_log(request):
         )
     activity_rows = list(activity_qs[:2000])
 
+    # Split the shared immutable audit stream into reservation-level and
+    # room-detail events for the three-section report.
+    room_activity_codes = {
+        "ODA CHECKIN", "folio_room_changed", "folio_checkout_changed",
+        "folio_note_changed", "folio_movement_transfer_out",
+        "folio_movement_transfer_in",
+    }
+    room_activity_rows = [
+        item for item in activity_rows if item.activity_code in room_activity_codes
+    ]
+    reservation_activity_rows = [
+        item for item in activity_rows if item.activity_code not in room_activity_codes
+    ]
+
     posting_rows = []
     manual_qs = ManualPosting.objects.select_related(
         "reservation", "room_plan__room", "created_by",
@@ -3499,7 +3513,8 @@ def activity_log(request):
 
     codes = ReservationActivityLog.objects.order_by().values_list("activity_code", flat=True).distinct()
     return render(request, "hotel/activity_log.html", {
-        "activity_rows": activity_rows,
+        "reservation_activity_rows": reservation_activity_rows,
+        "room_activity_rows": room_activity_rows,
         "posting_rows": posting_rows[:2000],
         "activity_codes": codes,
         "filters": {
@@ -3507,7 +3522,8 @@ def activity_log(request):
             "room": room_no, "activity": activity_code, "user": username,
             "q": query, "period": selected_period,
         },
-        "activity_count": len(activity_rows),
+        "reservation_activity_count": len(reservation_activity_rows),
+        "activity_count": len(room_activity_rows),
         "posting_count": len(posting_rows),
     })
 
