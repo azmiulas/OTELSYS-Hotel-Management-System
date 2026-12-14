@@ -444,7 +444,9 @@ document.querySelector("[data-folio-popup-close]")?.addEventListener("click", ()
   if (window.parent !== window) {
     window.parent.postMessage("folio-close", window.location.origin);
   } else {
-    window.history.back();
+    const fallback = document.querySelector("[data-folio-popup-close]")?.dataset.folioCloseHref || "/";
+    window.close();
+    window.setTimeout(() => { if (!window.closed) window.location.assign(fallback); }, 120);
   }
 });
 
