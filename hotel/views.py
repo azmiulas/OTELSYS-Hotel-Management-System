@@ -1142,6 +1142,9 @@ def rooms_dashboard(request):
             completed=False, service_status=WorkOrder.ServiceStatus.OOO,
         ).select_related("room").order_by("-created_at", "-pk")
     }
+    latest_work_order_by_room = {}
+    for order in WorkOrder.objects.select_related("room").order_by("-created_at", "-pk"):
+        latest_work_order_by_room.setdefault(order.room_id, order)
     room_cards = []
     for room in rooms:
         candidates = []
@@ -1188,7 +1191,8 @@ def rooms_dashboard(request):
                 })
         room_cards.append({
             "room": room,
-            "work_order": active_ooo_by_room.get(room.pk),
+            "work_order": latest_work_order_by_room.get(room.pk),
+            "active_work_order": active_ooo_by_room.get(room.pk),
             "reservations": reservations_by_room[room.pk],
             "room_guests": displayed_room_guests,
             "candidates": candidates,
@@ -2960,10 +2964,12 @@ def work_orders(request):
     selected_id = request.GET.get("id") or request.POST.get("work_order_id")
     selected = WorkOrder.objects.filter(pk=selected_id).select_related("room").first() if selected_id else None
     if selected is None and request.method == "GET" and request.GET.get("room"):
-        selected = WorkOrder.objects.filter(
-            room_id=request.GET.get("room"), completed=False,
-            service_status=WorkOrder.ServiceStatus.OOO,
-        ).select_related("room").order_by("-created_at", "-pk").first()
+        room_orders = WorkOrder.objects.filter(
+            room_id=request.GET.get("room"),
+        ).select_related("room").order_by("-created_at", "-pk")
+        selected = room_orders.filter(
+            completed=False, service_status=WorkOrder.ServiceStatus.OOO,
+        ).first() or room_orders.first()
     if request.method == "POST":
         room = get_object_or_404(Room, pk=request.POST.get("room"))
         start_date = parse_date(request.POST.get("start_date", ""))
@@ -3002,8 +3008,11 @@ def work_orders(request):
             WorkOrderAttachment.objects.create(work_order=order, file=uploaded, original_name=uploaded.name)
         messages.success(request, _("İş emri kaydedildi ve listeye eklendi."))
         return redirect("rooms" if order.completed else f"{reverse('work_orders')}?id={order.pk}")
-    show_closed = request.GET.get("closed") == "1"
+    room_filter = request.GET.get("room")
+    show_closed = request.GET.get("closed") == "1" or bool(room_filter)
     orders = WorkOrder.objects.select_related("room").prefetch_related("attachments")
+    if room_filter:
+        orders = orders.filter(room_id=room_filter)
     if not show_closed:
         orders = orders.filter(completed=False)
     rooms = Room.objects.all()
