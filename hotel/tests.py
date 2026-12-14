@@ -6551,11 +6551,11 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(page, '<button type="button" disabled>F</button>')
 
 
-    def test_g_fiyat_updates_reservation_display_price_only_for_checked_in_guest(self):
+    def test_g_fiyat_updates_reservation_display_price_for_reserved_and_checked_in_guests(self):
         day = self.business_date
-        for status, reservation_id, expected_price in (
-            (Reservation.Status.CHECKED_IN, "GFIYAT-IN", Decimal("155.50")),
-            (Reservation.Status.RESERVED, "GFIYAT-NEW", Decimal("120.00")),
+        for status, reservation_id in (
+            (Reservation.Status.CHECKED_IN, "GFIYAT-IN"),
+            (Reservation.Status.RESERVED, "GFIYAT-NEW"),
         ):
             reservation = self.create_reservation(
                 reservation_id=reservation_id, status=status,
@@ -6580,7 +6580,7 @@ class ReservationWorkflowTests(TestCase):
             self.assertEqual(response.status_code, 302)
             reservation.refresh_from_db()
             plan.refresh_from_db()
-            self.assertEqual(reservation.price, expected_price)
+            self.assertEqual(reservation.price, Decimal("155.50"))
             self.assertEqual(plan.price, Decimal("155.50"))
 
 
