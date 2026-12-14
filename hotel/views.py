@@ -2994,6 +2994,10 @@ def work_orders(request):
         elif not order.completed:
             order.completed_at = None
         order.save()
+        if order.completed and order.service_status == WorkOrder.ServiceStatus.OOO:
+            order.room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+            order.room.housekeeping_updated_at = timezone.now()
+            order.room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
         for uploaded in request.FILES.getlist("attachments"):
             WorkOrderAttachment.objects.create(work_order=order, file=uploaded, original_name=uploaded.name)
         messages.success(request, _("İş emri kaydedildi ve listeye eklendi."))
