@@ -2967,7 +2967,8 @@ def work_orders(request):
     if request.method == "POST":
         room = get_object_or_404(Room, pk=request.POST.get("room"))
         start_date = parse_date(request.POST.get("start_date", ""))
-        end_date = parse_date(request.POST.get("end_date", ""))
+        completed_requested = request.POST.get("completed") == "on"
+        end_date = timezone.localdate() if completed_requested else parse_date(request.POST.get("end_date", ""))
         reported_at = parse_date(request.POST.get("reported_at", "")) or timezone.localdate()
         if not start_date or not end_date or end_date < start_date:
             messages.error(request, _("Başlama ve bitiş tarihlerini kontrol edin."))
@@ -2986,8 +2987,8 @@ def work_orders(request):
         order.action_taken = request.POST.get("action_taken", "").strip()
         order.start_date = start_date
         was_completed = order.completed
-        order.completed = request.POST.get("completed") == "on"
-        order.end_date = timezone.localdate() if order.completed else end_date
+        order.completed = completed_requested
+        order.end_date = end_date
         if order.completed and not was_completed:
             order.completed_at = timezone.now()
         elif not order.completed:
