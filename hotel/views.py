@@ -4955,6 +4955,16 @@ def room_folio(request, pk):
         unassigned_reservation_balance(reservation) if shared_folio else
         reservation_balance(reservation)
     )
+    room_value = request.GET.get("room", "")
+    room_id = int(room_value) if room_value.isascii() and room_value.isdecimal() and len(room_value) <= 18 else None
+    selected_room = selected_plan.room if selected_plan else None
+    if room_id:
+        selected_room = get_object_or_404(Room, pk=room_id)
+        if (
+            selected_room not in reservation.assigned_rooms
+            and not reservation.guests.filter(room=selected_room).exists()
+        ):
+            raise Http404(_("Bu oda rezervasyona ait değil."))
     # Sum every occupied night using its own daily rate. Posted nights use
     # the exact TL amount recorded by night audit; unposted nights use the
     # applicable TCMB buying rate (with the reservation rate as fallback).
@@ -5041,16 +5051,6 @@ def room_folio(request, pk):
     else:
         total_revenue_try = total_revenue_try.quantize(Decimal("0.01"))
         total_revenue_eur = total_revenue_eur.quantize(Decimal("0.01"))
-    room_value = request.GET.get("room", "")
-    room_id = int(room_value) if room_value.isascii() and room_value.isdecimal() and len(room_value) <= 18 else None
-    selected_room = selected_plan.room if selected_plan else None
-    if room_id:
-        selected_room = get_object_or_404(Room, pk=room_id)
-        if (
-            selected_room not in reservation.assigned_rooms
-            and not reservation.guests.filter(room=selected_room).exists()
-        ):
-            raise Http404(_("Bu oda rezervasyona ait değil."))
     guest_queryset = reservation.guests.all()
     if selected_room:
         guest_queryset = [
