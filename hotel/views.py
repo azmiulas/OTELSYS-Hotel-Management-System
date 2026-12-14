@@ -1444,13 +1444,19 @@ def folio_transfer(request, pk):
         messages.error(request, _("Bir veya daha fazla folyo hareketi seçin."))
         return redirect("room_folio", pk=pk)
 
+    source_room_value = request.GET.get("room", request.POST.get("source_room", ""))
+    source_room_id = int(source_room_value) if source_room_value.isascii() and source_room_value.isdecimal() and len(source_room_value) <= 18 else None
     destination_rows = []
     active_bookings = Reservation.objects.filter(
         status=Reservation.Status.CHECKED_IN,
     ).select_related("room").prefetch_related("room_plans__room", "additional_room_assignments__room")
     for booking in active_bookings:
         plans_by_room = {plan.room_id: plan for plan in booking.room_plans.all() if plan.room_id}
-        for room in booking.assigned_rooms:
+        rooms_by_id = {room.pk: room for room in booking.assigned_rooms}
+        rooms_by_id.update({plan.room.pk: plan.room for plan in booking.room_plans.all() if plan.room_id})
+        for room in rooms_by_id.values():
+            if booking.pk == source_reservation.pk and room.pk == source_room_id:
+                continue
             plan = plans_by_room.get(room.pk)
             destination_rows.append({
                 "room": room, "reservation": booking, "room_plan": plan,
@@ -1474,7 +1480,10 @@ def folio_transfer(request, pk):
                 locked_target = get_object_or_404(Reservation.objects.select_for_update(), pk=target_row["reservation"].pk, status=Reservation.Status.CHECKED_IN)
                 if not locked_room:
                     raise ValidationError(_("Hedef oda bulunamadı."))
-                if locked_target.pk != locked_source.pk and locked_room not in locked_target.assigned_rooms:
+                if locked_target.pk != locked_source.pk and (
+                    locked_room not in locked_target.assigned_rooms
+                    and not locked_target.room_plans.filter(room=locked_room).exists()
+                ):
                     raise ValidationError(_("Hedef odanın aktif folyo bağlantısı değişmiş; ekranı yenileyin."))
                 target_plan = ReservationRoomPlan.objects.select_for_update().filter(reservation=locked_target, room=locked_room).first()
 
@@ -1517,9 +1526,10 @@ def folio_transfer(request, pk):
                     else:
                         posting.reservation = locked_target
                         posting.room_plan = target_plan
+                        posting.room_type_plan = target_plan.room_type_plan if target_plan else None
                         posting.room_number = locked_room.number
                         posting.guest_name = locked_target.guest_name
-                        posting.save(update_fields=["reservation", "room_plan", "room_number", "guest_name"])
+                        posting.save(update_fields=["reservation", "room_plan", "room_type_plan", "room_number", "guest_name"])
 
                 _log_reservation_activity(
                     reservation=locked_source, user=request.user,
