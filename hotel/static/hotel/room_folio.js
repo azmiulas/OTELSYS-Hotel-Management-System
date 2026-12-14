@@ -29,6 +29,18 @@ let storageAvailable = true;
 const cancelDialog = document.querySelector("[data-folio-cancel-dialog]");
 const cancelForm = cancelDialog?.querySelector("[data-folio-cancel-form]");
 const cancelMenuButton = movementMenu.querySelector("[data-movement-cancel]");
+const transferMenuButton = movementMenu.querySelector("[data-movement-transfer]");
+transferMenuButton?.addEventListener("click", () => {
+  movementMenu.hidden = true;
+  const values = [...movementRows.querySelectorAll(".movement-select:checked")].map((input) => input.value);
+  if (!values.length) return;
+  const match = window.location.pathname.match(/^(.*\\/reservations\\/\\d+\\/folio)\\//);
+  const transferPath = match ? match[1] + "/transfer/" : window.location.pathname.replace(/\\/$/, "") + "/transfer/";
+  const url = new URL(transferPath, window.location.href);
+  values.forEach((value) => url.searchParams.append("movement", value));
+  window.location.assign(url.href);
+});
+
 if (cancelDialog && cancelForm && cancelMenuButton) {
   movementMenu.addEventListener("click", (event) => {
     if (!event.target.closest("[data-movement-cancel]")) return;
@@ -382,15 +394,23 @@ ledgerBody.addEventListener("contextmenu", (event) => {
   if (!rowInput) return;
   event.preventDefault();
   activateRow(row);
-  movementRows.querySelectorAll(".movement-select").forEach((input) => { input.checked = false; });
-  rowInput.checked = true;
-  selectedMovements = new Set([rowInput.value]);
+  // Preserve a multi-selection when right-clicking an already checked row.
+  // Right-clicking an unchecked row selects only that row.
+  if (!rowInput.checked) {
+    movementRows.querySelectorAll(".movement-select").forEach((input) => { input.checked = false; });
+    rowInput.checked = true;
+    selectedMovements = new Set([rowInput.value]);
+  } else {
+    selectedMovements = new Set([...movementRows.querySelectorAll(".movement-select:checked")].map((input) => input.value));
+  }
   if (storageAvailable) {
     try { sessionStorage.setItem(storageKey, JSON.stringify([...selectedMovements])); }
     catch (error) { storageAvailable = false; selectionError.hidden = false; }
   }
-  const [kind] = rowInput.value.split("-");
-  cancelMenuButton.disabled = kind !== "payment";
+  const selectedValues = [...selectedMovements];
+  cancelMenuButton.disabled = selectedValues.length !== 1 || !selectedValues[0]?.startsWith("payment-");
+  const transferButton = movementMenu.querySelector("[data-movement-transfer]");
+  if (transferButton) transferButton.disabled = selectedValues.length === 0;
   const previousFocus = document.activeElement;
   movementMenu.hidden = false;
   const rect = movementMenu.getBoundingClientRect();
