@@ -1316,8 +1316,8 @@ td [contenteditable="true"]:focus,
 /* Compact folio note and restore the original right-side room summary. */
 .folio-note { min-height: 62px; max-height: 72px; }
 .folio-note textarea { min-height: 38px; }
-.folio-bottom { grid-template-columns: minmax(0, 1fr) 210px; }
-.folio-summary { display: block; min-width: 0; padding: 6px; border-left: 1px solid #6f86a6; background: #adbfda; }
+.folio-bottom { grid-template-columns: minmax(0, 1fr) 210px !important; }
+.folio-summary { display: block !important; min-width: 0; padding: 6px; border-left: 1px solid #6f86a6; background: #adbfda; }
 .folio-room-card { display: grid; gap: 5px; }
 .folio-room-count { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px; }
 .folio-room-count strong { min-width: 38px; padding: 2px 4px; border: 1px solid #9aacc8; background: #f5f6fa; text-align: right; }
