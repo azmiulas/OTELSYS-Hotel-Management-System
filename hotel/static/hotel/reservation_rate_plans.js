@@ -634,9 +634,22 @@
 
   planList.addEventListener("click", (event) => {
     const openButton = event.target.closest("[data-daily-rate-open]");
-    if (openButton && !openButton.disabled) {
-      openRateDialog(openButton.closest("[data-room-type-plan-row]"));
+    if (!openButton || openButton.disabled) return;
+    const planRow = openButton.closest("[data-room-type-plan-row]");
+    if (!planRow) return;
+    if (form.dataset.newReservation === "true") {
+      const preview = [...form.querySelectorAll("[data-room-preview]")].find(
+        (row) => row.dataset.sourceKey === planRow.dataset.previewKey,
+      );
+      const roomButton = preview?.querySelector("[data-new-room-daily-rate-open]");
+      if (!roomButton) {
+        showRateError("invalidDates");
+        return;
+      }
+      openRateDialog(planRow, roomButton);
+      return;
     }
+    openRateDialog(planRow);
   });
 
   form.addEventListener("click", (event) => {
@@ -688,6 +701,20 @@
     input.dispatchEvent(new Event("input", {bubbles: true}));
     activeRoomRow.querySelector("[data-room-daily-rate-status]").textContent = payload.enabled
       ? rateForm.dataset.enabledLabel : rateForm.dataset.disabledLabel;
+    if (form.dataset.newReservation === "true" && activeRoomRow.hasAttribute("data-room-preview")) {
+      const sourceKey = activeRoomRow.dataset.sourceKey;
+      for (const sibling of form.querySelectorAll("[data-room-preview]")) {
+        if (sibling === activeRoomRow || sibling.dataset.sourceKey !== sourceKey) continue;
+        const siblingInput = sibling.querySelector("[data-room-daily-rates]");
+        if (siblingInput) {
+          siblingInput.value = JSON.stringify(payload);
+          siblingInput.dispatchEvent(new Event("input", {bubbles: true}));
+        }
+        const siblingStatus = sibling.querySelector("[data-room-daily-rate-status]");
+        if (siblingStatus) siblingStatus.textContent = payload.enabled
+          ? rateForm.dataset.enabledLabel : rateForm.dataset.disabledLabel;
+      }
+    }
     form.querySelector("[data-room-rate-status]").hidden = false;
     form.querySelector("[data-room-rate-error]").hidden = true;
     dialog.close();
