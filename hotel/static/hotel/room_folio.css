@@ -1311,3 +1311,21 @@ td [contenteditable="true"]:focus,
 .folio-window-controls {
   display: none !important;
 }
+
+
+/* Compact folio note and restore the original right-side room summary. */
+.folio-note { min-height: 62px; max-height: 72px; }
+.folio-note textarea { min-height: 38px; }
+.folio-bottom { grid-template-columns: minmax(0, 1fr) 210px; }
+.folio-summary { display: block; min-width: 0; padding: 6px; border-left: 1px solid #6f86a6; background: #adbfda; }
+.folio-room-card { display: grid; gap: 5px; }
+.folio-room-count { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px; }
+.folio-room-count strong { min-width: 38px; padding: 2px 4px; border: 1px solid #9aacc8; background: #f5f6fa; text-align: right; }
+.folio-room-card .summary-field { margin: 0; gap: 4px; font-size: 10px; }
+.folio-room-card .summary-field strong { width: 58%; min-width: 0; padding: 3px 4px; border: 1px solid #dba16b; background: #ffc286; text-align: right; font-size: 12px; overflow-wrap: anywhere; }
+.folio-room-card .summary-field.small strong { font-size: 10px; }
+@media (max-width: 760px), (max-height: 739px) {
+  .folio-bottom { grid-template-columns: 1fr; }
+  .folio-summary { border-left: 0; border-top: 1px solid #6f86a6; }
+  .folio-note { min-height: 56px; max-height: 66px; }
+}
