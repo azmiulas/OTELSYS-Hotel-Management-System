@@ -3021,6 +3021,8 @@ def work_orders(request):
         "orders": orders, "rooms": rooms, "selected": selected,
         "selected_room": selected_room, "show_closed": show_closed,
         "today": timezone.localdate(),
+        "start_date_initial": (selected.start_date if selected and selected.start_date else timezone.localdate() - timedelta(days=1)).strftime("%Y-%m-%d"),
+        "end_date_initial": (selected.end_date if selected and selected.end_date else timezone.localdate()).strftime("%Y-%m-%d"),
         "yesterday": timezone.localdate() - timedelta(days=1),
         "service_statuses": WorkOrder.ServiceStatus.choices,
         "work_types": WorkOrder.WorkType.choices,
