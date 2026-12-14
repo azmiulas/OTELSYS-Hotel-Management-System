@@ -38,6 +38,15 @@ def get_tcmb_rates(force_refresh=False):
     if cached and not force_refresh:
         return cached
 
+    # User-facing requests never wait on TCMB. Only the scheduled refresh
+    # endpoint passes force_refresh=True; ordinary reads use today's cache
+    # or the last known published rates and otherwise fail immediately.
+    if not force_refresh:
+        fallback = _cached_fallback(cache_key)
+        if fallback:
+            return fallback
+        raise TCMBRateUnavailable(_("Henüz kayıtlı TCMB kuru yok. Arka plan güncellemesini bekleyin."))
+
     request = Request(TCMB_RATES_URL, headers={"User-Agent": "OTELSYS/1.0"})
     try:
         with urlopen(request, timeout=3) as response:
