@@ -25,10 +25,15 @@ if (reservationForm) {
     reservationForm.querySelector("[data-window-minimize]").focus();
   });
 }
-document.querySelectorAll("[data-reservation-close]").forEach((link) => {
-  link.addEventListener("click", (event) => {
+document.querySelectorAll("[data-reservation-close]").forEach((control) => {
+  control.addEventListener("click", (event) => {
     event.preventDefault();
-    window.parent.postMessage("walk-in-close", window.location.origin);
+    event.stopPropagation();
+    if (window.parent !== window) {
+      window.parent.postMessage("reservation-close", window.location.origin);
+    } else {
+      window.close();
+    }
   });
 });
 
