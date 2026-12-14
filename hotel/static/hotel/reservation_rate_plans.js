@@ -676,7 +676,9 @@
     }
   });
   dialog.querySelector("[data-daily-rate-top-close]").addEventListener("click", () => {
-    dialog.querySelector("[data-daily-rate-close]").click();
+    // X discards the current, unapplied daily-rate edits.
+    dialog.close();
+    activeRoomRow = null;
   });
 
   dialog.querySelector("[data-daily-rate-close]").addEventListener("click", () => {
