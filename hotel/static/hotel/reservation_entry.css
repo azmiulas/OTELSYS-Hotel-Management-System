@@ -818,3 +818,10 @@ body.reservation-entry-view {
   overflow: auto;
 }
 .reservation-entry.is-window-minimized > :not(.reservation-title) { display: none; }
+
+
+/* The standalone reservation and folio pages must not show window chrome controls. */
+.reservation-window-controls,
+.folio-window-controls {
+  display: none !important;
+}
