@@ -188,8 +188,8 @@
         <div class="summary-field"><span>{% translate "Oda No" %}</span><strong>{% if selected_room %}{{ selected_room.number }}{% elif reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</strong></div>
         <div class="summary-field"><span>{% translate "Folyo Tip" %}</span><strong>{% translate "Oda" %}</strong></div>
         <div class="summary-field small"><span>{% translate "Folyo No" %}</span><strong>—</strong></div>
-        <div class="summary-field small"><span>{% translate "T.O.Gelir D." %}</span><strong>{{ total_revenue_currency|floatformat:2 }} {{ displayed_currency|default:reservation.currency }}</strong></div>
-        <div class="summary-field"><span>{% translate "T.O.Gelir" %}</span><strong>{{ total_revenue_try|floatformat:2 }} TL</strong></div>
+        <div class="summary-field small"><span>{% translate "T.O.Gelir D." %}</span><strong>{% if total_revenue_eur is not None %}{{ total_revenue_eur|floatformat:2 }} EUR{% else %}—{% endif %}</strong></div>
+        <div class="summary-field"><span>{% translate "T.O.Gelir" %}</span><strong>{% if total_revenue_try is not None %}{{ total_revenue_try|floatformat:2 }} TL{% else %}—{% endif %}</strong></div>
       </div>
     </aside>
   </div>
