@@ -448,6 +448,21 @@
   <p>{% translate "Bazı günlerin fiyatı girilmemiş. Fiyat girişine dönmek ister misiniz?" %}</p>
   <div><button type="button" data-rate-confirm-return>{% translate "Evet" %}</button><button type="button" data-rate-confirm-close>{% translate "Hayır" %}</button></div>
 </dialog>
+{% if booking_cancelled %}
+<script>
+  (() => {
+    const message = {type: "refresh", at: Date.now()};
+    try {
+      if ("BroadcastChannel" in window) {
+        const channel = new BroadcastChannel("otelsys-room-dashboard");
+        channel.postMessage(message);
+        channel.close();
+      }
+      localStorage.setItem("otelsys-room-dashboard-refresh", String(message.at));
+    } catch (_) {}
+  })();
+</script>
+{% endif %}
 <script src="{% static 'hotel/room_picker.js' %}?v=row-room-assignment-fix-20261213" defer></script>
 <script src="{% static 'hotel/reservation_save.js' %}?v=toolbar-save-fix-20261213" defer></script>
 <script src="{% static 'hotel/reservation_tabs.js' %}?v=tab-panel-visible-20261213" defer></script>

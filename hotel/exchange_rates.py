@@ -15,7 +15,7 @@ from .models import CURRENCY_CHOICES
 TCMB_RATES_URL = "https://www.tcmb.gov.tr/kurlar/today.xml"
 TCMB_ARCHIVE_URL = "https://www.tcmb.gov.tr/kurlar/{period}/{filename}.xml"
 TCMB_CURRENCIES = {code for code, _label in CURRENCY_CHOICES if code != "TRY"}
-CACHE_SECONDS = 600
+CACHE_SECONDS = 3600
 LAST_KNOWN_CACHE_SECONDS = 7 * 24 * 60 * 60
 
 
@@ -32,15 +32,24 @@ def _cached_fallback(cache_key):
     return result
 
 
-def get_tcmb_rates():
+def get_tcmb_rates(force_refresh=False):
     cache_key = f"tcmb_doviz_alis_{timezone.localdate().isoformat()}"
     cached = cache.get(cache_key)
-    if cached:
+    if cached and not force_refresh:
         return cached
+
+    # User-facing requests never wait on TCMB. Only the scheduled refresh
+    # endpoint passes force_refresh=True; ordinary reads use today's cache
+    # or the last known published rates and otherwise fail immediately.
+    if not force_refresh:
+        fallback = _cached_fallback(cache_key)
+        if fallback:
+            return fallback
+        raise TCMBRateUnavailable(_("Henüz kayıtlı TCMB kuru yok. Arka plan güncellemesini bekleyin."))
 
     request = Request(TCMB_RATES_URL, headers={"User-Agent": "OTELSYS/1.0"})
     try:
-        with urlopen(request, timeout=5) as response:
+        with urlopen(request, timeout=3) as response:
             xml_data = response.read(1_000_001)
     except (HTTPException, URLError, TimeoutError, OSError) as error:
         fallback = _cached_fallback(cache_key)
@@ -128,7 +137,7 @@ def get_tcmb_rate_for_date(currency, target_date):
                 filename=rate_date.strftime("%d%m%Y"),
             )
             try:
-                with urlopen(Request(url, headers={"User-Agent": "OTELSYS/1.0"}), timeout=5) as response:
+                with urlopen(Request(url, headers={"User-Agent": "OTELSYS/1.0"}), timeout=3) as response:
                     xml_data = response.read(1_000_001)
             except HTTPError as error:
                 if error.code == 404:
