@@ -4519,6 +4519,13 @@ class ReservationWorkflowTests(TestCase):
         self.assertNotContains(page, 'data-reservation-tab="customers" disabled')
         self.assertEqual(page.content.decode().count("data-guest-edit-row"), 2)
 
+    def test_new_reservation_room_type_daily_rate_action_is_enabled(self):
+        page = self.client.get(reverse("reservation_create"))
+        self.assertContains(page, 'data-new-reservation="true"')
+        self.assertContains(page, 'class="reservation-room-daily-rate-shortcut" data-daily-rate-open')
+        self.assertContains(page, 'data-daily-rate-open data-plan-id=""')
+        self.assertNotContains(page, 'data-daily-rate-open data-plan-id="" disabled')
+
     def test_new_reservation_customer_drafts_are_saved_per_room(self):
         day = self.business_date
         data = {
