@@ -5356,17 +5356,18 @@ def room_folio(request, pk):
             return Decimal("1")
         cache_key = (currency_code, service_date)
         if cache_key not in rate_cache:
+            # Folyo ekranı açılırken her konaklama günü için TCMB arşivine
+            # ayrı HTTPS isteği göndermek web worker'ını bloke edebiliyor.
+            # Ekran toplamlarında TCMB'nin güncel döviz alış kurunu kullan;
+            # TCMB erişilemiyorsa rezervasyonda kayıtlı kuru koru.
             try:
-                rate_cache[cache_key] = get_tcmb_rate_for_date(currency_code, service_date)[0]
+                rate_cache[cache_key] = get_tcmb_rate(currency_code)[0]
             except TCMBRateUnavailable:
-                try:
-                    rate_cache[cache_key] = get_tcmb_rate(currency_code)[0]
-                except TCMBRateUnavailable:
-                    rate_cache[cache_key] = (
-                        reservation.exchange_rate
-                        if currency_code == reservation.currency and reservation.exchange_rate
-                        else None
-                    )
+                rate_cache[cache_key] = (
+                    reservation.exchange_rate
+                    if currency_code == reservation.currency and reservation.exchange_rate
+                    else None
+                )
         return rate_cache[cache_key]
 
     for daily_row in daily_rows:
