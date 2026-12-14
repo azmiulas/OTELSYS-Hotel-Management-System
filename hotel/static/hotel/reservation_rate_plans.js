@@ -397,7 +397,7 @@
           row.querySelector(".reservation-room-fields")?.removeAttribute("disabled");
           row.querySelectorAll("[data-room-type-plan-locked-value]").forEach((input) => input.remove());
         }
-        row.querySelector("[data-daily-rate-open]").disabled = true;
+        row.querySelectorAll("[data-daily-rate-open]").forEach((button) => { button.disabled = true; });
         planList.append(row);
         updateRows();
       }
