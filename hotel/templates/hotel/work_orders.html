@@ -44,6 +44,16 @@
           <label>{% translate "Bitiş Tarih" %}</label><input type="date" name="end_date" required data-work-order-end-date value="{{ selected.end_date|date:'Y-m-d'|default:today|date:'Y-m-d' }}">
           <label>{% translate "Tamam" %}</label><span class="wo-complete"><input type="checkbox" name="completed" data-work-order-complete {% if selected.completed %}checked{% endif %}></span>
         </div>
+        {% if selected %}
+          <div style="grid-column:1/-1;border-top:1px solid #9aafc3;margin-top:5px;padding-top:7px;font-size:12px;line-height:1.7">
+            <strong>{% translate "Kayıt ve tarih bilgileri" %}</strong><br>
+            {% translate "Kayıt tarihi" %}: {{ selected.created_at|date:'d.m.Y H:i' }} ·
+            {% translate "Bildirim tarihi" %}: {{ selected.reported_at|date:'d.m.Y' }}<br>
+            {% translate "Başlama" %}: {{ selected.start_date|date:'d.m.Y' }} ·
+            {% translate "Bitiş" %}: {{ selected.end_date|date:'d.m.Y' }}<br>
+            {% if selected.completed_at %}{% translate "Tamamlanma tarihi" %}: {{ selected.completed_at|date:'d.m.Y H:i' }}{% else %}{% translate "Tamamlanma" %}: {% translate "Henüz tamamlanmadı" %}{% endif %}
+          </div>
+        {% endif %}
       </section>
       <section class="wo-panel">
         <h2>{% translate "Dosya / Resim" %}</h2>
