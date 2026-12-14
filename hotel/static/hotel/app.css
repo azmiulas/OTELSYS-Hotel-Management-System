@@ -1173,3 +1173,165 @@ null
 .room-card.out-of-order:focus-visible .room-folder-face {
   outline-color: #ffffff;
 }
+
+
+/* Modern OTELSYS room-block duration confirmation dialog.
+   Visual-only override: preserves dialog markup, form submission,
+   data attributes, drag handle and close/cancel behavior. */
+.room-block-duration-dialog {
+  width: min(390px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d9e3f0;
+  border-radius: 13px;
+  background: #fff;
+  color: #1d2b45;
+  box-shadow: 0 22px 65px rgba(20, 43, 78, .24), 0 4px 14px rgba(20, 43, 78, .08);
+  font: 13px "Segoe UI", Arial, sans-serif;
+}
+.room-block-duration-dialog::backdrop {
+  background: rgba(24, 42, 70, .34);
+  backdrop-filter: blur(2px);
+}
+.room-block-duration-dialog form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 0 18px 18px;
+}
+.room-block-duration-dialog .room-block-duration-titlebar {
+  grid-column: 1 / -1;
+  min-height: 48px;
+  margin: 0 -18px 5px;
+  padding: 0 14px 0 18px;
+  border-bottom: 1px solid #e6edf6;
+  background: linear-gradient(180deg, #fff 0%, #f4f7fc 100%);
+  color: #172b4d;
+  font: 700 15px "Segoe UI", Arial, sans-serif;
+  cursor: move;
+}
+.room-block-duration-dialog .room-block-duration-titlebar > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.room-block-duration-dialog .room-block-duration-titlebar > span::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 19px;
+  border-radius: 4px;
+  background: #1473e6;
+}
+.room-block-duration-dialog .room-block-close {
+  flex: 0 0 30px;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #65748b;
+  font: 22px/26px Arial, sans-serif;
+  cursor: pointer;
+}
+.room-block-duration-dialog .room-block-close:hover {
+  border-color: #dce6f3;
+  background: #edf3fb;
+  color: #19365f;
+}
+.room-block-duration-dialog label {
+  color: #34445f;
+  font-size: 13px;
+  font-weight: 650;
+}
+.room-block-duration-dialog input[data-room-block-nights] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 7px 10px;
+  border: 1px solid #cbd7e7;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #172b4d;
+  font: 600 15px "Segoe UI", Arial, sans-serif;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.room-block-duration-dialog input[data-room-block-nights]:focus {
+  border-color: #3985e8;
+  box-shadow: 0 0 0 3px rgba(20, 115, 230, .13);
+}
+.room-block-duration-dialog [data-room-block-error] {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #f1c6c6;
+  border-radius: 7px;
+  background: #fff5f5;
+  color: #a12a2a;
+  font-size: 12px;
+}
+.room-block-duration-dialog .shared-confirmation-buttons {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 5px 0 0;
+}
+.room-block-duration-dialog .shared-confirmation-buttons button {
+  min-height: 38px;
+  padding: 8px 16px;
+  border: 1px solid #d3deec;
+  border-radius: 8px;
+  background: #fff;
+  color: #34445f;
+  font: 650 12px "Segoe UI", Arial, sans-serif;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.room-block-duration-dialog .shared-confirmation-buttons button[type="submit"] {
+  border-color: #075bd7;
+  background: linear-gradient(180deg, #1680f3 0%, #075bd7 100%);
+  color: #fff;
+  box-shadow: 0 2px 5px rgba(8, 91, 215, .2);
+}
+.room-block-duration-dialog .shared-confirmation-buttons button:hover {
+  border-color: #aebfd5;
+  background: #f4f7fc;
+}
+.room-block-duration-dialog .shared-confirmation-buttons button[type="submit"]:hover {
+  border-color: #064eb8;
+  background: linear-gradient(180deg, #0f72e6 0%, #064fbf 100%);
+}
+.room-block-duration-dialog .shared-confirmation-buttons button:active {
+  transform: translateY(1px);
+}
+@media (max-width: 480px) {
+  .room-block-duration-dialog {
+    width: min(390px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+  }
+  .room-block-duration-dialog form {
+    grid-template-columns: minmax(0, 1fr) 82px;
+    gap: 10px 12px;
+    padding: 0 14px 14px;
+  }
+  .room-block-duration-dialog .room-block-duration-titlebar {
+    margin-right: -14px;
+    margin-left: -14px;
+    padding-right: 10px;
+    padding-left: 14px;
+  }
+  .room-block-duration-dialog .shared-confirmation-buttons {
+    justify-content: stretch;
+  }
+  .room-block-duration-dialog .shared-confirmation-buttons button {
+    flex: 1 1 0;
+    min-height: 40px;
+  }
+}
