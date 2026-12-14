@@ -328,6 +328,7 @@ def _room_daily_price_rows(reservation):
                 "room_number": room_plan.room.number if room_plan.room else "",
                 "service_date": service_date,
                 "amount": amount,
+                "currency_code": currency,
                 "currency": currency_labels.get(currency, currency),
             })
     total_rows = [
@@ -4891,20 +4892,8 @@ def folio_preview(request, pk):
         "movements": reversed(movements),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
         "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
-        "total_revenue_currency": (
-            (displayed_price or Decimal("0"))
-            * Decimal(max((
-                selected_plan.effective_check_out - selected_plan.effective_check_in
-            ).days if selected_plan else (reservation.check_out - reservation.check_in).days, 0))
-        ),
-        "total_revenue_try": (
-            (displayed_price or Decimal("0"))
-            * Decimal(max((
-                selected_plan.effective_check_out - selected_plan.effective_check_in
-            ).days if selected_plan else (reservation.check_out - reservation.check_in).days, 0))
-            * (Decimal("1") if (displayed_currency or reservation.currency) == "TRY"
-               else (reservation.exchange_rate or Decimal("0")))
-        ),
+        "total_revenue_eur": total_revenue_eur,
+        "total_revenue_try": total_revenue_try,
         "balance": reservation_balance(reservation),
     })
 
@@ -4966,6 +4955,92 @@ def room_folio(request, pk):
         unassigned_reservation_balance(reservation) if shared_folio else
         reservation_balance(reservation)
     )
+    # Sum every occupied night using its own daily rate. Posted nights use
+    # the exact TL amount recorded by night audit; unposted nights use the
+    # applicable TCMB buying rate (with the reservation rate as fallback).
+    daily_rows = _room_daily_price_rows(reservation)["room_daily_price_rows"]
+    if selected_plan:
+        daily_rows = [row for row in daily_rows if row["room_plan_id"] == selected_plan.pk]
+    elif selected_room:
+        daily_rows = [row for row in daily_rows if row["room_number"] == selected_room.number]
+    if not daily_rows and reservation.room_count == 1:
+        legacy_rates = {
+            rate.service_date: rate
+            for rate in reservation.nightly_rates.filter(room_type_plan__isnull=True)
+        }
+        daily_rows = []
+        for offset in range(max((reservation.check_out - reservation.check_in).days, 0)):
+            service_date = reservation.check_in + timedelta(days=offset)
+            rate = legacy_rates.get(service_date)
+            daily_rows.append({
+                "room_plan_id": None,
+                "service_date": service_date,
+                "amount": rate.amount if rate else reservation.price,
+                "currency_code": (rate.currency if rate and rate.currency else reservation.currency),
+                "room_number": reservation.room.number if reservation.room else "",
+            })
+    audit_postings_by_day = {
+        (posting.room_plan_id, posting.audit.date): posting
+        for posting in reservation.audit_postings.select_related("audit")
+    }
+    total_revenue_try = Decimal("0")
+    total_revenue_eur = Decimal("0")
+    revenue_complete = bool(daily_rows)
+    rate_cache = {}
+
+    def folio_rate(currency_code, service_date):
+        if currency_code == "TRY":
+            return Decimal("1")
+        cache_key = (currency_code, service_date)
+        if cache_key not in rate_cache:
+            try:
+                rate_cache[cache_key] = get_tcmb_rate_for_date(currency_code, service_date)[0]
+            except TCMBRateUnavailable:
+                try:
+                    rate_cache[cache_key] = get_tcmb_rate(currency_code)[0]
+                except TCMBRateUnavailable:
+                    rate_cache[cache_key] = (
+                        reservation.exchange_rate
+                        if currency_code == reservation.currency and reservation.exchange_rate
+                        else None
+                    )
+        return rate_cache[cache_key]
+
+    for daily_row in daily_rows:
+        amount = daily_row["amount"]
+        if amount is None:
+            revenue_complete = False
+            continue
+        service_date = daily_row["service_date"]
+        currency_code = daily_row["currency_code"]
+        posting = audit_postings_by_day.get((daily_row["room_plan_id"], service_date))
+        if posting:
+            actual_amount = posting.amount
+            actual_currency = posting.currency
+            amount_try = posting.total_try
+        else:
+            actual_amount = amount
+            actual_currency = currency_code
+            currency_rate = folio_rate(actual_currency, service_date)
+            if currency_rate is None:
+                revenue_complete = False
+                continue
+            amount_try = actual_amount * currency_rate
+        total_revenue_try += amount_try
+        if actual_currency == "EUR":
+            total_revenue_eur += actual_amount
+        else:
+            eur_rate = folio_rate("EUR", service_date)
+            if eur_rate is None or eur_rate <= 0:
+                revenue_complete = False
+                continue
+            total_revenue_eur += amount_try / eur_rate
+    if not revenue_complete:
+        total_revenue_try = None
+        total_revenue_eur = None
+    else:
+        total_revenue_try = total_revenue_try.quantize(Decimal("0.01"))
+        total_revenue_eur = total_revenue_eur.quantize(Decimal("0.01"))
     room_value = request.GET.get("room", "")
     room_id = int(room_value) if room_value.isascii() and room_value.isdecimal() and len(room_value) <= 18 else None
     selected_room = selected_plan.room if selected_plan else None
