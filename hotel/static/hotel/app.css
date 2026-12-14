@@ -1165,3 +1165,21 @@ td [contenteditable="true"]:focus,
     border-radius: 8px;
   }
 }
+
+
+/* Active OOO maintenance rooms are unavailable for sale and shown in black. */
+.room-card.out-of-order {
+  --folder-color: #000000;
+  color: #ffffff;
+}
+.room-card.out-of-order .room-folder-face {
+  background-color: #000000;
+  color: #ffffff;
+}
+.room-card.out-of-order .room-card-top strong {
+  color: #ffffff;
+}
+.room-card.out-of-order:hover .room-folder-face,
+.room-card.out-of-order:focus-visible .room-folder-face {
+  outline-color: #ffffff;
+}
