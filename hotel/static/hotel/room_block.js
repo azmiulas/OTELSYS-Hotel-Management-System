@@ -291,7 +291,7 @@ document.querySelectorAll("[data-block-date-cell]").forEach(cell => {
       const url = new URL(link.href, window.location.href);
       url.searchParams.set("block_room", cell.dataset.room);
       url.searchParams.set("block_date", cell.dataset.date);
-      url.searchParams.set("modal", "1");
+      url.searchParams.delete("modal");
       link.href = url.href;
     }
 
