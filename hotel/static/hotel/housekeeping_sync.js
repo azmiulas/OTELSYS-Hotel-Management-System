@@ -57,9 +57,14 @@ async function syncHousekeeping() {
 
 
 let dashboardSyncing = false;
+let dashboardRefreshQueued = false;
 
 async function syncRoomDashboard() {
-  if (!roomDashboardContainer || dashboardSyncing || document.hidden) return;
+  if (!roomDashboardContainer || document.hidden) return;
+  if (dashboardSyncing) {
+    dashboardRefreshQueued = true;
+    return;
+  }
   dashboardSyncing = true;
   try {
     const response = await fetch(roomDashboardContainer.dataset.roomDashboardSync, {
@@ -111,10 +116,26 @@ async function syncRoomDashboard() {
     }
   } finally {
     dashboardSyncing = false;
+    if (dashboardRefreshQueued) {
+      dashboardRefreshQueued = false;
+      window.setTimeout(syncRoomDashboard, 0);
+    }
   }
 }
 
 if (roomDashboardContainer) {
+  // A reservation can be canceled in another tab. BroadcastChannel makes the
+  // room plan refresh immediately after the server confirms the cancellation,
+  // instead of waiting for the periodic safety poll.
+  if ("BroadcastChannel" in window) {
+    const roomUpdates = new BroadcastChannel("otelsys-room-dashboard");
+    roomUpdates.addEventListener("message", event => {
+      if (event.data?.type === "refresh") syncRoomDashboard();
+    });
+  }
+  window.addEventListener("storage", event => {
+    if (event.key === "otelsys-room-dashboard-refresh") syncRoomDashboard();
+  });
   window.setInterval(syncRoomDashboard, 15000);
   document.addEventListener("visibilitychange", syncRoomDashboard);
 } else {
