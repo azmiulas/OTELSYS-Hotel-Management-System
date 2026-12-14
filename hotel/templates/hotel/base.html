@@ -67,7 +67,7 @@
         <ul class="workspace-submenu-options" aria-label="{% translate 'Oda Bakım' %}">
           <li class="submenu-link"><a target="_blank" rel="noopener" href="{% url 'housekeeping' %}"{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>{% translate "Oda Temizlik" %}</a></li>
           <li aria-disabled="true">{% translate "Housekeeper Kontrol" %}</li>
-          <li class="menu-separator" aria-disabled="true">{% translate "Teknik Servis" %}</li>
+          <li class="submenu-link"><a href="{% url 'work_orders' %}">{% translate "İş Emirleri" %}</a></li>
         </ul>
       </details>
       <a target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>{% translate "Kasa" %}</a>
