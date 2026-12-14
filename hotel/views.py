@@ -3869,51 +3869,7 @@ def room_block_quick_check_in(request, room_id):
     if nights < 1:
         return JsonResponse({"error": _("Gün sayısı en az 1 olmalıdır.")}, status=400)
 
-    with transaction.atomic():
-        day = lock_business_day()
-        Room.objects.select_for_update().order_by("pk").first()
-        room = Room.objects.select_for_update().filter(pk=room_id).first()
-        if room is None:
-            return JsonResponse({"error": _("Seçilen oda bulunamadı.")}, status=404)
-        try:
-            check_out = day.date + timedelta(days=nights)
-        except OverflowError:
-            return JsonResponse({"error": _("Geçerli bir gün sayısı girin.")}, status=400)
-        if not room_available_for_stay(room, day.date, check_out):
-            return JsonResponse(
-                {"error": _("Seçilen oda bu tarihlerde müsait değil.")},
-                status=409,
-            )
-
-        numeric_ids = [
-            int(value) for value in Reservation.objects.values_list("reservation_id", flat=True)
-            if value.isascii() and value.isdigit()
-        ]
-        reservation = Reservation.objects.create(
-            reservation_id=str(max([999, *numeric_ids]) + 1),
-            guest_first_name="",
-            guest_last_name="WALKIN",
-            room=room,
-            room_type=room.room_type,
-            room_count=1,
-            guest_count=1,
-            source=Reservation.Source.WALK_IN,
-            payment_type=Reservation.PaymentType.SELF_PAYMENT,
-            credit_type=Reservation.CreditType.STANDARD,
-            booking_status=Reservation.BookingStatus.GUARANTEED,
-            price=Decimal("0"),
-            currency="TRY",
-            exchange_rate=Decimal("1"),
-            exchange_rate_date=day.date,
-            check_in=day.date,
-            check_out=check_out,
-            status=Reservation.Status.RESERVED,
-        )
-    return JsonResponse({
-        "success": True,
-        "reservation_id": reservation.pk,
-        "redirect_url": reverse("reservation_screen", args=[reservation.pk]),
-    })
+null
 
 
 @login_required
