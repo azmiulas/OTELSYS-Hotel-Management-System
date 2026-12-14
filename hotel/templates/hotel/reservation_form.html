@@ -86,8 +86,10 @@
       <section class="reservation-rooms" aria-label="{% translate 'Oda tipi ve fiyat bilgileri' %}">
         <div class="reservation-room-fields">
           {% include "hotel/reservation_entry_field.html" with field=form.room_type %}
+          {% include "hotel/reservation_entry_field.html" with field=form.room %}
           {% include "hotel/reservation_entry_field.html" with field=form.room_count %}
           {% include "hotel/reservation_entry_field.html" with field=form.guest_count %}
+          {% include "hotel/reservation_entry_field.html" with field=form.children_count %}
           {% include "hotel/reservation_entry_field.html" with field=form.price %}
           {% include "hotel/reservation_entry_field.html" with field=form.currency %}
         </div>
