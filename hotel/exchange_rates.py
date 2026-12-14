@@ -114,56 +114,68 @@ def get_tcmb_rate_for_date(currency, target_date):
     if currency not in TCMB_CURRENCIES:
         raise TCMBRateUnavailable(_("%(currency)s için TCMB döviz alış kuru bulunamadı.") % {"currency": currency})
 
-    cache_key = f"tcmb_doviz_alis_{currency}_{target_date.isoformat()}"
-    cached = cache.get(cache_key)
-    if cached:
-        return cached
-
-    for days_back in range(11):
-        rate_date = target_date - timedelta(days=days_back)
-        url = TCMB_ARCHIVE_URL.format(
-            period=rate_date.strftime("%Y%m"),
-            filename=rate_date.strftime("%d%m%Y"),
-        )
-        try:
-            with urlopen(Request(url, headers={"User-Agent": "OTELSYS/1.0"}), timeout=5) as response:
-                xml_data = response.read(1_000_001)
-        except HTTPError as error:
-            if error.code == 404:
-                continue
-            raise TCMBRateUnavailable(
-                _("%(currency)s için %(date)s tarihli TCMB kuru bulunamadı.") % {
-                    "currency": currency, "date": target_date.strftime("%d.%m.%Y"),
-                }
-            ) from error
-        except (HTTPException, URLError, TimeoutError, OSError) as error:
-            raise TCMBRateUnavailable(
-                _("%(currency)s için %(date)s tarihli TCMB kuru bulunamadı.") % {
-                    "currency": currency, "date": target_date.strftime("%d.%m.%Y"),
-                }
-            ) from error
-        if len(xml_data) > 1_000_000:
-            continue
-        try:
-            root = ElementTree.fromstring(xml_data)
-            published_date = datetime.strptime(root.attrib["Tarih"], "%d.%m.%Y").date()
-        except (ElementTree.ParseError, KeyError, ValueError):
-            continue
-        if published_date > target_date:
-            continue
-        for currency_node in root.findall("Currency"):
-            if currency_node.attrib.get("CurrencyCode") != currency:
-                continue
-            value = currency_node.findtext("ForexBuying")
+    # One archive download contains every currency. Cache the complete daily
+    # rate table so EUR/USD (and other currencies) do not download the same
+    # TCMB XML separately while a folio is being rendered.
+    daily_cache_key = f"tcmb_doviz_alis_all_{target_date.isoformat()}"
+    daily_rates = cache.get(daily_cache_key)
+    if daily_rates is None:
+        daily_rates = None
+        for days_back in range(11):
+            rate_date = target_date - timedelta(days=days_back)
+            url = TCMB_ARCHIVE_URL.format(
+                period=rate_date.strftime("%Y%m"),
+                filename=rate_date.strftime("%d%m%Y"),
+            )
             try:
-                rate = Decimal(value.strip()) if value else Decimal("0")
-            except InvalidOperation:
-                break
-            if rate.is_finite() and rate > 0:
-                result = (rate, published_date)
-                cache.set(cache_key, result, LAST_KNOWN_CACHE_SECONDS)
-                return result
+                with urlopen(Request(url, headers={"User-Agent": "OTELSYS/1.0"}), timeout=5) as response:
+                    xml_data = response.read(1_000_001)
+            except HTTPError as error:
+                if error.code == 404:
+                    continue
+                raise TCMBRateUnavailable(
+                    _("%(currency)s için %(date)s tarihli TCMB kuru bulunamadı.") % {
+                        "currency": currency, "date": target_date.strftime("%d.%m.%Y"),
+                    }
+                ) from error
+            except (HTTPException, URLError, TimeoutError, OSError) as error:
+                raise TCMBRateUnavailable(
+                    _("%(currency)s için %(date)s tarihli TCMB kuru bulunamadı.") % {
+                        "currency": currency, "date": target_date.strftime("%d.%m.%Y"),
+                    }
+                ) from error
+            if len(xml_data) > 1_000_000:
+                continue
+            try:
+                root = ElementTree.fromstring(xml_data)
+                published_date = datetime.strptime(root.attrib["Tarih"], "%d.%m.%Y").date()
+            except (ElementTree.ParseError, KeyError, ValueError):
+                continue
+            if published_date > target_date:
+                continue
+            parsed_rates = {}
+            for currency_node in root.findall("Currency"):
+                code = currency_node.attrib.get("CurrencyCode")
+                value = currency_node.findtext("ForexBuying")
+                if code not in TCMB_CURRENCIES or not value:
+                    continue
+                try:
+                    rate = Decimal(value.strip())
+                except InvalidOperation:
+                    continue
+                if rate.is_finite() and rate > 0:
+                    parsed_rates[code] = rate
+            daily_rates = (parsed_rates, published_date)
+            cache.set(daily_cache_key, daily_rates, LAST_KNOWN_CACHE_SECONDS)
             break
+
+    if daily_rates:
+        rates, published_date = daily_rates
+        if currency in rates:
+            result = (rates[currency], published_date)
+            cache.set(f"tcmb_doviz_alis_{currency}_{target_date.isoformat()}", result, LAST_KNOWN_CACHE_SECONDS)
+            return result
+
     raise TCMBRateUnavailable(
         _("%(currency)s için %(date)s tarihli TCMB kuru bulunamadı.") % {
             "currency": currency, "date": target_date.strftime("%d.%m.%Y"),
