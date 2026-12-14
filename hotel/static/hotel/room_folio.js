@@ -34,9 +34,10 @@ transferMenuButton?.addEventListener("click", () => {
   movementMenu.hidden = true;
   const values = [...movementRows.querySelectorAll(".movement-select:checked")].map((input) => input.value);
   if (!values.length) return;
-  const match = window.location.pathname.match(/^(.*\\/reservations\\/\\d+\\/folio)\\//);
-  const transferPath = match ? match[1] + "/transfer/" : window.location.pathname.replace(/\\/$/, "") + "/transfer/";
+  const transferPath = window.location.pathname.replace(/\/$/, "") + "/transfer/";
   const url = new URL(transferPath, window.location.href);
+  const sourceRoom = new URL(window.location.href).searchParams.get("room");
+  if (sourceRoom) url.searchParams.set("room", sourceRoom);
   values.forEach((value) => url.searchParams.append("movement", value));
   window.location.assign(url.href);
 });
