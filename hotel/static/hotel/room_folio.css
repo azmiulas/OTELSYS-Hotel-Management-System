@@ -1329,3 +1329,8 @@ td [contenteditable="true"]:focus,
   .folio-summary { border-left: 0; border-top: 1px solid #6f86a6; }
   .folio-note { min-height: 56px; max-height: 66px; }
 }
+
+
+/* Folio: right-side room information panel removed; ledger uses full width. */
+.folio-bottom { grid-template-columns: minmax(0, 1fr) !important; }
+.folio-summary { display: none !important; }
