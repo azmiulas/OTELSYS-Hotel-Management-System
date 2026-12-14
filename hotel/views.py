@@ -1421,6 +1421,151 @@ def reservation_search_popup(request):
 
 @login_required
 @require_http_methods(["GET", "POST"])
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def folio_transfer(request, pk):
+    source_reservation = get_object_or_404(
+        Reservation.objects.select_related("room"),
+        pk=pk, status=Reservation.Status.CHECKED_IN,
+    )
+    raw_values = request.POST.getlist("movement") if request.method == "POST" else request.GET.getlist("movement")
+    selected = []
+    for value in raw_values:
+        if not isinstance(value, str) or "-" not in value:
+            continue
+        kind, raw_id = value.split("-", 1)
+        if kind not in {"payment", "manual", "posting"} or not raw_id.isascii() or not raw_id.isdecimal() or len(raw_id) > 18:
+            continue
+        item = (kind, int(raw_id))
+        if item not in selected:
+            selected.append(item)
+    if not selected or len(selected) > 250:
+        messages.error(request, _("Bir veya daha fazla folyo hareketi seçin."))
+        return redirect("room_folio", pk=pk)
+
+    destination_rows = []
+    active_bookings = Reservation.objects.filter(
+        status=Reservation.Status.CHECKED_IN,
+    ).select_related("room").prefetch_related("room_plans__room", "additional_room_assignments__room")
+    for booking in active_bookings:
+        plans_by_room = {plan.room_id: plan for plan in booking.room_plans.all() if plan.room_id}
+        for room in booking.assigned_rooms:
+            plan = plans_by_room.get(room.pk)
+            destination_rows.append({
+                "room": room, "reservation": booking, "room_plan": plan,
+                "guest_name": booking.guest_name,
+                "reservation_number": booking.reservation_id,
+                "balance": room_plan_balance(plan) if plan else reservation_balance(booking),
+            })
+    destination_rows.sort(key=lambda row: (row["room"].number, row["reservation_number"]))
+
+    if request.method == "POST":
+        target_value = request.POST.get("target_room", "")
+        target_id = int(target_value) if target_value.isascii() and target_value.isdecimal() and len(target_value) <= 18 else None
+        target_row = next((row for row in destination_rows if row["room"].pk == target_id), None)
+        if target_row is None:
+            messages.error(request, _("Aktif folyosu bulunan geçerli bir hedef oda seçin."))
+            return redirect(f"{reverse('folio_transfer', args=[pk])}?" + "&".join(f"movement={kind}-{item_id}" for kind, item_id in selected))
+        try:
+            with transaction.atomic():
+                locked_source = get_object_or_404(Reservation.objects.select_for_update(), pk=pk, status=Reservation.Status.CHECKED_IN)
+                locked_room = Room.objects.select_for_update().filter(pk=target_id).first()
+                locked_target = get_object_or_404(Reservation.objects.select_for_update(), pk=target_row["reservation"].pk, status=Reservation.Status.CHECKED_IN)
+                if not locked_room:
+                    raise ValidationError(_("Hedef oda bulunamadı."))
+                if locked_target.pk != locked_source.pk and locked_room not in locked_target.assigned_rooms:
+                    raise ValidationError(_("Hedef odanın aktif folyo bağlantısı değişmiş; ekranı yenileyin."))
+                target_plan = ReservationRoomPlan.objects.select_for_update().filter(reservation=locked_target, room=locked_room).first()
+
+                payment_ids = [item_id for kind, item_id in selected if kind == "payment"]
+                manual_ids = [item_id for kind, item_id in selected if kind == "manual"]
+                posting_ids = [item_id for kind, item_id in selected if kind == "posting"]
+                payments = list(RoomPayment.objects.select_for_update().filter(pk__in=payment_ids, reservation=locked_source))
+                manual_postings = list(ManualPosting.objects.select_for_update().filter(pk__in=manual_ids, reservation=locked_source))
+                audit_postings = list(NightAuditPosting.objects.select_for_update().filter(pk__in=posting_ids, reservation=locked_source))
+                if len(payments) != len(payment_ids) or len(manual_postings) != len(manual_ids) or len(audit_postings) != len(posting_ids):
+                    raise ValidationError(_("Seçilen hareketlerden biri artık bu folyo altında değil. Ekranı yenileyip tekrar seçin."))
+
+                for payment in payments:
+                    payment.reservation = locked_target
+                    payment.room_plan = target_plan
+                    payment.save(update_fields=["reservation", "room_plan"])
+                for posting in manual_postings:
+                    posting.reservation = locked_target
+                    posting.room_plan = target_plan
+                    posting.save(update_fields=["reservation", "room_plan"])
+
+                for posting in audit_postings:
+                    if target_plan:
+                        duplicate = NightAuditPosting.objects.select_for_update().filter(audit=posting.audit, room_plan=target_plan).exclude(pk=posting.pk).first()
+                    else:
+                        duplicate = NightAuditPosting.objects.select_for_update().filter(
+                            audit=posting.audit, reservation=locked_target,
+                            room_plan__isnull=True, room_type_plan__isnull=True,
+                        ).exclude(pk=posting.pk).first()
+                    if duplicate:
+                        if duplicate.currency != posting.currency or duplicate.exchange_rate != posting.exchange_rate:
+                            raise ValidationError(_("Aynı geceye ait posting farklı döviz veya kur içeriyor; güvenli biçimde birleştirilemiyor."))
+                        duplicate.amount += posting.amount
+                        duplicate.total_try += posting.total_try
+                        duplicate.room_count += posting.room_count
+                        duplicate.room_number = locked_room.number
+                        duplicate.guest_name = locked_target.guest_name
+                        duplicate.save(update_fields=["amount", "total_try", "room_count", "room_number", "guest_name"])
+                        posting.delete()
+                    else:
+                        posting.reservation = locked_target
+                        posting.room_plan = target_plan
+                        posting.room_number = locked_room.number
+                        posting.guest_name = locked_target.guest_name
+                        posting.save(update_fields=["reservation", "room_plan", "room_number", "guest_name"])
+
+                _log_reservation_activity(
+                    reservation=locked_source, user=request.user,
+                    activity_code="folio_movement_transfer_out", room=locked_room,
+                    old_value=f"{len(selected)} hareket",
+                    new_value=f"{locked_room.number} / {locked_target.reservation_id}",
+                    description=_("Folyo hareketleri %(room)s numaralı odanın folyosuna transfer edildi.") % {"room": locked_room.number},
+                )
+                if locked_target.pk != locked_source.pk:
+                    _log_reservation_activity(
+                        reservation=locked_target, user=request.user,
+                        activity_code="folio_movement_transfer_in", room=locked_room,
+                        new_value=f"{len(selected)} hareket",
+                        description=_("Folyo hareketleri %(source)s numaralı rezervasyondan transfer edildi.") % {"source": locked_source.reservation_id},
+                    )
+                messages.success(request, _("%(count)s hareket %(room)s numaralı odanın aktif folyosuna transfer edildi.") % {"count": len(selected), "room": locked_room.number})
+                return redirect(f"{reverse('room_folio', args=[locked_target.pk])}?room={locked_room.pk}")
+        except ValidationError as error:
+            messages.error(request, "; ".join(error.messages))
+        except Exception:
+            logger.exception("Folio movement transfer failed: reservation=%s target_room=%s", pk, target_id)
+            messages.error(request, _("Folyo hareket transferi tamamlanamadı. Hiçbir kayıt değiştirilmedi."))
+        return redirect(f"{reverse('folio_transfer', args=[pk])}?" + "&".join(f"movement={kind}-{item_id}" for kind, item_id in selected))
+
+    selected_rows = []
+    for kind, item_id in selected:
+        if kind == "payment":
+            item = RoomPayment.objects.filter(pk=item_id, reservation=source_reservation).first()
+            if item: selected_rows.append({"kind": kind, "id": item.pk, "label": item.get_method_display(), "amount": item.total_try})
+        elif kind == "manual":
+            item = ManualPosting.objects.filter(pk=item_id, reservation=source_reservation).first()
+            if item: selected_rows.append({"kind": kind, "id": item.pk, "label": item.get_account_display(), "amount": item.total_try})
+        else:
+            item = NightAuditPosting.objects.filter(pk=item_id, reservation=source_reservation).first()
+            if item: selected_rows.append({"kind": kind, "id": item.pk, "label": _("Konaklama Bedeli"), "amount": item.total_try})
+    if len(selected_rows) != len(selected):
+        messages.error(request, _("Seçilen hareketlerden biri bulunamadı. Folyo ekranını yenileyin."))
+        return redirect("room_folio", pk=pk)
+    return render(request, "hotel/folio_transfer.html", {
+        "source_reservation": source_reservation,
+        "selected_rows": selected_rows,
+        "destination_rows": destination_rows,
+        "selected_values": [f"{kind}-{item_id}" for kind, item_id in selected],
+    })
+
+
 def room_transfer(request, pk):
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
