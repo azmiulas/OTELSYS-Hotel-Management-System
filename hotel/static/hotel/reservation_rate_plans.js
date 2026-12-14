@@ -58,6 +58,33 @@
     let previewKey = 0;
 
     const rows = () => [...planList.querySelectorAll("[data-room-type-plan-row]")];
+    const syncPriceMode = (row) => {
+      if (planList.dataset.inhouseAddEnabled === "true") return;
+      const price = row.querySelector('[data-room-type-plan-field="price"]');
+      const indicator = row.querySelector("[data-price-mode-indicator]");
+      if (!price || !indicator) return;
+      const manual = price.value.trim() !== "";
+      indicator.textContent = manual ? "M" : "R";
+      indicator.classList.toggle("is-manual-price", manual);
+    };
+    if (planList.dataset.inhouseAddEnabled !== "true") {
+      for (const row of rows()) syncPriceMode(row);
+      planList.addEventListener("input", (event) => {
+        if (event.target.matches('[data-room-type-plan-field="price"]')) {
+          syncPriceMode(event.target.closest("[data-room-type-plan-row]"));
+        }
+      });
+      planList.addEventListener("change", (event) => {
+        if (event.target.matches('[data-room-type-plan-field="price"]')) {
+          syncPriceMode(event.target.closest("[data-room-type-plan-row]"));
+        }
+      });
+      planList.addEventListener("focusout", (event) => {
+        if (event.target.matches('[data-room-type-plan-field="price"]')) {
+          syncPriceMode(event.target.closest("[data-room-type-plan-row]"));
+        }
+      });
+    }
     const updateRoomRows = () => {
       const body = form.querySelector("[data-room-assignment-rows]");
       const template = form.querySelector("[data-room-assignment-preview]");
@@ -387,6 +414,8 @@
         delete row.dataset.previewKey;
         row.dataset.dailyRateEnabled = "false";
         row.dataset.dailyRates = "{}";
+        row.querySelector("[data-price-mode-indicator]")?.classList.remove("is-manual-price");
+        if (row.querySelector("[data-price-mode-indicator]")) row.querySelector("[data-price-mode-indicator]").textContent = "R";
         row.querySelector('[name="room_type_plan_id"]').value = "";
         for (const field of row.querySelectorAll("[data-room-type-plan-field]")) {
           if (field.tagName === "INPUT" && field.dataset.roomTypePlanField === "room_count") {
