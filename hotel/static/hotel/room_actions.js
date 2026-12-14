@@ -597,7 +597,7 @@ function initializeRoomCards(root = document) {
     if (touchClick) {
       const now = Date.now();
       clearTimeout(touchTapTimer);
-      if (lastTouchCard === card && now - lastTouchTime <= 700) {
+      if (lastTouchCard === card && now - lastTouchTime <= 300) {
         lastTouchCard = null;
         if (card.hasAttribute("data-reservation-modal")) window.openReservationDialog(card);
         else if (card.hasAttribute("data-folio-modal")) window.openFolioDialog?.(card);
@@ -608,7 +608,7 @@ function initializeRoomCards(root = document) {
         showRoomInfo(room);
         touchTapTimer = setTimeout(() => {
           lastTouchCard = null;
-        }, 700);
+        }, 300);
       }
       return;
     }
