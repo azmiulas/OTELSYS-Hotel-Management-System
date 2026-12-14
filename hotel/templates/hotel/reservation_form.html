@@ -76,7 +76,7 @@
     </nav>
     <section class="reservation-rooms" aria-label="{% translate 'Oda tipi bilgileri' %}" data-reservation-panel="room-type">
       {{ form.room_type.as_hidden }}{{ form.room_count.as_hidden }}{{ form.guest_count.as_hidden }}{{ form.price.as_hidden }}{{ form.currency.as_hidden }}
-      <div data-room-type-plan-list data-room-type-options="{% for value in room_type_choices %}{{ value|escape }}{% if not forloop.last %}|{% endif %}{% endfor %}">
+      <div data-room-type-plan-list data-room-type-options="{% for value in room_type_choices %}{{ value|escape }}{% if not forloop.last %}|{% endif %}{% endfor %}" data-room-type-plans-readonly="{{ room_type_plans_readonly|yesno:'true,false' }}" data-inhouse-add-enabled="{% if reservation and reservation.status == 'Check-in' %}true{% else %}false{% endif %}">
         <div class="reservation-room-heading"><span>{% translate "Oda Tip" %} *</span><span>{% translate "O.Adet" %} *</span><span>{% translate "K.Adet" %} *</span><span>{% translate "Fiyat" %} *</span><span>{% translate "Döviz" %} *</span><span></span></div>
         {% for row in room_type_plan_rows %}
         <div class="reservation-room-entry" data-room-type-plan-row data-plan-id="{{ row.pk }}" data-channel-room-type="{{ row.channel_room_type }}" data-daily-rate-enabled="{{ row.daily_rate_enabled|yesno:'true,false' }}" data-daily-rates="{{ row.daily_rates_json }}">
@@ -88,6 +88,13 @@
             <label><span class="sr-only">{% translate "Gecelik fiyat" %}</span><input aria-label="{% translate 'Gecelik fiyat' %}" type="number" name="room_type_plan_price" data-room-type-plan-field="price" min="0" max="99999999.99" step="0.01" required value="{{ row.price }}"></label>
             <label><span class="sr-only">{% translate "Döviz" %}</span><select aria-label="{% translate 'Döviz' %}" name="room_type_plan_currency" data-room-type-plan-field="currency" required>{% for code, label in currency_choices %}<option value="{{ code }}"{% if row.currency == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
           </fieldset>
+          {% if room_type_plans_readonly %}
+            <input type="hidden" name="room_type_plan_room_type" value="{{ row.room_type }}" data-room-type-plan-locked-value>
+            <input type="hidden" name="room_type_plan_room_count" value="{{ row.room_count }}" data-room-type-plan-locked-value>
+            <input type="hidden" name="room_type_plan_guest_count" value="{{ row.guest_count }}" data-room-type-plan-locked-value>
+            <input type="hidden" name="room_type_plan_price" value="{{ row.price|unlocalize }}" data-room-type-plan-locked-value>
+            <input type="hidden" name="room_type_plan_currency" value="{{ row.currency }}" data-room-type-plan-locked-value>
+          {% endif %}
           {% if reservation and reservation.status == "Check-in" or reservation and reservation.status == "Rezervasyon" and row.pk %}<button type="button" class="reservation-room-daily-rate-shortcut" data-daily-rate-open data-plan-id="{{ row.pk }}" title="{% translate 'Günlük fiyatları aç' %}">G</button>{% else %}<button type="button" class="reservation-room-daily-rate-shortcut" disabled>G</button>{% endif %}
           <div class="reservation-room-actions"><button type="button" disabled>R</button><button type="button" data-room-type-add aria-label="{% translate 'Oda tipi ekle' %}"{% if room_type_plans_readonly and reservation.status != "Check-in" %} disabled{% endif %}>+</button><button type="button" data-room-type-remove aria-label="{% translate 'Oda tipini sil' %}"{% if room_type_plans_readonly or room_type_plan_rows|length < 2 %} disabled{% endif %}>X</button><button type="button" data-daily-rate-open data-plan-id="{{ row.pk }}"{% if not reservation or room_type_plans_readonly and reservation.status != "Check-in" or not row.pk and reservation.status != "Check-in" %} disabled{% endif %}>{% translate "G.Fiyat" %}</button><button type="button" disabled>F</button></div>
         </div>
