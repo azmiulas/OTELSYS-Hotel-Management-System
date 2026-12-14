@@ -1497,3 +1497,140 @@ body.reservation-entry-view {
     min-width: 100%;
   }
 }
+
+/* Make every reservation detail tab follow the Room Type panel's visual language.
+   Existing fields, actions, data and event hooks remain unchanged. */
+.reservation-entry .reservation-rooms:not([data-reservation-panel="room-type"]) {
+  gap: 0;
+  padding: 6px;
+  border: 1px solid #d5dfeb;
+  border-radius: 7px;
+  background: #f7f9fc;
+  color: #26384d;
+}
+.reservation-entry .classic-tab-panel .classic-panel-toolbar {
+  flex: 0 0 32px;
+  min-height: 32px;
+  gap: 5px;
+  padding: 3px 6px;
+  border: 1px solid #d5dfeb;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: #eaf1f8;
+}
+.reservation-entry .classic-tab-panel .classic-panel-toolbar button {
+  min-width: 0;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid #cbd8e6;
+  border-radius: 5px;
+  background: #fff;
+  color: #31506f;
+  font: 600 10px Arial, sans-serif;
+}
+.reservation-entry .classic-tab-panel .classic-subtabs {
+  min-height: 25px;
+  padding-left: 5px;
+  border: 1px solid #d5dfeb;
+  border-bottom: 0;
+  background: #f0f5fa;
+}
+.reservation-entry .classic-tab-panel .classic-subtabs span {
+  padding: 4px 9px;
+  font-size: 10px;
+}
+.reservation-entry .classic-tab-panel .classic-table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  overflow: auto;
+  border: 1px solid #d5dfeb;
+  border-radius: 0 0 6px 6px;
+  background: #fff;
+}
+.reservation-entry .classic-tab-panel .classic-grid {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #26384d;
+  font: 10px Arial, sans-serif;
+}
+.reservation-entry .classic-tab-panel .classic-grid th {
+  height: 23px;
+  padding: 3px 6px;
+  border: 0;
+  border-right: 1px solid #dce5ef;
+  border-bottom: 1px solid #d5dfeb;
+  background: #eaf1f8;
+  color: #36516f;
+  font-size: 10px;
+  font-weight: 650;
+}
+.reservation-entry .classic-tab-panel .classic-grid td {
+  height: 22px;
+  padding: 2px 6px;
+  border: 0;
+  border-right: 1px solid #edf1f6;
+  border-bottom: 1px solid #e5ebf2;
+  background: #fff;
+  font-size: 10px;
+}
+.reservation-entry .classic-tab-panel .classic-grid tbody tr:nth-child(even):not(.classic-filter-row) td {
+  background: #f8fafd;
+}
+.reservation-entry .classic-tab-panel .classic-grid .classic-filter-row td {
+  height: 20px;
+  background: #fbfcfe;
+  color: #8293a7;
+}
+.reservation-entry .reservation-detail-panel:not(.classic-tab-panel) {
+  align-items: stretch;
+  gap: 5px;
+  padding: 6px;
+}
+.reservation-entry .reservation-detail-panel:not(.classic-tab-panel) > label {
+  padding: 3px 4px;
+  color: #36516f;
+  font-size: 10px;
+  font-weight: 650;
+}
+.reservation-entry .reservation-detail-panel:not(.classic-tab-panel) > div:not(.reservation-detail-actions),
+.reservation-entry .reservation-detail-panel textarea {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid #d5dfeb;
+  border-radius: 6px;
+  background: #fff;
+}
+.reservation-entry .reservation-detail-actions {
+  gap: 5px;
+  padding: 0;
+}
+.reservation-entry .reservation-detail-actions a,
+.reservation-entry .reservation-detail-panel > button {
+  min-height: 25px;
+  padding: 3px 9px;
+  border: 1px solid #cbd8e6;
+  border-radius: 5px;
+  background: #fff;
+  color: #31506f;
+  font: 600 10px Arial, sans-serif;
+}
+.reservation-entry .reservation-daily-prices .room-assignment-table-wrap {
+  border: 1px solid #d5dfeb;
+  border-radius: 6px;
+  background: #fff;
+}
+@media (max-width: 760px) {
+  .reservation-entry .reservation-rooms:not([data-reservation-panel="room-type"]) {
+    padding: 5px;
+  }
+  .reservation-entry .classic-tab-panel .classic-table-wrap {
+    max-width: 100%;
+  }
+}
+
