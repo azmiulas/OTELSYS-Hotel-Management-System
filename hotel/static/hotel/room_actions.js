@@ -92,18 +92,37 @@ document.querySelectorAll(".room-card-wrap").forEach((room) => {
   card.addEventListener("mouseleave", () => { if (info) info.hidden = true; });
   card.addEventListener("focus", () => showRoomInfo(room));
   card.addEventListener("blur", () => { if (info) info.hidden = true; });
+  function isBlackRoomCard() {
+    const face = card.querySelector(".room-folder-face") || card;
+    const background = getComputedStyle(face).backgroundColor;
+    const match = background.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/i);
+    if (!match) return false;
+    return Number(match[1]) < 35 && Number(match[2]) < 35 && Number(match[3]) < 35;
+  }
+
+  function openRoomDestination() {
+    if (card.hasAttribute("data-reservation-modal")) {
+      window.openReservationDialog(card);
+    } else {
+      window.open(card.href, "_blank", "noopener");
+    }
+  }
+
   card.addEventListener("click", (event) => {
     if (event.detail === 0 || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     selectRoom(card);
     menu.open = false;
+    if (window.matchMedia("(pointer: coarse)").matches && !isBlackRoomCard()) {
+      openRoomDestination();
+      return;
+    }
     showRoomInfo(room);
   });
   card.addEventListener("dblclick", (event) => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (card.hasAttribute("data-reservation-modal")) window.openReservationDialog(card);
-    else window.open(card.href, "_blank", "noopener");
+    openRoomDestination();
   });
   room.addEventListener("contextmenu", (event) => {
     event.preventDefault();
