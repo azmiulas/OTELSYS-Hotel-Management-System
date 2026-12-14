@@ -4891,6 +4891,20 @@ def folio_preview(request, pk):
         "movements": reversed(movements),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
         "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
+        "total_revenue_currency": (
+            (displayed_price or Decimal("0"))
+            * Decimal(max((
+                selected_plan.effective_check_out - selected_plan.effective_check_in
+            ).days if selected_plan else (reservation.check_out - reservation.check_in).days, 0))
+        ),
+        "total_revenue_try": (
+            (displayed_price or Decimal("0"))
+            * Decimal(max((
+                selected_plan.effective_check_out - selected_plan.effective_check_in
+            ).days if selected_plan else (reservation.check_out - reservation.check_in).days, 0))
+            * (Decimal("1") if (displayed_currency or reservation.currency) == "TRY"
+               else (reservation.exchange_rate or Decimal("0")))
+        ),
         "balance": reservation_balance(reservation),
     })
 
