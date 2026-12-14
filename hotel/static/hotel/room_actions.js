@@ -375,6 +375,9 @@ if (roomBlockDialog) {
     roomBlockSubmitting = true;
     submit.disabled = true;
     cancel.disabled = true;
+    // Open the new reservation tab within the user's submit gesture so the
+    // browser does not block it after the asynchronous availability check.
+    const reservationTab = window.open("about:blank", "_blank");
     try {
       const response = await fetch(roomBlockForm.dataset.blockUrl, {
         method: "POST",
@@ -385,8 +388,13 @@ if (roomBlockDialog) {
       if (!response.ok) throw new Error(payload.error || `Check-in failed: ${response.status}`);
       roomBlockSubmitting = false;
       roomBlockDialog.close();
-      window.location.assign(payload.redirect_url);
+      if (reservationTab) {
+        reservationTab.location.href = payload.redirect_url;
+      } else {
+        window.location.assign(payload.redirect_url);
+      }
     } catch (error) {
+      reservationTab?.close();
       roomBlockError.textContent = error.message;
       roomBlockError.hidden = false;
     } finally {
