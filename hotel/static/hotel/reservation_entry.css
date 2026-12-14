@@ -572,6 +572,18 @@ body.reservation-entry-view {
 .reservation-entry-view .reservation-window-controls button {
   display: none;
 }
+.reservation-entry-view .reservation-window-controls button[data-reservation-close] {
+  display: inline-flex;
+  width: 42px;
+  min-height: 36px;
+  font-size: 22px;
+  background: #c42b1c;
+  color: #fff;
+}
+.reservation-entry-view .reservation-window-controls button[data-reservation-close]:hover {
+  background: #a91f14;
+  color: #fff;
+}
 .reservation-entry-view .reservation-window-controls a {
   width: 42px;
   min-height: 36px;
