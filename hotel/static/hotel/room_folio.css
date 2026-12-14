@@ -1304,3 +1304,10 @@ td [contenteditable="true"]:focus,
   margin: 0;
 }
 .folio.is-folio-minimized > :not(.folio-title) { display: none; }
+
+
+/* The standalone reservation and folio pages must not show window chrome controls. */
+.reservation-window-controls,
+.folio-window-controls {
+  display: none !important;
+}
