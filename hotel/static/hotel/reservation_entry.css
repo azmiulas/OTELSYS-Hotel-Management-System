@@ -203,7 +203,7 @@ html[data-room-theme="dark"] .reservation-entry select option {
 .reservation-footer { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; border-top: 1px solid #7189a7; background: #d5d8e2; }
 .reservation-footer strong { display: inline-block; min-width: 90px; padding: 1px 5px; border: 1px solid #a3adbf; background: #f7f7f7; text-align: right; }
 .reservation-footer[hidden] { display: none; }
-.daily-rate-dialog { box-sizing: border-box; width: min(450px, calc(100vw - 32px)); height: min(450px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid #758ba9; background: #e8ebf3; color: #111; font: 12px Arial, sans-serif; }
+.daily-rate-dialog { box-sizing: border-box; width: min(360px, calc(100vw - 32px)); height: min(360px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid #758ba9; background: #e8ebf3; color: #111; font: 12px Arial, sans-serif; }
 .daily-rate-confirm { box-sizing: border-box; width: min(390px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 12px; border: 1px solid #758ba9; background: #e8ebf3; color: #111; font: 12px Arial, sans-serif; }
 .daily-rate-dialog::backdrop, .daily-rate-confirm::backdrop { background: #17203370; }
 .daily-rate-dialog form { display: grid; gap: 8px; padding: 10px; }
@@ -228,8 +228,6 @@ html[data-room-theme="dark"] .reservation-entry select option {
 .daily-rate-table td:nth-child(2) { width: 1%; }
 .daily-rate-table th:nth-child(3),
 .daily-rate-table td:nth-child(3) { width: 1%; }
-.daily-rate-table th:nth-child(4),
-.daily-rate-table td:nth-child(4) { width: 1%; }
 .daily-rate-table input[type="text"] {
   box-sizing: border-box;
   width: 88px;
@@ -266,7 +264,6 @@ html[data-room-theme="dark"] .reservation-entry select option {
   color: #111;
   font: 11px Arial, sans-serif;
 }
-.daily-rate-table input[type="checkbox"] { width: 14px; height: 14px; }
 .daily-rate-actions, .daily-rate-confirm > div { display: flex; justify-content: flex-end; gap: 6px; }
 .daily-rate-confirm { width: min(390px, calc(100vw - 32px)); padding: 12px; }
 .daily-rate-confirm h2 { margin: 0 0 10px; font-size: 15px; }
