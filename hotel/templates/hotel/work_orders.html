@@ -40,8 +40,8 @@
         <div class="wo-fields">
           <label>{% translate "Teknisyen" %}</label><input name="technician" value="{{ selected.technician|default:'' }}">
           <label>{% translate "İşlem" %}</label><textarea name="action_taken">{{ selected.action_taken|default:'' }}</textarea>
-          <label>{% translate "Başlama Tarih" %}</label><input type="date" name="start_date" required value="{{ selected.start_date|date:'Y-m-d'|default:yesterday|date:'Y-m-d' }}">
-          <label>{% translate "Bitiş Tarih" %}</label><input type="date" name="end_date" required data-work-order-end-date value="{{ selected.end_date|date:'Y-m-d'|default:today|date:'Y-m-d' }}">
+          <label>{% translate "Başlama Tarih" %}</label><input type="date" name="start_date" required value="{{ start_date_initial }}">
+          <label>{% translate "Bitiş Tarih" %}</label><input type="date" name="end_date" required data-work-order-end-date value="{{ end_date_initial }}">
           <label>{% translate "Tamam" %}</label><span class="wo-complete"><input type="checkbox" name="completed" data-work-order-complete {% if selected.completed %}checked{% endif %}></span>
         </div>
       </section>
