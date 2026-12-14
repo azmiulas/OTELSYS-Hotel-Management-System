@@ -157,7 +157,7 @@
   </form>
 </dialog>
 <div class="block-context-menu" data-block-context-menu role="menu" hidden>
-  <a role="menuitem" data-reservation-modal data-block-new-reservation href="{% url 'reservation_create' %}">{% translate "Rezervasyon" %}</a>
+  <a role="menuitem" data-block-new-reservation href="{% url 'reservation_create' %}">{% translate "Rezervasyon" %}</a>
   <form method="post" data-block-lock-form>{% csrf_token %}
     <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
     {% if monthly %}<input type="hidden" name="monthly" value="1">{% endif %}
