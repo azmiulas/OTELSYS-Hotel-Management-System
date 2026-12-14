@@ -23,6 +23,7 @@ from django.urls import reverse
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.utils.cache import patch_cache_control
 from django.utils.translation import gettext as _
 
@@ -40,7 +41,7 @@ from .help_agent import (
 from .models import (
     CURRENCY_CHOICES, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
     ReservationAdditionalRoom, ReservationGuestDraft, ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan,
-    Room, RoomDateLock, RoomPayment, RoomTypeRate, ReservationActivityLog,
+    Room, RoomDateLock, RoomPayment, RoomTypeRate, ReservationActivityLog, WorkOrder, WorkOrderAttachment,
 )
 from .night_audit import (
     audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
@@ -2944,6 +2945,61 @@ def housekeeping(request):
         "hotel/housekeeping.html",
         {"room_rows": room_rows, "status_counts": status_counts},
     )
+
+
+
+@login_required
+def work_orders(request):
+    selected_id = request.GET.get("id") or request.POST.get("work_order_id")
+    selected = WorkOrder.objects.filter(pk=selected_id).select_related("room").first() if selected_id else None
+    if request.method == "POST":
+        room = get_object_or_404(Room, pk=request.POST.get("room"))
+        start_date = parse_date(request.POST.get("start_date", ""))
+        end_date = parse_date(request.POST.get("end_date", ""))
+        reported_at = parse_date(request.POST.get("reported_at", "")) or timezone.localdate()
+        if not start_date or not end_date or end_date < start_date:
+            messages.error(request, _("Başlama ve bitiş tarihlerini kontrol edin."))
+            return redirect("work_orders")
+        order = selected or WorkOrder(created_by=request.user)
+        order.room = room
+        order.service_status = request.POST.get("service_status", WorkOrder.ServiceStatus.OOO)
+        order.work_type = request.POST.get("work_type", "")
+        order.priority = request.POST.get("priority", WorkOrder.Priority.NORMAL)
+        order.department = request.POST.get("department", "")
+        order.document_number = request.POST.get("document_number", "").strip()
+        order.description = request.POST.get("description", "").strip()
+        order.reported_by = request.POST.get("reported_by", "").strip()
+        order.reported_at = reported_at
+        order.technician = request.POST.get("technician", "").strip()
+        order.action_taken = request.POST.get("action_taken", "").strip()
+        order.start_date = start_date
+        order.end_date = end_date
+        was_completed = order.completed
+        order.completed = request.POST.get("completed") == "on"
+        if order.completed and not was_completed:
+            order.completed_at = timezone.now()
+        elif not order.completed:
+            order.completed_at = None
+        order.save()
+        for uploaded in request.FILES.getlist("attachments"):
+            WorkOrderAttachment.objects.create(work_order=order, file=uploaded, original_name=uploaded.name)
+        messages.success(request, _("İş emri kaydedildi ve listeye eklendi."))
+        return redirect("work_orders" if order.completed else "work_orders") + (f"?id={order.pk}" if not order.completed else "")
+    show_closed = request.GET.get("closed") == "1"
+    orders = WorkOrder.objects.select_related("room").prefetch_related("attachments")
+    if not show_closed:
+        orders = orders.filter(completed=False)
+    rooms = Room.objects.all()
+    selected_room = selected.room if selected else rooms.filter(pk=request.GET.get("room")).first()
+    return render(request, "hotel/work_orders.html", {
+        "orders": orders, "rooms": rooms, "selected": selected,
+        "selected_room": selected_room, "show_closed": show_closed,
+        "today": timezone.localdate(),
+        "service_statuses": WorkOrder.ServiceStatus.choices,
+        "work_types": WorkOrder.WorkType.choices,
+        "priorities": WorkOrder.Priority.choices,
+        "departments": WorkOrder.Department.choices,
+    })
 
 
 def _room_report_location(room):
