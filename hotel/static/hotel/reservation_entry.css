@@ -2639,9 +2639,9 @@ body.reservation-entry-view {
 }
 
 
-/* Oda satırları + ile arttıkça panel sayfa akışında uzasın; satırlar kesilmesin. */
+/* Yalnızca Oda sekmesi: Oda Tip planlarından gelen satır sayısına göre doğal yükseklikte uzar. */
 @media (max-width: 760px) {
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] {
+  .reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] {
     display: block !important;
     flex: 0 0 auto !important;
     height: auto !important;
@@ -2649,23 +2649,23 @@ body.reservation-entry-view {
     max-height: none !important;
     overflow: visible !important;
   }
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table-wrap {
-    display: block;
+  .reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table-wrap {
+    display: block !important;
+    width: 100%;
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
+    margin: 0;
     overflow-x: auto !important;
     overflow-y: visible !important;
     -webkit-overflow-scrolling: touch;
   }
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table {
+  .reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table {
     height: auto !important;
   }
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody {
+  .reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody,
+  .reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody tr {
     height: auto !important;
-  }
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody tr {
-    display: table-row !important;
   }
   .reservation-entry .reservation-footer[data-room-total-footer] {
     position: static !important;
