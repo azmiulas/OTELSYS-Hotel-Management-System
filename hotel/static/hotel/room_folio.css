@@ -1885,3 +1885,38 @@ td [contenteditable="true"]:focus,
   .folio-room-identity-icon { width: 30px; height: 30px; flex-basis: 30px; }
   .folio-room-identity > strong { font-size: 27px; }
 }
+
+
+/* Softer warm-neutral folio palette: reduce glare while keeping the interface light. */
+.folio-view,
+.folio-view .workspace-inner { background: #edf0f4 !important; }
+.folio-title,
+.folio-guests,
+.folio-details,
+.folio-ledger,
+.folio-note,
+.folio-guests::before,
+.folio-details::before,
+.folio-ledger-body::before {
+  background: #f7f8fa !important;
+}
+.folio-toolbar { background: #e8edf3 !important; border-color: #d5dde7 !important; }
+.folio-table th,
+.movement-table th { background: #e6ebf2 !important; color: #35465b !important; }
+.folio-table td,
+.movement-table td { background: #f7f8fa; color: #3c4b5d; }
+.movement-table tbody tr:nth-child(even) td { background: #eef1f5 !important; }
+.folio-field span,
+.folio-note textarea { background: #eef1f5 !important; border-color: #d7dee8 !important; }
+.folio-pagination,
+.folio-filters,
+.folio-ledger-footer,
+.folio-statusbar { background: #edf0f4 !important; }
+.folio-room-identity {
+  background: linear-gradient(110deg,#eaf0f8 0%,#e3eaf4 100%) !important;
+  border-color: #d0dbe9 !important;
+}
+.folio-toolbar a,
+.folio-toolbar button,
+.folio-menu > summary { background: #f7f8fa; }
+.folio-toolbar a:first-child { background: #2465ad !important; }
