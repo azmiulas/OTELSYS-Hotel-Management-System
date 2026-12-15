@@ -859,3 +859,298 @@ body:has(.customer-entry) {
   .customer-popup .customer-entry { border-radius: 0; }
   .customer-popup .customer-form { padding: 10px; }
 }
+
+
+/* Registered customers — dedicated responsive desktop/mobile workspace. */
+body:has(.customer-search) {
+  min-width: 320px;
+  min-height: 100vh;
+  padding: 16px;
+  color: #1d2b3d;
+  background: #edf2f8;
+  font: 13px/1.4 "Segoe UI", Tahoma, Arial, sans-serif;
+}
+.customer-search {
+  width: min(1680px, 100%);
+  min-height: calc(100vh - 32px);
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid #d7e1ed;
+  border-radius: 13px;
+  background: #f7f9fc;
+  box-shadow: 0 10px 30px rgba(28,53,82,.10);
+}
+.customer-search .window-title {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 17px;
+  color: #173455;
+  background: linear-gradient(#fff,#f1f5fa);
+  border-bottom: 1px solid #dce5ef;
+  font-size: 15px;
+  font-weight: 700;
+}
+.customer-search .title-mark {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+  color: #fff;
+  background: #2165bd;
+  font-weight: 800;
+}
+.customer-search .window-title small {
+  margin-left: auto;
+  color: #718198;
+  font-size: 11px;
+  font-weight: 500;
+}
+.customer-search .customer-toolbar {
+  height: auto;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #fff;
+  border-bottom: 1px solid #e0e7f0;
+}
+.customer-search .customer-toolbar button,
+.customer-search .customer-toolbar a {
+  min-height: 35px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid #d4deea;
+  border-radius: 8px;
+  color: #29425f;
+  background: #f7f9fc;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.customer-search .customer-toolbar button:hover:not(:disabled),
+.customer-search .customer-toolbar a:hover {
+  border-color: #9db9df;
+  background: #edf4fd;
+}
+.customer-search .customer-toolbar button:disabled { opacity: .45; }
+.customer-search #new-customer-reservation {
+  color: #fff;
+  border-color: #1762df;
+  background: #1762df;
+}
+.customer-search #new-customer-reservation:hover:not(:disabled) { background: #0f55c7; }
+.customer-search .customer-toolbar label {
+  margin-left: auto;
+  color: #52657c;
+  font-weight: 600;
+}
+.customer-search #room-filter {
+  min-width: 112px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid #cbd6e3;
+  border-radius: 7px;
+  background: #fff;
+}
+.customer-search .customer-count-wrap {
+  color: #63758b;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.customer-search .customer-list-section {
+  margin: 13px 14px 0;
+  overflow: hidden;
+  border: 1px solid #dce5ef;
+  border-radius: 10px;
+  background: #fff;
+}
+.customer-search .section-heading {
+  min-height: 53px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 13px;
+  border-bottom: 1px solid #e7edf4;
+}
+.customer-search .section-heading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.customer-search .section-heading strong {
+  color: #243e5d;
+  font-size: 13px;
+}
+.customer-search .section-heading span {
+  color: #7b899b;
+  font-size: 11px;
+}
+.customer-search .section-heading .keyboard-hint {
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: #45678f;
+  background: #eef4fb;
+  white-space: nowrap;
+}
+.customer-search .customer-table-wrap {
+  height: min(42vh, 440px);
+  min-height: 210px;
+  overflow: auto;
+  background: #fff;
+  overscroll-behavior: contain;
+}
+.customer-search .customer-table {
+  min-width: 1900px;
+  width: 100%;
+  table-layout: fixed;
+}
+.customer-search .customer-table th,
+.customer-search .customer-table td {
+  height: 31px;
+  padding: 4px 7px;
+  border: 1px solid #e1e8f0;
+  color: #33465d;
+  font-size: 11px;
+}
+.customer-search .customer-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 34px;
+  color: #38516f;
+  background: #f0f4f9;
+  font-weight: 700;
+}
+.customer-search .customer-table thead tr:nth-child(2) th { top: 34px; }
+.customer-search .customer-table th input {
+  width: 100%;
+  height: 26px;
+  padding: 3px 6px;
+  border: 1px solid #d4deea;
+  border-radius: 5px;
+  background: #fff;
+  font-size: 11px;
+}
+.customer-search .customer-table tbody tr { cursor: pointer; }
+.customer-search .customer-table tbody tr:nth-child(even) td { background: #f8fafd; }
+.customer-search .customer-table tbody tr:hover td { background: #edf4fd; }
+.customer-search .customer-table tr.selected td {
+  color: #153d70;
+  background: #dceafd;
+  border-top-color: #9dbbe3;
+  border-bottom-color: #9dbbe3;
+}
+.customer-search .customer-table tr:focus-visible { outline: 2px solid #3479d1; outline-offset: -2px; }
+.customer-search .customer-details {
+  height: auto;
+  min-height: 112px;
+  display: grid;
+  grid-template-columns: minmax(180px, 25%) minmax(0, 1fr);
+  gap: 10px;
+  margin: 13px 14px 0;
+  padding: 0;
+}
+.customer-search .details-heading {
+  grid-column: 1 / -1;
+  margin-bottom: -3px;
+  color: #294e79;
+  font-size: 12px;
+  font-weight: 700;
+}
+.customer-search .credit-panel,
+.customer-search .requests-panel {
+  min-height: 82px;
+  width: auto;
+  border: 1px solid #dce5ef;
+  border-radius: 9px;
+  color: #40556f;
+  background: #fff;
+}
+.customer-search .credit-panel {
+  padding: 10px;
+  border-left: 4px solid #df524b;
+  background: linear-gradient(180deg,#fff 0%,#fff 48%,#fff8ed 48%,#fff8ed 100%);
+}
+.customer-search .requests-panel { padding: 10px; background: #fff; }
+.customer-search .requests-panel span { margin-left: 0; float: right; color: #718198; }
+.customer-search .customer-history {
+  max-height: 190px;
+  min-height: 85px;
+  margin: 10px 14px 14px;
+  border: 1px solid #dce5ef;
+  border-radius: 9px;
+  background: #fff;
+}
+.customer-search .customer-history table { min-width: 1000px; }
+.customer-search .customer-history th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 31px;
+  padding: 5px 7px;
+  color: #38516f;
+  background: #f0f4f9;
+  border-color: #e1e8f0;
+  font-size: 11px;
+}
+.customer-search .customer-history td {
+  height: 29px;
+  padding: 4px 7px;
+  border-color: #e1e8f0;
+  font-size: 11px;
+}
+.customer-search .customer-history tbody tr:nth-child(even) td { background: #f8fafd; }
+
+@media (max-width: 900px) {
+  body:has(.customer-search) { padding: 0; background: #f2f5f9; }
+  .customer-search {
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .customer-search .customer-table-wrap { height: 42vh; min-height: 190px; }
+  .customer-search .customer-details { grid-template-columns: minmax(130px, 32%) minmax(0,1fr); }
+}
+@media (max-width: 600px) {
+  .customer-search .window-title { height: 46px; padding: 0 12px; }
+  .customer-search .window-title small { display: none; }
+  .customer-search .customer-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    flex-wrap: nowrap;
+    min-height: 55px;
+    padding: 7px 9px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .customer-search .customer-toolbar button,
+  .customer-search .customer-toolbar a { flex: 0 0 auto; min-height: 38px; }
+  .customer-search .customer-toolbar label { margin-left: 0; }
+  .customer-search .section-heading { align-items: flex-start; }
+  .customer-search .section-heading .keyboard-hint { display: none; }
+  .customer-search .customer-list-section { margin: 9px 8px 0; }
+  .customer-search .customer-table-wrap { height: 48vh; min-height: 230px; }
+  .customer-search .customer-table { min-width: 1500px; }
+  .customer-search .customer-table th,
+  .customer-search .customer-table td { height: 36px; padding: 6px 8px; font-size: 12px; }
+  .customer-search .customer-table th input { height: 30px; font-size: 12px; }
+  .customer-search .customer-details {
+    grid-template-columns: minmax(0,1fr);
+    gap: 8px;
+    margin: 10px 8px 0;
+  }
+  .customer-search .details-heading { margin-bottom: 0; }
+  .customer-search .credit-panel,
+  .customer-search .requests-panel { min-height: 64px; }
+  .customer-search .customer-history { margin: 9px 8px 12px; max-height: 210px; }
+}
