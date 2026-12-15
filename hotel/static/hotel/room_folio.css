@@ -1765,3 +1765,71 @@ td [contenteditable="true"]:focus,
     font-size: 13px;
   }
 }
+
+
+/* Room identity: make the selected room number immediately visible on desktop and mobile. */
+.folio-room-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border: 1px solid #d6e4f6;
+  border-radius: 10px;
+  background: linear-gradient(110deg, #f5f9ff 0%, #eaf2fd 100%);
+  color: #29415f;
+}
+.folio-room-identity-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border: 1px solid #c8daf2;
+  border-radius: 50%;
+  background: #fff;
+  color: #1765bd;
+  font-size: 19px;
+}
+.folio-room-identity-label {
+  color: #536984;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .05em;
+}
+.folio-room-identity > strong {
+  color: #125fc2;
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+.folio-room-identity-separator {
+  width: 1px;
+  height: 34px;
+  margin: 0 5px;
+  background: #cbd9eb;
+}
+.folio-room-identity-reservation {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #64748b;
+  font-size: 11px;
+}
+.folio-room-identity-reservation b {
+  color: #263d5a;
+  font-size: 16px;
+}
+@media (max-width: 760px) {
+  .folio-room-identity {
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+  }
+  .folio-room-identity-icon { width: 34px; height: 34px; flex-basis: 34px; }
+  .folio-room-identity > strong { font-size: 30px; }
+}
