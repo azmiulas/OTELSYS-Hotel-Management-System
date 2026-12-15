@@ -9,46 +9,65 @@
   <script src="{% static 'hotel/customer_search.js' %}?v=registered-customer-redesign-1" defer></script>
   <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
 </head>
-<body>
-<main class="customer-window customer-search" data-customer-assignment="{% if assignment_guest or assignment_plan or assignment_slot %}true{% else %}false{% endif %}" data-customer-error="{% translate 'Müşteri seçimi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.' %}">
-  <header class="window-title"><span class="title-mark">O</span><span>{% translate "Kayıtlı Müşteriler" %}</span><small>{% translate "Müşteri yönetimi ve konaklama geçmişi" %}</small></header>
-  <div class="customer-toolbar">
-    <button type="button" id="select-customer" disabled{% if assignment_guest %} data-assignment-url="{% url 'reservation_guest_customer' reservation.pk assignment_guest.pk %}" data-assignment-guest="true"{% elif assignment_plan %} data-assignment-url="{% url 'reservation_room_plan_guest_slot_customer' reservation.pk assignment_plan.pk assignment_slot %}"{% elif assignment_slot %} data-assignment-url="{% url 'reservation_guest_slot_customer' reservation.pk assignment_slot %}"{% endif %}>{% translate "Kayıt Seç" %}</button>
-    {% if assignment_guest %}{% elif assignment_plan %}<a target="_blank" rel="noopener" href="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk assignment_plan.pk assignment_slot %}">{% translate "Yeni" %}</a>{% elif assignment_slot %}<a target="_blank" rel="noopener" href="{% url 'reservation_guest_slot_entry' reservation.pk assignment_slot %}">{% translate "Yeni" %}</a>{% else %}<a target="_blank" rel="noopener" href="{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}">{% translate "Yeni" %}</a>{% endif %}
-    {% if not reservation and not assignment_guest and not assignment_plan and not assignment_slot %}<button type="button" id="new-customer-reservation" data-base-url="{% url 'reservation_create' %}" disabled>{% translate "＋ Yeni Rezervasyon" %}</button>{% endif %}
-    <button type="button" disabled>{% translate "Kimlik Raporu" %}</button>
-    <button type="button" disabled>{% translate "Folyo Raporu" %}</button>
-    <label for="room-filter">{% translate "Oda No" %}</label>
-    <select id="room-filter"><option value="">{% translate "Tümü" %}</option>{% for room in rooms %}<option value="{{ room.number }}">{{ room.number }}</option>{% endfor %}</select>
-    {% if assignment_guest or assignment_slot %}<a href="{% url 'reservation_screen' reservation.pk %}?tab=customers">{% translate "Kapat" %}</a>{% elif reservation %}<a href="{% url 'customer_entry' reservation.pk %}">{% translate "Kapat" %}</a>{% else %}<a href="{% url 'rooms' %}">{% translate "Kapat" %}</a>{% endif %}
-    <span class="customer-count-wrap"><span id="customer-count"></span><span>{% translate "kayıt" %}</span></span>
-  </div>
+<body class="registered-customers-page">
+<main class="customer-window customer-search registered-customers" data-customer-assignment="{% if assignment_guest or assignment_plan or assignment_slot %}true{% else %}false{% endif %}" data-customer-error="{% translate 'Müşteri seçimi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.' %}">
+  <header class="registered-header">
+    <div class="registered-brand"><span class="registered-brand-mark">O</span><div><h1>{% translate "Kayıtlı Müşteriler" %}</h1><p>{% translate "Müşteri yönetimi ve konaklama geçmişi" %}</p></div></div>
+    <div class="registered-header-meta"><span class="registered-live-dot"></span>{% translate "Müşteri Yönetimi" %}</div>
+  </header>
+
+  <nav class="registered-toolbar" aria-label="{% translate 'Müşteri işlemleri' %}">
+    <div class="registered-toolbar-main">
+      <button type="button" id="select-customer" class="action-button action-primary" disabled{% if assignment_guest %} data-assignment-url="{% url 'reservation_guest_customer' reservation.pk assignment_guest.pk %}" data-assignment-guest="true"{% elif assignment_plan %} data-assignment-url="{% url 'reservation_room_plan_guest_slot_customer' reservation.pk assignment_plan.pk assignment_slot %}"{% elif assignment_slot %} data-assignment-url="{% url 'reservation_guest_slot_customer' reservation.pk assignment_slot %}"{% endif %}><span class="button-symbol">✓</span>{% translate "Kayıt Seç" %}</button>
+      {% if assignment_guest %}{% elif assignment_plan %}<a class="action-button" target="_blank" rel="noopener" href="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk assignment_plan.pk assignment_slot %}"><span class="button-symbol">＋</span>{% translate "Yeni" %}</a>{% elif assignment_slot %}<a class="action-button" target="_blank" rel="noopener" href="{% url 'reservation_guest_slot_entry' reservation.pk assignment_slot %}"><span class="button-symbol">＋</span>{% translate "Yeni" %}</a>{% else %}<a class="action-button" target="_blank" rel="noopener" href="{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}"><span class="button-symbol">＋</span>{% translate "Yeni" %}</a>{% endif %}
+      {% if not reservation and not assignment_guest and not assignment_plan and not assignment_slot %}<button type="button" id="new-customer-reservation" class="action-button action-reservation" data-base-url="{% url 'reservation_create' %}" disabled><span class="button-symbol">▣</span>{% translate "Yeni Rezervasyon" %}</button>{% endif %}
+      <span class="toolbar-divider"></span>
+      <button type="button" class="action-button" disabled><span class="button-symbol">▤</span>{% translate "Kimlik Raporu" %}</button>
+      <button type="button" class="action-button" disabled><span class="button-symbol">▥</span>{% translate "Folyo Raporu" %}</button>
+    </div>
+    <div class="registered-toolbar-tools">
+      <label for="room-filter">{% translate "Oda No" %}</label>
+      <select id="room-filter"><option value="">{% translate "Tümü" %}</option>{% for room in rooms %}<option value="{{ room.number }}">{{ room.number }}</option>{% endfor %}</select>
+      <span class="customer-count-wrap"><strong id="customer-count">0 / 0</strong><span>{% translate "kayıt" %}</span></span>
+      {% if assignment_guest or assignment_slot %}<a class="action-button action-close" href="{% url 'reservation_screen' reservation.pk %}?tab=customers">{% translate "Kapat" %}</a>{% elif reservation %}<a class="action-button action-close" href="{% url 'customer_entry' reservation.pk %}">{% translate "Kapat" %}</a>{% else %}<a class="action-button action-close" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>{% endif %}
+    </div>
+  </nav>
+
   {% if messages %}<div class="customer-messages">{% for message in messages %}<div>{{ message }}</div>{% endfor %}</div>{% endif %}
   {% if assignment_guest or assignment_plan or assignment_slot %}<p id="customer-selection-error" role="alert" hidden></p><form hidden data-customer-assignment-form>{% csrf_token %}</form>{% endif %}
-  <section class="customer-list-section"><div class="section-heading"><div><strong>{% translate "Müşteri Listesi" %}</strong><span>{% translate "Satır seçerek müşteri bilgilerini ve geçmişini görüntüleyin." %}</span></div><span class="keyboard-hint">↑ ↓ {% translate "Satır seç" %} · Enter</span></div><div class="customer-table-wrap">
-    <table class="customer-table">
-      <thead>
-        <tr>{% for field, label in columns %}<th>{{ label }}</th>{% endfor %}</tr>
-        <tr>{% for field, label in columns %}<th><input type="search" aria-label="{{ label }}" data-column-filter="{{ forloop.counter0 }}"{% if forloop.first %} data-initial-focus{% endif %}></th>{% endfor %}</tr>
-      </thead>
-      <tbody>
-      {% for row in rows %}
-        <tr data-customer-row data-customer-id="{{ row.customer.pk }}" data-rooms="{{ row.rooms|join:'|' }}" data-credit="{{ row.customer.get_credit_type_display }}" data-history="history-{{ row.customer.pk }}" data-select-url="{% if assignment_guest %}{% url 'reservation_guest_customer' reservation.pk assignment_guest.pk %}{% elif assignment_plan %}{% url 'reservation_room_plan_guest_slot_customer' reservation.pk assignment_plan.pk assignment_slot %}{% elif assignment_slot %}{% url 'reservation_guest_slot_customer' reservation.pk assignment_slot %}{% else %}{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}?customer={{ row.customer.pk }}{% endif %}" data-entry-url="{% if assignment_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk assignment_plan.pk assignment_slot %}?customer={{ row.customer.pk }}{% elif assignment_slot %}{% url 'reservation_guest_slot_entry' reservation.pk assignment_slot %}?customer={{ row.customer.pk }}{% elif reservation %}{% url 'customer_entry' reservation.pk %}?customer={{ row.customer.pk }}{% else %}{% url 'customer_create' %}?customer={{ row.customer.pk }}{% endif %}" tabindex="0">
-          {% for value in row.values %}<td>{{ value }}</td>{% endfor %}
-        </tr>
-      {% empty %}<tr><td colspan="30">{% translate "Kayıtlı müşteri yok." %}</td></tr>{% endfor %}
-      </tbody>
-    </table>
-  </div></section>
-  <section class="customer-details"><div class="details-heading">{% translate "Seçili Müşteri" %}</div><div class="credit-panel"></div><div class="requests-panel">{% translate "İstek Tip" %}<span>{% translate "Açıklama" %}</span></div></section>
-  <section class="customer-history">
-    <table><thead><tr><th>{% translate "Folyo No" %}</th><th>{% translate "Fatura No" %}</th><th>{% translate "Rezervasyon No" %}</th><th>{% translate "Ünvan" %}</th><th>Check-in</th><th>Check-out</th><th>{% translate "Fiyat" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Checkin K." %}</th><th>{% translate "Checkout K." %}</th><th>{% translate "Checkin S." %}</th><th>{% translate "Checkout S." %}</th><th>{% translate "Kişi" %}</th></tr></thead>
-    {% for row in rows %}
-    <tbody id="history-{{ row.customer.pk }}" data-history-panel hidden>
-      {% for stay in row.stays %}<tr><td></td><td></td><td>{{ stay.reservation.reservation_id }}</td><td>{{ stay.title }}</td><td>{{ stay.reservation.check_in|date:"d.m.Y" }}</td><td>{{ stay.reservation.check_out|date:"d.m.Y" }}</td><td>{{ stay.reservation.price }}</td><td>{{ stay.reservation.currency }}</td><td>{{ stay.room.number|default:"—" }}</td><td></td><td></td><td></td><td></td><td>{{ stay.reservation.guest_count }}</td></tr>{% endfor %}
-    </tbody>
-    {% endfor %}
-    </table>
+
+  <section class="registered-card registered-list-card">
+    <div class="registered-section-heading"><div><span class="section-kicker">{% translate "MÜŞTERİ VERİTABANI" %}</span><h2>{% translate "Müşteri Listesi" %}</h2><p>{% translate "Bir müşteriyi seçerek bilgilerini ve geçmiş konaklamalarını görüntüleyin." %}</p></div><div class="keyboard-hint"><kbd>↑</kbd><kbd>↓</kbd><span>{% translate "Satır seç" %}</span><kbd>Enter</kbd><span>{% translate "Onayla" %}</span></div></div>
+    <div class="customer-table-wrap">
+      <table class="customer-table">
+        <thead>
+          <tr>{% for field, label in columns %}<th scope="col">{{ label }}</th>{% endfor %}</tr>
+          <tr class="column-filter-row">{% for field, label in columns %}<th><input type="search" aria-label="{{ label }}" placeholder="{% translate 'Ara' %}" data-column-filter="{{ forloop.counter0 }}"{% if forloop.first %} data-initial-focus{% endif %}></th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+        {% for row in rows %}
+          <tr data-customer-row data-customer-id="{{ row.customer.pk }}" data-rooms="{{ row.rooms|join:'|' }}" data-credit="{{ row.customer.get_credit_type_display }}" data-history="history-{{ row.customer.pk }}" data-select-url="{% if assignment_guest %}{% url 'reservation_guest_customer' reservation.pk assignment_guest.pk %}{% elif assignment_plan %}{% url 'reservation_room_plan_guest_slot_customer' reservation.pk assignment_plan.pk assignment_slot %}{% elif assignment_slot %}{% url 'reservation_guest_slot_customer' reservation.pk assignment_slot %}{% else %}{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}?customer={{ row.customer.pk }}{% endif %}" data-entry-url="{% if assignment_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk assignment_plan.pk assignment_slot %}?customer={{ row.customer.pk }}{% elif assignment_slot %}{% url 'reservation_guest_slot_entry' reservation.pk assignment_slot %}?customer={{ row.customer.pk }}{% elif reservation %}{% url 'customer_entry' reservation.pk %}?customer={{ row.customer.pk }}{% else %}{% url 'customer_create' %}?customer={{ row.customer.pk }}{% endif %}" tabindex="0">
+            {% for value in row.values %}<td>{{ value }}</td>{% endfor %}
+          </tr>
+        {% empty %}<tr><td colspan="30" class="empty-table">{% translate "Kayıtlı müşteri yok." %}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <footer class="registered-list-footer"><span>{% translate "İpucu: Klavyedeki yukarı ve aşağı oklarıyla müşteriler arasında gezinebilirsiniz." %}</span><span>{% translate "Seçili satır mavi renkle vurgulanır." %}</span></footer>
+  </section>
+
+  <section class="registered-details-grid">
+    <article class="registered-card registered-credit-card"><div class="detail-card-heading"><span class="detail-icon">₺</span><div><h2>{% translate "Müşteri Kredisi" %}</h2><p>{% translate "Seçili müşterinin kredi tipi" %}</p></div></div><div class="credit-panel"><span class="detail-empty">{% translate "Henüz müşteri seçilmedi" %}</span></div></article>
+    <article class="registered-card registered-requests-card"><div class="detail-card-heading"><span class="detail-icon">☷</span><div><h2>{% translate "Özel İstekler" %}</h2><p>{% translate "Müşteriye ait istek ve açıklamalar" %}</p></div></div><div class="requests-panel"><span class="requests-label">{% translate "İstek Tipi" %}</span><span class="requests-description">{% translate "Açıklama" %}</span><div class="detail-empty">{% translate "Görüntülemek için müşteri seçin" %}</div></div></article>
+  </section>
+
+  <section class="registered-card registered-history-card">
+    <div class="registered-section-heading history-heading"><div><span class="section-kicker">{% translate "MÜŞTERİ GEÇMİŞİ" %}</span><h2>{% translate "Konaklama Geçmişi" %}</h2></div><span class="history-hint">{% translate "Seçilen müşterinin önceki konaklamaları" %}</span></div>
+    <div class="customer-history">
+      <table><thead><tr><th>{% translate "Folyo No" %}</th><th>{% translate "Fatura No" %}</th><th>{% translate "Rezervasyon No" %}</th><th>{% translate "Ünvan" %}</th><th>Check-in</th><th>Check-out</th><th>{% translate "Fiyat" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Checkin K." %}</th><th>{% translate "Checkout K." %}</th><th>{% translate "Checkin S." %}</th><th>{% translate "Checkout S." %}</th><th>{% translate "Kişi" %}</th></tr></thead>
+      {% for row in rows %}<tbody id="history-{{ row.customer.pk }}" data-history-panel hidden>{% for stay in row.stays %}<tr><td></td><td></td><td>{{ stay.reservation.reservation_id }}</td><td>{{ stay.title }}</td><td>{{ stay.reservation.check_in|date:"d.m.Y" }}</td><td>{{ stay.reservation.check_out|date:"d.m.Y" }}</td><td>{{ stay.reservation.price }}</td><td>{{ stay.reservation.currency }}</td><td>{{ stay.room.number|default:"—" }}</td><td></td><td></td><td></td><td></td><td>{{ stay.reservation.guest_count }}</td></tr>{% endfor %}</tbody>{% endfor %}
+      </table>
+    </div>
   </section>
 </main>
 </body>
