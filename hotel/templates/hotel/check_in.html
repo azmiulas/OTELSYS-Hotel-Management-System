@@ -1,24 +1,62 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Misafir bilgileri" %} · OTELSYS{% endblock %}
+{% block title %}{% translate "Check-in Ekranı" %} · OTELSYS{% endblock %}
 {% block content %}
-<div class="page-heading">
-  <div>
-    <p class="eyebrow">{% translate "REZERVASYON" %} #{{ reservation.reservation_id }}</p>
-    <h1>{% if reservation.status == "Check-in" %}{% translate "Misafir ekle" %}{% else %}Check-in{% endif %}</h1>
-    <p class="muted">{% translate "Oda" %} {{ reservation.assigned_room_numbers }} · {{ reservation.room_type }} · {{ reservation.check_in|date:"d.m.Y" }} - {{ reservation.check_out|date:"d.m.Y" }} · {{ reservation.guest_count }} {% translate "kişi" %} · {{ reservation.price }} {{ reservation.currency }}</p>
-  </div>
-</div>
-<form class="form-panel check-in-panel" method="post" data-check-in-form data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">
-  {% csrf_token %}
-  <h2>{% translate "Misafir bilgileri" %}</h2>
-  <p class="muted">{% translate "T.C. vatandaşları için T.C. kimlik numarası zorunludur. İkamet adresi, doğum yeri ve nüfus bilgileri isteğe bağlıdır." %}</p>
-  {% if reservation.status != "Check-in" %}<p class="muted">{% translate "Misafir bilgilerini daha sonra girebilirsiniz; eksik bilgiler gün sonunu veya check-out işlemini engellemez." %}</p>{% endif %}
-  {% include "hotel/guest_formset.html" %}
-  <div class="form-actions">
-    <a class="button secondary" href="{% url 'reservation_detail' reservation.pk %}">{% translate "İptal" %}</a>
-    <button class="button primary" type="submit">{% if reservation.status == "Check-in" %}{% translate "Misafiri kaydet" %}{% else %}{% translate "Kaydet ve check-in yap" %}{% endif %}</button>
-  </div>
-</form>
+<main class="checkin-workspace">
+  <header class="checkin-window-heading">
+    <div class="checkin-heading-title"><span class="checkin-heading-icon" aria-hidden="true">▣</span><div><p class="eyebrow">OTELSYS · ÖN BÜRO</p><h1>{% translate "Check-in Ekranı" %}</h1></div></div>
+    <nav class="checkin-top-actions" aria-label="{% translate 'Check-in işlemleri' %}">
+      <span class="checkin-top-action is-current">▣ {% translate "Oda Check-in" %}</span>
+      <a class="checkin-top-action" href="{% url 'reservation_screen' reservation.pk %}">▤ {% translate "Rezervasyon" %}</a>
+      <a class="checkin-top-action is-close" href="{% url 'reservation_detail' reservation.pk %}">× {% translate "Kapat" %}</a>
+    </nav>
+  </header>
+
+  <section class="checkin-summary" aria-label="{% translate 'Rezervasyon özeti' %}">
+    <div class="checkin-room-line">
+      <a class="checkin-room-picker" href="{% url 'reservation_screen' reservation.pk %}?tab=rooms" title="{% translate 'Oda seçimi ekranını aç' %}">
+        <span aria-hidden="true">▣</span> {% translate "Oda" %} {{ reservation.assigned_room_numbers }} <span class="checkin-room-picker-more">…</span>
+      </a>
+      <div class="checkin-readonly"><span>{% translate "Oda Tipi" %}</span><strong>{{ reservation.room_type|default:"—" }}</strong></div>
+      <div class="checkin-readonly"><span>{% translate "Rezervasyon No" %}</span><strong>{{ reservation.reservation_id }}</strong></div>
+      <div class="checkin-readonly"><span>{% translate "Acente" %}</span><strong>{{ reservation.agency|default:"—" }}</strong></div>
+    </div>
+    <div class="checkin-summary-grid">
+      <div class="checkin-readonly"><span>{% translate "Check-in" %}</span><strong>{{ reservation.check_in|date:"d.m.Y" }}</strong></div>
+      <div class="checkin-readonly"><span>{% translate "Check-out" %}</span><strong>{{ reservation.check_out|date:"d.m.Y" }}</strong></div>
+      <div class="checkin-readonly"><span>{% translate "Kişi" %}</span><strong>{{ reservation.guest_count }}</strong></div>
+      <div class="checkin-readonly"><span>{% translate "Fiyat" %}</span><strong>{{ reservation.price }} {{ reservation.currency }}</strong></div>
+      <div class="checkin-readonly"><span>{% translate "Kredi Tip" %}</span><strong>{{ reservation.get_credit_type_display|default:reservation.credit_type|default:"—" }}</strong></div>
+      <div class="checkin-readonly"><span>{% translate "Ödeme Tip" %}</span><strong>{{ reservation.get_payment_type_display|default:reservation.payment_type|default:"—" }}</strong></div>
+      <div class="checkin-readonly"><span>{% translate "Kaynak" %}</span><strong>{{ reservation.get_source_display|default:reservation.source|default:"—" }}</strong></div>
+      <div class="checkin-readonly"><span>{% translate "Grup" %}</span><strong>{{ reservation.reservation_group|default:"—" }}</strong></div>
+      <div class="checkin-readonly"><span>{% translate "Çocuk" %}</span><strong>{{ reservation.children_count|default:0 }}</strong></div>
+    </div>
+    <p class="checkin-readonly-note"><span aria-hidden="true">🔒</span> {% translate "Rezervasyon ve konaklama bilgileri salt okunurdur. Yalnızca oda numarası oda seçim ekranını açar." %}</p>
+  </section>
+
+  <form class="checkin-guest-form" method="post" data-check-in-form data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">
+    {% csrf_token %}
+    <div class="checkin-section-heading"><span class="checkin-section-icon" aria-hidden="true">♟</span><h2>{% translate "Misafirler" %}</h2></div>
+    <p class="checkin-editable-note">{% translate "Aşağıdaki misafir bilgileri düzenlenebilir. Her misafir kendi kartında kaydedilir." %}</p>
+    {% if formset.non_form_errors %}<div class="form-errors">{{ formset.non_form_errors }}</div>{% endif %}
+    <div class="guest-formset checkin-guest-formset">
+      {{ formset.management_form }}
+      <div class="guest-forms checkin-guest-grid">
+        {% for form in formset %}
+          {% include "hotel/guest_fields.html" with form=form number=forloop.counter %}
+        {% endfor %}
+      </div>
+      <template class="empty-guest-form">{% include "hotel/guest_fields.html" with form=formset.empty_form number="__number__" %}</template>
+      <button class="button secondary add-guest checkin-add-guest" type="button">＋ {% translate "Misafir ekle" %}</button>
+    </div>
+    <footer class="checkin-footer">
+      <a class="button secondary" href="{% url 'reservation_detail' reservation.pk %}">{% translate "Kapat" %}</a>
+      <button class="button secondary" type="reset">{% translate "Temizle" %}</button>
+      <button class="button secondary" type="submit" name="save_only" value="1">{% translate "Kaydet" %}</button>
+      <button class="button primary checkin-submit" type="submit">{% if reservation.status == "Check-in" %}{% translate "Misafiri kaydet" %}{% else %}✓ {% translate "Check-in" %}{% endif %}</button>
+    </footer>
+  </form>
+</main>
 <script src="{% static 'hotel/check_in.js' %}" defer></script>
 {% endblock %}
