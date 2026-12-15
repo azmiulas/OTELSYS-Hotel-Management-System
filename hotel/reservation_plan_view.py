@@ -94,14 +94,14 @@ def reservation_plan(request):
 
     totals = {
         "capacity": sum(row["capacity"] for row in days),
-        "occupied": max((row["occupied"] for row in days), default=0),
-        "empty": min((row["empty"] for row in days), default=capacity),
+        "occupied": sum(row["occupied"] for row in days),
+        "empty": sum(row["empty"] for row in days),
         "arrivals": sum(row["arrivals"] for row in days),
         "departures": sum(row["departures"] for row in days),
-        "people": max((row["people"] for row in days), default=0),
+        "people": sum(row["people"] for row in days),
     }
     totals["occupancy"] = (
-        (Decimal(totals["occupied"]) * Decimal("100") / Decimal(capacity)).quantize(Decimal("0.01"))
+        (Decimal(totals["occupied"]) * Decimal("100") / Decimal(totals["capacity"])).quantize(Decimal("0.01"))
         if capacity else Decimal("0.00")
     )
     return render(request, "hotel/reservation_plan.html", {
