@@ -2878,3 +2878,57 @@ body.reservation-entry-view {
     margin-top: 12px;
   }
 }
+
+
+/* ODA TIP: mobilde tum plan satirlarini gorunur tut; panel ve liste icerik kadar uzasin. */
+@media (max-width: 760px) {
+  .reservation-entry section.reservation-rooms[data-reservation-panel="room-type"]:not([hidden]) {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .reservation-entry section.reservation-rooms[data-reservation-panel="room-type"] > [data-room-type-plan-list] {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    box-sizing: border-box !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+  .reservation-entry section.reservation-rooms[data-reservation-panel="room-type"] .reservation-room-heading,
+  .reservation-entry section.reservation-rooms[data-reservation-panel="room-type"] .reservation-room-entry {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 54px !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-top: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .reservation-entry section.reservation-rooms[data-reservation-panel="room-type"] .reservation-room-entry {
+    border-bottom: 1px solid #d6dfeb !important;
+  }
+}
