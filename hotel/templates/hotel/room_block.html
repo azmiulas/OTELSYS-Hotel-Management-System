@@ -7,6 +7,7 @@
 {% endblock %}
 {% block content %}
 <section class="block-screen" aria-label="{% translate 'Blokaj ekranı' %}">
+  <header class="block-brandbar"><div class="block-brand"><strong>OTELSYS</strong><h1>{% translate "Blokaj Ekranı" %} · Aston Hotel</h1></div><span class="block-brand-date">{{ selected_date|date:"d.m.Y" }}</span></header>
   <div class="block-caption" hidden><span>Aston Hotel ({{ selected_date|date:"d.m.Y" }}) - [{% translate "BLOKAJ EKRANI" %}]</span><span aria-hidden="true">—　□　×</span></div>
   <nav class="block-menubar" aria-label="{% translate 'Ana menü' %}" hidden>
     <span>{% translate "Satış" %}</span><span>{% translate "Kanal Yönetimi" %}</span><span>{% translate "Ön Büro" %}</span><span>{% translate "Oda Bakım" %}</span><span>{% translate "Kasa" %}</span><span>{% translate "Hareketler" %}</span><span>{% translate "Gün Sonu" %}</span><span>{% translate "Raporlar" %}</span><span>{% translate "Araçlar" %}</span><span>{% translate "Cari" %}</span><span>{% translate "Yardım" %}</span><span>{% translate "Menü" %}</span>
@@ -39,6 +40,7 @@
   </div>
   <div class="block-upper">
     <section class="block-arrivals" aria-label="{% translate 'Rezervasyonlar' %}">
+      <div class="block-panel-heading"><h2>{% translate "Giriş Yapacak Rezervasyonlar" %}</h2><span>{{ arrivals|length }} {% translate "kayıt" %}</span></div>
       <div class="block-panel-scroll">
         <table class="block-arrivals-table">
           <thead>
@@ -78,6 +80,7 @@
       </div>
     </section>
     <section class="block-selected" data-block-selected-panel data-selection-url="{% if selected_reservation %}{% url 'room_block_selection' selected_reservation.pk %}{% endif %}" aria-label="{% translate 'Seçili rezervasyonun odaları' %}">
+      <div class="block-panel-heading"><h2>{% translate "Seçili Rezervasyonun Odaları" %}</h2><span>{% if selected_reservation %}{{ assigned_count }}/{{ selected_reservation.room_count }} {% translate "oda" %}{% else %}—{% endif %}</span></div>
       <div class="block-panel-scroll">
         <table class="block-selected-table">
           <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Tip" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "Kişi" %}</th></tr></thead>
