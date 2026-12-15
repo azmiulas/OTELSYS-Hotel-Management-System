@@ -80,7 +80,7 @@
       </div>
     </section>
     <section class="block-selected" data-block-selected-panel data-selection-url="{% if selected_reservation %}{% url 'room_block_selection' selected_reservation.pk %}{% endif %}" aria-label="{% translate 'Seçili rezervasyonun odaları' %}">
-      <div class="block-panel-heading"><h2>{% translate "Seçili Rezervasyonun Odaları" %}</h2><span>{% if selected_reservation %}{{ assigned_count }}/{{ selected_reservation.room_count }} {% translate "oda" %}{% else %}—{% endif %}</span></div>
+      <div class="block-panel-heading"><h2>{% translate "Seçili Rezervasyonun Odaları" %}</h2><span data-block-assignment-count>{% if selected_reservation %}{{ assigned_count }}/{{ selected_reservation.room_count }} {% translate "oda" %}{% else %}—{% endif %}</span></div>
       <div class="block-panel-scroll">
         <table class="block-selected-table">
           <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Tip" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "Kişi" %}</th></tr></thead>
