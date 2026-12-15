@@ -4558,6 +4558,46 @@ def _unique_active_room_guests(queryset):
     return sorted(unique.values(), key=lambda guest: (guest.created_at, guest.pk))
 
 
+def _customer_is_staying_in_another_room(customer, target_room, exclude_guest_id=None):
+    """Prevent one identified person from being assigned to two occupied rooms."""
+    if target_room is None:
+        return False
+    active_guests = Guest.objects.filter(
+        reservation__status=Reservation.Status.CHECKED_IN,
+    ).exclude(room=target_room)
+    if exclude_guest_id:
+        active_guests = active_guests.exclude(pk=exclude_guest_id)
+
+    identity_number = (customer.turkish_identity_number or "").strip()
+    document_number = (customer.document_number or "").strip()
+    document_type = (customer.document_type or "").strip().casefold()
+    first_name = " ".join((customer.first_name or "").split()).casefold()
+    last_name = " ".join((customer.last_name or "").split()).casefold()
+    gender = (customer.gender or "").strip().casefold()
+
+    for active in active_guests.iterator():
+        if customer.pk and active.customer_id == customer.pk:
+            return True
+        active_identity = (active.turkish_identity_number or "").strip()
+        if identity_number and active_identity and identity_number == active_identity:
+            return True
+        active_document = (active.document_number or "").strip()
+        if (
+            document_number and active_document
+            and document_number.casefold() == active_document.casefold()
+            and document_type == (active.document_type or "").strip().casefold()
+        ):
+            return True
+        if (
+            first_name and last_name and customer.birth_date == active.birth_date
+            and first_name == " ".join((active.first_name or "").split()).casefold()
+            and last_name == " ".join((active.last_name or "").split()).casefold()
+            and gender == (active.gender or "").strip().casefold()
+        ):
+            return True
+    return False
+
+
 def _reservation_customer_context(reservation):
     customer_rows = []
     room_plans = []
@@ -5033,6 +5073,8 @@ def reservation_guest_slot_customer(request, pk, slot_number, room_plan_id=None)
         if room_plan and room_plan.guest_drafts.filter(slot_number=slot_number).exists():
             return JsonResponse({"error": _("Önce bu satırdaki taslak bilgileri temizleyin.")}, status=409)
         customer = get_object_or_404(Customer, pk=customer_id)
+        if _customer_is_staying_in_another_room(customer, room):
+            return JsonResponse({"error": _("Bu misafir şu anda başka bir odada konaklıyor; aynı misafir başka odaya eklenemez.")}, status=409)
         guest = Guest(
             reservation=reservation,
             customer=customer,
@@ -6824,6 +6866,20 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                 if slot_number is not None:
                     return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
                 return redirect("folio_guest", pk=pk, guest_pk=guest_pk) if guest else redirect("customer_entry", pk=pk)
+            if not guest and slot_number is not None:
+                target_room = room_plan.room if room_plan else (form.cleaned_data.get("stay_room") or reservation.room)
+                if _customer_is_staying_in_another_room(customer, target_room):
+                    form.add_error(None, _("Bu misafir şu anda başka bir odada konaklıyor; aynı misafir başka odaya eklenemez."))
+                    return render(request, "hotel/customer_entry.html", {
+                        "reservation": reservation, "customer": customer, "guest": guest, "form": form,
+                        "slot_number": slot_number, "draft_signature": draft_signature,
+                        "has_photo": bool(customer and CustomerPhoto.objects.filter(customer=customer).exists()),
+                        "left_fields": [form[name] for name in ("last_name", "first_name", "credit_type", "credit_description", "document_type", "nationality", "document_number", "language", "title", "vip", "currency", "wedding_date", "notification_type", "accepts_email", "email", "phone", "tax_office", "tax_number", "vehicle_plate", "occupation", "integration_code")],
+                        "right_fields": [form[name] for name in ("turkish_identity_number", "gender", "father_name", "mother_name", "birthplace", "birth_date", "marital_status", "blood_type", "registry_province", "registry_district", "registry_village", "volume_number", "family_number", "sequence_number", "issued_date", "issued_place", "residence_address", "city", "district", "residence_country", "source", "description", "discount_percent")],
+                        "flags": [form[name] for name in ("is_member", "kvkk", "is_regular", "accepts_phone", "accepts_promotions")],
+                        "districts": TURKEY_DISTRICTS,
+                        "highlighted": {"first_name", "last_name", "document_type", "nationality", "document_number", "gender", "birthplace", "birth_date", "marital_status", "residence_address"},
+                    })
             if guest:
                 locked_guest = get_object_or_404(Guest.objects.select_for_update(), pk=guest.pk, reservation=reservation)
                 if locked_guest.customer_id != guest.customer_id:
