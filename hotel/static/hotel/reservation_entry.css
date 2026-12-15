@@ -2592,3 +2592,48 @@ body.reservation-entry-view {
   font-size: 17px !important;
   line-height: 1.25;
 }
+
+
+/* Oda sekmesi son mobil düzeltme: oda numarası TWN ile aynı tipografide ve hizasında. */
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-picker-cell > [data-room-number-display] {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  padding: 0 28px 0 0;
+  font-size: 15px !important;
+  font-weight: 400 !important;
+  line-height: 1.3;
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* Check-in / Check-out alanları mobil genişliğe uyum sağlar; yükseklikleri artar. */
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td:has(input[type="date"]) {
+  width: 1%;
+  min-width: 125px;
+  max-width: 170px;
+  padding: 5px 4px !important;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td input[type="date"] {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  height: 50px !important;
+  min-height: 50px !important;
+  padding: 6px 5px !important;
+  font-size: 15px !important;
+  line-height: 1.25;
+}
+@media (max-width: 760px) {
+  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table {
+    min-width: 760px !important;
+  }
+  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td:has(input[type="date"]) {
+    min-width: 125px;
+    max-width: 145px;
+  }
+}
