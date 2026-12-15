@@ -224,3 +224,15 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
   });
   render();
 })();
+
+
+// Double-clicking a guest's name opens that guest's customer card in a new tab.
+document.addEventListener("dblclick", (event) => {
+  const nameField = event.target.closest('[data-guest-field="first_name"], [data-guest-field="last_name"]');
+  if (!nameField) return;
+  const row = nameField.closest("[data-customer-detail-url]");
+  const url = row?.dataset.customerDetailUrl;
+  if (!url) return;
+  event.preventDefault();
+  window.open(url, "_blank", "noopener");
+});
