@@ -4,6 +4,10 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_plan.css' %}">{% endblock %}
 {% block content %}
 <section class="page reservation-plan-page reservation-plan" aria-label="{% translate 'Tüm Rezervasyonlar' %}">
+  <header class="plan-heading">
+    <div class="plan-heading-icon" aria-hidden="true">▦</div>
+    <div><h1>{% translate "Tüm Rezervasyonlar" %}</h1><p>{% translate "Tarih aralığına göre doluluk ve rezervasyon hareketleri" %}</p></div>
+  </header>
   <form class="plan-filters" method="get">
     <div class="plan-date-fields">
       <label for="{{ date_form.start.id_for_label }}">{{ date_form.start.label }} {{ date_form.start }}</label>
@@ -74,11 +78,23 @@
       <tbody>{% for day in dates %}
         <tr data-reservation-day-url="{% url 'reservation_day_list' day.date|date:'Y-m-d' %}"{% if day.date|date:"w" == "0" or day.date|date:"w" == "6" %} class="plan-weekend"{% endif %}>
           <th scope="row">{{ day.date|date:"d F Y l" }}</th>
-          <td>{{ day.special_day }}</td><td>{{ day.capacity }}</td><td>{{ day.occupied }}</td><td>{{ day.free }}</td>
-          <td>{{ day.occupancy_percent|floatformat:2 }}</td><td>{{ day.guaranteed }}</td><td>{{ day.optional }}</td>
-          <td>{{ day.waitlist }}</td><td>{{ day.quota }}</td><td>{{ day.bkon|default_if_none:"" }}</td><td>{{ day.kkon|default_if_none:"" }}</td>
-          <td>{{ day.arrivals }}</td><td>{{ day.departures }}</td><td>{{ day.people }}</td>
-          <td>{{ day.early_booking_remaining|default_if_none:"" }}</td><td>{{ day.ooo|default_if_none:"" }}</td><td>{{ day.oos|default_if_none:"" }}</td>
+          <td data-label="{% translate 'Özel Gün' %}">{{ day.special_day }}</td>
+          <td data-label="{% translate 'Kapasite' %}">{{ day.capacity }}</td>
+          <td data-label="{% translate 'Dolu' %}">{{ day.occupied }}</td>
+          <td data-label="{% translate 'Boş' %}">{{ day.free }}</td>
+          <td data-label="{% translate 'Doluluk %' %}">{{ day.occupancy_percent|floatformat:2 }}</td>
+          <td data-label="{% translate 'Garanti' %}">{{ day.guaranteed }}</td>
+          <td data-label="Ops.">{{ day.optional }}</td>
+          <td data-label="Wait">{{ day.waitlist }}</td>
+          <td data-label="Kont">{{ day.quota }}</td>
+          <td data-label="BKon">{{ day.bkon|default_if_none:"" }}</td>
+          <td data-label="KKon">{{ day.kkon|default_if_none:"" }}</td>
+          <td data-label="{% translate 'Gelen' %}">{{ day.arrivals }}</td>
+          <td data-label="{% translate 'Giden' %}">{{ day.departures }}</td>
+          <td data-label="{% translate 'Kişi' %}">{{ day.people }}</td>
+          <td data-label="EB.Kalan">{{ day.early_booking_remaining|default_if_none:"" }}</td>
+          <td data-label="OOO">{{ day.ooo|default_if_none:"" }}</td>
+          <td data-label="OOS">{{ day.oos|default_if_none:"" }}</td>
         </tr>
       {% empty %}<tr><td colspan="18">{% translate "Geçerli bir tarih aralığı seçin." %}</td></tr>{% endfor %}</tbody>
     </table>
