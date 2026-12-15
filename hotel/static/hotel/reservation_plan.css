@@ -211,3 +211,222 @@ body.reservation-plan-view .plan-table tbody tr[data-reservation-day-url].is-sel
   color:#111;
   font:8px Arial,sans-serif;
 }
+
+
+/* Responsive Tüm Rezervasyonlar workspace */
+body.reservation-plan-view { background:#edf3fb; color:#172944; font-family:Inter,"Segoe UI",Arial,sans-serif; }
+body.reservation-plan-view .page.reservation-plan-page { width:100%; max-width:none; margin:0; padding:14px; }
+body.reservation-plan-view .reservation-plan {
+  min-height:calc(100vh - 104px); padding:18px; border:1px solid #dce7f5;
+  border-radius:16px; background:#f7faff; color:#172944;
+  box-shadow:0 8px 28px rgba(30,73,125,.06); font:13px/1.4 Inter,"Segoe UI",Arial,sans-serif;
+}
+body.reservation-plan-view .plan-heading { display:flex; align-items:center; gap:13px; margin:0 0 15px; }
+body.reservation-plan-view .plan-heading-icon {
+  display:grid; place-items:center; width:46px; height:46px; flex:0 0 46px;
+  border-radius:13px; background:#e7f0ff; color:#1764d8; font-size:26px; font-weight:700;
+}
+body.reservation-plan-view .plan-heading h1 { margin:0; color:#14243d; font-size:22px; line-height:1.2; font-weight:750; letter-spacing:-.35px; }
+body.reservation-plan-view .plan-heading p { margin:4px 0 0; color:#6c7d95; font-size:12px; }
+body.reservation-plan-view .plan-filters {
+  display:grid; grid-template-columns:180px minmax(0,1fr) 86px; align-items:end; gap:12px;
+  padding:14px; border:1px solid #e0e9f6; border-radius:12px; background:#fff;
+  box-shadow:0 2px 8px rgba(25,61,108,.035);
+}
+body.reservation-plan-view .plan-date-fields { width:auto; display:grid; grid-template-columns:1fr; gap:8px; }
+body.reservation-plan-view .plan-placeholder-fields {
+  display:grid; grid-template-columns:repeat(3,minmax(135px,1fr)); grid-auto-flow:row;
+  grid-template-rows:none; gap:8px 10px; min-width:0;
+}
+body.reservation-plan-view .plan-filters label,
+body.reservation-plan-view .plan-picker-field { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-end; gap:5px; min-width:0; color:#40536e; font-size:11px; font-weight:700; }
+body.reservation-plan-view .plan-filters input,
+body.reservation-plan-view .plan-filters select,
+body.reservation-plan-view .plan-picker summary {
+  width:100%; max-width:none; height:36px; min-height:36px; padding:0 10px;
+  border:1px solid #cfdaea; border-radius:8px; background:#fff; color:#172944;
+  font:13px Inter,"Segoe UI",Arial,sans-serif;
+}
+body.reservation-plan-view .plan-date-fields input { width:100%; }
+body.reservation-plan-view .plan-picker summary { position:relative; cursor:pointer; }
+body.reservation-plan-view .plan-picker summary::after { width:27px; border-left:1px solid #e2e8f0; background:#f7faff; line-height:34px; }
+body.reservation-plan-view .plan-picker[open] summary { border-color:#78a9ef; background:#f6faff; }
+body.reservation-plan-view .plan-picker-popup { top:calc(100% + 4px); width:min(290px,88vw); border:1px solid #d6e1f0; border-radius:10px; background:#fff; box-shadow:0 12px 30px rgba(25,50,85,.16); overflow:hidden; }
+body.reservation-plan-view .plan-picker-heading,
+body.reservation-plan-view .plan-picker-agency-heading { padding:9px; background:#f3f7fd; border-color:#e3eaf4; color:#314663; }
+body.reservation-plan-view .plan-picker-list { min-height:50px; max-height:220px; padding:8px; }
+body.reservation-plan-view .plan-picker-agency-row { padding:5px 2px; border-bottom:1px solid #edf1f7; }
+body.reservation-plan-view .plan-picker-footer { padding:7px 9px; background:#f7f9fc; border-color:#e3eaf4; }
+body.reservation-plan-view .plan-picker-footer button { border-radius:5px; }
+body.reservation-plan-view .plan-submit {
+  min-height:36px; align-self:end; padding:0 15px; border:1px solid #1768df;
+  border-radius:8px; background:#1768df; color:#fff; font:700 13px Inter,"Segoe UI",Arial,sans-serif;
+  box-shadow:0 3px 8px rgba(23,104,223,.18); cursor:pointer;
+}
+body.reservation-plan-view .plan-submit:hover { background:#0e58c5; }
+body.reservation-plan-view .plan-errors { grid-column:1/-1; }
+body.reservation-plan-view .plan-years,
+body.reservation-plan-view .plan-months {
+  display:flex; align-items:center; gap:7px; margin-top:10px; padding:9px 11px;
+  border:1px solid #e0e9f6; border-radius:10px; background:#fff;
+}
+body.reservation-plan-view .plan-years a:not(.plan-action),
+body.reservation-plan-view .plan-months a {
+  display:inline-flex; align-items:center; gap:6px; padding:5px 7px; border-radius:7px;
+  color:#52647e; font-size:11px; font-weight:700; text-decoration:none; white-space:nowrap;
+}
+body.reservation-plan-view .plan-years a:not(.plan-action)::before,
+body.reservation-plan-view .plan-months a::before { width:10px; height:10px; border:1px solid #aab8ca; background:#fff; }
+body.reservation-plan-view .plan-years a[aria-current],
+body.reservation-plan-view .plan-months a[aria-current] { background:#eaf2ff; color:#145fc9; }
+body.reservation-plan-view .plan-years a[aria-current]::before,
+body.reservation-plan-view .plan-months a[aria-current]::before { border:3px solid #1768df; }
+body.reservation-plan-view .plan-months a { color:#596b85; }
+body.reservation-plan-view .plan-months a[aria-current] { color:#145fc9; }
+body.reservation-plan-view .plan-action {
+  min-height:31px; padding:0 10px; border:1px solid #d5e1f0; border-radius:7px;
+  background:#f7faff; color:#315174; font:700 11px Inter,"Segoe UI",Arial,sans-serif; text-decoration:none;
+}
+body.reservation-plan-view .plan-table-wrap { width:100%; margin-top:12px; overflow:auto; border:1px solid #dce6f3; border-radius:11px; background:#fff; }
+body.reservation-plan-view .plan-table {
+  width:100%; min-width:1180px; border-collapse:separate; border-spacing:0; table-layout:fixed;
+  background:#fff; color:#1b2c45; font:12px Inter,"Segoe UI",Arial,sans-serif;
+}
+body.reservation-plan-view .plan-table th,
+body.reservation-plan-view .plan-table td {
+  height:32px; min-height:32px; padding:5px 7px; border:0 !important;
+  border-right:1px solid #e3eaf4 !important; border-bottom:1px solid #e3eaf4 !important;
+  color:#263a56; font:12px Inter,"Segoe UI",Arial,sans-serif; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; text-align:right;
+}
+body.reservation-plan-view .plan-table thead th {
+  position:sticky; top:0; z-index:3; height:37px; background:#edf4fd; color:#405675;
+  font-size:10px; font-weight:750; letter-spacing:.015em; text-align:center;
+}
+body.reservation-plan-view .plan-table thead th:first-child { text-align:left; }
+body.reservation-plan-view .plan-table tbody th { width:220px; min-width:0; text-align:left; font-weight:650; }
+body.reservation-plan-view .plan-table tbody tr { background:#fff; transition:background .12s ease; cursor:pointer; }
+body.reservation-plan-view .plan-table tbody tr:nth-child(even) { background:#f9fbfe; }
+body.reservation-plan-view .plan-table tbody tr.plan-weekend,
+body.reservation-plan-view .plan-table tbody tr.plan-weekend:nth-child(even) { background:#f1efff; }
+body.reservation-plan-view .plan-table tbody tr:hover { background:#eef5ff; }
+body.reservation-plan-view .plan-table tbody tr.is-selected,
+body.reservation-plan-view .plan-table tbody tr.is-selected th,
+body.reservation-plan-view .plan-table tbody tr.is-selected td { background:#dceaff !important; color:#124d9e !important; }
+body.reservation-plan-view .plan-table tbody tr:focus-visible { outline:2px solid #1768df; outline-offset:-2px; }
+body.reservation-plan-view .plan-table tbody tr[data-reservation-day-url] th:first-child { padding-left:15px; }
+body.reservation-plan-view .plan-table tbody tr[data-reservation-day-url].is-selected th:first-child::before {
+  content:""; position:absolute; left:5px; top:50%; width:5px; height:5px; border-radius:50%;
+  transform:translateY(-50%); background:#1768df;
+}
+body.reservation-plan-view .plan-table th:nth-child(1) { width:220px; }
+body.reservation-plan-view .plan-table th:nth-child(2) { width:118px; }
+body.reservation-plan-view .plan-table th:nth-child(3),
+body.reservation-plan-view .plan-table th:nth-child(4),
+body.reservation-plan-view .plan-table th:nth-child(5),
+body.reservation-plan-view .plan-table th:nth-child(6) { width:64px; }
+body.reservation-plan-view .plan-table th:nth-child(n+7) { width:57px; }
+body.reservation-plan-view .plan-table th:nth-child(13),
+body.reservation-plan-view .plan-table th:nth-child(14),
+body.reservation-plan-view .plan-table th:nth-child(15) { width:65px; }
+body.reservation-plan-view .plan-total-wrap {
+  position:sticky; z-index:4; bottom:0; left:auto; right:auto; width:100%; margin-top:8px;
+  overflow:hidden; border:1px solid #cbdcf2; border-radius:10px; background:#eaf2ff;
+  box-shadow:0 -4px 14px rgba(26,62,110,.06);
+}
+body.reservation-plan-view .plan-total-table { width:100%; min-width:1180px; margin:0; table-layout:fixed; background:#eaf2ff; }
+body.reservation-plan-view .plan-total-table tfoot th,
+body.reservation-plan-view .plan-total-table tfoot td {
+  height:39px; padding:6px 7px; border:0 !important; border-right:1px solid #d8e5f6 !important;
+  background:#eaf2ff; color:#174d91; font:750 12px Inter,"Segoe UI",Arial,sans-serif;
+}
+body.reservation-plan-view .plan-total-table tfoot th { text-align:left; }
+body.reservation-plan-view .plan-total-table tfoot td { text-align:right; }
+body.reservation-plan-view .reservation-day-dialog { border-radius:12px; }
+
+/* Keyboard focus and mobile daily cards */
+body.reservation-plan-view .plan-table tbody tr:focus-visible { outline:2px solid #1768df; outline-offset:-2px; }
+@media (max-width:1050px) and (min-width:761px) {
+  body.reservation-plan-view .plan-filters { grid-template-columns:165px minmax(0,1fr) 78px; gap:9px; padding:11px; }
+  body.reservation-plan-view .plan-placeholder-fields { grid-template-columns:repeat(2,minmax(130px,1fr)); }
+  body.reservation-plan-view .plan-table { min-width:1120px; }
+}
+@media (max-width:760px) {
+  body.reservation-plan-view .topbar { height:auto; min-height:40px; flex-wrap:wrap; }
+  body.reservation-plan-view .topbar nav { display:none; }
+  body.reservation-plan-view .workspace-inner { overflow:hidden; }
+  body.reservation-plan-view .workspace-navigation nav { display:flex; overflow-x:auto; flex-wrap:nowrap; padding:5px 2px; scrollbar-width:thin; }
+  body.reservation-plan-view .workspace-navigation a,
+  body.reservation-plan-view .workspace-navigation button { flex:0 0 auto; }
+  body.reservation-plan-view .page.reservation-plan-page { padding:7px; }
+  body.reservation-plan-view .reservation-plan { min-height:0; padding:12px; border-radius:13px; }
+  body.reservation-plan-view .plan-heading { gap:10px; margin-bottom:12px; }
+  body.reservation-plan-view .plan-heading-icon { width:39px; height:39px; flex-basis:39px; border-radius:11px; font-size:22px; }
+  body.reservation-plan-view .plan-heading h1 { font-size:18px; }
+  body.reservation-plan-view .plan-heading p { font-size:11px; }
+  body.reservation-plan-view .plan-filters { grid-template-columns:1fr; gap:10px; padding:11px; }
+  body.reservation-plan-view .plan-date-fields { grid-template-columns:1fr 1fr; gap:8px; }
+  body.reservation-plan-view .plan-placeholder-fields { grid-template-columns:1fr 1fr; gap:9px; }
+  body.reservation-plan-view .plan-filters label,
+  body.reservation-plan-view .plan-picker-field { font-size:11px; }
+  body.reservation-plan-view .plan-filters input,
+  body.reservation-plan-view .plan-filters select,
+  body.reservation-plan-view .plan-picker summary { height:38px; min-height:38px; font-size:13px; }
+  body.reservation-plan-view .plan-picker summary::after { line-height:36px; }
+  body.reservation-plan-view .plan-submit { width:100%; min-height:40px; }
+  body.reservation-plan-view .plan-errors { grid-column:1; }
+  body.reservation-plan-view .plan-years,
+  body.reservation-plan-view .plan-months { flex-wrap:nowrap; overflow-x:auto; gap:5px; padding:7px; scrollbar-width:thin; }
+  body.reservation-plan-view .plan-years a:not(.plan-action),
+  body.reservation-plan-view .plan-months a { padding:6px; font-size:10px; }
+  body.reservation-plan-view .plan-action { flex:0 0 auto; }
+  body.reservation-plan-view .plan-table-wrap { margin-top:10px; overflow:visible; border:0; background:transparent; }
+  body.reservation-plan-view .plan-table,
+  body.reservation-plan-view .plan-table tbody { display:block; width:100%; min-width:0; }
+  body.reservation-plan-view .plan-table thead { display:none; }
+  body.reservation-plan-view .plan-table tbody tr[data-reservation-day-url] {
+    display:grid; grid-template-columns:1fr 1fr; gap:0 10px; margin:0 0 10px;
+    padding:9px 11px; border:1px solid #dce6f3; border-radius:11px; background:#fff;
+    box-shadow:0 2px 8px rgba(35,65,105,.045);
+  }
+  body.reservation-plan-view .plan-table tbody tr[data-reservation-day-url].plan-weekend { background:#f7f5ff; }
+  body.reservation-plan-view .plan-table tbody tr[data-reservation-day-url].is-selected { border-color:#8bb7f2; background:#f1f6ff; }
+  body.reservation-plan-view .plan-table tbody tr[data-reservation-day-url] th {
+    grid-column:1/-1; width:auto; min-width:0; height:auto; margin:0 -2px 7px; padding:3px 4px 8px 17px;
+    border:0 !important; border-bottom:1px solid #e8eef7 !important;
+    color:#193b67; font-size:13px; font-weight:750; text-align:left; white-space:normal; overflow:visible;
+  }
+  body.reservation-plan-view .plan-table tbody tr[data-reservation-day-url] th:first-child::before { left:3px; top:11px; }
+  body.reservation-plan-view .plan-table tbody td {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    width:auto; height:auto; min-height:30px; padding:5px 1px;
+    border:0 !important; border-bottom:1px solid #f0f3f8 !important;
+    color:#1e3350; font-size:12px; text-align:right; white-space:normal; overflow:visible;
+  }
+  body.reservation-plan-view .plan-table tbody td::before {
+    content:attr(data-label); flex:1 1 auto; color:#74849a; font-size:10px; font-weight:600; text-align:left;
+  }
+  body.reservation-plan-view .plan-table tbody td:nth-last-child(-n+2) { border-bottom:0 !important; }
+  body.reservation-plan-view .plan-table tbody tr:not([data-reservation-day-url]) { display:block; padding:12px; background:#fff; border:1px solid #dce6f3; border-radius:10px; }
+  body.reservation-plan-view .plan-total-wrap { position:static; width:100%; margin-top:6px; overflow:visible; }
+  body.reservation-plan-view .plan-total-table,
+  body.reservation-plan-view .plan-total-table tbody,
+  body.reservation-plan-view .plan-total-table tfoot { display:block; width:100%; min-width:0; }
+  body.reservation-plan-view .plan-total-table tfoot tr {
+    display:grid; grid-template-columns:1fr 1fr; gap:0 10px; padding:9px 11px;
+  }
+  body.reservation-plan-view .plan-total-table tfoot th {
+    grid-column:1/-1; height:auto; padding:3px 0 7px; border-bottom:1px solid #d8e5f6 !important;
+    font-size:12px; text-align:left;
+  }
+  body.reservation-plan-view .plan-total-table tfoot td {
+    display:flex; justify-content:space-between; align-items:center; gap:6px;
+    height:auto; min-height:28px; padding:5px 0; border:0 !important; border-bottom:1px solid #d8e5f6 !important;
+    background:transparent; font-size:12px; text-align:right;
+  }
+  body.reservation-plan-view .plan-total-table tfoot td[data-label]::before {
+    content:attr(data-label); color:#55708f; font-size:10px; font-weight:600; text-align:left;
+  }
+  body.reservation-plan-view .plan-total-table tfoot td:nth-last-child(-n+3) { display:none; }
+  body.reservation-plan-view .reservation-day-dialog { width:96vw; height:92vh; }
+}
