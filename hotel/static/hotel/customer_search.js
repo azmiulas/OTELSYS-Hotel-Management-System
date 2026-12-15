@@ -62,7 +62,7 @@
       empty.textContent = "Bu müşteri için kayıtlı istek veya açıklama bulunmuyor.";
       requestPanel.append(empty);
     }
-    if (editButton) editButton.disabled = false;
+    if (editButton) { editButton.disabled = false; editButton.dataset.url = row.dataset.entryUrl || ""; }
   }
   function selectRow(row) {
     if (!row || row.hidden) return;
@@ -144,7 +144,7 @@
       root.querySelector("#detail-requests").innerHTML = '<span class="rc-no-selection">Müşteri seçildiğinde istek ve açıklamalar burada görüntülenir.</span>';
       if (selectButton) { selectButton.disabled = true; delete selectButton.dataset.url; }
       if (newReservationButton) { newReservationButton.disabled = true; delete newReservationButton.dataset.url; }
-      if (editButton) editButton.disabled = true;
+      if (editButton) { editButton.disabled = true; delete editButton.dataset.url; }
     }
     renderPagination();
   }
@@ -191,6 +191,8 @@
     applyFilters();
   });
   pageSizeSelect?.addEventListener("change", () => { currentPage = 1; renderPagination(); });
+  editButton?.addEventListener("click", () => { if (editButton.dataset.url) window.open(editButton.dataset.url, "_blank", "noopener,noreferrer"); });
+  root.querySelector(".rc-mobile-filter")?.addEventListener("click", () => root.querySelector(".rc-filterbar")?.classList.toggle("show-mobile-filters"));
   if (newReservationButton) newReservationButton.addEventListener("click", () => {
     if (!newReservationButton.disabled && newReservationButton.dataset.url) window.open(newReservationButton.dataset.url, "_blank", "noopener,noreferrer");
   });
