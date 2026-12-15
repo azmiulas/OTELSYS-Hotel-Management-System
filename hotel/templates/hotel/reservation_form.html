@@ -186,7 +186,6 @@
           </tbody>
         </table>
       </div>
-      <button type="submit" name="action" value="save_room_distribution" formaction="{% url 'reservation_screen' reservation.pk %}" data-room-plan-distribution-form{% if reservation.status != "Rezervasyon" and reservation.status != "Check-in" %} disabled{% endif %}>{% translate "Oda Dağılımını Kaydet" %}</button>
       {% if unassigned_guests %}
       <p role="alert">{% translate "Bazı kayıtlı misafirlerin oda planı bilinmiyor. Müşteri satırlarını görüntülemek için her misafiri bir oda planına bağlayın." %}</p>
       <div class="room-assignment-table-wrap">
