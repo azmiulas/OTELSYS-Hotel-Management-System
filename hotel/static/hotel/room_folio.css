@@ -1337,13 +1337,14 @@ td [contenteditable="true"]:focus,
 
 
 
-/* Folio detail actions — modular visual treatment, original compact dimensions. */
+
+/* Folio detail actions — match the existing Aston/folio palette and compact sizing. */
 .folio-details .folio-detail-actions {
   display: flex !important;
   flex-flow: row wrap !important;
   align-items: center !important;
   justify-content: flex-end !important;
-  gap: 4px !important;
+  gap: 2px !important;
   width: 100%;
   margin: auto 0 0;
 }
@@ -1359,53 +1360,45 @@ td [contenteditable="true"]:focus,
   min-height: 24px !important;
   height: auto !important;
   padding: 3px 6px !important;
-  border: 1px solid #cbd9eb !important;
-  border-radius: 5px !important;
-  background: #fff !important;
-  color: #244466 !important;
-  box-shadow: 0 1px 3px rgba(25, 58, 98, .08) !important;
+  border: 1px solid #8aa0bf !important;
+  border-radius: 0 !important;
+  background: linear-gradient(#e9f1fb, #b0c7e4) !important;
+  color: #111 !important;
+  box-shadow: none !important;
   font: bold 11px Arial, sans-serif !important;
   line-height: normal !important;
   text-align: center;
   text-decoration: none !important;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
 .folio-details .folio-detail-actions > button[type="submit"] {
-  border-color: #1264c4 !important;
-  background: #1264c4 !important;
-  color: #fff !important;
-}
-.folio-details .folio-detail-actions > a:last-child {
-  border-color: #c2d8f3 !important;
-  background: #edf5ff !important;
-  color: #15549b !important;
+  border: 1px solid #8aa0bf !important;
+  background: linear-gradient(#e9f1fb, #b0c7e4) !important;
+  color: #111 !important;
 }
 .folio-details .folio-detail-actions > button:not(:disabled):hover,
-.folio-details .folio-detail-actions > a:hover {
-  border-color: #7da9dc !important;
-  background: #eaf3ff !important;
-  box-shadow: 0 2px 5px rgba(25, 58, 98, .12) !important;
-}
+.folio-details .folio-detail-actions > a:hover,
 .folio-details .folio-detail-actions > button[type="submit"]:not(:disabled):hover {
-  border-color: #084f9f !important;
-  background: #084f9f !important;
+  border-color: #8aa0bf !important;
+  background: #fff1c8 !important;
+  color: #111 !important;
+  box-shadow: none !important;
 }
 .folio-details .folio-detail-actions > button:focus-visible,
 .folio-details .folio-detail-actions > a:focus-visible {
-  outline: 2px solid rgba(35, 119, 214, .25);
+  outline: 1px dotted #245c98;
   outline-offset: 1px;
 }
 .folio-details .folio-detail-actions > button:disabled {
-  opacity: .48;
+  opacity: .6;
   cursor: not-allowed;
   box-shadow: none !important;
 }
 @media (max-width: 760px) {
   .folio-details .folio-detail-actions {
     justify-content: flex-end !important;
-    gap: 4px !important;
+    gap: 2px !important;
     margin-top: auto;
   }
   .folio-details .folio-detail-actions > button,
