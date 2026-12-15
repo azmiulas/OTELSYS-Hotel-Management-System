@@ -80,7 +80,7 @@
         {% include "hotel/reservation_entry_field.html" with field=form.price %}
         {% include "hotel/reservation_entry_field.html" with field=form.currency %}
       </div>
-      <div class="reservation-room-actions"><button type="button" disabled>R</button><button type="button" disabled>+</button><button type="button" disabled>X</button><button type="button" data-nightly-open data-endpoint="{% url 'reservation_nightly_rates' reservation.pk %}">{% translate "G.Fiyat" %}</button><button type="button" disabled>F</button></div>
+      <div class="reservation-room-actions"><button type="button" disabled>R</button><button type="button" disabled>+</button><button type="button" disabled>X</button>{% if reservation %}<button type="button" data-nightly-open data-endpoint="{% url 'reservation_nightly_rates' reservation.pk %}">{% translate "G.Fiyat" %}</button>{% else %}<button type="button" disabled title="{% translate 'Önce rezervasyonu kaydedin' %}">{% translate "G.Fiyat" %}</button>{% endif %}<button type="button" disabled>F</button></div>
     </section>
   </div>
   <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation.status == "Check-in" %}{% translate "Gerçekleşmiş giriş tarihi sabittir; çıkış tarihi değiştirilebilir." %}{% elif reservation.status == "Rezervasyon" %}{% translate "Giriş ve çıkış tarihleri değiştirilebilir." %}{% endif %}</span></footer>
