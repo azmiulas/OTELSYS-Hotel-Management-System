@@ -3301,3 +3301,50 @@ body.reservation-entry-view {
     max-width: 155px !important;
   }
 }
+
+
+/* FINAL OVERRIDE: reservation room-row date fields.
+   Scope by the real HTML data attribute, not a guessed wrapper class. */
+form.reservation-entry section[data-reservation-panel="rooms"] .room-assignment-table td input[type="date"],
+form.reservation-entry section[data-reservation-panel="rooms"] [data-room-assignment-rows] input[type="date"],
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-single-room-date],
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-preview-field="check_in"],
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-preview-field="check_out"] {
+  -webkit-appearance: auto !important;
+  appearance: auto !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 165px !important;
+  max-width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  padding: 4px 8px !important;
+  margin: 0 !important;
+  border: 1px solid #b9c9dc !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  color: #26384d !important;
+  font-family: "Segoe UI", Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  box-shadow: 0 1px 2px rgba(25,45,70,.07) !important;
+}
+form.reservation-entry section[data-reservation-panel="rooms"] .room-assignment-table td:has(input[type="date"]) {
+  min-width: 175px !important;
+  padding: 5px 6px !important;
+}
+@media (max-width: 760px) {
+  form.reservation-entry section[data-reservation-panel="rooms"] .room-assignment-table td:has(input[type="date"]) {
+    min-width: 155px !important;
+  }
+  form.reservation-entry section[data-reservation-panel="rooms"] .room-assignment-table td input[type="date"],
+  form.reservation-entry section[data-reservation-panel="rooms"] [data-room-assignment-rows] input[type="date"],
+  form.reservation-entry section[data-reservation-panel="rooms"] input[data-single-room-date],
+  form.reservation-entry section[data-reservation-panel="rooms"] input[data-preview-field="check_in"],
+  form.reservation-entry section[data-reservation-panel="rooms"] input[data-preview-field="check_out"] {
+    min-width: 145px !important;
+  }
+}
