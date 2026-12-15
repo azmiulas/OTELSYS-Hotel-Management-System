@@ -1,81 +1,22 @@
-.payment-dialog { width: min(788px, calc(100vw - 24px)); height: min(464px, calc(100dvh - 24px)); max-width: none; max-height: none; padding: 0; border: 1px solid #8797aa; border-radius: 8px; overflow: hidden; box-shadow: 0 12px 40px #11182755; background: #adbfda; }
-.payment-dialog::backdrop { background: #14213b66; }
+.payment-dialog {
+  width: min(1080px, calc(100vw - 40px));
+  height: min(820px, calc(100dvh - 40px));
+  max-width: none; max-height: none; min-width: 0; min-height: 0;
+  padding: 0; border: 1px solid #d5dfec; border-radius: 14px;
+  overflow: hidden; background: #f3f6fb;
+  box-shadow: 0 22px 70px rgba(15,31,55,.28);
+}
+.payment-dialog::backdrop { background: rgba(16,31,52,.52); backdrop-filter: blur(2px); }
 .payment-dialog iframe { display: block; width: 100%; height: 100%; border: 0; }
 .payment-dialog iframe[hidden] { display: none; }
-.payment-dialog-error { padding: 20px; font: 13px Arial, sans-serif; color: #172033; }
-.payment-dialog-error a, .payment-dialog-error button { display: block; margin-top: 12px; }
-.payment-dialog-error a { color: #164a91; text-decoration: underline; }
-
-
-/* POSTING opens as an overlay above Oda Planı, with a tall responsive workspace. */
-.payment-dialog.is-posting {
-  width: min(1120px, calc(100vw - 32px));
-  height: min(900px, calc(100dvh - 32px));
-  margin: auto;
-  border-radius: 12px;
-}
-.payment-dialog.is-posting iframe {
-  width: 100%;
-  height: 100%;
-}
+.payment-dialog-error { padding: 22px; font: 14px/1.5 "Segoe UI",Arial,sans-serif; color: #17243a; }
+.payment-dialog-error a, .payment-dialog-error button { display: inline-flex; margin-top: 12px; }
+.payment-dialog-error a { color: #1769d2; text-decoration: underline; }
+.payment-dialog.is-posting { width: min(1120px, calc(100vw - 32px)); height: min(900px, calc(100dvh - 32px)); }
+.payment-dialog.is-checkout { width: min(920px, calc(100vw - 24px)); height: min(760px, calc(100dvh - 24px)); }
 @media (max-width: 760px) {
-  .payment-dialog.is-posting {
-    width: calc(100vw - 12px);
-    max-width: none;
-    height: calc(100dvh - 16px);
-    max-height: none;
-    border-radius: 10px;
-  }
-}
-
-
-/* CHECKOUT confirmation and same-day accommodation posting share the Oda Planı overlay. */
-.payment-dialog.is-checkout {
-  width: min(920px, calc(100vw - 24px));
-  height: min(760px, calc(100dvh - 24px));
-}
-@media (max-width: 760px) {
-  .payment-dialog.is-checkout {
-    width: calc(100vw - 12px);
-    height: calc(100dvh - 16px);
-    max-width: none;
-    max-height: none;
-  }
-}
-
-
-/* Payment, Posting and Checkout popups are manually resizable on every screen. */
-.payment-dialog {
-  box-sizing: border-box;
-  resize: both;
-  overflow: auto;
-  min-width: 280px;
-  min-height: 240px;
-  max-width: calc(100vw - 12px);
-  max-height: calc(100dvh - 12px);
-}
-.payment-dialog iframe {
-  min-width: 260px;
-  min-height: 220px;
-}
-
-
-/* Let the iframe's own viewport drive the responsive layout; never force its
-   contents wider/taller than the resized popup. */
-.payment-dialog,
-.payment-dialog iframe {
-  min-width: 0;
-  min-height: 0;
-}
-.payment-dialog iframe {
-  width: 100%;
-  height: 100%;
-  max-width: 100%;
-}
-@media (max-width: 760px) {
-  .payment-dialog.is-posting,
-  .payment-dialog.is-checkout {
-    width: calc(100vw - 16px);
-    height: calc(100dvh - 16px);
+  .payment-dialog, .payment-dialog.is-posting, .payment-dialog.is-checkout {
+    width: calc(100vw - 12px); height: calc(100dvh - 12px);
+    max-width: none; max-height: none; border-radius: 12px;
   }
 }
