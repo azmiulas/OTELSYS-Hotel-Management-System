@@ -2674,3 +2674,49 @@ body.reservation-entry-view {
     margin-top: 12px;
   }
 }
+
+
+/* Oda sekmesi: dis tablo cercevesini ve hucre kutularini kaldir; satir ayiricilarini koru. */
+.reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table-wrap {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-collapse: collapse !important;
+  background: transparent !important;
+}
+.reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table thead th {
+  border: 0 !important;
+  border-bottom: 1px solid #9eafc5 !important;
+  background: #e7eef8 !important;
+  box-shadow: none !important;
+}
+.reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td {
+  border: 0 !important;
+  border-bottom: 1px solid #d6dfeb !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody tr:nth-child(even) td {
+  background: #f4f7fb !important;
+}
+.reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody tr:last-child td {
+  border-bottom: 1px solid #9eafc5 !important;
+}
