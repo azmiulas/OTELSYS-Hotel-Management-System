@@ -1,40 +1,79 @@
 (() => {
-  const rows = [...document.querySelectorAll("[data-customer-row]")];
-  const filters = [...document.querySelectorAll("[data-column-filter]")];
-  const room = document.querySelector("#room-filter");
-  const count = document.querySelector("#customer-count");
-  const panels = [...document.querySelectorAll("[data-history-panel]")];
-  const selectButton = document.querySelector("#select-customer");
-  const newReservationButton = document.querySelector("#new-customer-reservation");
-  const creditPanel = document.querySelector(".credit-panel");
-  const assignmentForm = document.querySelector("[data-customer-assignment-form]");
-  const selectionError = document.querySelector("#customer-selection-error");
-  const normalize = value => value.toLocaleLowerCase("tr-TR").trim();
+  const root = document.querySelector(".registered-shell");
+  if (!root) return;
+  const rows = [...root.querySelectorAll("[data-customer-row]")];
+  const panels = [...root.querySelectorAll("[data-history-panel]")];
+  const room = root.querySelector("#room-filter");
+  const count = root.querySelector("#customer-count");
+  const total = root.querySelector("#visible-customer-total");
+  const globalSearch = root.querySelector("#customer-global-search");
+  const countryFilter = root.querySelector("#filter-country");
+  const vipFilter = root.querySelector("#filter-vip");
+  const creditFilter = root.querySelector("#filter-credit");
+  const memberFilter = root.querySelector("#filter-member");
+  const pageSizeSelect = root.querySelector("#customer-page-size");
+  const pageInfo = root.querySelector("#customer-page-info");
+  const pagination = root.querySelector("#customer-pagination");
+  const selectButton = root.querySelector("#select-customer");
+  const newReservationButton = root.querySelector("#new-customer-reservation");
+  const assignmentForm = root.querySelector("[data-customer-assignment-form]");
+  const selectionError = root.querySelector("#customer-selection-error");
+  const editButton = root.querySelector("#edit-customer-button");
+  const normalize = value => String(value || "").toLocaleLowerCase("tr-TR").trim();
+  let filteredRows = rows.slice();
+  let currentPage = 1;
+  let selectedRow = null;
 
-  function filterRows() {
-    let visible = 0;
-    for (const row of rows) {
-      const matchesRoom = !room.value || row.dataset.rooms.split("|").includes(room.value);
-      const matchesFields = filters.every(input =>
-        normalize(row.cells[Number(input.dataset.columnFilter)].textContent).includes(normalize(input.value))
-      );
-      row.hidden = !(matchesRoom && matchesFields);
-      if (!row.hidden) visible++;
-      if (row.hidden && row.classList.contains("selected")) {
-        row.classList.remove("selected");
-        panels.forEach(panel => { panel.hidden = true; });
-        creditPanel.textContent = "";
-        if (selectButton) selectButton.disabled = true;
-        if (newReservationButton) { newReservationButton.disabled = true; delete newReservationButton.dataset.url; }
-      }
-    }
-    count.textContent = `${visible} / ${rows.length}`;
+  const detailFields = {
+    name: "#detail-name", id: "#detail-id", birth: "#detail-birth",
+    gender: "#detail-gender", country: "#detail-country", document: "#detail-document",
+    email: "#detail-email", phone: "#detail-phone", credit: "#detail-credit",
+    member: "#detail-member", vip: "#detail-vip"
+  };
+  function put(selector, value) {
+    const node = root.querySelector(selector);
+    if (node) node.textContent = value || "—";
   }
-
+  function updateDetails(row) {
+    put(detailFields.name, row.dataset.name);
+    put(detailFields.id, "(ID: " + row.dataset.customerId + ")");
+    put(detailFields.birth, row.dataset.birth);
+    put(detailFields.gender, row.dataset.gender);
+    put(detailFields.country, row.dataset.country);
+    put(detailFields.document, row.dataset.document);
+    put(detailFields.email, row.dataset.email);
+    put(detailFields.phone, row.dataset.phone);
+    put(detailFields.credit, row.dataset.credit);
+    put(detailFields.member, row.dataset.member === "1" ? "✓ Aktif" : "—");
+    put(detailFields.vip, row.dataset.vip === "1" ? "★" : "—");
+    const requestPanel = root.querySelector("#detail-requests");
+    requestPanel.replaceChildren();
+    const requests = [row.dataset.description, row.dataset.creditDescription].filter(Boolean);
+    if (requests.length) {
+      requests.forEach(value => {
+        const line = document.createElement("div");
+        line.className = "rc-request-line";
+        line.textContent = value;
+        requestPanel.append(line);
+      });
+    } else {
+      const empty = document.createElement("span");
+      empty.className = "rc-no-selection";
+      empty.textContent = "Bu müşteri için kayıtlı istek veya açıklama bulunmuyor.";
+      requestPanel.append(empty);
+    }
+    if (editButton) { editButton.disabled = false; editButton.dataset.url = row.dataset.entryUrl || ""; }
+  }
   function selectRow(row) {
-    rows.forEach(item => item.classList.toggle("selected", item === row));
+    if (!row || row.hidden) return;
+    selectedRow = row;
+    rows.forEach(item => {
+      item.classList.toggle("selected", item === row);
+      const check = item.querySelector(".rc-row-check");
+      if (check) check.setAttribute("aria-checked", item === row ? "true" : "false");
+    });
     panels.forEach(panel => { panel.hidden = panel.id !== row.dataset.history; });
-    creditPanel.textContent = row.dataset.credit;
+    updateDetails(row);
     if (selectButton && row.dataset.selectUrl) {
       selectButton.disabled = false;
       selectButton.dataset.url = row.dataset.selectUrl;
@@ -42,107 +81,139 @@
     }
     if (newReservationButton) {
       newReservationButton.disabled = false;
-      newReservationButton.dataset.url = `${newReservationButton.dataset.baseUrl}?customer=${encodeURIComponent(row.dataset.customerId)}`;
+      newReservationButton.dataset.url = newReservationButton.dataset.baseUrl + "?customer=" + encodeURIComponent(row.dataset.customerId);
     }
   }
-
-  filters.forEach(input => input.addEventListener("input", filterRows));
-  room.addEventListener("change", filterRows);
-  function visibleRows() {
-    return rows.filter(row => !row.hidden);
+  function renderPagination() {
+    const size = Number(pageSizeSelect?.value || 15);
+    const pages = Math.max(1, Math.ceil(filteredRows.length / size));
+    currentPage = Math.min(currentPage, pages);
+    const start = (currentPage - 1) * size;
+    const pageRows = new Set(filteredRows.slice(start, start + size));
+    rows.forEach(row => { row.hidden = !pageRows.has(row); });
+    count.textContent = filteredRows.length.toLocaleString("tr-TR") + " kayıt";
+    total.textContent = filteredRows.length.toLocaleString("tr-TR");
+    pageInfo.textContent = "Sayfa " + currentPage + " / " + pages;
+    pagination.replaceChildren();
+    const addButton = (label, page, disabled, active = false) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.disabled = disabled;
+      if (active) button.className = "active";
+      button.addEventListener("click", () => { currentPage = page; renderPagination(); });
+      pagination.append(button);
+    };
+    addButton("«", 1, currentPage === 1);
+    addButton("‹", currentPage - 1, currentPage === 1);
+    const candidates = new Set([1, pages, currentPage - 1, currentPage, currentPage + 1, currentPage + 2]);
+    const sorted = [...candidates].filter(n => n >= 1 && n <= pages).sort((a,b) => a-b);
+    let previous = 0;
+    sorted.forEach(page => {
+      if (previous && page - previous > 1) {
+        const dots = document.createElement("span");
+        dots.textContent = "…";
+        dots.className = "rc-page-dots";
+        pagination.append(dots);
+      }
+      addButton(String(page), page, false, page === currentPage);
+      previous = page;
+    });
+    addButton("›", currentPage + 1, currentPage === pages);
+    addButton("»", pages, currentPage === pages);
   }
-
+  function applyFilters() {
+    const query = normalize(globalSearch?.value);
+    filteredRows = rows.filter(row => {
+      const text = normalize(row.textContent + " " + row.dataset.name);
+      const matchQuery = !query || text.includes(query);
+      const matchRoom = !room?.value || row.dataset.rooms.split("|").includes(room.value);
+      const matchCountry = !countryFilter?.value || normalize(row.dataset.country) === normalize(countryFilter.value);
+      const matchVip = !vipFilter?.value || row.dataset.vip === vipFilter.value;
+      const matchCredit = !creditFilter?.value || normalize(row.dataset.credit).includes(normalize(creditFilter.options[creditFilter.selectedIndex].text));
+      const matchMember = !memberFilter?.value || row.dataset.member === memberFilter.value;
+      return matchQuery && matchRoom && matchCountry && matchVip && matchCredit && matchMember;
+    });
+    currentPage = 1;
+    if (selectedRow && !filteredRows.includes(selectedRow)) {
+      selectedRow.classList.remove("selected");
+      selectedRow = null;
+      panels.forEach(panel => { panel.hidden = true; });
+      Object.values(detailFields).forEach(selector => put(selector, "—"));
+      put(detailFields.name, "Henüz müşteri seçilmedi");
+      root.querySelector("#detail-requests").innerHTML = '<span class="rc-no-selection">Müşteri seçildiğinde istek ve açıklamalar burada görüntülenir.</span>';
+      if (selectButton) { selectButton.disabled = true; delete selectButton.dataset.url; }
+      if (newReservationButton) { newReservationButton.disabled = true; delete newReservationButton.dataset.url; }
+      if (editButton) { editButton.disabled = true; delete editButton.dataset.url; }
+    }
+    renderPagination();
+  }
+  function visibleRows() { return filteredRows.filter(row => !row.hidden); }
   function moveSelection(direction) {
-    const available = visibleRows();
-    if (!available.length) return;
-    const current = available.findIndex(row => row.classList.contains("selected"));
-    const next = current < 0
-      ? (direction > 0 ? 0 : available.length - 1)
-      : Math.max(0, Math.min(available.length - 1, current + direction));
-    const row = available[next];
+    if (!filteredRows.length) return;
+    const index = filteredRows.indexOf(selectedRow);
+    let next = index < 0 ? (direction > 0 ? 0 : filteredRows.length - 1) : Math.max(0, Math.min(filteredRows.length - 1, index + direction));
+    const size = Number(pageSizeSelect?.value || 15);
+    const page = Math.floor(next / size) + 1;
+    if (page !== currentPage) { currentPage = page; renderPagination(); }
+    const row = filteredRows[next];
     selectRow(row);
-    row.focus({preventScroll: true});
-    row.scrollIntoView({block: "nearest"});
+    row.focus({preventScroll:true});
+    row.scrollIntoView({block:"nearest"});
   }
-
-  document.addEventListener("keydown", event => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    const target = event.target;
-    if (target && target.matches("input, select, textarea, [contenteditable='true']")) return;
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    event.preventDefault();
-    moveSelection(event.key === "ArrowDown" ? 1 : -1);
-  });
-
   rows.forEach(row => {
     row.addEventListener("click", () => selectRow(row));
     row.addEventListener("dblclick", () => {
       selectRow(row);
-      // Existing guests are reassigned through the authenticated selection
-      // POST. Empty guest slots open their detail form prefilled with the
-      // selected legacy customer.
-      if (assignmentForm && selectButton && !selectButton.disabled) {
-        selectButton.click();
-      } else {
-        const targetUrl = row.dataset.entryUrl || row.dataset.selectUrl;
-        if (targetUrl && typeof window.openReservationDialog === "function") {
-          const entryLink = document.createElement("a");
-          entryLink.href = targetUrl;
-          entryLink.setAttribute("data-reservation-modal", "");
-          entryLink.setAttribute("data-customer-modal", "");
-          window.openReservationDialog(entryLink);
-        } else if (targetUrl) {
-          window.location.assign(targetUrl);
-        }
+      if (assignmentForm && selectButton && !selectButton.disabled) selectButton.click();
+      else {
+        const url = row.dataset.entryUrl || row.dataset.selectUrl;
+        if (url) window.open(url, "_blank", "noopener,noreferrer");
       }
     });
     row.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        selectRow(row);
-      }
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectRow(row); }
     });
   });
-  if (newReservationButton) {
-    newReservationButton.addEventListener("click", () => {
-      const url = newReservationButton.dataset.url;
-      if (!url || newReservationButton.disabled) return;
-      // Open synchronously from the click gesture so browsers do not block
-      // the new tab as a popup. The existing customer-search tab stays open.
-      window.open(url, "_blank", "noopener,noreferrer");
-    });
-  }
-  if (selectButton) {
-    selectButton.addEventListener("click", async () => {
-      if (!selectButton.dataset.url) return;
-      if (!assignmentForm) {
-        window.location.assign(selectButton.dataset.url);
-        return;
-      }
-      selectButton.disabled = true;
-      selectionError.hidden = true;
-      try {
-        const body = new URLSearchParams(new FormData(assignmentForm));
-        body.set("customer", selectButton.dataset.customerId);
-        const response = await fetch(selectButton.dataset.url, {
-          method: "POST",
-          headers: {"Content-Type": "application/x-www-form-urlencoded"},
-          body,
-        });
-        if (!response.headers.get("content-type")?.includes("application/json")) {
-          throw new Error(document.querySelector(".customer-search").dataset.customerError);
-        }
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || document.querySelector(".customer-search").dataset.customerError);
-        window.location.assign(result.redirect_url);
-      } catch (error) {
-        selectionError.textContent = error instanceof TypeError || error instanceof SyntaxError
-          ? document.querySelector(".customer-search").dataset.customerError
-          : error.message;
-        selectionError.hidden = false;
-        selectButton.disabled = false;
-      }
-    });
-  }
-  filterRows();
+  document.addEventListener("keydown", event => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (event.target?.matches("input,select,textarea,[contenteditable='true']")) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    moveSelection(event.key === "ArrowDown" ? 1 : -1);
+  });
+  [globalSearch].filter(Boolean).forEach(input => input.addEventListener("input", applyFilters));
+  [room,countryFilter,vipFilter,creditFilter,memberFilter].filter(Boolean).forEach(select => select.addEventListener("change", applyFilters));
+  root.querySelector("#apply-customer-filters")?.addEventListener("click", applyFilters);
+  root.querySelector("#clear-customer-filters")?.addEventListener("click", () => {
+    if (globalSearch) globalSearch.value = "";
+    [room,countryFilter,vipFilter,creditFilter,memberFilter].filter(Boolean).forEach(select => { select.value = ""; });
+    applyFilters();
+  });
+  pageSizeSelect?.addEventListener("change", () => { currentPage = 1; renderPagination(); });
+  editButton?.addEventListener("click", () => { if (editButton.dataset.url) window.open(editButton.dataset.url, "_blank", "noopener,noreferrer"); });
+  root.querySelector(".rc-mobile-filter")?.addEventListener("click", () => root.querySelector(".rc-filterbar")?.classList.toggle("show-mobile-filters"));
+  if (newReservationButton) newReservationButton.addEventListener("click", () => {
+    if (!newReservationButton.disabled && newReservationButton.dataset.url) window.open(newReservationButton.dataset.url, "_blank", "noopener,noreferrer");
+  });
+  if (selectButton) selectButton.addEventListener("click", async () => {
+    if (!selectButton.dataset.url) return;
+    if (!assignmentForm) { window.location.assign(selectButton.dataset.url); return; }
+    selectButton.disabled = true;
+    selectionError.hidden = true;
+    try {
+      const body = new URLSearchParams(new FormData(assignmentForm));
+      body.set("customer", selectButton.dataset.customerId);
+      const response = await fetch(selectButton.dataset.url, {method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
+      if (!response.headers.get("content-type")?.includes("application/json")) throw new Error(root.dataset.customerError);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || root.dataset.customerError);
+      window.location.assign(result.redirect_url);
+    } catch (error) {
+      selectionError.textContent = error instanceof TypeError || error instanceof SyntaxError ? root.dataset.customerError : error.message;
+      selectionError.hidden = false;
+      selectButton.disabled = false;
+    }
+  });
+  renderPagination();
 })();
