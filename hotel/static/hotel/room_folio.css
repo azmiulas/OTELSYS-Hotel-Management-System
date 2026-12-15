@@ -1336,36 +1336,41 @@ td [contenteditable="true"]:focus,
 .folio-summary { display: none !important; }
 
 
-/* Folio detail actions — modular action tiles matching the refreshed
-   reservation UI. Existing links, form submission and price handlers stay intact. */
+
+/* Folio detail actions — modular visual treatment, original compact dimensions. */
 .folio-details .folio-detail-actions {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 8px;
+  display: flex !important;
+  flex-flow: row wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 4px !important;
   width: 100%;
-  margin: 12px 0 2px;
+  margin: auto 0 0;
 }
 .folio-details .folio-detail-actions > button,
 .folio-details .folio-detail-actions > a {
   display: inline-flex !important;
+  flex: 0 0 auto !important;
   box-sizing: border-box;
   align-items: center;
   justify-content: center;
-  min-width: 0;
-  min-height: 42px !important;
-  padding: 8px 10px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 24px !important;
+  height: auto !important;
+  padding: 3px 6px !important;
   border: 1px solid #cbd9eb !important;
-  border-radius: 9px !important;
+  border-radius: 5px !important;
   background: #fff !important;
   color: #244466 !important;
-  box-shadow: 0 2px 5px rgba(25, 58, 98, .08) !important;
-  font: 600 13px/1.2 "Segoe UI", Arial, sans-serif !important;
+  box-shadow: 0 1px 3px rgba(25, 58, 98, .08) !important;
+  font: bold 11px Arial, sans-serif !important;
+  line-height: normal !important;
   text-align: center;
   text-decoration: none !important;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
 .folio-details .folio-detail-actions > button[type="submit"] {
   border-color: #1264c4 !important;
@@ -1381,7 +1386,7 @@ td [contenteditable="true"]:focus,
 .folio-details .folio-detail-actions > a:hover {
   border-color: #7da9dc !important;
   background: #eaf3ff !important;
-  box-shadow: 0 3px 8px rgba(25, 58, 98, .13) !important;
+  box-shadow: 0 2px 5px rgba(25, 58, 98, .12) !important;
 }
 .folio-details .folio-detail-actions > button[type="submit"]:not(:disabled):hover {
   border-color: #084f9f !important;
@@ -1389,8 +1394,8 @@ td [contenteditable="true"]:focus,
 }
 .folio-details .folio-detail-actions > button:focus-visible,
 .folio-details .folio-detail-actions > a:focus-visible {
-  outline: 3px solid rgba(35, 119, 214, .25);
-  outline-offset: 2px;
+  outline: 2px solid rgba(35, 119, 214, .25);
+  outline-offset: 1px;
 }
 .folio-details .folio-detail-actions > button:disabled {
   opacity: .48;
@@ -1399,15 +1404,14 @@ td [contenteditable="true"]:focus,
 }
 @media (max-width: 760px) {
   .folio-details .folio-detail-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-    margin-top: 10px;
+    justify-content: flex-end !important;
+    gap: 4px !important;
+    margin-top: auto;
   }
   .folio-details .folio-detail-actions > button,
   .folio-details .folio-detail-actions > a {
-    min-height: 46px !important;
-    padding: 10px 8px !important;
-    border-radius: 10px !important;
-    font-size: 14px !important;
+    min-height: 24px !important;
+    padding: 3px 6px !important;
+    font: bold 11px Arial, sans-serif !important;
   }
 }
