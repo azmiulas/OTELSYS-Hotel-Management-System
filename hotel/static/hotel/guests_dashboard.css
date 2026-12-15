@@ -49,3 +49,29 @@
 .guest-page-size select{height:39px;padding:0 12px;border:1px solid #d7e0ec;border-radius:8px;background:#fff;font:inherit}
 @media(max-width:1100px){.guests-filters{flex-wrap:wrap}.guest-search{flex-basis:100%}.guest-select{flex:1 1 140px}.guest-new-button{margin-left:0}.guest-pagination{flex-wrap:wrap;justify-content:flex-end}.guests-footer{align-items:flex-start;flex-direction:column}.guest-pagination{width:100%;justify-content:space-between}}
 @media(max-width:700px){.guests-page{padding:6px}.guests-dashboard{min-height:calc(100dvh - 150px);border-radius:10px}.guests-heading{padding:14px 12px}.guests-heading h1{font-size:21px}.guests-filters{gap:7px}.guest-select{flex:1 1 calc(50% - 7px);min-width:0}.guest-action{height:40px;padding:0 11px}.guest-search-button,.guest-clear-button{flex:1}.guest-new-button{flex:1}.guests-table-shell{padding:10px 8px 0}.guests-table{font-size:12px}.guests-table th,.guests-table td{height:38px;padding:5px 8px}.guests-footer{padding:12px}.guest-pagination{gap:7px}.guest-stat{padding:0 8px}.guest-pagination nav{margin:0;gap:3px}.guest-pagination nav a,.guest-pagination nav span,.guest-pagination nav b{width:32px;height:34px}.guest-page-size label{font-size:12px}}
+
+/* Responsive refinements: keep the desktop grid intact and make every column reachable on phones. */
+.guests-table-shell{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.guests-table{width:max(100%,1330px)}
+@media(max-width:700px){
+  .guests-heading h1{margin-bottom:12px}
+  .guests-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .guest-search{grid-column:1/-1;width:100%;min-width:0}
+  .guest-select{width:100%;min-width:0;flex:none;justify-content:space-between}
+  .guest-search-button,.guest-clear-button,.guest-new-button{width:100%;min-width:0;margin:0}
+  .guest-action{font-size:12px;padding:0 8px}
+  .guests-table-shell{min-height:220px;overflow-x:auto;overflow-y:auto;touch-action:pan-x pan-y}
+  .guests-table{min-width:1330px}
+  .guests-table th{position:sticky;top:0}
+  .guests-footer{gap:12px}
+  .guests-footer>strong{font-size:15px}
+  .guest-pagination{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}
+  .guest-stat{justify-content:center;min-width:0;font-size:12px}
+  .guest-pagination nav{grid-column:1/-1;justify-content:center;margin:2px 0}
+  .guest-page-size{grid-column:1/-1;justify-self:center}
+}
+@media(min-width:701px) and (max-width:1100px){
+  .guests-table-shell{overflow-x:auto}
+  .guests-footer{flex-wrap:wrap}
+  .guest-pagination{flex-wrap:wrap}
+}
