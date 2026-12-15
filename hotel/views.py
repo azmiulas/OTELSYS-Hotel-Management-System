@@ -779,10 +779,11 @@ def reservation_nightly_rates(request, pk):
 
     enabled = payload.get("enabled") is True
     channel = payload.get("channel", "ECO")
-    if channel not in {"ECO", "MANUEL"}:
+    if not isinstance(channel, str) or channel not in {"ECO", "MANUEL"}:
         return JsonResponse({"success": False, "message": _("Geçersiz kanal yönetimi seçimi.")}, status=400)
 
     submitted = {}
+    seen_dates = set()
     for item in payload.get("nights", []):
         if not isinstance(item, dict):
             return JsonResponse({"success": False, "message": _("Geçersiz fiyat satırı.")}, status=400)
@@ -794,8 +795,9 @@ def reservation_nightly_rates(request, pk):
             return JsonResponse({"success": False, "message": _("Geçersiz konaklama tarihi.")}, status=400)
         if service_date < reservation.check_in or service_date >= reservation.check_out:
             return JsonResponse({"success": False, "message": _("Fiyat tarihi rezervasyon tarih aralığının dışında.")}, status=400)
-        if service_date in submitted:
+        if service_date in seen_dates:
             return JsonResponse({"success": False, "message": _("Aynı tarih için birden fazla fiyat girilemez.")}, status=400)
+        seen_dates.add(service_date)
         if not raw_amount:
             continue
         try:
