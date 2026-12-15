@@ -405,6 +405,18 @@ if (roomBlockDialog) {
   });
 }
 
+
+// Reserved (pink) arrival rooms: double-click opens the dedicated check-in screen.
+document.addEventListener("dblclick", event => {
+  const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
+  const room = card?.closest(".room-card-wrap");
+  const checkInUrl = room?.dataset.checkInUrl;
+  if (!checkInUrl || room.dataset.arrival !== "1" || room.dataset.reserved !== "1") return;
+  event.preventDefault();
+  event.stopPropagation();
+  window.location.assign(checkInUrl);
+}, true);
+
 function selectRoom(card) {
   document.querySelector(".room-card.is-selected")?.classList.remove("is-selected");
   card.classList.add("is-selected");
