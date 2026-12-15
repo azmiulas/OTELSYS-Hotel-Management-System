@@ -198,6 +198,8 @@
   });
   if (selectButton) selectButton.addEventListener("click", async () => {
     if (!selectButton.dataset.url) return;
+    const customerName = selectedRow?.dataset.name || "seçilen misafir";
+    if (!window.confirm(customerName + " isimli misafiri bu rezervasyon satırına eklemek istediğinizden emin misiniz?")) return;
     if (!assignmentForm) { window.location.assign(selectButton.dataset.url); return; }
     selectButton.disabled = true;
     selectionError.hidden = true;
@@ -208,7 +210,13 @@
       if (!response.headers.get("content-type")?.includes("application/json")) throw new Error(root.dataset.customerError);
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || root.dataset.customerError);
-      window.location.assign(result.redirect_url);
+      if (window.opener && !window.opener.closed) {
+        window.opener.location.assign(result.redirect_url);
+        window.opener.focus();
+        window.close();
+      } else {
+        window.location.assign(result.redirect_url);
+      }
     } catch (error) {
       selectionError.textContent = error instanceof TypeError || error instanceof SyntaxError ? root.dataset.customerError : error.message;
       selectionError.hidden = false;
