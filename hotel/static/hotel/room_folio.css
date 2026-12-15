@@ -1833,3 +1833,55 @@ td [contenteditable="true"]:focus,
   .folio-room-identity-icon { width: 34px; height: 34px; flex-basis: 34px; }
   .folio-room-identity > strong { font-size: 30px; }
 }
+
+
+/* Compact folio layout: slightly reduce overall density without scaling or clipping content. */
+.folio-page { padding: 8px 10px !important; gap: 8px !important; }
+.folio { gap: 8px !important; }
+.folio-title { min-height: 34px; padding: 6px 10px; }
+.folio-toolbar { gap: 5px; padding: 5px 7px; }
+.folio-toolbar > a,
+.folio-toolbar > button,
+.folio-toolbar > details > summary {
+  min-height: 32px;
+  padding: 5px 9px;
+  font-size: 11px;
+}
+.folio-top { gap: 8px; }
+.folio-guests, .folio-details, .folio-note, .folio-ledger-body {
+  border-radius: 8px;
+}
+.folio-details { padding: 9px 10px; }
+.folio-detail-grid { gap: 6px 9px; }
+.folio-field { gap: 5px 8px; }
+.folio-field span, .folio-field input, .folio-field select { min-height: 30px; }
+.folio-note { padding: 8px 10px; }
+.folio-note textarea { min-height: 64px; }
+.movement-table th { padding: 5px 7px; }
+.movement-table td { height: 30px; padding: 5px 7px; }
+.folio-ledger-footer { padding: 7px 10px; }
+.folio-room-identity { margin-bottom: 8px; padding: 7px 10px; }
+.folio-room-identity-icon { width: 32px; height: 32px; flex-basis: 32px; }
+.folio-room-identity > strong { font-size: 30px; }
+
+@media (max-width: 760px) {
+  .folio-page { padding: 6px !important; gap: 6px !important; }
+  .folio { gap: 6px !important; }
+  .folio-title { min-height: 36px; padding: 6px 8px; }
+  .folio-toolbar { gap: 5px; padding: 6px; }
+  .folio-toolbar > a,
+  .folio-toolbar > button,
+  .folio-toolbar > details > summary {
+    min-height: 35px;
+    padding: 5px 3px;
+    font-size: 10px;
+  }
+  .folio-details { padding: 8px !important; }
+  .folio-field { grid-template-columns: minmax(96px, 34%) minmax(0,1fr); }
+  .folio-field span { min-height: 29px; font-size: 11px; }
+  .folio-note { padding: 8px !important; }
+  .folio-note textarea { min-height: 68px !important; height: 68px; }
+  .folio-room-identity { padding: 6px 8px; margin-bottom: 7px; }
+  .folio-room-identity-icon { width: 30px; height: 30px; flex-basis: 30px; }
+  .folio-room-identity > strong { font-size: 27px; }
+}
