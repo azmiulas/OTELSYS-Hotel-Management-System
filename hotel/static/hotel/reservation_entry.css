@@ -3074,3 +3074,96 @@ body.reservation-entry-view {
   white-space: normal !important;
   overflow-wrap: anywhere;
 }
+
+
+/* CUSTOMER TAB — compact four-field mobile table, frameless and without inner scrolling. */
+.reservation-entry section.reservation-customers[data-reservation-panel="customers"] {
+  width: 100% !important;
+  min-width: 0 !important;
+  border: 0 !important;
+  outline: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 4px 0 !important;
+  overflow: visible !important;
+}
+.reservation-entry section.reservation-customers[data-reservation-panel="customers"] > .room-assignment-table-wrap {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  outline: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+.reservation-entry section.reservation-customers[data-reservation-panel="customers"] > .room-assignment-table-wrap::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.reservation-entry .reservation-customer-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.reservation-entry .reservation-customer-table th,
+.reservation-entry .reservation-customer-table td {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  padding: 7px 5px !important;
+  border: 0 !important;
+  text-align: left !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  font-size: 14px !important;
+}
+.reservation-entry .reservation-customer-table thead th {
+  background: #eaf1fb !important;
+  color: #26364b !important;
+  font-weight: 700 !important;
+}
+.reservation-entry .reservation-customer-table tbody tr:nth-child(odd) { background: #ffffff !important; }
+.reservation-entry .reservation-customer-table tbody tr:nth-child(even) { background: #f1f5fb !important; }
+.reservation-entry .reservation-customer-table th:nth-child(1),
+.reservation-entry .reservation-customer-table td:nth-child(1) { width: 12% !important; }
+.reservation-entry .reservation-customer-table th:nth-child(2),
+.reservation-entry .reservation-customer-table td:nth-child(2) { width: 16% !important; }
+.reservation-entry .reservation-customer-table th:nth-child(3),
+.reservation-entry .reservation-customer-table td:nth-child(3) { width: 12% !important; }
+.reservation-entry .reservation-customer-table th:nth-child(4),
+.reservation-entry .reservation-customer-table td:nth-child(4) { width: 30% !important; }
+.reservation-entry .reservation-customer-table th:nth-child(5),
+.reservation-entry .reservation-customer-table td:nth-child(5) { width: 30% !important; }
+.reservation-entry .reservation-customer-table thead th:nth-child(1) { font-size: 0 !important; }
+.reservation-entry .reservation-customer-table thead th:nth-child(1)::after {
+  content: "#";
+  font-size: 14px;
+}
+.reservation-entry .reservation-customer-table thead th:nth-child(4) { font-size: 0 !important; }
+.reservation-entry .reservation-customer-table thead th:nth-child(4)::after {
+  content: "Müşteri";
+  font-size: 14px;
+}
+.reservation-entry .reservation-customer-table thead th:nth-child(n+5),
+.reservation-entry .reservation-customer-table tbody td:nth-child(n+6) { display: none !important; }
+.reservation-entry .reservation-customer-table tbody td:nth-child(4),
+.reservation-entry .reservation-customer-table tbody td:nth-child(5) {
+  border-bottom: 1px solid #e5ebf3 !important;
+}
+.reservation-entry .reservation-customer-table tbody td:nth-child(4) { padding-right: 1px !important; }
+.reservation-entry .reservation-customer-table tbody td:nth-child(5) { padding-left: 1px !important; }
+.reservation-entry .reservation-customer-table input[data-guest-field] {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
