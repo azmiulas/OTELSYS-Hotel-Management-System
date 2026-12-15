@@ -111,7 +111,8 @@ html[data-room-theme="dark"] .reservation-entry select option {
 .reservation-report-actions button:nth-child(5) { grid-column: 2; grid-row: 4; }
 .reservation-shortcuts { display: flex; gap: 5px; padding: 4px 6px; }
 .reservation-shortcuts button { min-width: 90px; min-height: 23px; }
-.reservation-tabs { display: flex; flex-wrap: wrap; border-top: 1px solid #758ba9; border-bottom: 1px solid #758ba9; background: #d7dbe7; }
+.reservation-tabs { display: flex; flex-wrap: nowrap; width: 100%; max-width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scrollbar-width: thin; border-top: 1px solid #758ba9; border-bottom: 1px solid #758ba9; background: #d7dbe7; }
+.reservation-tabs > button, .reservation-tabs > span { flex: 0 0 auto; white-space: nowrap; }
 .reservation-tabs span, .reservation-tabs button { padding: 2px 9px; border: 0; border-right: 1px solid #879bb7; border-radius: 0; background: transparent; color: #596276; font: bold 11px Arial, sans-serif; }
 .reservation-tabs [aria-selected="true"] { background: #ffc286; color: #111; }
 .reservation-tabs button:disabled { cursor: not-allowed; }
