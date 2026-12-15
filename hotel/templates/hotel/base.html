@@ -103,7 +103,7 @@
       <a target="_blank" rel="noopener" href="{% url 'help_assistant' %}"{% if request.resolver_match.url_name == "help_assistant" %} aria-current="page"{% endif %}>{% translate "Yardım" %}</a>
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Menü" %}</button>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}>{% translate "Oda Planı" %}</a>
-      <a class="workspace-tab" href="{% url 'guests_dashboard' %}"{% if request.resolver_match.url_name == "guests_dashboard" %} aria-current="page"{% endif %}>{% translate "Misafirler" %}</a>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'guests_dashboard' %}"{% if request.resolver_match.url_name == "guests_dashboard" %} aria-current="page"{% endif %}>{% translate "Misafirler" %}</a>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Rezervasyon" %}</a>
       <a class="workspace-tab" href="{% url 'room_block' %}"{% if request.resolver_match.url_name == "room_block" %} aria-current="page"{% endif %}>{% translate "Blokaj" %}</a>
       <span class="workspace-row-break" aria-hidden="true"></span>
