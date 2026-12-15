@@ -626,8 +626,7 @@
       || currency.value !== planRow.querySelector('[data-room-type-plan-field="currency"]').value);
     toggle.checked = draft ? draft.enabled : planRow.dataset.dailyRateEnabled === "true" && !fixed;
     syncRateTableVisibility();
-    dialog.querySelector("[data-daily-rate-close]").textContent = roomRow
-      ? rateForm.dataset.applyLabel : rateForm.dataset.closeLabel;
+    dialog.querySelector("[data-daily-rate-close]").textContent = rateForm.dataset.applyLabel;
     populateRates(planRow, roomButton, draft);
     dialog.showModal();
   };
@@ -726,6 +725,12 @@
       applyRates();
     }
   });
+  dialog.querySelector("[data-daily-rate-cancel]").addEventListener("click", () => {
+    // Cancel discards edits in the popup without changing the reservation draft.
+    dialog.close();
+    activeRoomRow = null;
+  });
+
   dialog.querySelector("[data-daily-rate-top-close]").addEventListener("click", () => {
     // X discards the current, unapplied daily-rate edits.
     dialog.close();
