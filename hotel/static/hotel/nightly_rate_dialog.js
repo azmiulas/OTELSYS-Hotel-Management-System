@@ -13,6 +13,8 @@
   let currency = "TRY";
   let busy = false;
 
+  form.addEventListener("submit", (event) => event.preventDefault());
+
   const csrf = () => form.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
   const showMessage = (text, error = false) => {
     message.textContent = text || "";
