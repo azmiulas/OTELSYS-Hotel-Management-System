@@ -102,11 +102,19 @@
   {% if dates %}<div class="plan-total-wrap" aria-label="{% translate 'Genel toplam' %}">
     <table class="plan-table plan-total-table">
       <tfoot><tr class="plan-total-row">
-        <th></th><td></td>
-        <td>{{ totals.capacity }}</td><td>{{ totals.occupied }}</td><td>{{ totals.free }}</td>
-        <td>{{ totals.occupancy_percent|floatformat:2 }}</td>
-        <td>{{ totals.guaranteed }}</td><td>{{ totals.optional }}</td><td>{{ totals.waitlist }}</td><td>{{ totals.quota }}</td>
-        <td></td><td></td><td>{{ totals.arrivals }}</td><td>{{ totals.departures }}</td><td>{{ totals.people }}</td>
+        <th>{% translate "Genel Toplam" %}</th><td class="plan-total-period"></td>
+        <td data-label="{% translate 'Kapasite' %}">{{ totals.capacity }}</td>
+        <td data-label="{% translate 'Dolu' %}">{{ totals.occupied }}</td>
+        <td data-label="{% translate 'Boş' %}">{{ totals.free }}</td>
+        <td data-label="{% translate 'Doluluk %' %}">{{ totals.occupancy_percent|floatformat:2 }}</td>
+        <td data-label="{% translate 'Garanti' %}">{{ totals.guaranteed }}</td>
+        <td data-label="Ops.">{{ totals.optional }}</td>
+        <td data-label="Wait">{{ totals.waitlist }}</td>
+        <td data-label="Kont">{{ totals.quota }}</td>
+        <td></td><td></td>
+        <td data-label="{% translate 'Gelen' %}">{{ totals.arrivals }}</td>
+        <td data-label="{% translate 'Giden' %}">{{ totals.departures }}</td>
+        <td data-label="{% translate 'Kişi' %}">{{ totals.people }}</td>
         <td></td><td></td><td></td>
       </tr></tfoot>
     </table>
