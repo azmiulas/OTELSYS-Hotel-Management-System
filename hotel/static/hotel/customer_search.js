@@ -105,7 +105,11 @@
   });
   if (newReservationButton) {
     newReservationButton.addEventListener("click", () => {
-      if (newReservationButton.dataset.url) window.location.assign(newReservationButton.dataset.url);
+      const url = newReservationButton.dataset.url;
+      if (!url || newReservationButton.disabled) return;
+      // Open synchronously from the click gesture so browsers do not block
+      // the new tab as a popup. The existing customer-search tab stays open.
+      window.open(url, "_blank", "noopener,noreferrer");
     });
   }
   if (selectButton) {
