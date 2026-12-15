@@ -220,3 +220,9 @@ html,body{background:#eef3fb;color:var(--block-ink);font-family:Inter,"Segoe UI"
 }
 @media(max-width:390px){.block-brand h1{max-width:120px}.block-brand-date{font-size:8px}.block-shortcuts a,.block-shortcuts button{padding:0 7px}.block-arrivals-table th:nth-child(6),.block-arrivals-table td:nth-child(6){display:none}.block-arrivals-table th:nth-child(5){width:24%}}
 @media(min-width:761px){.block-mobile-actions{display:none}}
+
+
+/* Keep reservation status colors visible when the operator selects a calendar row. */
+.block-calendar tbody tr.is-row-selected>td.block-cell.is-occupied{background:#bcefc9!important;color:#15532b!important}
+.block-calendar tbody tr.is-row-selected>td.block-cell.is-reserved{background:#f4c8f4!important;color:#5c245e!important}
+.block-calendar tbody tr.is-row-selected>td.block-cell.is-locked{background:#64748b!important;color:#fff!important}
