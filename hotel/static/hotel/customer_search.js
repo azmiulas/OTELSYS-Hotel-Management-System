@@ -42,6 +42,32 @@
 
   filters.forEach(input => input.addEventListener("input", filterRows));
   room.addEventListener("change", filterRows);
+  function visibleRows() {
+    return rows.filter(row => !row.hidden);
+  }
+
+  function moveSelection(direction) {
+    const available = visibleRows();
+    if (!available.length) return;
+    const current = available.findIndex(row => row.classList.contains("selected"));
+    const next = current < 0
+      ? (direction > 0 ? 0 : available.length - 1)
+      : Math.max(0, Math.min(available.length - 1, current + direction));
+    const row = available[next];
+    selectRow(row);
+    row.focus({preventScroll: true});
+    row.scrollIntoView({block: "nearest"});
+  }
+
+  document.addEventListener("keydown", event => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const target = event.target;
+    if (target && target.matches("input, select, textarea, [contenteditable='true']")) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    moveSelection(event.key === "ArrowDown" ? 1 : -1);
+  });
+
   rows.forEach(row => {
     row.addEventListener("click", () => selectRow(row));
     row.addEventListener("dblclick", () => {
