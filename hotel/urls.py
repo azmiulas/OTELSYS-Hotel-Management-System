@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from .reservation_plan_view import reservation_plan
 
 
 urlpatterns = [
@@ -14,7 +15,7 @@ urlpatterns = [
     path("night-audit/", views.night_audit, name="night_audit"),
     path("exchange-rates/tcmb/", views.tcmb_rates, name="tcmb_rates"),
     path("reservations/", views.reservation_list, name="reservation_list"),
-    path("reservations/plan/", views.reservation_plan, name="reservation_plan"),
+    path("reservations/plan/", reservation_plan, name="reservation_plan"),
     path("reservations/new/", views.reservation_create, name="reservation_create"),
     path("reservations/group-check-in/", views.group_check_in, name="group_check_in"),
     path("reservations/<int:pk>/payment/", views.room_payment, name="room_payment"),
