@@ -2480,3 +2480,48 @@ body.reservation-entry-view {
     table-layout: auto !important;
   }
 }
+
+
+/* Oda tablosundaki bütün veri hücreleri, Oda Tip satırındaki alanlarla aynı ölçüde. */
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody tr {
+  height: 54px;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td {
+  box-sizing: border-box;
+  height: 54px !important;
+  min-height: 54px;
+  padding: 7px 5px !important;
+  vertical-align: middle;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > input:not([type="hidden"]),
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > select,
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > button,
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > a {
+  box-sizing: border-box;
+  min-height: 38px;
+  height: 38px;
+  vertical-align: middle;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td.room-assignment-picker-cell {
+  position: relative;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td.room-assignment-picker-cell > button[data-room-picker-open] {
+  top: 50%;
+  transform: translateY(-50%);
+  height: 30px;
+  min-height: 30px;
+}
+@media (max-width: 760px) {
+  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td {
+    height: 54px !important;
+    min-height: 54px;
+    padding: 7px 5px !important;
+  }
+  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > input:not([type="hidden"]),
+  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > select,
+  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > button,
+  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > a {
+    height: 38px;
+    min-height: 38px;
+  }
+}
