@@ -1334,3 +1334,80 @@ td [contenteditable="true"]:focus,
 /* Folio: right-side room information panel removed; ledger uses full width. */
 .folio-bottom { grid-template-columns: minmax(0, 1fr) !important; }
 .folio-summary { display: none !important; }
+
+
+/* Folio detail actions — modular action tiles matching the refreshed
+   reservation UI. Existing links, form submission and price handlers stay intact. */
+.folio-details .folio-detail-actions {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  margin: 12px 0 2px;
+}
+.folio-details .folio-detail-actions > button,
+.folio-details .folio-detail-actions > a {
+  display: inline-flex !important;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 42px !important;
+  padding: 8px 10px !important;
+  border: 1px solid #cbd9eb !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  color: #244466 !important;
+  box-shadow: 0 2px 5px rgba(25, 58, 98, .08) !important;
+  font: 600 13px/1.2 "Segoe UI", Arial, sans-serif !important;
+  text-align: center;
+  text-decoration: none !important;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.folio-details .folio-detail-actions > button[type="submit"] {
+  border-color: #1264c4 !important;
+  background: #1264c4 !important;
+  color: #fff !important;
+}
+.folio-details .folio-detail-actions > a:last-child {
+  border-color: #c2d8f3 !important;
+  background: #edf5ff !important;
+  color: #15549b !important;
+}
+.folio-details .folio-detail-actions > button:not(:disabled):hover,
+.folio-details .folio-detail-actions > a:hover {
+  border-color: #7da9dc !important;
+  background: #eaf3ff !important;
+  box-shadow: 0 3px 8px rgba(25, 58, 98, .13) !important;
+}
+.folio-details .folio-detail-actions > button[type="submit"]:not(:disabled):hover {
+  border-color: #084f9f !important;
+  background: #084f9f !important;
+}
+.folio-details .folio-detail-actions > button:focus-visible,
+.folio-details .folio-detail-actions > a:focus-visible {
+  outline: 3px solid rgba(35, 119, 214, .25);
+  outline-offset: 2px;
+}
+.folio-details .folio-detail-actions > button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+@media (max-width: 760px) {
+  .folio-details .folio-detail-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 10px;
+  }
+  .folio-details .folio-detail-actions > button,
+  .folio-details .folio-detail-actions > a {
+    min-height: 46px !important;
+    padding: 10px 8px !important;
+    border-radius: 10px !important;
+    font-size: 14px !important;
+  }
+}
