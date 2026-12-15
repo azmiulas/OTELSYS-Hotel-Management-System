@@ -2932,3 +2932,46 @@ body.reservation-entry-view {
     border-bottom: 1px solid #d6dfeb !important;
   }
 }
+
+
+/* ODA TIP: baslik hucrelerini giris alanlariyla birebir ayni grid sutunlarina hizala. */
+@media (max-width: 760px) {
+  .reservation-entry section.reservation-rooms[data-reservation-panel="room-type"] .reservation-room-heading {
+    display: grid !important;
+    grid-template-columns: 285px 86px 86px 160px 160px 190px !important;
+    column-gap: 7px !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+    width: max-content !important;
+    min-width: 100% !important;
+    min-height: 48px !important;
+    padding: 6px 10px !important;
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+    font-weight: 700 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    border-bottom: 1px solid #cbd7e5 !important;
+    border-radius: 0 !important;
+    background: #eaf1fb !important;
+    box-shadow: none !important;
+  }
+  .reservation-entry section.reservation-rooms[data-reservation-panel="room-type"] .reservation-room-entry {
+    display: flex !important;
+    width: max-content !important;
+    min-width: 100% !important;
+    gap: 7px !important;
+  }
+  .reservation-entry section.reservation-rooms[data-reservation-panel="room-type"] .reservation-room-fields {
+    display: grid !important;
+    flex: 0 0 auto !important;
+    width: max-content !important;
+    grid-template-columns: 285px 86px 86px 160px 160px !important;
+    column-gap: 7px !important;
+  }
+  .reservation-entry section.reservation-rooms[data-reservation-panel="room-type"] [data-room-type-plan-list] {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+  }
+}
