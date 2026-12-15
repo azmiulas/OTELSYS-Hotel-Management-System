@@ -138,3 +138,17 @@
     flex-shrink: 0;
   }
 }
+
+
+.reservation-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+.reservation-tabs span, .reservation-tabs button { flex: 0 0 auto; min-height: 30px; }
+.reservation-tabs button[data-customer-tab] { cursor: pointer; }
+.reservation-tabs button.is-active { background: #ffc286; color: #111; }
+.reservation-customer-panel { min-width: 0; padding: 4px 5px; }
+.reservation-customer-panel[hidden] { display: none; }
+.reservation-customer-table-wrap { width: 100%; overflow-x: auto; overflow-y: visible; }
+.reservation-customer-table { width: 100%; min-width: 760px; border-collapse: collapse; background: #fff; font: 11px Arial, sans-serif; }
+.reservation-customer-table th, .reservation-customer-table td { border: 1px solid #d3d9e2; padding: 5px 7px; text-align: left; white-space: nowrap; }
+.reservation-customer-table th { background: #e8edf5; font-weight: bold; }
+.reservation-customer-table td:nth-child(4), .reservation-customer-table td:nth-child(5) { min-width: 95px; }
+.reservation-footer { justify-content: flex-start; }
