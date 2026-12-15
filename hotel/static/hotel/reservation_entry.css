@@ -2121,3 +2121,36 @@ body.reservation-entry-view {
   background: #e32636 !important;
   color: #fff !important;
 }
+
+/* Price mode badge: keep it non-interactive without native disabled-button rendering. */
+.reservation-entry .reservation-room-actions button[data-price-mode-indicator],
+.reservation-entry .reservation-room-actions button[data-price-mode-indicator][aria-disabled="true"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 22px !important;
+  min-width: 22px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 1px solid #ffffff !important;
+  border-radius: 0 !important;
+  background: #071cff !important;
+  background-color: #071cff !important;
+  color: #ffffff !important;
+  font: 700 14px/20px Arial, sans-serif !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+  cursor: default !important;
+  pointer-events: none !important;
+}
+.reservation-entry .reservation-room-actions button[data-price-mode-indicator].is-manual-price,
+.reservation-entry .reservation-room-actions button[data-price-mode-indicator].is-manual-price[aria-disabled="true"] {
+  background: #e32636 !important;
+  background-color: #e32636 !important;
+  color: #ffffff !important;
+}
