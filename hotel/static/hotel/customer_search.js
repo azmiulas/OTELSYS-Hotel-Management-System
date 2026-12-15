@@ -105,7 +105,16 @@
   });
   if (newReservationButton) {
     newReservationButton.addEventListener("click", () => {
-      if (newReservationButton.dataset.url) window.location.assign(newReservationButton.dataset.url);
+      const url = newReservationButton.dataset.url;
+      if (!url || newReservationButton.disabled) return;
+      // Open synchronously from the click gesture so browsers do not block
+      // the new tab as a popup. The existing customer-search tab stays open.
+      const newTab = window.open(url, "_blank", "noopener,noreferrer");
+      if (!newTab) {
+        // If the browser blocks new tabs, preserve the selected customer URL
+        // and show a clear browser-level fallback rather than silently losing it.
+        newReservationButton.title = "Yeni sekme açılamadı. Tarayıcınızın açılır pencere iznini kontrol edin.";
+      }
     });
   }
   if (selectButton) {
