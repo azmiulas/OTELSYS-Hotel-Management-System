@@ -584,14 +584,14 @@ def reservation_plan(request):
             "optional": booking_count(Reservation.BookingStatus.OPTIONAL),
             "waitlist": booking_count(Reservation.BookingStatus.WAITLIST),
             "quota": booking_count(Reservation.BookingStatus.TEMP),
-            "blocked_guaranteed": 0,
-            "blocked_quota": 0,
+            "blocked_guaranteed": None,
+            "blocked_quota": None,
             "arrivals": sum(max(1, item.room_count) for item in arrivals),
             "departures": sum(max(1, item.room_count) for item in departures),
             "people": people,
-            "remaining": 0,
-            "ooo": 0,
-            "oos": 0,
+            "remaining": None,
+            "ooo": None,
+            "oos": None,
         })
 
     def month_range(year, month):
