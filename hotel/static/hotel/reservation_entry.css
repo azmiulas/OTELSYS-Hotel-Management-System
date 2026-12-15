@@ -3253,3 +3253,39 @@ body.reservation-entry-view {
     clear: both !important;
   }
 }
+
+
+/* PRICE CONTROL: do not clip room rows below the visible viewport.
+   The reservation page owns vertical scrolling; the price table must grow
+   to the height of all room-night rows. */
+.reservation-entry section.reservation-rooms.reservation-daily-prices[data-reservation-panel="price-control"]:not([hidden]) {
+  display: block !important;
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.reservation-entry section.reservation-rooms.reservation-daily-prices[data-reservation-panel="price-control"] > .room-assignment-table-wrap.daily-price-summary-wrap {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+}
+.reservation-entry section.reservation-rooms.reservation-daily-prices[data-reservation-panel="price-control"] table.room-assignment-table.daily-price-summary {
+  height: auto !important;
+  max-height: none !important;
+}
+@media (max-width: 760px) {
+  .reservation-entry section.reservation-rooms.reservation-daily-prices[data-reservation-panel="price-control"]:not([hidden]) {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    overflow: visible !important;
+  }
+  .reservation-entry section.reservation-rooms.reservation-daily-prices[data-reservation-panel="price-control"] > .room-assignment-table-wrap.daily-price-summary-wrap {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
