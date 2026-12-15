@@ -2094,3 +2094,30 @@ body.reservation-entry-view {
     flex: 1 1 auto;
   }
 }
+
+
+/* R/M price-mode indicator: keep its explicit blue/red state despite disabled styling. */
+.reservation-entry .reservation-room-actions button[data-price-mode-indicator]:disabled {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: 1px solid #fff;
+  border-radius: 0;
+  background: #071cff !important;
+  color: #fff !important;
+  font: 700 14px/20px Arial, sans-serif;
+  opacity: 1;
+  box-shadow: none;
+  cursor: default;
+}
+.reservation-entry .reservation-room-actions button[data-price-mode-indicator].is-manual-price:disabled {
+  border-color: #fff;
+  background: #e32636 !important;
+  color: #fff !important;
+}
