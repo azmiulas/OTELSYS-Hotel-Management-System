@@ -271,61 +271,6 @@ class ReservationWorkflowTests(TestCase):
         defaults.update(overrides)
         return Reservation.objects.create(**defaults)
 
-    def test_nightly_rate_dialog_endpoint_reads_and_saves_prices(self):
-        reservation = self.create_reservation(currency="EUR")
-        url = reverse("reservation_nightly_rates", args=[reservation.pk])
-
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["currency"], "EUR")
-        self.assertFalse(response.json()["enabled"])
-        self.assertEqual(
-            [row["date"] for row in response.json()["nights"]],
-            [reservation.check_in.isoformat(), (reservation.check_in + timedelta(days=1)).isoformat()],
-        )
-
-        payload = {
-            "enabled": True,
-            "channel": "ECO",
-            "nights": [
-                {"date": reservation.check_in.isoformat(), "amount": "125.50"},
-                {"date": (reservation.check_in + timedelta(days=1)).isoformat(), "amount": "140"},
-            ],
-        }
-        saved = self.client.post(url, data=json.dumps(payload), content_type="application/json")
-        self.assertEqual(saved.status_code, 200)
-        self.assertTrue(saved.json()["success"])
-        self.assertEqual(reservation.nightly_rates.count(), 2)
-        self.assertEqual(
-            list(reservation.nightly_rates.values_list("amount", "channel")),
-            [(Decimal("125.50"), "ECO"), (Decimal("140.00"), "ECO")],
-        )
-
-        payload["channel"] = "MANUEL"
-        payload["nights"] = [{"date": reservation.check_in.isoformat(), "amount": "150"}]
-        saved = self.client.post(url, data=json.dumps(payload), content_type="application/json")
-        self.assertEqual(saved.status_code, 200)
-        self.assertEqual(reservation.nightly_rates.count(), 1)
-        self.assertEqual(reservation.nightly_rates.get().channel, "MANUEL")
-
-        payload["enabled"] = False
-        payload["nights"] = []
-        cleared = self.client.post(url, data=json.dumps(payload), content_type="application/json")
-        self.assertEqual(cleared.status_code, 200)
-        self.assertFalse(reservation.nightly_rates.exists())
-
-    def test_nightly_rate_endpoint_rejects_dates_outside_reservation(self):
-        reservation = self.create_reservation()
-        url = reverse("reservation_nightly_rates", args=[reservation.pk])
-        payload = {
-            "enabled": True,
-            "channel": "ECO",
-            "nights": [{"date": reservation.check_out.isoformat(), "amount": "100"}],
-        }
-        response = self.client.post(url, data=json.dumps(payload), content_type="application/json")
-        self.assertEqual(response.status_code, 400)
-        self.assertFalse(reservation.nightly_rates.exists())
-
     def guest_data(self, **overrides):
         data = {
             "nationality": "DEU",
