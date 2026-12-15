@@ -15,6 +15,7 @@
 
     indicator.textContent = manualPrice ? "M" : "R";
     indicator.classList.toggle("is-manual-price", manualPrice);
+    indicator.textContent = manualPrice ? "M" : "R";
     indicator.setAttribute(
       "aria-label",
       manualPrice ? "Manuel fiyat" : "Rezervasyon fiyatı",
