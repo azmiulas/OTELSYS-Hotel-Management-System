@@ -191,22 +191,9 @@ if (roomPicker && reservationForm) {
     }
   };
 
-  for (const tab of reservationForm.querySelectorAll("[data-reservation-tab]")) {
-    tab.addEventListener("click", () => {
-      for (const candidate of reservationForm.querySelectorAll("[data-reservation-tab]")) {
-        candidate.setAttribute("aria-selected", String(candidate === tab));
-      }
-      for (const panel of reservationForm.querySelectorAll("[data-reservation-panel]")) {
-        panel.hidden = panel.dataset.reservationPanel !== tab.dataset.reservationTab;
-      }
-      if (tab.dataset.reservationTab === "rooms") {
-        updateAssignmentValues();
-      }
-    });
-  }
-  if (reservationForm.dataset.initialTab) {
-    reservationForm.querySelector(`[data-reservation-tab="${reservationForm.dataset.initialTab}"]:not(:disabled)`)?.click();
-  }
+  reservationForm.addEventListener("reservation-tab-activated", (event) => {
+    if (event.detail?.name === "rooms") updateAssignmentValues();
+  });
 
   roomRows.querySelector("tr:not([hidden])")?.classList.add("is-selected");
   roomRows.addEventListener("click", (event) => {
