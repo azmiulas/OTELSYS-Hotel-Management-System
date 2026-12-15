@@ -158,10 +158,25 @@ if (roomPicker && reservationForm) {
           roomPicker.querySelector("[data-room-search-results] .is-selected")?.classList.remove("is-selected");
           row.classList.add("is-selected");
           selectedRoom = room;
+          row.focus({ preventScroll: true });
         });
         row.addEventListener("dblclick", () => selectRoom(room));
         row.addEventListener("keydown", (event) => {
-          if (event.key === "Enter") {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const rows = [...results.querySelectorAll("tr[data-room-id]")];
+            const currentIndex = rows.indexOf(row);
+            const nextIndex = Math.max(0, Math.min(rows.length - 1,
+              currentIndex + (event.key === "ArrowDown" ? 1 : -1)));
+            const nextRow = rows[nextIndex];
+            if (nextRow) {
+              results.querySelector(".is-selected")?.classList.remove("is-selected");
+              nextRow.classList.add("is-selected");
+              selectedRoom = payload.rooms.find((item) => String(item.id) === nextRow.dataset.roomId) || null;
+              nextRow.focus({ preventScroll: true });
+              nextRow.scrollIntoView({ block: "nearest" });
+            }
+          } else if (event.key === "Enter") {
             event.preventDefault();
             selectRoom(room);
           }
