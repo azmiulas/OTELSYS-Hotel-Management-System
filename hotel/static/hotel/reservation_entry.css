@@ -1846,7 +1846,7 @@ body.reservation-entry-view {
 
 /* Daily-rate dialog — refreshed to match the light, blue OTELSYS reservation UI.
    Presentation-only overrides: dialog markup, fields, data hooks and JS behavior stay intact. */
-.reservation-entry .daily-rate-dialog {
+.reservation-entry-view .daily-rate-dialog {
   box-sizing: border-box;
   width: min(520px, calc(100vw - 28px));
   height: auto;
@@ -1861,12 +1861,12 @@ body.reservation-entry-view {
   box-shadow: 0 24px 70px rgba(25, 48, 82, .24), 0 4px 16px rgba(25, 48, 82, .08);
   font: 13px "Segoe UI", Arial, sans-serif;
 }
-.reservation-entry .daily-rate-dialog::backdrop,
-.reservation-entry .daily-rate-confirm::backdrop {
+.reservation-entry-view .daily-rate-dialog::backdrop,
+.reservation-entry-view .daily-rate-confirm::backdrop {
   background: rgba(24, 42, 70, .38);
   backdrop-filter: blur(2px);
 }
-.reservation-entry .daily-rate-dialog .daily-rate-heading {
+.reservation-entry-view .daily-rate-dialog .daily-rate-heading {
   position: sticky;
   z-index: 2;
   top: 0;
@@ -1878,14 +1878,14 @@ body.reservation-entry-view {
   background: linear-gradient(180deg, #fff 0%, #f4f8fe 100%);
   color: #172b4d;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-heading strong {
+.reservation-entry-view .daily-rate-dialog .daily-rate-heading strong {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   font: 750 14px "Segoe UI", Arial, sans-serif;
   letter-spacing: .35px;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-heading strong::before {
+.reservation-entry-view .daily-rate-dialog .daily-rate-heading strong::before {
   content: "";
   display: inline-block;
   width: 4px;
@@ -1893,7 +1893,7 @@ body.reservation-entry-view {
   border-radius: 4px;
   background: #1473e6;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-top-close {
+.reservation-entry-view .daily-rate-dialog .daily-rate-top-close {
   width: 32px;
   height: 32px;
   flex-basis: 32px;
@@ -1904,24 +1904,24 @@ body.reservation-entry-view {
   font: 700 21px/1 "Segoe UI", Arial, sans-serif;
   transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-top-close:hover {
+.reservation-entry-view .daily-rate-dialog .daily-rate-top-close:hover {
   border-color: #b9cce5;
   background: #edf4fd;
   color: #075bd7;
 }
-.reservation-entry .daily-rate-dialog form {
+.reservation-entry-view .daily-rate-dialog form {
   display: grid;
   gap: 14px;
   padding: 18px 20px 20px;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-channel {
+.reservation-entry-view .daily-rate-dialog .daily-rate-channel {
   grid-template-columns: minmax(118px, 150px) minmax(0, 1fr);
   gap: 12px;
   color: #34445f;
   font-size: 13px;
   font-weight: 650;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-channel select {
+.reservation-entry-view .daily-rate-dialog .daily-rate-channel select {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -1933,39 +1933,39 @@ body.reservation-entry-view {
   color: #253650;
   font: 500 13px "Segoe UI", Arial, sans-serif;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-channel select:focus {
+.reservation-entry-view .daily-rate-dialog .daily-rate-channel select:focus {
   border-color: #3985e8;
   outline: none;
   box-shadow: 0 0 0 3px rgba(20, 115, 230, .12);
 }
-.reservation-entry .daily-rate-dialog .daily-rate-toggle {
+.reservation-entry-view .daily-rate-dialog .daily-rate-toggle {
   min-height: 38px;
   gap: 10px;
   color: #34445f;
   font-size: 13px;
   font-weight: 600;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-toggle input {
+.reservation-entry-view .daily-rate-dialog .daily-rate-toggle input {
   width: 17px;
   height: 17px;
   margin: 0;
   accent-color: #1265d8;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-table-wrap {
+.reservation-entry-view .daily-rate-dialog .daily-rate-table-wrap {
   max-height: min(420px, 48dvh);
   overflow: auto;
   border: 1px solid #dce6f2;
   border-radius: 9px;
   background: #fff;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-table {
+.reservation-entry-view .daily-rate-dialog .daily-rate-table {
   width: 100%;
   max-width: none;
   border-collapse: separate;
   border-spacing: 0;
   font: 12px "Segoe UI", Arial, sans-serif;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-table thead th {
+.reservation-entry-view .daily-rate-dialog .daily-rate-table thead th {
   position: sticky;
   z-index: 1;
   top: 0;
@@ -1978,22 +1978,22 @@ body.reservation-entry-view {
   font-weight: 750;
   text-align: left;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-table tbody td {
+.reservation-entry-view .daily-rate-dialog .daily-rate-table tbody td {
   padding: 7px 10px;
   border: 0;
   border-bottom: 1px solid #edf1f7;
   background: #fff;
   color: #34445f;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-table tbody tr:last-child td {
+.reservation-entry-view .daily-rate-dialog .daily-rate-table tbody tr:last-child td {
   border-bottom: 0;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-table tbody tr:hover td {
+.reservation-entry-view .daily-rate-dialog .daily-rate-table tbody tr:hover td {
   background: #f7faff;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-table input[type="text"],
-.reservation-entry .daily-rate-dialog .daily-rate-table input[type="number"],
-.reservation-entry .daily-rate-dialog .daily-rate-table select {
+.reservation-entry-view .daily-rate-dialog .daily-rate-table input[type="text"],
+.reservation-entry-view .daily-rate-dialog .daily-rate-table input[type="number"],
+.reservation-entry-view .daily-rate-dialog .daily-rate-table select {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -2005,19 +2005,19 @@ body.reservation-entry-view {
   color: #253650;
   font: 500 12px "Segoe UI", Arial, sans-serif;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-table input:focus,
-.reservation-entry .daily-rate-dialog .daily-rate-table select:focus {
+.reservation-entry-view .daily-rate-dialog .daily-rate-table input:focus,
+.reservation-entry-view .daily-rate-dialog .daily-rate-table select:focus {
   border-color: #3985e8;
   outline: none;
   box-shadow: 0 0 0 3px rgba(20, 115, 230, .1);
 }
-.reservation-entry .daily-rate-dialog .daily-rate-actions {
+.reservation-entry-view .daily-rate-dialog .daily-rate-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   padding-top: 3px;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-actions button {
+.reservation-entry-view .daily-rate-dialog .daily-rate-actions button {
   min-width: 88px;
   min-height: 40px;
   padding: 8px 17px;
@@ -2029,11 +2029,11 @@ body.reservation-entry-view {
   box-shadow: 0 2px 5px rgba(8, 91, 215, .18);
   cursor: pointer;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-actions button:hover {
+.reservation-entry-view .daily-rate-dialog .daily-rate-actions button:hover {
   border-color: #064eb8;
   background: linear-gradient(180deg, #0f72e6 0%, #064fbf 100%);
 }
-.reservation-entry .daily-rate-confirm {
+.reservation-entry-view .daily-rate-confirm {
   border: 1px solid #d8e3f1;
   border-radius: 13px;
   background: #fff;
@@ -2041,11 +2041,11 @@ body.reservation-entry-view {
   box-shadow: 0 22px 65px rgba(25, 48, 82, .24);
   font: 13px "Segoe UI", Arial, sans-serif;
 }
-.reservation-entry .daily-rate-confirm h2 {
+.reservation-entry-view .daily-rate-confirm h2 {
   color: #172b4d;
   font: 750 15px "Segoe UI", Arial, sans-serif;
 }
-.reservation-entry .daily-rate-confirm > div button {
+.reservation-entry-view .daily-rate-confirm > div button {
   min-height: 38px;
   padding: 7px 15px;
   border: 1px solid #d3deec;
@@ -2055,41 +2055,41 @@ body.reservation-entry-view {
   font: 650 12px "Segoe UI", Arial, sans-serif;
   cursor: pointer;
 }
-.reservation-entry .daily-rate-confirm > div [data-rate-confirm-return] {
+.reservation-entry-view .daily-rate-confirm > div [data-rate-confirm-return] {
   border-color: #075bd7;
   background: linear-gradient(180deg, #1680f3 0%, #075bd7 100%);
   color: #fff;
 }
 @media (max-width: 600px) {
-  .reservation-entry .daily-rate-dialog {
+  .reservation-entry-view .daily-rate-dialog {
     width: calc(100vw - 20px);
     max-width: 520px;
     max-height: 88dvh;
     border-radius: 12px;
   }
-  .reservation-entry .daily-rate-dialog form {
+  .reservation-entry-view .daily-rate-dialog form {
     gap: 12px;
     padding: 14px;
   }
-  .reservation-entry .daily-rate-dialog .daily-rate-channel {
+  .reservation-entry-view .daily-rate-dialog .daily-rate-channel {
     grid-template-columns: 1fr;
     gap: 6px;
   }
-  .reservation-entry .daily-rate-dialog .daily-rate-channel select {
+  .reservation-entry-view .daily-rate-dialog .daily-rate-channel select {
     min-height: 42px;
   }
-  .reservation-entry .daily-rate-dialog .daily-rate-toggle {
+  .reservation-entry-view .daily-rate-dialog .daily-rate-toggle {
     min-height: 42px;
   }
-  .reservation-entry .daily-rate-dialog .daily-rate-table-wrap {
+  .reservation-entry-view .daily-rate-dialog .daily-rate-table-wrap {
     max-height: 48dvh;
   }
-  .reservation-entry .daily-rate-dialog .daily-rate-table input[type="text"],
-  .reservation-entry .daily-rate-dialog .daily-rate-table input[type="number"],
-  .reservation-entry .daily-rate-dialog .daily-rate-table select {
+  .reservation-entry-view .daily-rate-dialog .daily-rate-table input[type="text"],
+  .reservation-entry-view .daily-rate-dialog .daily-rate-table input[type="number"],
+  .reservation-entry-view .daily-rate-dialog .daily-rate-table select {
     height: 40px;
   }
-  .reservation-entry .daily-rate-dialog .daily-rate-actions button {
+  .reservation-entry-view .daily-rate-dialog .daily-rate-actions button {
     min-height: 42px;
     flex: 1 1 auto;
   }
@@ -2157,7 +2157,7 @@ body.reservation-entry-view {
 
 
 /* Distinct secondary/primary actions in the shared daily-rate dialog. */
-.reservation-entry .daily-rate-dialog .daily-rate-actions {
+.reservation-entry-view .daily-rate-dialog .daily-rate-actions {
   position: sticky;
   bottom: 0;
   z-index: 2;
@@ -2166,23 +2166,23 @@ body.reservation-entry-view {
   border-top: 1px solid #e4ebf5;
   background: rgba(250, 252, 255, .97);
 }
-.reservation-entry .daily-rate-dialog .daily-rate-actions button.daily-rate-cancel {
+.reservation-entry-view .daily-rate-dialog .daily-rate-actions button.daily-rate-cancel {
   border: 1px solid #cbd7e7;
   background: #fff;
   color: #34445f;
   box-shadow: none;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-actions button.daily-rate-cancel:hover {
+.reservation-entry-view .daily-rate-dialog .daily-rate-actions button.daily-rate-cancel:hover {
   border-color: #aebed3;
   background: #f2f6fb;
 }
-.reservation-entry .daily-rate-dialog .daily-rate-actions button.daily-rate-apply {
+.reservation-entry-view .daily-rate-dialog .daily-rate-actions button.daily-rate-apply {
   border-color: #075bd7;
   background: linear-gradient(180deg, #1680f3 0%, #075bd7 100%);
   color: #fff;
 }
 @media (max-width: 600px) {
-  .reservation-entry .daily-rate-dialog .daily-rate-actions {
+  .reservation-entry-view .daily-rate-dialog .daily-rate-actions {
     margin: 0 -14px -14px;
     padding: 11px 14px 14px;
   }
