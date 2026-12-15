@@ -1,9 +1,9 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Rezervasyon" %} · OTELSYS{% endblock %}
+{% block title %}{% translate "Tüm Rezervasyonlar" %} · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_plan.css' %}">{% endblock %}
 {% block content %}
-<section class="page reservation-plan-page reservation-plan" aria-label="{% translate 'Rezervasyon planı' %}">
+<section class="page reservation-plan-page reservation-plan" aria-label="{% translate 'Tüm Rezervasyonlar' %}">
   <form class="plan-filters" method="get">
     <div class="plan-date-fields">
       <label for="{{ date_form.start.id_for_label }}">{{ date_form.start.label }} {{ date_form.start }}</label>
