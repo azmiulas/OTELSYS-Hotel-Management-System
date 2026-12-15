@@ -2445,113 +2445,37 @@ body.reservation-entry-view {
 }
 
 
-/* Oda tab: show one compact line per room, matching the room-type allocation. */
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table {
-  width: 100%;
-  min-width: 0;
-  table-layout: fixed;
-}
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th:nth-child(n+5),
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td:nth-child(n+5) {
-  display: none !important;
-}
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th:nth-child(1),
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td:nth-child(1) {
-  width: 16%;
-}
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th:nth-child(2),
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td:nth-child(2) {
-  width: 16%;
-}
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th:nth-child(3),
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td:nth-child(3),
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th:nth-child(4),
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td:nth-child(4) {
-  width: 34%;
-}
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody tr {
-  min-height: 42px;
-}
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table .room-assignment-picker-cell {
-  position: relative;
-  min-width: 0;
-  padding-right: 28px;
-}
-@media (max-width: 760px) {
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table {
-    min-width: 0;
-    font-size: 12px;
-  }
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th,
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td {
-    padding: 7px 6px;
-  }
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th:nth-child(1),
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td:nth-child(1) {
-    width: 20%;
-  }
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th:nth-child(2),
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td:nth-child(2) {
-    width: 16%;
-  }
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th:nth-child(3),
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td:nth-child(3),
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th:nth-child(4),
-  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td:nth-child(4) {
-    width: 32%;
-  }
-}
-
-
-/* Reservation tabs: keep every existing tab in one horizontally scrollable strip. */
-.reservation-entry .reservation-tabs {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  justify-content: flex-start;
+/* Oda tab: preserve every existing column and scroll horizontally when needed. */
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table-wrap {
+  display: block;
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
+  overflow-x: auto !important;
+  overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #879bb7 #d7dbe7;
   touch-action: pan-x pan-y;
-  cursor: grab;
 }
-.reservation-entry .reservation-tabs:active { cursor: grabbing; }
-.reservation-entry .reservation-tabs > button,
-.reservation-entry .reservation-tabs > span {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  min-height: 30px;
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table {
+  width: max-content !important;
+  min-width: 100% !important;
+  table-layout: auto !important;
+  border-collapse: collapse;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th,
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td {
+  display: table-cell !important;
   white-space: nowrap;
 }
-.reservation-entry .reservation-tabs > button:focus-visible {
-  position: relative;
-  z-index: 1;
-  outline: 2px solid #245f9e;
-  outline-offset: -2px;
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th:nth-child(n+5),
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table td:nth-child(n+5) {
+  display: table-cell !important;
 }
 @media (max-width: 760px) {
-  .reservation-entry .reservation-tabs {
-    min-height: 34px;
-    scrollbar-width: thin;
-  }
-  .reservation-entry .reservation-tabs > button,
-  .reservation-entry .reservation-tabs > span {
-    min-height: 34px;
-    padding-right: 11px;
-    padding-left: 11px;
-    font-size: 11px;
+  .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table {
+    width: max-content !important;
+    min-width: 980px !important;
+    table-layout: auto !important;
   }
 }
