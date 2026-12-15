@@ -4,70 +4,83 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% translate "Müşteri Arama Ekranı" %} · OTELSYS</title>
-  <link rel="stylesheet" href="{% static 'hotel/customer.css' %}?v=registered-customers-final-layout-20261215-3">
-  <script src="{% static 'hotel/customer_search.js' %}?v=registered-customer-redesign-1" defer></script>
+  <title>{% translate "Kayıtlı Müşteriler" %} · OTELSYS</title>
+  <link rel="stylesheet" href="{% static 'hotel/customer.css' %}?v=approved-registered-customers-20261215">
+  <script src="{% static 'hotel/customer_search.js' %}?v=approved-registered-customers-20261215" defer></script>
   <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
 </head>
 <body class="registered-customers-page">
-<main class="customer-window customer-search registered-customers" data-customer-assignment="{% if assignment_guest or assignment_plan or assignment_slot %}true{% else %}false{% endif %}" data-customer-error="{% translate 'Müşteri seçimi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.' %}">
-  <header class="registered-header">
-    <div class="registered-brand"><span class="registered-brand-mark">O</span><div><h1>{% translate "Kayıtlı Müşteriler" %}</h1><p>{% translate "Müşteri yönetimi ve konaklama geçmişi" %}</p></div></div>
-    <div class="registered-header-meta"><span class="registered-live-dot"></span>{% translate "Müşteri Yönetimi" %}</div>
+<main class="registered-shell customer-search" data-customer-assignment="{% if assignment_guest or assignment_plan or assignment_slot %}true{% else %}false{% endif %}" data-customer-error="{% translate 'Müşteri seçimi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.' %}">
+  <header class="rc-topbar">
+    <div class="rc-brand"><strong>OTELSYS</strong><i></i><span class="rc-person-icon">♙</span><h1>{% translate "Kayıtlı Müşteriler" %}</h1></div>
+    <div class="rc-hotel-meta"><span>Aston Hotel</span><b></b><span>{% now "d.m.Y" %}</span><span>{% now "D" %}</span><span>{% now "H:i" %}</span><span class="rc-bell">♧</span><span class="rc-user">♙</span></div>
+    <button class="rc-mobile-menu" type="button" aria-label="{% translate 'Menü' %}">☰</button>
   </header>
 
-  <nav class="registered-toolbar" aria-label="{% translate 'Müşteri işlemleri' %}">
-    <div class="registered-toolbar-main">
-      <button type="button" id="select-customer" class="action-button action-primary" disabled{% if assignment_guest %} data-assignment-url="{% url 'reservation_guest_customer' reservation.pk assignment_guest.pk %}" data-assignment-guest="true"{% elif assignment_plan %} data-assignment-url="{% url 'reservation_room_plan_guest_slot_customer' reservation.pk assignment_plan.pk assignment_slot %}"{% elif assignment_slot %} data-assignment-url="{% url 'reservation_guest_slot_customer' reservation.pk assignment_slot %}"{% endif %}><span class="button-symbol">✓</span>{% translate "Kayıt Seç" %}</button>
-      {% if assignment_guest %}{% elif assignment_plan %}<a class="action-button" target="_blank" rel="noopener" href="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk assignment_plan.pk assignment_slot %}"><span class="button-symbol">＋</span>{% translate "Yeni" %}</a>{% elif assignment_slot %}<a class="action-button" target="_blank" rel="noopener" href="{% url 'reservation_guest_slot_entry' reservation.pk assignment_slot %}"><span class="button-symbol">＋</span>{% translate "Yeni" %}</a>{% else %}<a class="action-button" target="_blank" rel="noopener" href="{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}"><span class="button-symbol">＋</span>{% translate "Yeni" %}</a>{% endif %}
-      {% if not reservation and not assignment_guest and not assignment_plan and not assignment_slot %}<button type="button" id="new-customer-reservation" class="action-button action-reservation" data-base-url="{% url 'reservation_create' %}" disabled><span class="button-symbol">▣</span>{% translate "Yeni Rezervasyon" %}</button>{% endif %}
-      <span class="toolbar-divider"></span>
-      <button type="button" class="action-button" disabled><span class="button-symbol">▤</span>{% translate "Kimlik Raporu" %}</button>
-      <button type="button" class="action-button" disabled><span class="button-symbol">▥</span>{% translate "Folyo Raporu" %}</button>
+  <nav class="rc-actions" aria-label="{% translate 'Müşteri işlemleri' %}">
+    <div class="rc-action-group">
+      <button type="button" id="select-customer" class="rc-button rc-select" disabled{% if assignment_guest %} data-assignment-url="{% url 'reservation_guest_customer' reservation.pk assignment_guest.pk %}" data-assignment-guest="true"{% elif assignment_plan %} data-assignment-url="{% url 'reservation_room_plan_guest_slot_customer' reservation.pk assignment_plan.pk assignment_slot %}"{% elif assignment_slot %} data-assignment-url="{% url 'reservation_guest_slot_customer' reservation.pk assignment_slot %}"{% endif %}><span>☑</span>{% translate "Kayıt Seç" %}</button>
+      {% if assignment_guest %}{% elif assignment_plan %}<a class="rc-button" target="_blank" rel="noopener" href="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk assignment_plan.pk assignment_slot %}"><span>⊕</span>{% translate "Yeni" %}</a>{% elif assignment_slot %}<a class="rc-button" target="_blank" rel="noopener" href="{% url 'reservation_guest_slot_entry' reservation.pk assignment_slot %}"><span>⊕</span>{% translate "Yeni" %}</a>{% else %}<a class="rc-button" target="_blank" rel="noopener" href="{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}"><span>⊕</span>{% translate "Yeni" %}</a>{% endif %}
+      {% if not reservation and not assignment_guest and not assignment_plan and not assignment_slot %}<button type="button" id="new-customer-reservation" class="rc-button rc-new-reservation" data-base-url="{% url 'reservation_create' %}" disabled><span>▦</span>{% translate "Yeni Rezervasyon" %}</button>{% endif %}
+      <button type="button" class="rc-button rc-desktop-only" disabled><span>▣</span>{% translate "Kimlik Raporu" %}</button>
+      <button type="button" class="rc-button rc-desktop-only" disabled><span>▤</span>{% translate "Folyo Raporu" %}</button>
     </div>
-    <div class="registered-toolbar-tools">
+    <div class="rc-action-right">
       <label for="room-filter">{% translate "Oda No" %}</label>
       <select id="room-filter"><option value="">{% translate "Tümü" %}</option>{% for room in rooms %}<option value="{{ room.number }}">{{ room.number }}</option>{% endfor %}</select>
-      <span class="customer-count-wrap"><strong id="customer-count">0 / 0</strong><span>{% translate "kayıt" %}</span></span>
-      {% if assignment_guest or assignment_slot %}<a class="action-button action-close" href="{% url 'reservation_screen' reservation.pk %}?tab=customers">{% translate "Kapat" %}</a>{% elif reservation %}<a class="action-button action-close" href="{% url 'customer_entry' reservation.pk %}">{% translate "Kapat" %}</a>{% else %}<a class="action-button action-close" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>{% endif %}
+      {% if assignment_guest or assignment_slot %}<a class="rc-button rc-close" href="{% url 'reservation_screen' reservation.pk %}?tab=customers">✕ {% translate "Kapat" %}</a>{% elif reservation %}<a class="rc-button rc-close" href="{% url 'customer_entry' reservation.pk %}">✕ {% translate "Kapat" %}</a>{% else %}<a class="rc-button rc-close" href="{% url 'rooms' %}">✕ {% translate "Kapat" %}</a>{% endif %}
     </div>
   </nav>
 
-  {% if messages %}<div class="customer-messages">{% for message in messages %}<div>{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% if messages %}<div class="rc-messages">{% for message in messages %}<div>{{ message }}</div>{% endfor %}</div>{% endif %}
   {% if assignment_guest or assignment_plan or assignment_slot %}<p id="customer-selection-error" role="alert" hidden></p><form hidden data-customer-assignment-form>{% csrf_token %}</form>{% endif %}
 
-  <section class="registered-card registered-list-card">
-    <div class="registered-section-heading"><div><span class="section-kicker">{% translate "MÜŞTERİ VERİTABANI" %}</span><h2>{% translate "Müşteri Listesi" %}</h2><p>{% translate "Bir müşteriyi seçerek bilgilerini ve geçmiş konaklamalarını görüntüleyin." %}</p></div><div class="keyboard-hint"><kbd>↑</kbd><kbd>↓</kbd><span>{% translate "Satır seç" %}</span><kbd>Enter</kbd><span>{% translate "Onayla" %}</span></div></div>
-    <div class="customer-table-wrap">
-      <table class="customer-table">
-        <thead>
-          <tr>{% for field, label in columns %}<th scope="col">{{ label }}</th>{% endfor %}</tr>
-          <tr class="column-filter-row">{% for field, label in columns %}<th><input type="search" aria-label="{{ label }}" placeholder="{% translate 'Ara' %}" data-column-filter="{{ forloop.counter0 }}"{% if forloop.first %} data-initial-focus{% endif %}></th>{% endfor %}</tr>
-        </thead>
+  <section class="rc-filterbar">
+    <label class="rc-searchbox"><span>⌕</span><input id="customer-global-search" type="search" placeholder="{% translate 'Ad, Soyad, Firma, E-posta, Telefon...' %}" autocomplete="off"></label>
+    <label class="rc-filter"><span>{% translate "Ülke" %}</span><select id="filter-country"><option value="">{% translate "Tümü" %}</option>{% for row in rows %}{% if row.customer.nationality %}<option value="{{ row.customer.nationality }}">{{ row.customer.nationality }}</option>{% endif %}{% endfor %}</select></label>
+    <label class="rc-filter"><span>VIP</span><select id="filter-vip"><option value="">{% translate "Tümü" %}</option><option value="1">VIP</option><option value="0">{% translate "Standart" %}</option></select></label>
+    <label class="rc-filter"><span>{% translate "Kredi Tipi" %}</span><select id="filter-credit"><option value="">{% translate "Tümü" %}</option>{% for value,label in credit_type_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+    <label class="rc-filter"><span>{% translate "Üyelik" %}</span><select id="filter-member"><option value="">{% translate "Tümü" %}</option><option value="1">{% translate "Üye" %}</option><option value="0">{% translate "Üye Değil" %}</option></select></label>
+    <button type="button" id="apply-customer-filters" class="rc-search-button"><span>⌕</span>{% translate "Ara" %}</button>
+    <button type="button" id="clear-customer-filters" class="rc-clear-button">⟳ {% translate "Temizle" %}</button>
+    <button type="button" class="rc-mobile-filter" aria-label="{% translate 'Filtreler' %}">⚑</button>
+  </section>
+
+  <section class="rc-card rc-list-card">
+    <div class="rc-card-title"><div><span class="rc-title-icon">♙</span><strong>{% translate "Müşteri Listesi" %}</strong><span class="rc-title-separator">|</span><span class="rc-key-help">↓ ↑ {% translate "Satır seç" %} · Enter: {% translate "Detay" %}</span></div><span class="rc-total" id="customer-count"></span></div>
+    <div class="rc-table-scroll">
+      <table class="rc-customer-table">
+        <thead><tr>
+          <th class="rc-check-col"><span class="sr-only">Seç</span></th><th>ID</th><th>{% translate "Ad" %}</th><th>{% translate "Soyad" %}</th><th>{% translate "Doğum Tarihi" %}</th><th>{% translate "Cinsiyet" %}</th><th>{% translate "Ülke" %}</th><th>{% translate "Kimlik / Pasaport" %}</th><th>E-posta</th><th>{% translate "Telefon" %}</th><th>{% translate "Kredi Tipi" %}</th><th>VIP</th><th>{% translate "Üyelik" %}</th>
+        </tr></thead>
         <tbody>
         {% for row in rows %}
-          <tr data-customer-row data-customer-id="{{ row.customer.pk }}" data-rooms="{{ row.rooms|join:'|' }}" data-credit="{{ row.customer.get_credit_type_display }}" data-history="history-{{ row.customer.pk }}" data-select-url="{% if assignment_guest %}{% url 'reservation_guest_customer' reservation.pk assignment_guest.pk %}{% elif assignment_plan %}{% url 'reservation_room_plan_guest_slot_customer' reservation.pk assignment_plan.pk assignment_slot %}{% elif assignment_slot %}{% url 'reservation_guest_slot_customer' reservation.pk assignment_slot %}{% else %}{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}?customer={{ row.customer.pk }}{% endif %}" data-entry-url="{% if assignment_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk assignment_plan.pk assignment_slot %}?customer={{ row.customer.pk }}{% elif assignment_slot %}{% url 'reservation_guest_slot_entry' reservation.pk assignment_slot %}?customer={{ row.customer.pk }}{% elif reservation %}{% url 'customer_entry' reservation.pk %}?customer={{ row.customer.pk }}{% else %}{% url 'customer_create' %}?customer={{ row.customer.pk }}{% endif %}" tabindex="0">
-            {% for value in row.values %}<td>{{ value }}</td>{% endfor %}
+          <tr data-customer-row data-customer-id="{{ row.customer.pk }}" data-rooms="{{ row.rooms|join:'|' }}" data-history="history-{{ row.customer.pk }}"
+              data-name="{{ row.customer.first_name }} {{ row.customer.last_name }}" data-birth="{{ row.customer.birth_date|date:'d.m.Y'|default:'—' }}" data-gender="{{ row.customer.gender }}" data-country="{{ row.customer.nationality|default:'—' }}" data-document="{{ row.customer.document_number|default:row.customer.turkish_identity_number|default:'—' }}" data-email="{{ row.customer.email|default:'—' }}" data-phone="{{ row.customer.phone|default:'—' }}" data-credit="{{ row.customer.get_credit_type_display }}" data-vip="{{ row.customer.vip|yesno:'1,0' }}" data-member="{{ row.customer.is_member|yesno:'1,0' }}" data-credit-description="{{ row.customer.credit_description|default:'' }}" data-description="{{ row.customer.description|default:'' }}" data-select-url="{% if assignment_guest %}{% url 'reservation_guest_customer' reservation.pk assignment_guest.pk %}{% elif assignment_plan %}{% url 'reservation_room_plan_guest_slot_customer' reservation.pk assignment_plan.pk assignment_slot %}{% elif assignment_slot %}{% url 'reservation_guest_slot_customer' reservation.pk assignment_slot %}{% else %}{% if reservation %}{% url 'customer_entry' reservation.pk %}{% else %}{% url 'customer_create' %}{% endif %}?customer={{ row.customer.pk }}{% endif %}" data-entry-url="{% if assignment_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk assignment_plan.pk assignment_slot %}?customer={{ row.customer.pk }}{% elif assignment_slot %}{% url 'reservation_guest_slot_entry' reservation.pk assignment_slot %}?customer={{ row.customer.pk }}{% elif reservation %}{% url 'customer_entry' reservation.pk %}?customer={{ row.customer.pk }}{% else %}{% url 'customer_create' %}?customer={{ row.customer.pk }}{% endif %}" tabindex="0">
+            <td class="rc-check-cell"><span class="rc-row-check"></span></td><td>{{ row.customer.pk }}</td><td>{{ row.customer.first_name }}</td><td>{{ row.customer.last_name }}</td><td>{{ row.customer.birth_date|date:"d.m.Y"|default:"—" }}</td><td><span class="rc-gender {% if 'Kadın' in row.customer.gender %}female{% else %}male{% endif %}">{% if "Kadın" in row.customer.gender %}♀{% else %}♟{% endif %}</span>{{ row.customer.gender }}</td><td>{{ row.customer.nationality|default:"—" }}</td><td>{{ row.customer.document_number|default:row.customer.turkish_identity_number|default:"—" }}</td><td>{{ row.customer.email|default:"—" }}</td><td>{{ row.customer.phone|default:"—" }}</td><td>{{ row.customer.get_credit_type_display }}</td><td>{% if row.customer.vip %}<span class="rc-vip-star">★</span>{% else %}☆{% endif %}</td><td>{% if row.customer.is_member %}<span class="rc-member-check">✓</span>{% else %}—{% endif %}</td>
           </tr>
-        {% empty %}<tr><td colspan="30" class="empty-table">{% translate "Kayıtlı müşteri yok." %}</td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="13" class="rc-empty">{% translate "Kayıtlı müşteri yok." %}</td></tr>{% endfor %}
         </tbody>
       </table>
     </div>
-    <footer class="registered-list-footer"><span>{% translate "İpucu: Klavyedeki yukarı ve aşağı oklarıyla müşteriler arasında gezinebilirsiniz." %}</span><span>{% translate "Seçili satır mavi renkle vurgulanır." %}</span></footer>
+    <footer class="rc-list-footer"><div><span class="rc-footer-total">▤ <b id="visible-customer-total">{{ rows|length }}</b> {% translate "toplam kayıt" %}</span><span class="rc-page-info" id="customer-page-info"></span></div><div class="rc-pagination" id="customer-pagination"></div><label class="rc-page-size">{% translate "Sayfada" %}<select id="customer-page-size"><option>15</option><option>25</option><option>50</option><option>100</option></select> {% translate "kayıt" %}</label></footer>
   </section>
 
-  <section class="registered-details-grid">
-    <article class="registered-card registered-credit-card"><div class="detail-card-heading"><span class="detail-icon">₺</span><div><h2>{% translate "Müşteri Kredisi" %}</h2><p>{% translate "Seçili müşterinin kredi tipi" %}</p></div></div><div class="credit-panel"><span class="detail-empty">{% translate "Henüz müşteri seçilmedi" %}</span></div></article>
-    <article class="registered-card registered-requests-card"><div class="detail-card-heading"><span class="detail-icon">☷</span><div><h2>{% translate "Özel İstekler" %}</h2><p>{% translate "Müşteriye ait istek ve açıklamalar" %}</p></div></div><div class="requests-panel"><span class="requests-label">{% translate "İstek Tipi" %}</span><span class="requests-description">{% translate "Açıklama" %}</span><div class="detail-empty">{% translate "Görüntülemek için müşteri seçin" %}</div></div></article>
+  <section class="rc-detail-grid">
+    <article class="rc-card rc-customer-detail">
+      <div class="rc-card-title"><div><span class="rc-title-icon">♙</span><strong>{% translate "Müşteri / Kredi Bilgisi" %}</strong></div><button type="button" class="rc-edit-button" id="edit-customer-button" disabled>✎ {% translate "Düzenle" %}</button></div>
+      <div class="rc-customer-summary"><div class="rc-avatar">♙</div><div class="rc-summary-name"><strong id="detail-name">{% translate "Henüz müşteri seçilmedi" %}</strong><span id="detail-id"></span></div><dl><dt>{% translate "Doğum Tarihi" %}</dt><dd id="detail-birth">—</dd><dt>{% translate "Cinsiyet" %}</dt><dd id="detail-gender">—</dd><dt>{% translate "Ülke" %}</dt><dd id="detail-country">—</dd><dt>{% translate "Kimlik / Pasaport" %}</dt><dd id="detail-document">—</dd></dl><dl><dt>E-posta</dt><dd id="detail-email">—</dd><dt>{% translate "Telefon" %}</dt><dd id="detail-phone">—</dd><dt>{% translate "Kredi Tipi" %}</dt><dd id="detail-credit">—</dd><dt>{% translate "Üyelik" %}</dt><dd id="detail-member">—</dd><dt>VIP</dt><dd id="detail-vip">—</dd></dl></div>
+    </article>
+    <article class="rc-card rc-requests-detail">
+      <div class="rc-card-title"><div><span class="rc-title-icon">▤</span><strong>{% translate "İstekler" %}</strong></div><button type="button" class="rc-edit-button" disabled>✎ {% translate "Düzenle" %}</button></div>
+      <div class="rc-request-content" id="detail-requests"><span class="rc-no-selection">{% translate "Müşteri seçildiğinde istek ve açıklamalar burada görüntülenir." %}</span></div>
+    </article>
   </section>
 
-  <section class="registered-card registered-history-card">
-    <div class="registered-section-heading history-heading"><div><span class="section-kicker">{% translate "MÜŞTERİ GEÇMİŞİ" %}</span><h2>{% translate "Konaklama Geçmişi" %}</h2></div><span class="history-hint">{% translate "Seçilen müşterinin önceki konaklamaları" %}</span></div>
-    <div class="customer-history">
-      <table><thead><tr><th>{% translate "Folyo No" %}</th><th>{% translate "Fatura No" %}</th><th>{% translate "Rezervasyon No" %}</th><th>{% translate "Ünvan" %}</th><th>Check-in</th><th>Check-out</th><th>{% translate "Fiyat" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Checkin K." %}</th><th>{% translate "Checkout K." %}</th><th>{% translate "Checkin S." %}</th><th>{% translate "Checkout S." %}</th><th>{% translate "Kişi" %}</th></tr></thead>
-      {% for row in rows %}<tbody id="history-{{ row.customer.pk }}" data-history-panel hidden>{% for stay in row.stays %}<tr><td></td><td></td><td>{{ stay.reservation.reservation_id }}</td><td>{{ stay.title }}</td><td>{{ stay.reservation.check_in|date:"d.m.Y" }}</td><td>{{ stay.reservation.check_out|date:"d.m.Y" }}</td><td>{{ stay.reservation.price }}</td><td>{{ stay.reservation.currency }}</td><td>{{ stay.room.number|default:"—" }}</td><td></td><td></td><td></td><td></td><td>{{ stay.reservation.guest_count }}</td></tr>{% endfor %}</tbody>{% endfor %}
-      </table>
-    </div>
+  <section class="rc-card rc-history-card">
+    <div class="rc-card-title"><div><span class="rc-title-icon">▣</span><strong>{% translate "Konaklama Geçmişi" %}</strong></div><span class="rc-history-caption">{% translate "Seçilen müşterinin önceki konaklamaları" %}</span></div>
+    <div class="rc-history-scroll"><table class="rc-history-table"><thead><tr><th>{% translate "Folyo No" %}</th><th>{% translate "Rezervasyon No" %}</th><th>{% translate "Giriş Tarihi" %}</th><th>{% translate "Çıkış Tarihi" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Pansiyon" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Kredi Tipi" %}</th><th>{% translate "Rez. Kaynağı" %}</th><th>{% translate "Durum" %}</th></tr></thead>
+      {% for row in rows %}<tbody id="history-{{ row.customer.pk }}" data-history-panel hidden>{% for stay in row.stays %}<tr><td>{{ stay.pk }}</td><td>{{ stay.reservation.reservation_id }}</td><td>{{ stay.reservation.check_in|date:"d.m.Y" }}</td><td>{{ stay.reservation.check_out|date:"d.m.Y" }}</td><td>{{ stay.room.number|default:"—" }}</td><td>{{ stay.reservation.board_type|default:"—" }}</td><td>{{ stay.reservation.guest_count }}</td><td>{{ stay.reservation.price|default:"0,00" }}</td><td>{{ stay.reservation.currency|default:"TRY" }}</td><td>{{ stay.reservation.get_credit_type_display }}</td><td>{{ stay.reservation.get_source_display|default:"—" }}</td><td><span class="rc-status-done">✓ {% translate "Tamamlandı" %}</span></td></tr>{% endfor %}{% endfor %}</table></div>
   </section>
 </main>
 </body>
