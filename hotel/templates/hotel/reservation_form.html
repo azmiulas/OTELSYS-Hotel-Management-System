@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n l10n %}
 {% block title %}{% if reservation %}{% translate "Rezervasyon" %} {{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}?v=room-picker-arrow-keys-20261215"><script src="{% static 'hotel/reservation_window_controls.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}?v=room-tab-room-list-only-20261215"><script src="{% static 'hotel/reservation_window_controls.js' %}" defer></script>{% endblock %}
 {% block content %}
 <form method="post" class="reservation-entry" data-close-href="{% url 'rooms' %}" data-reservation-form{% if is_new_reservation %} data-new-reservation="true"{% endif %}{% if reservation and reservation.status == "Iptal" or reservation and reservation.booking_status == "cancelled" or form.data.booking_status == "cancelled" %} data-booking-cancelled="true"{% endif %}{% if request.GET.tab == "customers" %} data-initial-tab="customers"{% elif request.GET.tab == "rooms" %} data-initial-tab="rooms"{% endif %}>
   {% csrf_token %}
@@ -161,19 +161,6 @@
       <p data-room-preview-notice role="status" hidden>{% translate "Yeni oda satırlarında oda seçebilir veya oda numaralarını daha sonra atayabilirsiniz." %}</p>
       <p data-room-rate-error role="alert" data-invalid-draft="{% translate 'Günlük fiyat taslağı geçersiz; yeniden düzenleyin.' %}" data-invalid-dates="{% translate 'Günlük fiyat için geçerli giriş ve çıkış tarihleri girin.' %}" hidden></p>
       <p data-room-rate-status role="status" hidden>{% translate "Günlük fiyatlar ilgili satıra uygulandı. Değişiklikleri Kaydet ile saklayın." %}</p>
-      {% if mapping_room_plans %}
-      <div class="room-assignment-table-wrap">
-        <table class="room-assignment-table">
-          <caption>{% translate "Oda fiyat planı eşleştirmesi" %}</caption>
-          <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Fiyat planı" %}</th></tr></thead>
-          <tbody>{% for room_plan in mapping_room_plans %}<tr>
-            <td>{% if room_plan.room %}{{ room_plan.room.number }}{% else %}{% translate "Oda planı" %} {{ room_plan.position }}{% endif %}<input type="hidden" form="room-type-mapping-form" name="room_plan_id" value="{{ room_plan.pk }}"></td>
-            <td><select form="room-type-mapping-form" name="type_plan_id" required aria-label="{% translate 'Oda fiyat planı' %}"><option value="">{% translate "Seçin" %}</option>{% for type_plan in mapping_type_plans %}<option value="{{ type_plan.pk }}"{% if room_plan.room_type_plan_id == type_plan.pk %} selected{% endif %}>{{ type_plan.room_type }} · {{ type_plan.price }} {{ type_plan.currency }} · {{ type_plan.room_count }} {% translate "oda" %}</option>{% endfor %}</select></td>
-          </tr>{% endfor %}</tbody>
-        </table>
-        <button type="submit" form="room-type-mapping-form">{% translate "Oda fiyatlarını eşleştir" %}</button>
-      </div>
-      {% endif %}
       {% for error in form.room.errors %}<div class="entry-form-errors" role="alert">{{ error }}</div>{% endfor %}
     </section>
     <section class="reservation-rooms reservation-customers" aria-label="{% translate 'Müşteriler' %}" data-reservation-panel="customers" hidden{% if booking_cancelled %} inert{% endif %}>
@@ -366,14 +353,6 @@
 <form method="post" id="room-options-form" action="{% url 'reservation_room_options' reservation.pk %}">
   {% csrf_token %}
   <input type="hidden" name="signature" value="{{ room_options_signature }}">
-  {% if not edit_mode %}<input type="hidden" name="return_screen" value="1">{% endif %}
-  {% if modal %}<input type="hidden" name="modal" value="1">{% endif %}
-</form>
-{% endif %}
-{% if mapping_room_plans %}
-<form method="post" id="room-type-mapping-form" action="{% url 'reservation_room_type_mapping' reservation.pk %}">
-  {% csrf_token %}
-  <input type="hidden" name="signature" value="{{ room_mapping_signature }}">
   {% if not edit_mode %}<input type="hidden" name="return_screen" value="1">{% endif %}
   {% if modal %}<input type="hidden" name="modal" value="1">{% endif %}
 </form>
