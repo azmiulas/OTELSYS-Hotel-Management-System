@@ -43,19 +43,25 @@
   if (discountField) discountField.setAttribute("inputmode", "decimal");
 
   const form = document.querySelector("#customer-form");
-  // Keep customer title and gender consistent when the title is explicitly changed.
-  const titleField = form.querySelector("#id_title");
-  const genderField = form.querySelector("#id_gender");
-  titleField?.addEventListener("change", () => {
-    if (!genderField) return;
+  // Synchronize title -> gender before focus moves to the next field.
+  const titleField = form.querySelector("#id_title, [name='title']");
+  const genderField = form.querySelector("#id_gender, [name='gender']");
+  function syncGenderFromTitle() {
+    if (!titleField || !genderField) return;
     const title = (titleField.value || "").trim().toLocaleLowerCase("tr-TR");
-    if (["bayan", "mrs."].includes(title)) {
-      genderField.value = "Kadın";
-      genderField.dispatchEvent(new Event("change", {bubbles: true}));
-    } else if (["bay", "mr."].includes(title)) {
-      genderField.value = "Erkek";
+    let gender = "";
+    if (["bayan", "mrs.", "mrs"].includes(title)) gender = "Kadın";
+    else if (["bay", "mr.", "mr"].includes(title)) gender = "Erkek";
+    if (gender && genderField.value !== gender) {
+      genderField.value = gender;
+      genderField.dispatchEvent(new Event("input", {bubbles: true}));
       genderField.dispatchEvent(new Event("change", {bubbles: true}));
     }
+  }
+  titleField?.addEventListener("change", syncGenderFromTitle);
+  titleField?.addEventListener("blur", syncGenderFromTitle);
+  titleField?.addEventListener("keydown", event => {
+    if (event.key === "Tab" && !event.shiftKey) syncGenderFromTitle();
   });
   const customerId = form.querySelector('input[name="customer"]');
   const deleteButton = document.querySelector("[data-customer-delete]");
