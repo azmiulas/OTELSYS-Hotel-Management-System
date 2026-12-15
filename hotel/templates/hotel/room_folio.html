@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% translate "Misafir Kartı" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}"><script src="{% static 'hotel/room_folio.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}"><link rel="stylesheet" href="{% static 'hotel/nightly_rate_dialog.css' %}"><script src="{% static 'hotel/room_folio.js' %}" defer></script><script src="{% static 'hotel/nightly_rate_dialog.js' %}" defer></script>{% endblock %}
 {% block content %}
 {% translate "Oda ödemesi" as room_payment_label %}
 <section class="folio" aria-label="{% translate 'Misafir kartı' %}">
@@ -82,7 +82,7 @@
         <div class="folio-field"><b>{% translate "Rezervasyon Grup" %}</b><span>—</span></div>
         <div class="folio-field"><b>{% translate "Oda" %}</b>{% if folio_form %}{{ folio_form.room }}{% else %}<span>{% if reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</span>{% endif %}</div>
       </div>
-      <div class="folio-detail-actions">{% if folio_form %}<button type="submit">{% translate "Kaydet" %}</button>{% else %}<button type="button" disabled>{% translate "Kaydet" %}</button>{% endif %}<button type="button" disabled>{% translate "Fiyat" %}</button><a target="_blank" rel="noopener" href="{% url 'reservation_screen' reservation.pk %}">{% translate "Rezervasyon" %}</a></div>
+      <div class="folio-detail-actions">{% if folio_form %}<button type="submit">{% translate "Kaydet" %}</button>{% else %}<button type="button" disabled>{% translate "Kaydet" %}</button>{% endif %}<button type="button" data-nightly-open data-endpoint="{% url 'reservation_nightly_rates' reservation.pk %}">{% translate "Fiyat" %}</button><a target="_blank" rel="noopener" href="{% url 'reservation_screen' reservation.pk %}">{% translate "Rezervasyon" %}</a></div>
       </form>
       <details class="folio-log"><summary>Log ({{ folio_logs|length }})</summary>{% for item in folio_logs %}<div>{{ item.created_at|date:"d.m.Y H:i" }} · {{ item.changed_by.get_username }} · {{ item.field_name }}: {{ item.old_value|default:"—" }} → {{ item.new_value|default:"—" }}</div>{% empty %}<div>{% translate "Henüz değişiklik kaydı yok." %}</div>{% endfor %}</details>
     </aside>
@@ -139,4 +139,5 @@
   </div>
   <footer class="folio-statusbar"><span>{% translate "Kullanıcı:" %} {{ request.user.get_username }}</span><span>{% translate "İş Günü:" %} {{ business_day.date|date:"d.m.Y" }}</span><span>{% translate "OTELSYS · Misafir Kartı" %}</span><span>{% translate "Görsel taslak · Soluk işlemler henüz kullanılamıyor" %}</span></footer>
 </section>
+{% include "hotel/nightly_rate_dialog.html" %}
 {% endblock %}
