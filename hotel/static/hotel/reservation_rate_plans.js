@@ -58,6 +58,19 @@
     let previewKey = 0;
 
     const rows = () => [...planList.querySelectorAll("[data-room-type-plan-row]")];
+    // Older/migrated reservations can have room-plan rows without a saved
+    // room_type_plan_id. Resolve those rows only when the relation is
+    // unambiguous: one plan in total, or one unique plan for that room type.
+    const belongsToTypePlan = (stay, planRow) => {
+      if (stay.dataset.typePlanId) return stay.dataset.typePlanId === planRow.dataset.planId;
+      const roomType = (stay.dataset.roomType || "").trim().toLocaleUpperCase("tr-TR");
+      const candidates = rows().filter((candidate) => {
+        const candidateType = candidate.querySelector('[data-room-type-plan-field="room_type"]')?.value
+          ?.trim().toLocaleUpperCase("tr-TR");
+        return rows().length === 1 || (roomType && candidateType === roomType);
+      });
+      return candidates.length === 1 && candidates[0] === planRow;
+    };
     const syncPriceMode = (row) => {
       if (planList.dataset.inhouseAddEnabled === "true") return;
       const price = row.querySelector('[data-room-type-plan-field="price"]');
@@ -116,7 +129,7 @@
         const count = Number(field("room_count"));
         const guests = Number(field("guest_count"));
         if (!Number.isInteger(count) || count < 1 || count > 65535) continue;
-        const assigned = savedRows.filter((row) => row.dataset.typePlanId === planRow.dataset.planId);
+        const assigned = savedRows.filter((row) => belongsToTypePlan(row, planRow));
         const existingCount = savedCount ? assigned.length : (planIndex === 0 ? baseCount : 0);
         const missing = Math.max(0, count - existingCount);
         const knownGuestCounts = assigned.every((row) => row.dataset.guestCount !== ""
@@ -271,7 +284,7 @@
           continue;
         }
         const roomType = row.querySelector('[data-room-type-plan-field="room_type"]').value;
-        const matchingRooms = roomStays.filter((stay) => stay.dataset.typePlanId === row.dataset.planId);
+        const matchingRooms = roomStays.filter((stay) => belongsToTypePlan(stay, row));
         const matchingPreviews = roomPreviews.filter((stay) => stay.dataset.sourceKey === row.dataset.previewKey);
         if (roomStays.length && !row.dataset.planId && matchingRooms.length) {
           incomplete = true;
