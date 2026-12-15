@@ -102,6 +102,7 @@
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Cari" %}</button>
       <a target="_blank" rel="noopener" href="{% url 'help_assistant' %}"{% if request.resolver_match.url_name == "help_assistant" %} aria-current="page"{% endif %}>{% translate "Yardım" %}</a>
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Menü" %}</button>
+      <span class="workspace-row-break workspace-row-break-tabs" aria-hidden="true"></span>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}>{% translate "Oda Planı" %}</a>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Misafirler" %}</button>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Rezervasyon" %}</a>
@@ -111,6 +112,7 @@
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Aktif Folyolar" %}</button>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>{% translate "Kasa" %}</a>
       <a class="workspace-tab" href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}>{% translate "Raporlar" %}</a>
+      <span class="workspace-row-break workspace-row-break-operations" aria-hidden="true"></span>
     {% if request.resolver_match.url_name == "cash_dashboard" %}
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Yeni Fiş" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Düzenle" %}</button>
