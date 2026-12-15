@@ -2975,3 +2975,51 @@ body.reservation-entry-view {
     overflow-y: visible !important;
   }
 }
+
+
+/* Price Control: clean edge-to-edge table, without a framed wrapper or scrollbars. */
+.reservation-entry .reservation-rooms[data-reservation-panel="price-control"] {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow-x: hidden !important;
+}
+.reservation-entry .reservation-daily-prices .daily-price-summary-wrap {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none;
+}
+.reservation-entry .reservation-daily-prices .daily-price-summary-wrap::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.reservation-entry .reservation-daily-prices .daily-price-summary {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  table-layout: fixed;
+}
+.reservation-entry .reservation-daily-prices .daily-price-summary th,
+.reservation-entry .reservation-daily-prices .daily-price-summary td {
+  min-width: 0 !important;
+  padding: 6px 5px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+@media (max-width: 760px) {
+  .reservation-entry .reservation-rooms[data-reservation-panel="price-control"] {
+    padding: 4px 0 !important;
+  }
+  .reservation-entry .reservation-daily-prices .daily-price-summary th,
+  .reservation-entry .reservation-daily-prices .daily-price-summary td {
+    padding: 5px 3px;
+    font-size: 11px;
+  }
+}
