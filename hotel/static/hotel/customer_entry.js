@@ -43,26 +43,38 @@
   if (discountField) discountField.setAttribute("inputmode", "decimal");
 
   const form = document.querySelector("#customer-form");
-  // Synchronize title -> gender before focus moves to the next field.
-  const titleField = form.querySelector("#id_title, [name='title']");
-  const genderField = form.querySelector("#id_gender, [name='gender']");
+  // Keep the customer title and gender in sync as soon as a title is chosen.
+  const titleField = form?.querySelector("select[name='title'], #id_title");
+  const genderField = form?.querySelector("select[name='gender'], #id_gender");
   function syncGenderFromTitle() {
     if (!titleField || !genderField) return;
-    const title = (titleField.value || "").trim().toLocaleLowerCase("tr-TR");
-    let gender = "";
-    if (["bayan", "mrs.", "mrs"].includes(title)) gender = "Kadın";
-    else if (["bay", "mr.", "mr"].includes(title)) gender = "Erkek";
-    if (gender && genderField.value !== gender) {
-      genderField.value = gender;
-      genderField.dispatchEvent(new Event("input", {bubbles: true}));
-      genderField.dispatchEvent(new Event("change", {bubbles: true}));
-    }
+    const title = String(titleField.value || titleField.selectedOptions?.[0]?.textContent || "")
+      .trim().toLocaleLowerCase("tr-TR").replace(/[.\\s]/g, "");
+    const target = (title === "bayan" || title === "mrs") ? "kadın"
+      : (title === "bay" || title === "mr") ? "erkek" : "";
+    if (!target) return;
+    const matchingOption = Array.from(genderField.options).find(option => {
+      const value = String(option.value || "").trim().toLocaleLowerCase("tr-TR");
+      const label = String(option.textContent || "").trim().toLocaleLowerCase("tr-TR");
+      return value === target || label === target;
+    });
+    if (!matchingOption || genderField.value === matchingOption.value) return;
+    genderField.value = matchingOption.value;
+    genderField.dispatchEvent(new Event("input", {bubbles: true}));
+    genderField.dispatchEvent(new Event("change", {bubbles: true}));
   }
-  titleField?.addEventListener("change", syncGenderFromTitle);
-  titleField?.addEventListener("blur", syncGenderFromTitle);
-  titleField?.addEventListener("keydown", event => {
-    if (event.key === "Tab" && !event.shiftKey) syncGenderFromTitle();
-  });
+  if (titleField && genderField) {
+    // Native select controls commit their selection on change; capture it at form level too.
+    titleField.addEventListener("input", syncGenderFromTitle);
+    titleField.addEventListener("change", syncGenderFromTitle);
+    titleField.addEventListener("blur", syncGenderFromTitle);
+    titleField.addEventListener("keydown", event => {
+      if (event.key === "Tab" && !event.shiftKey) syncGenderFromTitle();
+    });
+    form.addEventListener("change", event => {
+      if (event.target === titleField) syncGenderFromTitle();
+    }, true);
+  }
   const customerId = form.querySelector('input[name="customer"]');
   const deleteButton = document.querySelector("[data-customer-delete]");
   const deleteForm = document.querySelector("#customer-delete-form");
