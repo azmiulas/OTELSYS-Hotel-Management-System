@@ -210,7 +210,13 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
       Number(left.dataset.customerRoomPosition) - Number(right.dataset.customerRoomPosition)
       || Number(left.dataset.customerSlot) - Number(right.dataset.customerSlot));
     body.append(...orderedRows);
-    config.hidden = Boolean(existingTable) || rendered.length === 0;
+    const hideDraftTable = Boolean(existingTable) || rendered.length === 0;
+    config.hidden = hideDraftTable;
+    if (hideDraftTable) {
+      config.style.setProperty("display", "none", "important");
+    } else {
+      config.style.removeProperty("display");
+    }
     initial = false;
     updatePayload();
   };
