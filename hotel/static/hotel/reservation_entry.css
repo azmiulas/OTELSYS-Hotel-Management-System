@@ -2187,3 +2187,48 @@ body.reservation-entry-view {
     padding: 11px 14px 14px;
   }
 }
+
+
+/* Mobile action toolbar: preserve each button's natural width and scroll
+   horizontally; never squeeze long Turkish labels into overlapping columns. */
+@media (max-width: 760px) {
+  body.reservation-entry-view .reservation-toolbar,
+  .reservation-entry-view .reservation-toolbar {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 7px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 8px 10px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    white-space: nowrap !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+    scrollbar-width: thin;
+  }
+  body.reservation-entry-view .reservation-toolbar > button,
+  body.reservation-entry-view .reservation-toolbar > a,
+  .reservation-entry-view .reservation-toolbar > button,
+  .reservation-entry-view .reservation-toolbar > a {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: max-content !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.2 !important;
+  }
+}
