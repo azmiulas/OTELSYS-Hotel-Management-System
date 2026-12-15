@@ -6672,7 +6672,8 @@ def check_in(request, pk):
                     guest.customer = customer_from_guest(guest)
                     guest.save()
                     saved_guests += 1
-            if reservation.status == Reservation.Status.RESERVED:
+            save_only = request.POST.get("save_only") == "1"
+            if reservation.status == Reservation.Status.RESERVED and not save_only:
                 reservation.status = Reservation.Status.CHECKED_IN
                 reservation.checked_in_on = day.date
                 reservation.save(update_fields=["status", "checked_in_on"])
@@ -6686,6 +6687,8 @@ def check_in(request, pk):
                     messages.success(request, _("Check-in tamamlandı. Misafir bilgilerini daha sonra ekleyin."))
                 else:
                     messages.success(request, _("Misafir kaydedildi ve check-in tamamlandı."))
+            elif save_only:
+                messages.success(request, _("Misafir bilgileri kaydedildi. Check-in henüz yapılmadı."))
             else:
                 messages.success(request, _("Misafir eklendi."))
         return redirect("reservation_detail", pk=pk)
