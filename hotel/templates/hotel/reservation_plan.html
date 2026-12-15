@@ -1,99 +1,81 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Rezervasyon" %} · OTELSYS{% endblock %}
+{% block title %}{% translate "Tüm Rezervasyonlar" %} · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_plan.css' %}">{% endblock %}
 {% block content %}
-<section class="reservation-plan" aria-label="{% translate 'Rezervasyon planı' %}">
-  <div class="plan-toolbar">
-    <a data-reservation-modal href="{% url 'reservation_create' %}">{% translate "Yeni Rezervasyon" %}</a>
-    <button type="button" disabled>{% translate "Otel Durum" %}</button>
-    <button type="button" disabled>{% translate "Doluluk" %}</button>
-    <button type="button" disabled>{% translate "Acente Doluluk" %}</button>
-    <button type="button" disabled>{% translate "Oda Doluluk" %}</button>
-    <button type="button" disabled>Y.Forecast</button>
-    <button type="button" disabled>{% translate "Kişi Detaylı" %}</button>
-    <button type="button" disabled>{% translate "Tarihçe" %}</button>
-    <button type="button" disabled>{% translate "Grafikler" %} ▾</button>
-    <button type="button" disabled>{% translate "Rez. Raporları" %} ▾</button>
-    <button type="button" disabled>{% translate "Yazdır" %}</button>
-    <button type="button" disabled>{% translate "Not" %}</button>
-    <a href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
-  </div>
+<section class="reservation-plan" aria-label="{% translate 'Tüm Rezervasyonlar' %}">
+  <nav class="plan-workspace-tabs" aria-label="{% translate 'Ön Büro sekmeleri' %}">
+    <a href="{% url 'rooms' %}"><span>⌂</span>{% translate "Oda Planı" %}</a>
+    <a href="{% url 'reservation_list' %}"><span>♙</span>{% translate "Misafirler" %}</a>
+    <a class="is-active" href="{% url 'reservation_plan' %}"><span>▦</span>{% translate "Tüm Rezervasyonlar" %}</a>
+    <a href="#" aria-disabled="true"><span>▣</span>{% translate "Blokaj" %}</a>
+  </nav>
+
+  <header class="plan-heading"><span class="plan-heading-icon">▦</span><h1>{% translate "Tüm Rezervasyonlar" %}</h1></header>
+
   <form class="plan-filters" method="get">
-    <div class="plan-date-fields">
-      <label for="{{ date_form.start.id_for_label }}">{{ date_form.start.label }} {{ date_form.start }}</label>
-      <label for="{{ date_form.end.id_for_label }}">{{ date_form.end.label }} {{ date_form.end }}</label>
-    </div>
-    <div class="plan-placeholder-fields">
-      <div class="plan-picker-field"><span id="plan-agency-label">{% translate "Acente" %}</span><details class="plan-picker">
-        <summary aria-labelledby="plan-agency-label"></summary>
-        <div class="plan-picker-popup">
-          <div class="plan-picker-agency-heading"><span>{% translate "Ünvan" %}</span><span>{% translate "Ticari Ünvan" %}</span><span>{% translate "Tip" %}</span></div>
-          <div class="plan-picker-list">
-            {% for agency in agencies %}<div class="plan-picker-agency-row"><span>{{ agency }}</span><span>—</span><span>—</span></div>
-            {% empty %}<p>{% translate "Kayıtlı acente bulunamadı." %}</p>{% endfor %}
-          </div>
-          <div class="plan-picker-footer"><span>{% translate "Filtreleme henüz kullanılamıyor." %}</span><button type="button" data-plan-picker-close aria-label="{% translate 'Kapat' %}">×</button></div>
-        </div>
-      </details></div>
-      <div class="plan-picker-field"><span id="plan-source-label">{% translate "Kaynak" %}</span><details class="plan-picker">
-        <summary aria-labelledby="plan-source-label"></summary>
-        <div class="plan-picker-popup">
-          <div class="plan-picker-heading">SOB</div>
-          <div class="plan-picker-list"><div>{% translate "Acente" %}</div><div>{% translate "İnternet" %}</div><div>{% translate "Münferit" %}</div><div>{% translate "Ticari İşletme" %}</div><div>WALK-IN</div></div>
-          <div class="plan-picker-footer"><span>{% translate "Filtreleme henüz kullanılamıyor." %}</span><button type="button" data-plan-picker-close aria-label="{% translate 'Kapat' %}">×</button></div>
-        </div>
-      </details></div>
-      <div class="plan-picker-field"><span id="plan-payment-label">{% translate "Ödeme Tip" %}</span><details class="plan-picker">
-        <summary aria-labelledby="plan-payment-label"></summary>
-        <div class="plan-picker-popup">
-          <div class="plan-picker-heading">{% translate "Ödeme Tip" %}</div>
-          <div class="plan-picker-list"><div>City Ledger</div><div>Comp.</div><div>Self Payment</div></div>
-          <div class="plan-picker-footer"><span>{% translate "Filtreleme henüz kullanılamıyor." %}</span><button type="button" data-plan-picker-close aria-label="{% translate 'Kapat' %}">×</button></div>
-        </div>
-      </details></div>
-      <div class="plan-picker-field"><span id="plan-room-type-label">{% translate "Oda Tip" %}</span><details class="plan-picker">
-        <summary aria-labelledby="plan-room-type-label"></summary>
-        <div class="plan-picker-popup">
-          <div class="plan-picker-list plan-picker-checkboxes">
-            <label><input type="checkbox" disabled> {% translate "Tümünü göster" %}</label>
-            {% for room_type in room_types %}<label><input type="checkbox" disabled> {{ room_type }}</label>
-            {% empty %}<p>{% translate "Oda tipi bulunamadı." %}</p>{% endfor %}
-          </div>
-          <div class="plan-picker-footer"><span>{% translate "Filtreleme henüz kullanılamıyor." %}</span><button type="button" data-plan-picker-close aria-label="{% translate 'Kapat' %}">×</button></div>
-        </div>
-      </details></div>
-      <label>{% translate "Rez No" %} <input disabled></label>
-      <label>{% translate "A.Ref No" %} <input disabled></label>
-    </div>
-    <button class="plan-submit" type="submit">{% translate "Getir" %}</button>
+    <div class="plan-filter-field plan-date-field"><label for="{{ date_form.start.id_for_label }}">{% translate "Başlama Tarihi" %}</label>{{ date_form.start }}</div>
+    <div class="plan-filter-field plan-date-field"><label for="{{ date_form.end.id_for_label }}">{% translate "Bitiş Tarihi" %}</label>{{ date_form.end }}</div>
+    <div class="plan-filter-field"><label for="plan-agency">{% translate "Acente" %}</label><select id="plan-agency" name="agency"><option value="">{% translate "Tümü" %}</option>{% for agency in agencies %}<option value="{{ agency }}"{% if filters.agency == agency %} selected{% endif %}>{{ agency }}</option>{% endfor %}</select></div>
+    <div class="plan-filter-field"><label for="plan-source">{% translate "Kaynak" %}</label><select id="plan-source" name="source"><option value="">{% translate "Tümü" %}</option>{% for value,label in source_choices %}<option value="{{ value }}"{% if filters.source == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="plan-filter-field"><label for="plan-payment">{% translate "Ödeme Tipi" %}</label><select id="plan-payment" name="payment_type"><option value="">{% translate "Tümü" %}</option>{% for value,label in payment_choices %}<option value="{{ value }}"{% if filters.payment_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="plan-filter-field"><label for="plan-room-type">{% translate "Oda Tipi" %}</label><select id="plan-room-type" name="room_type"><option value="">{% translate "Tümü" %}</option>{% for room_type in room_types %}<option value="{{ room_type }}"{% if filters.room_type == room_type %} selected{% endif %}>{{ room_type }}</option>{% endfor %}</select></div>
+    <div class="plan-filter-field"><label for="plan-res-no">{% translate "Rez No" %}</label><input id="plan-res-no" name="reservation_id" value="{{ filters.reservation_id }}"></div>
+    <div class="plan-filter-field"><label for="plan-agency-ref">{% translate "A.Ref No" %}</label><input id="plan-agency-ref" name="agency_reference" value="{{ filters.agency_reference }}"></div>
+    <button class="plan-submit" type="submit"><span>⌕</span>{% translate "Getir" %}</button>
     {% if date_form.errors %}<div class="plan-errors" role="alert">{{ date_form.non_field_errors }}{{ date_form.start.errors }}{{ date_form.end.errors }}</div>{% endif %}
   </form>
-  <nav class="plan-years" aria-label="{% translate 'Yıl seçimi' %}">
-    {% for year in years %}<a href="?start={{ year.first }}&amp;end={{ year.last }}"{% if year.date.year == selected_date.year %} aria-current="date"{% endif %}>{{ year.date|date:"Y" }}</a>{% endfor %}
-    <a class="plan-action" href="{% url 'reservation_plan' %}">{% translate "Bugün" %}</a>
-    <a class="plan-action" href="{% url 'reservation_list' %}">{% translate "Rezervasyon Arama" %}</a>
-  </nav>
-  <nav class="plan-months" aria-label="{% translate 'Ay seçimi' %}">
-    {% for month in months %}<a href="?start={{ month.first }}&amp;end={{ month.last }}"{% if month.date.month == selected_date.month %} aria-current="date"{% endif %}>{{ month.date|date:"F" }}</a>{% endfor %}
-  </nav>
-  <p class="plan-note">{% translate "Doluluk ve diğer istatistikler henüz hesaplanmıyor." %}</p>
+
+  <div class="plan-period-tools">
+    <nav class="plan-years" aria-label="{% translate 'Yıl seçimi' %}">
+      {% for year in years %}<a href="?start={{ year.first }}&amp;end={{ year.last }}"{% if year.date.year == selected_date.year %} aria-current="date"{% endif %}>{{ year.date|date:"Y" }}</a>{% endfor %}
+    </nav>
+    <nav class="plan-months" aria-label="{% translate 'Ay seçimi' %}">
+      {% for month in months %}<a href="?start={{ month.first }}&amp;end={{ month.last }}"{% if month.date.month == selected_date.month %} aria-current="date"{% endif %}>{{ month.date|date:"F" }}</a>{% endfor %}
+    </nav>
+    <div class="plan-period-actions"><a href="{% url 'reservation_plan' %}" class="plan-today">▦ {% translate "Bugün" %}</a><a href="{% url 'reservation_list' %}" class="plan-search">⌕ {% translate "Rezervasyon Arama" %}</a></div>
+  </div>
+
   <div class="plan-table-wrap">
     <table class="plan-table">
       <thead><tr>
-        <th>{% translate "Tarih" %}</th><th>{% translate "Özel Gün" %}</th><th>{% translate "Kapasite" %}</th>
-        <th>{% translate "Dolu" %}</th><th>{% translate "Boş" %}</th><th>%{% translate "Dol" %}</th>
-        <th>{% translate "Gar." %}</th><th>Ops.</th><th>Wait</th><th>Kont</th><th>BKon</th><th>KKon</th>
-        <th>{% translate "Gelen" %}</th><th>{% translate "Giden" %}</th><th>{% translate "Kişi" %}</th>
-        <th>EB.Kalan</th><th>OOO</th><th>OOS</th>
+        <th>{% translate "Tarih" %} ▲</th><th>{% translate "Özel Gün" %}</th><th>{% translate "Kapasite" %}</th>
+        <th>{% translate "Dolu" %}</th><th>{% translate "Boş" %}</th><th>%{% translate "Doluluk" %}</th>
+        <th>{% translate "Gar." %}</th><th>{% translate "Ops." %}</th><th>{% translate "Wait" %}</th><th>{% translate "Kont" %}</th>
+        <th>{% translate "BKon" %}</th><th>{% translate "KKon" %}</th><th>{% translate "Gelen" %}</th>
+        <th>{% translate "Giden" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "EB.Kalan" %}</th><th>OOO</th><th>OOS</th>
       </tr></thead>
-      <tbody>{% for day in dates %}
-        <tr{% if day|date:"w" == "0" or day|date:"w" == "6" %} class="plan-weekend"{% endif %}>
-          <th scope="row">{{ day|date:"d F Y l" }}</th>{% for column in empty_columns %}<td>—</td>{% endfor %}
+      <tbody>
+      {% for day in dates %}
+        <tr{% if day.date|date:"w" == "0" or day.date|date:"w" == "6" %} class="plan-weekend"{% endif %}>
+          <th scope="row">{{ day.date|date:"d F Y l" }}</th><td></td><td>{{ day.capacity }}</td><td>{{ day.occupied }}</td><td>{{ day.empty }}</td><td>{{ day.occupancy|floatformat:2 }}</td>
+          <td>{{ day.guaranteed }}</td><td>{{ day.optional }}</td><td>{{ day.waitlist }}</td><td>{{ day.quota }}</td><td>{{ day.blocked_guaranteed }}</td><td>{{ day.blocked_quota }}</td>
+          <td>{{ day.arrivals }}</td><td>{{ day.departures }}</td><td>{{ day.people }}</td><td>{{ day.remaining }}</td><td>{{ day.ooo }}</td><td>{{ day.oos }}</td>
         </tr>
-      {% empty %}<tr><td colspan="18">{% translate "Geçerli bir tarih aralığı seçin." %}</td></tr>{% endfor %}</tbody>
+      {% empty %}<tr><td colspan="18">{% translate "Geçerli bir tarih aralığı seçin." %}</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><th colspan="2">{% translate "Toplam" %} ({{ date_form.start.value|default:selected_date|date:"d.m.Y" }} – {{ date_form.end.value|default:selected_date|date:"d.m.Y" }})</th>
+        <td>{{ totals.capacity }}</td><td>{{ totals.occupied }}</td><td>{{ totals.empty }}</td><td>{{ totals.occupancy|floatformat:2 }}%</td>
+        <td colspan="6">—</td><td>{{ totals.arrivals }}</td><td>{{ totals.departures }}</td><td>{{ totals.people }}</td><td colspan="3">—</td>
+      </tr></tfoot>
     </table>
   </div>
+
+  <div class="plan-mobile-list">
+    {% for day in dates %}
+    <article class="plan-mobile-card{% if day.date|date:'w' == '0' or day.date|date:'w' == '6' %} is-weekend{% endif %}">
+      <div class="plan-mobile-date"><strong>{{ day.date|date:"d" }}</strong><b>{{ day.date|date:"M"|upper }}</b><span>{{ day.date|date:"D" }}</span></div>
+      <div class="plan-mobile-content">
+        <div class="plan-mobile-metrics">
+          <div><span>{% translate "Kapasite" %}</span><strong>{{ day.capacity }}</strong></div><div><span>{% translate "Dolu" %}</span><strong>{{ day.occupied }}</strong></div><div><span>{% translate "Boş" %}</span><strong>{{ day.empty }}</strong></div><div><span>{% translate "Doluluk %" %}</span><strong>{{ day.occupancy|floatformat:2 }}</strong></div>
+        </div>
+        <details class="plan-mobile-details"><summary>{% translate "Diğer bilgiler" %}</summary>
+          <div class="plan-mobile-extra"><span>{% translate "Gelen" %}<b>{{ day.arrivals }}</b></span><span>{% translate "Giden" %}<b>{{ day.departures }}</b></span><span>{% translate "Kişi" %}<b>{{ day.people }}</b></span><span>{% translate "Garanti" %}<b>{{ day.guaranteed }}</b></span><span>{% translate "Opsiyon" %}<b>{{ day.optional }}</b></span><span>{% translate "Waitlist" %}<b>{{ day.waitlist }}</b></span></div>
+        </details>
+      </div>
+    </article>
+    {% empty %}<p class="plan-empty">{% translate "Geçerli bir tarih aralığı seçin." %}</p>{% endfor %}
+    <div class="plan-mobile-total"><strong>{% translate "Toplam" %}</strong><span>{% translate "Kapasite" %}<b>{{ totals.capacity }}</b></span><span>{% translate "Dolu" %}<b>{{ totals.occupied }}</b></span><span>{% translate "Boş" %}<b>{{ totals.empty }}</b></span><span>{% translate "Doluluk %" %}<b>{{ totals.occupancy|floatformat:2 }}</b></span></div>
+  </div>
 </section>
-<script src="{% static 'hotel/reservation_plan_pickers.js' %}" defer></script>
 {% endblock %}
