@@ -3348,3 +3348,83 @@ body.reservation-entry-view {
     clear: both !important;
   }
 }
+
+
+/* DESKTOP: keep the room-total footer in normal document flow.
+   The reservation form/workspace were flex height containers; on long
+   customer lists the footer could visually cover the last assignment rows. */
+@media (min-width: 761px) {
+  html:has(body.reservation-entry-view) {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  body.reservation-entry-view {
+    display: block !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  body.reservation-entry-view .reservation-entry-page {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body.reservation-entry-view form.reservation-entry {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body.reservation-entry-view .reservation-workspace {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body.reservation-entry-view .reservation-columns {
+    display: grid !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body.reservation-entry-view .reservation-shortcuts,
+  body.reservation-entry-view .reservation-tabs {
+    width: 100% !important;
+  }
+  body.reservation-entry-view .reservation-rooms:not([hidden]) {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  body.reservation-entry-view .reservation-customers > .room-assignment-table-wrap:not([hidden]) {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+  }
+  body.reservation-entry-view footer.reservation-footer[data-room-total-footer] {
+    display: flex !important;
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    float: none !important;
+    clear: both !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 34px !important;
+    margin: 10px 0 16px !important;
+  }
+}
