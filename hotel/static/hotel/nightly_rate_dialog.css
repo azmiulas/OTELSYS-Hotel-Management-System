@@ -1,0 +1,69 @@
+.nightly-rate-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(720px, calc(100dvh - 32px));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #aab8ce;
+  border-radius: 9px;
+  background: #fff;
+  color: #172338;
+  box-shadow: 0 22px 70px #17233840;
+  font: 13px/1.4 Arial, sans-serif;
+}
+.nightly-rate-dialog::backdrop { background: #17233866; }
+.nightly-rate-dialog form { display: flex; flex-direction: column; max-height: inherit; }
+.nightly-rate-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 15px 18px; border-bottom: 1px solid #dce3ee;
+  background: #f7f9fc;
+}
+.nightly-rate-eyebrow { margin: 0 0 3px; color: #718096; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.nightly-rate-header h2 { margin: 0; color: #172338; font-size: 16px; font-weight: 700; }
+.nightly-rate-close {
+  display: grid; place-items: center; width: 32px; height: 32px;
+  border: 1px solid #cbd5e1; border-radius: 6px; background: #fff;
+  color: #334155; font-size: 23px; line-height: 1; cursor: pointer;
+}
+.nightly-rate-content { min-height: 0; padding: 17px 18px 12px; overflow: auto; }
+.nightly-rate-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; margin-bottom: 16px; }
+.nightly-rate-channel { display: grid; gap: 6px; color: #344256; font-weight: 600; }
+.nightly-rate-channel select {
+  width: 100%; min-height: 36px; padding: 6px 10px;
+  border: 1px solid #c8d2e0; border-radius: 6px; background: #fff; color: #172338; font: inherit;
+}
+.nightly-rate-toggle { display: flex; align-items: center; gap: 8px; min-height: 36px; color: #344256; white-space: nowrap; }
+.nightly-rate-toggle input { width: 16px; height: 16px; accent-color: #2463b5; }
+.nightly-rate-summary { margin: 0 0 10px; color: #64748b; font-size: 12px; }
+.nightly-rate-table-wrap { max-height: 330px; overflow: auto; border: 1px solid #d7dfeb; border-radius: 6px; }
+.nightly-rate-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.nightly-rate-table th {
+  position: sticky; top: 0; z-index: 1; padding: 9px 10px;
+  background: #edf2f8; color: #52627a; font-size: 10px; font-weight: 700; text-align: left;
+}
+.nightly-rate-table td { padding: 7px 10px; border-top: 1px solid #e6ebf2; color: #243247; }
+.nightly-rate-table th:first-child, .nightly-rate-table td:first-child { width: 34%; }
+.nightly-rate-table th:nth-child(2), .nightly-rate-table td:nth-child(2) { width: 25%; }
+.nightly-rate-table input {
+  width: 100%; min-height: 34px; padding: 6px 9px;
+  border: 1px solid #c8d2e0; border-radius: 5px; background: #fff; color: #172338;
+  font: inherit; text-align: right;
+}
+.nightly-rate-table input:focus, .nightly-rate-channel select:focus { outline: 2px solid #8bb7ef; outline-offset: 1px; border-color: #3979c7; }
+.nightly-rate-table input:disabled { background: #f1f4f8; color: #9aa5b5; }
+.nightly-rate-message { min-height: 18px; margin: 10px 0 0; color: #2563a8; font-size: 12px; }
+.nightly-rate-message.is-error { color: #b42332; }
+.nightly-rate-message.is-success { color: #187443; }
+.nightly-rate-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 18px; border-top: 1px solid #e1e7f0; background: #fafbfd; }
+.nightly-rate-footer button { min-height: 36px; padding: 7px 16px; border-radius: 6px; font: 600 13px Arial, sans-serif; cursor: pointer; }
+.nightly-rate-cancel { border: 1px solid #cbd5e1; background: #fff; color: #344256; }
+.nightly-rate-save { border: 1px solid #1e5aa7; background: #2468b8; color: #fff; }
+.nightly-rate-save:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 560px) {
+  .nightly-rate-dialog { width: calc(100vw - 18px); max-height: calc(100dvh - 18px); border-radius: 10px; }
+  .nightly-rate-header { padding: 13px 14px; }
+  .nightly-rate-content { padding: 14px; }
+  .nightly-rate-controls { grid-template-columns: 1fr; gap: 10px; }
+  .nightly-rate-toggle { min-height: 26px; }
+  .nightly-rate-footer { padding: 11px 14px; }
+}
