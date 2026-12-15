@@ -6866,9 +6866,10 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                 if slot_number is not None:
                     return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
                 return redirect("folio_guest", pk=pk, guest_pk=guest_pk) if guest else redirect("customer_entry", pk=pk)
-            if not guest and slot_number is not None:
+            if not guest:
+                candidate_customer = form.save(commit=False)
                 target_room = room_plan.room if room_plan else (form.cleaned_data.get("stay_room") or reservation.room)
-                if _customer_is_staying_in_another_room(customer, target_room):
+                if _customer_is_staying_in_another_room(candidate_customer, target_room):
                     form.add_error(None, _("Bu misafir şu anda başka bir odada konaklıyor; aynı misafir başka odaya eklenemez."))
                     return render(request, "hotel/customer_entry.html", {
                         "reservation": reservation, "customer": customer, "guest": guest, "form": form,
