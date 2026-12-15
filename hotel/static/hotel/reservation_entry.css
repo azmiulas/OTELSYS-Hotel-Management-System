@@ -2232,3 +2232,214 @@ body.reservation-entry-view {
     line-height: 1.2 !important;
   }
 }
+
+
+/* Room picker modal: compact, responsive, with the room list as its final section.
+   The data attributes and room_picker.js workflow remain unchanged. */
+.reservation-entry-view .room-search-dialog {
+  box-sizing: border-box;
+  display: none;
+  flex-direction: column;
+  width: min(900px, calc(100vw - 36px));
+  height: min(660px, calc(100dvh - 40px));
+  max-width: calc(100vw - 36px);
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #879bb7;
+  border-radius: 12px;
+  background: #adbfda;
+  color: #080f1c;
+  box-shadow: 0 18px 48px rgba(20, 35, 57, .25);
+}
+.reservation-entry-view .room-search-dialog[open] { display: flex; }
+.reservation-entry-view .room-search-dialog::backdrop {
+  background: rgba(23, 32, 51, .48);
+}
+.reservation-entry-view .room-search-dialog .room-search-heading {
+  flex: 0 0 auto;
+  padding: 13px 16px;
+  border-bottom: 1px solid #879bb7;
+  background: linear-gradient(#f4f6fa, #d9dfec);
+  color: #17263b;
+  font-size: 15px;
+  font-weight: 700;
+}
+.reservation-entry-view .room-search-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-flow: row wrap;
+  align-items: stretch;
+  gap: 7px;
+  padding: 9px;
+  border-bottom: 1px solid #879bb7;
+  background: #d7dbe7;
+}
+.reservation-entry-view .room-search-toolbar button {
+  box-sizing: border-box;
+  flex: 1 1 110px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid #879bb7;
+  border-radius: 7px;
+  background: linear-gradient(#f8f9fc, #c2cadd);
+  color: #17263b;
+  font: 650 13px/1.2 "Segoe UI", Arial, sans-serif;
+  white-space: normal;
+}
+.reservation-entry-view .room-search-toolbar button[data-room-search-confirm] {
+  border-color: #1b5eaa;
+  background: linear-gradient(#347fc9, #1c5da5);
+  color: #fff;
+}
+.reservation-entry-view .room-search-toolbar button[data-room-search-close] {
+  flex: 0 1 90px;
+}
+.reservation-entry-view .room-search-toolbar button:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
+.reservation-entry-view .room-feature-bar {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: 145px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border-bottom: 1px solid #879bb7;
+  background: #c4d2e7;
+}
+.reservation-entry-view .room-feature-bar > strong {
+  color: #1a2d46;
+  font-size: 13px;
+}
+.reservation-entry-view .room-feature-picker { width: 100%; min-width: 0; }
+.reservation-entry-view .room-feature-picker summary {
+  height: 34px;
+  box-sizing: border-box;
+  border: 1px solid #879bb7;
+  border-radius: 4px;
+  background: #fff;
+}
+.reservation-entry-view .room-feature-picker summary::after {
+  width: 30px;
+  height: 32px;
+  border-left: 1px solid #aab9ce;
+  background: #e8edf5;
+  line-height: 32px;
+}
+.reservation-entry-view .room-search-status {
+  flex: 0 0 auto;
+  min-height: 28px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px 12px;
+  border-bottom: 1px solid #aebdd1;
+  background: #e8edf5;
+  color: #52647a;
+  font-size: 12px;
+}
+.reservation-entry-view .room-search-table-wrap {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 120px;
+  height: auto;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  scrollbar-width: thin;
+}
+.reservation-entry-view .room-search-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  font: 13px "Segoe UI", Arial, sans-serif;
+}
+.reservation-entry-view .room-search-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 11px 12px;
+  border: 0;
+  border-bottom: 1px solid #aab9ce;
+  background: #e1e5ed;
+  color: #5a687d;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .45px;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+.reservation-entry-view .room-search-table td {
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid #e3e9f1;
+  color: #17263b;
+  white-space: nowrap;
+}
+.reservation-entry-view .room-search-table tbody tr { cursor: pointer; }
+.reservation-entry-view .room-search-table tbody tr:hover { background: #edf4fc; }
+.reservation-entry-view .room-search-table tbody tr.is-selected {
+  background: #6b95d9;
+  color: #fff;
+  box-shadow: inset 3px 0 #173b77;
+}
+.reservation-entry-view .room-search-table tbody tr.is-selected td { color: #fff; }
+.reservation-entry-view .room-search-table tbody tr:focus-visible {
+  outline: 2px solid #173b77;
+  outline-offset: -2px;
+}
+@media (max-width: 760px) {
+  .reservation-entry-view .room-search-dialog {
+    width: calc(100vw - 18px);
+    max-width: calc(100vw - 18px);
+    height: min(820px, calc(100dvh - 24px));
+    max-height: calc(100dvh - 24px);
+    border-radius: 10px;
+  }
+  .reservation-entry-view .room-search-dialog .room-search-heading {
+    padding: 11px 13px;
+    font-size: 14px;
+  }
+  .reservation-entry-view .room-search-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+  }
+  .reservation-entry-view .room-search-toolbar button {
+    width: 100%;
+    min-height: 43px;
+    padding: 7px 5px;
+    font-size: 12px;
+  }
+  .reservation-entry-view .room-search-toolbar button[data-room-search-close] {
+    flex: initial;
+  }
+  .reservation-entry-view .room-feature-bar {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 8px;
+    min-height: 50px;
+    padding: 7px 10px;
+  }
+  .reservation-entry-view .room-feature-bar > strong { font-size: 12px; }
+  .reservation-entry-view .room-search-status {
+    min-height: 27px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .reservation-entry-view .room-search-table-wrap {
+    min-height: 140px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .reservation-entry-view .room-search-table { min-width: 600px; font-size: 12px; }
+  .reservation-entry-view .room-search-table th { padding: 10px 9px; font-size: 10px; }
+  .reservation-entry-view .room-search-table td { padding: 10px 9px; }
+}
