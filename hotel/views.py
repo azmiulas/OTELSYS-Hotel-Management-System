@@ -6433,59 +6433,6 @@ def night_audit(request):
 
 @login_required
 @require_http_methods(["GET", "POST"])
-def room_plan_check_in(request, pk, room_plan_id):
-    reservation = get_object_or_404(Reservation, pk=pk)
-    plan = get_object_or_404(
-        reservation.room_plans.select_related("room", "reservation"), pk=room_plan_id,
-    )
-    if request.method == "GET":
-        if plan.effective_status != Reservation.Status.RESERVED or not plan.room_id:
-            messages.error(request, _("Yalnızca oda atanmış bekleyen oda check-in yapılabilir."))
-            return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
-        if not reservation.has_all_rooms_assigned:
-            messages.error(request, _("Check-in öncesinde rezervasyonun tüm odalarını atayın."))
-            return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
-        return render(request, "hotel/room_plan_check_in.html", {
-            "reservation": reservation, "plan": plan,
-        })
-    with transaction.atomic():
-        day = lock_business_day()
-        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-        plans = list(
-            reservation.room_plans.select_for_update().select_related("room", "reservation").order_by("position")
-        )
-        plan = next((item for item in plans if item.pk == room_plan_id), None)
-        if not plan or not plan.room_id or plan.effective_status != Reservation.Status.RESERVED:
-            messages.error(request, _("Oda durumu değişti; check-in yapılamadı."))
-        elif len(plans) != reservation.room_count or any(item.room_id is None for item in plans):
-            messages.error(request, _("Check-in öncesinde rezervasyonun tüm odalarını atayın."))
-        elif reservation.status == Reservation.Status.CANCELLED:
-            messages.error(request, _("İptal edilmiş rezervasyona check-in yapılamaz."))
-        elif plan.effective_check_in > day.date or plan.effective_check_out <= day.date:
-            messages.error(request, _("Odanın konaklama tarihleri bugünkü iş gününü kapsamıyor."))
-        else:
-            Room.objects.select_for_update().get(pk=plan.room_id)
-            if not room_available_for_stay(
-                plan.room, plan.effective_check_in, plan.effective_check_out,
-                ignore_reservation_id=reservation.pk,
-            ):
-                messages.error(request, _("Oda bu tarihlerde müsait değil."))
-            else:
-                _initialize_room_statuses(reservation, plans)
-                previous_status = plan.effective_status
-                plan.status = Reservation.Status.CHECKED_IN
-                plan.checked_in_on = day.date
-                plan.save(update_fields=["status", "checked_in_on"])
-                _log_reservation_activity(
-                    reservation=reservation, user=request.user, room=plan.room,
-                    activity_code="ODA CHECKIN", description="Oda bazında check-in işlemi",
-                    old_value=previous_status, new_value=Reservation.Status.CHECKED_IN,
-                )
-                _sync_reservation_status(reservation, plans, day)
-                messages.success(request, _("Oda check-in işlemi tamamlandı."))
-    return redirect("rooms")
-
-
 def _initialize_room_statuses(reservation, plans):
     for plan in plans:
         if plan.status is None:
