@@ -2545,3 +2545,50 @@ body.reservation-entry-view {
 .reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > a {
   font-size: 14px !important;
 }
+
+
+/* Oda sekmesi: oda numarasını hücre içinde belirgin ve tam ortalı göster. */
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-picker-cell > [data-room-number-display] {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 28px 0 4px;
+  font-size: 21px !important;
+  font-weight: 700 !important;
+  line-height: 1;
+  text-align: center;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-picker-cell > button[data-room-picker-open] {
+  top: 50% !important;
+  right: 3px;
+  transform: translateY(-50%);
+  width: 30px;
+  min-width: 30px;
+  height: 38px;
+  min-height: 38px;
+  font-size: 15px !important;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td:has(input[type="date"]) {
+  min-width: 190px;
+  padding: 5px 7px !important;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td input[type="date"] {
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 165px;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 5px 8px !important;
+  border: 1px solid #aebed1 !important;
+  border-radius: 5px;
+  background: #fff !important;
+  color: #26384d !important;
+  font-size: 17px !important;
+  line-height: 1.25;
+}
