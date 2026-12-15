@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% translate "Tüm Rezervasyonlar" %} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_plan.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_plan.css' %}?v=2">{% endblock %}
 {% block content %}
 <section class="page reservation-plan-page reservation-plan" aria-label="{% translate 'Tüm Rezervasyonlar' %}">
   <header class="plan-heading">
@@ -121,7 +121,7 @@
   </div>{% endif %}
 </section>
 <script src="{% static 'hotel/reservation_plan_pickers.js' %}" defer></script>
-<script src="{% static 'hotel/reservation_plan.js' %}" defer></script>
+<script src="{% static 'hotel/reservation_plan.js' %}?v=2" defer></script>
 <dialog class="reservation-day-dialog" aria-label="{% translate 'Günlük rezervasyonlar' %}">
   <iframe title="{% translate 'Günlük rezervasyonlar' %}" data-reservation-day-frame></iframe>
 </dialog>
