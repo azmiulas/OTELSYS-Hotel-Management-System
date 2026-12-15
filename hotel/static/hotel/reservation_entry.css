@@ -2782,3 +2782,99 @@ body.reservation-entry-view {
 .reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody tr:nth-child(odd) td {
   background: #ffffff !important;
 }
+
+
+/* Mobile: Oda Tip ve Oda sekmeleri cercevesiz, satirlar kadar yuksek olsun. */
+@media (max-width: 760px) {
+  .reservation-entry [data-reservation-panel="room-type"]:not([hidden]),
+  .reservation-entry [data-reservation-panel="rooms"]:not([hidden]) {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  /* Oda Tip satirlari: dis kutu yok, yatay kaydirma korunur, dikey kesilme yok. */
+  .reservation-entry [data-reservation-panel="room-type"] [data-room-type-plan-list] {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .reservation-entry [data-reservation-panel="room-type"] .reservation-room-heading {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border-bottom: 1px solid #cbd7e5 !important;
+  }
+  .reservation-entry [data-reservation-panel="room-type"] .reservation-room-entry {
+    height: auto !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #d6dfeb !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Oda satirlari: tablo ve sarmalayici dikey olarak icerige gore uzar. */
+  .reservation-entry [data-reservation-panel="rooms"] .room-assignment-table-wrap {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .reservation-entry [data-reservation-panel="rooms"] .room-assignment-table {
+    height: auto !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border-collapse: collapse !important;
+  }
+  .reservation-entry [data-reservation-panel="rooms"] .room-assignment-table thead,
+  .reservation-entry [data-reservation-panel="rooms"] .room-assignment-table tbody,
+  .reservation-entry [data-reservation-panel="rooms"] .room-assignment-table tr {
+    height: auto !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .reservation-entry [data-reservation-panel="rooms"] .room-assignment-table th,
+  .reservation-entry [data-reservation-panel="rooms"] .room-assignment-table td {
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-top: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .reservation-entry .reservation-footer[data-room-total-footer] {
+    position: static !important;
+    flex: 0 0 auto !important;
+    width: 100%;
+    margin-top: 12px;
+  }
+}
