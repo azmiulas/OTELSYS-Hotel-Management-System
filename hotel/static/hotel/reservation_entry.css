@@ -2525,3 +2525,23 @@ body.reservation-entry-view {
     min-height: 38px;
   }
 }
+
+
+/* Oda sekmesi: büyütülen hücrelerle birlikte metin ve giriş yazıları da okunaklı ölçüde. */
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table th {
+  font-size: 13px !important;
+  line-height: 1.25;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td {
+  font-size: 15px !important;
+  line-height: 1.3;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > input:not([type="hidden"]),
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > select {
+  font-size: 16px !important;
+  line-height: 1.25;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > button,
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td > a {
+  font-size: 14px !important;
+}
