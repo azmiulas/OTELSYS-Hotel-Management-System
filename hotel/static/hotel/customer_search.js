@@ -211,7 +211,9 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || root.dataset.customerError);
       if (window.opener && !window.opener.closed) {
-        window.opener.location.assign(result.redirect_url);
+        // Return to the exact page that launched customer search (folio or reservation).
+        // Reloading it preserves its URL, selected room/plan and active screen context.
+        window.opener.location.reload();
         window.opener.focus();
         window.close();
       } else {
