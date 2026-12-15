@@ -25,6 +25,7 @@
         panels.forEach(panel => { panel.hidden = true; });
         creditPanel.textContent = "";
         if (selectButton) selectButton.disabled = true;
+        if (newReservationButton) { newReservationButton.disabled = true; delete newReservationButton.dataset.url; }
       }
     }
     count.textContent = `${visible} / ${rows.length}`;
@@ -41,7 +42,7 @@
     }
     if (newReservationButton) {
       newReservationButton.disabled = false;
-      newReservationButton.dataset.url = `/reservations/new/?customer=${encodeURIComponent(row.dataset.customerId)}`;
+      newReservationButton.dataset.url = `${newReservationButton.dataset.baseUrl}?customer=${encodeURIComponent(row.dataset.customerId)}`;
     }
   }
 
