@@ -49,12 +49,12 @@
       {% for day in dates %}
         <tr{% if day.date|date:"w" == "0" or day.date|date:"w" == "6" %} class="plan-weekend"{% endif %}>
           <th scope="row">{{ day.date|date:"d F Y l" }}</th><td></td><td>{{ day.capacity }}</td><td>{{ day.occupied }}</td><td>{{ day.empty }}</td><td>{{ day.occupancy|floatformat:2 }}</td>
-          <td>{{ day.guaranteed }}</td><td>{{ day.optional }}</td><td>{{ day.waitlist }}</td><td>{{ day.quota }}</td><td>{{ day.blocked_guaranteed }}</td><td>{{ day.blocked_quota }}</td>
-          <td>{{ day.arrivals }}</td><td>{{ day.departures }}</td><td>{{ day.people }}</td><td>{{ day.remaining }}</td><td>{{ day.ooo }}</td><td>{{ day.oos }}</td>
+          <td>{{ day.guaranteed }}</td><td>{{ day.optional }}</td><td>{{ day.waitlist }}</td><td>{{ day.quota }}</td><td>{{ day.blocked_guaranteed|default:"—" }}</td><td>{{ day.blocked_quota|default:"—" }}</td>
+          <td>{{ day.arrivals }}</td><td>{{ day.departures }}</td><td>{{ day.people }}</td><td>{{ day.remaining|default:"—" }}</td><td>{{ day.ooo|default:"—" }}</td><td>{{ day.oos|default:"—" }}</td>
         </tr>
       {% empty %}<tr><td colspan="18">{% translate "Geçerli bir tarih aralığı seçin." %}</td></tr>{% endfor %}
       </tbody>
-      <tfoot><tr><th colspan="2">{% translate "Toplam" %} ({{ date_form.start.value|default:selected_date|date:"d.m.Y" }} – {{ date_form.end.value|default:selected_date|date:"d.m.Y" }})</th>
+      <tfoot><tr><th colspan="2">{% translate "Toplam" %} ({{ start_date|date:"d.m.Y" }} – {{ end_date|date:"d.m.Y" }})</th>
         <td>{{ totals.capacity }}</td><td>{{ totals.occupied }}</td><td>{{ totals.empty }}</td><td>{{ totals.occupancy|floatformat:2 }}%</td>
         <td colspan="6">—</td><td>{{ totals.arrivals }}</td><td>{{ totals.departures }}</td><td>{{ totals.people }}</td><td colspan="3">—</td>
       </tr></tfoot>
