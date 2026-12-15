@@ -522,3 +522,57 @@ if (blockCalendarScroller) {
   document.addEventListener("dragend", stopAutoScroll);
   window.addEventListener("blur", stopAutoScroll);
 }
+
+
+/* Keyboard navigation: arrows move through the calendar and the arrival list. */
+const moveCalendarFocus = (current, direction) => {
+  const row = current.closest("tr");
+  const table = current.closest(".block-calendar");
+  if (!row || !table) return false;
+  const column = current.cellIndex;
+  const rows = [...table.tBodies[0].rows];
+  let index = rows.indexOf(row);
+  const step = direction === "up" ? -1 : direction === "down" ? 1 : 0;
+  if (step) {
+    for (index += step; index >= 0 && index < rows.length; index += step) {
+      const candidate = rows[index]?.cells[column];
+      if (candidate && !rows[index].hidden && candidate.matches("[data-grid-cell], [data-block-date-cell]")) {
+        candidate.focus({preventScroll:true});
+        candidate.scrollIntoView({block:"nearest",inline:"nearest"});
+        return true;
+      }
+    }
+    return false;
+  }
+  const cells = [...row.cells];
+  const cellIndex = cells.indexOf(current);
+  const next = cells[cellIndex + (direction === "left" ? -1 : 1)];
+  if (next && next.matches("[data-grid-cell], [data-block-date-cell]")) {
+    next.focus({preventScroll:true});
+    next.scrollIntoView({block:"nearest",inline:"nearest"});
+    return true;
+  }
+  return false;
+};
+document.querySelector(".block-calendar-wrap")?.addEventListener("keydown", event => {
+  if (!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)) return;
+  if (event.target.matches("input,select,textarea,button,a,[contenteditable=true]")) return;
+  const cell = event.target.closest("[data-grid-cell], [data-block-date-cell]");
+  if (!cell) return;
+  const direction = ({ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"})[event.key];
+  if (moveCalendarFocus(cell, direction)) event.preventDefault();
+});
+document.querySelector(".block-arrivals-table tbody")?.addEventListener("keydown", event => {
+  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+  if (event.target.matches("input,select,textarea,button,a")) return;
+  const current = event.target.closest("[data-arrival-row]");
+  if (!current) return;
+  const rows = [...document.querySelectorAll("[data-arrival-row]:not([hidden])")];
+  const index = rows.indexOf(current);
+  const next = rows[index + (event.key === "ArrowDown" ? 1 : -1)];
+  if (!next) return;
+  event.preventDefault();
+  next.focus();
+  selectArrival(next);
+  next.scrollIntoView({block:"nearest"});
+});
