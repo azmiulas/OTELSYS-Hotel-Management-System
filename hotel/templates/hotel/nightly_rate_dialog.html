@@ -1,0 +1,40 @@
+{% load i18n %}
+<dialog class="nightly-rate-dialog" data-nightly-dialog aria-labelledby="nightly-rate-title">
+  <form method="dialog" data-nightly-form>
+    {% csrf_token %}
+    <header class="nightly-rate-header">
+      <div>
+        <p class="nightly-rate-eyebrow">OTELSYS · {% translate "REZERVASYON" %}</p>
+        <h2 id="nightly-rate-title">{% translate "GÜNLÜK FİYAT" %}</h2>
+      </div>
+      <button class="nightly-rate-close" type="button" data-nightly-close aria-label="{% translate 'Kapat' %}">×</button>
+    </header>
+    <div class="nightly-rate-content">
+      <div class="nightly-rate-controls">
+        <label class="nightly-rate-channel">
+          <span>{% translate "Kanal Yönetimi" %}</span>
+          <select data-nightly-channel>
+            <option value="ECO">ECO</option>
+            <option value="MANUEL">{% translate "Manuel" %}</option>
+          </select>
+        </label>
+        <label class="nightly-rate-toggle">
+          <input type="checkbox" data-nightly-enabled>
+          <span>{% translate "Günlük fiyat var mı" %}</span>
+        </label>
+      </div>
+      <div class="nightly-rate-summary" data-nightly-summary></div>
+      <div class="nightly-rate-table-wrap">
+        <table class="nightly-rate-table">
+          <thead><tr><th>{% translate "TARİH" %}</th><th>{% translate "DÖVİZ" %}</th><th>{% translate "FİYAT" %}</th></tr></thead>
+          <tbody data-nightly-rows><tr><td colspan="3">{% translate "Fiyatlar yükleniyor…" %}</td></tr></tbody>
+        </table>
+      </div>
+      <p class="nightly-rate-message" data-nightly-message role="status" aria-live="polite"></p>
+    </div>
+    <footer class="nightly-rate-footer">
+      <button type="button" class="nightly-rate-cancel" data-nightly-close>{% translate "Vazgeç" %}</button>
+      <button type="button" class="nightly-rate-save" data-nightly-save>{% translate "Uygula" %}</button>
+    </footer>
+  </form>
+</dialog>
