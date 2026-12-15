@@ -7347,3 +7347,60 @@ def check_out(request, pk):
             if print_invoice:
                 return redirect(f"{reverse('room_invoice', args=[pk])}?print=1")
     return redirect("rooms")
+
+
+@login_required
+def guests_dashboard(request):
+    """List registered guests currently checked into the hotel."""
+    guests = Guest.objects.filter(
+        reservation__status=Reservation.Status.CHECKED_IN,
+    ).select_related(
+        "reservation", "room", "room_plan__room", "customer",
+    ).filter(
+        Q(room__isnull=False)
+        | Q(room_plan__room__isnull=False)
+        | Q(reservation__room__isnull=False)
+    )
+    search = request.GET.get("q", "").strip()
+    group = request.GET.get("group", "").strip()
+    country = request.GET.get("country", "").strip()
+    if search:
+        guests = guests.filter(
+            Q(room__number__icontains=search)
+            | Q(room_plan__room__number__icontains=search)
+            | Q(reservation__room__number__icontains=search)
+            | Q(reservation__reservation_id__icontains=search)
+            | Q(last_name__icontains=search) | Q(first_name__icontains=search)
+            | Q(reservation__guest_last_name__icontains=search)
+            | Q(reservation__guest_first_name__icontains=search)
+            | Q(reservation__agency__icontains=search)
+            | Q(reservation__reservation_group__icontains=search)
+            | Q(nationality__icontains=search)
+            | Q(turkish_identity_number__icontains=search)
+            | Q(document_number__icontains=search)
+            | Q(reservation__phone__icontains=search)
+        )
+    if group:
+        guests = guests.filter(reservation__reservation_group=group)
+    if country:
+        guests = guests.filter(nationality=country)
+    guests = guests.order_by(
+        "room__number", "room_plan__room__number", "reservation__room__number",
+        "reservation__reservation_id", "pk",
+    )
+    total_guests = guests.count()
+    total_rooms = guests.values("room_id", "room_plan__room_id", "reservation__room_id").distinct().count()
+    page_size = request.GET.get("page_size", "20")
+    if page_size not in {"20", "50", "100"}:
+        page_size = "20"
+    page_obj = Paginator(guests, int(page_size)).get_page(request.GET.get("page"))
+    countries = Guest.objects.filter(
+        reservation__status=Reservation.Status.CHECKED_IN,
+    ).exclude(nationality="").values_list("nationality", flat=True).distinct().order_by("nationality")
+    return render(request, "hotel/guests_dashboard.html", {
+        "page_obj": page_obj, "guests": page_obj.object_list,
+        "total_guests": total_guests, "total_rooms": total_rooms,
+        "search": search, "selected_group": group, "selected_country": country,
+        "group_choices": Reservation.ReservationGroup.choices,
+        "countries": countries, "page_size": page_size,
+    })
