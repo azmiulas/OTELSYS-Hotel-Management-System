@@ -7,7 +7,7 @@
     <div class="checkin-heading-title"><span class="checkin-heading-icon" aria-hidden="true">▣</span><div><p class="eyebrow">OTELSYS · ÖN BÜRO</p><h1>{% translate "Check-in Ekranı" %}</h1></div></div>
     <nav class="checkin-top-actions" aria-label="{% translate 'Check-in işlemleri' %}">
       <span class="checkin-top-action is-current">▣ {% translate "Oda Check-in" %}</span>
-      <a class="checkin-top-action" href="{% url 'reservation_screen' reservation.pk %}">▤ {% translate "Rezervasyon" %}</a>
+      <a class="checkin-top-action" href="{% url 'reservation_edit' reservation.pk %}">▤ {% translate "Rezervasyon" %}</a>
       <a class="checkin-top-action is-close" href="{% url 'reservation_detail' reservation.pk %}">× {% translate "Kapat" %}</a>
     </nav>
   </header>
