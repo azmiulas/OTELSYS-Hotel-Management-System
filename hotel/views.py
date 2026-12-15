@@ -3764,6 +3764,19 @@ def reservation_create(request):
         post_data,
         business_date=business_day.date,
     )
+    if request.method == "GET" and not walk_in:
+        customer_id = request.GET.get("customer", "")
+        if customer_id:
+            if not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18:
+                raise Http404
+            selected_customer = get_object_or_404(Customer, pk=customer_id)
+            form.initial.update({
+                "guest_first_name": selected_customer.first_name,
+                "guest_last_name": selected_customer.last_name,
+                "phone": selected_customer.phone or "",
+                "email": selected_customer.email or "",
+                "credit_type": selected_customer.credit_type or Reservation.CreditType.STANDARD,
+            })
     if request.method == "GET" and walk_in:
         room_id = request.GET["room"]
         room = Room.objects.filter(pk=room_id).first() if room_id.isascii() and room_id.isdigit() and len(room_id) <= 18 else None
