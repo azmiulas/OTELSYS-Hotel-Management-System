@@ -43,6 +43,20 @@
   if (discountField) discountField.setAttribute("inputmode", "decimal");
 
   const form = document.querySelector("#customer-form");
+  // Keep customer title and gender consistent when the title is explicitly changed.
+  const titleField = form.querySelector("#id_title");
+  const genderField = form.querySelector("#id_gender");
+  titleField?.addEventListener("change", () => {
+    if (!genderField) return;
+    const title = (titleField.value || "").trim().toLocaleLowerCase("tr-TR");
+    if (["bayan", "mrs."].includes(title)) {
+      genderField.value = "Kadın";
+      genderField.dispatchEvent(new Event("change", {bubbles: true}));
+    } else if (["bay", "mr."].includes(title)) {
+      genderField.value = "Erkek";
+      genderField.dispatchEvent(new Event("change", {bubbles: true}));
+    }
+  });
   const customerId = form.querySelector('input[name="customer"]');
   const deleteButton = document.querySelector("[data-customer-delete]");
   const deleteForm = document.querySelector("#customer-delete-form");
