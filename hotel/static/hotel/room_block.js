@@ -64,6 +64,8 @@ const applyArrivalFilters = () => {
     detailLink.hidden = true;
     selectedPanel.dataset.selectionUrl = "";
     selectedBody.replaceChildren();
+    const assignmentCount = document.querySelector("[data-block-assignment-count]");
+    if (assignmentCount) assignmentCount.textContent = "—";
     const emptyRow = document.createElement("tr");
     const emptyCell = document.createElement("td");
     emptyCell.className = "block-empty";
@@ -98,6 +100,8 @@ let selectionSequence = 0;
 const formatReservationRows = (reservation, availableNumbers = []) => {
   if (!selectedBody) return;
   selectedBody.replaceChildren();
+  const assignmentCount = document.querySelector("[data-block-assignment-count]");
+  if (assignmentCount) assignmentCount.textContent = `${reservation.assigned.length}/${reservation.room_count} oda`;
   for (const assigned of reservation.assigned) {
     const row = document.createElement("tr");
     row.className = "block-assigned-room";
