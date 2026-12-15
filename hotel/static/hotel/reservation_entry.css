@@ -2154,3 +2154,36 @@ body.reservation-entry-view {
   background-color: #e32636 !important;
   color: #ffffff !important;
 }
+
+
+/* Distinct secondary/primary actions in the shared daily-rate dialog. */
+.reservation-entry .daily-rate-dialog .daily-rate-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 -20px -20px;
+  padding: 13px 20px 16px;
+  border-top: 1px solid #e4ebf5;
+  background: rgba(250, 252, 255, .97);
+}
+.reservation-entry .daily-rate-dialog .daily-rate-actions button.daily-rate-cancel {
+  border: 1px solid #cbd7e7;
+  background: #fff;
+  color: #34445f;
+  box-shadow: none;
+}
+.reservation-entry .daily-rate-dialog .daily-rate-actions button.daily-rate-cancel:hover {
+  border-color: #aebed3;
+  background: #f2f6fb;
+}
+.reservation-entry .daily-rate-dialog .daily-rate-actions button.daily-rate-apply {
+  border-color: #075bd7;
+  background: linear-gradient(180deg, #1680f3 0%, #075bd7 100%);
+  color: #fff;
+}
+@media (max-width: 600px) {
+  .reservation-entry .daily-rate-dialog .daily-rate-actions {
+    margin: 0 -14px -14px;
+    padding: 11px 14px 14px;
+  }
+}
