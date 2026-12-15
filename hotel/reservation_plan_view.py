@@ -102,7 +102,7 @@ def reservation_plan(request):
     }
     totals["occupancy"] = (
         (Decimal(totals["occupied"]) * Decimal("100") / Decimal(totals["capacity"])).quantize(Decimal("0.01"))
-        if capacity else Decimal("0.00")
+        if totals["capacity"] else Decimal("0.00")
     )
     return render(request, "hotel/reservation_plan.html", {
         "date_form": form,
