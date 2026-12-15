@@ -5,6 +5,7 @@
   const count = document.querySelector("#customer-count");
   const panels = [...document.querySelectorAll("[data-history-panel]")];
   const selectButton = document.querySelector("#select-customer");
+  const newReservationButton = document.querySelector("#new-customer-reservation");
   const creditPanel = document.querySelector(".credit-panel");
   const assignmentForm = document.querySelector("[data-customer-assignment-form]");
   const selectionError = document.querySelector("#customer-selection-error");
@@ -37,6 +38,10 @@
       selectButton.disabled = false;
       selectButton.dataset.url = row.dataset.selectUrl;
       selectButton.dataset.customerId = row.dataset.customerId;
+    }
+    if (newReservationButton) {
+      newReservationButton.disabled = false;
+      newReservationButton.dataset.url = `/reservations/new/?customer=${encodeURIComponent(row.dataset.customerId)}`;
     }
   }
 
@@ -97,6 +102,11 @@
       }
     });
   });
+  if (newReservationButton) {
+    newReservationButton.addEventListener("click", () => {
+      if (newReservationButton.dataset.url) window.location.assign(newReservationButton.dataset.url);
+    });
+  }
   if (selectButton) {
     selectButton.addEventListener("click", async () => {
       if (!selectButton.dataset.url) return;
