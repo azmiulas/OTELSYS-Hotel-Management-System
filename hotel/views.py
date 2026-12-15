@@ -4684,10 +4684,33 @@ def _reservation_customer_context(reservation):
                 unassigned_guests.append(guest)
         room_distribution_complete = reservation.has_complete_room_guest_distribution
         room_guest_rows_ready = not unassigned_guests
+
+        # Older reservations may have room plans without planned_guest_count.
+        # Keep the customer grid populated per room: honor saved per-room counts,
+        # then distribute only the unallocated reservation guests across plans
+        # that do not yet have a saved count.
+        missing_count_plans = [plan for plan in room_plans if plan.planned_guest_count is None]
+        assigned_count = sum(
+            plan.planned_guest_count for plan in room_plans
+            if plan.planned_guest_count is not None
+        )
+        remaining_count = max(0, reservation.guest_count - assigned_count)
+        fallback_counts = {}
+        if missing_count_plans:
+            base_count, extra_count = divmod(remaining_count, len(missing_count_plans))
+            for index, plan in enumerate(missing_count_plans):
+                fallback_counts[plan.pk] = base_count + (1 if index < extra_count else 0)
+
         for plan in room_plans:
             plan_guests = guests_by_plan[plan.pk]
             drafts = {draft.slot_number: draft for draft in plan.guest_drafts.all()}
-            plan.guest_minimum = max(len(plan_guests), max(drafts, default=0))
+            planned_count = (
+                plan.planned_guest_count
+                if plan.planned_guest_count is not None
+                else fallback_counts.get(plan.pk, 0)
+            )
+            planned_count = max(len(plan_guests), planned_count, max(drafts, default=0))
+            plan.guest_minimum = planned_count
             rows = [
                 {
                     "guest": guest,
@@ -4719,7 +4742,7 @@ def _reservation_customer_context(reservation):
                         ) and reservation.guest_count > 1
                     ),
                 }
-                for index in range(len(plan_guests) + 1, plan.planned_guest_count + 1)
+                for index in range(len(plan_guests) + 1, planned_count + 1)
             )
             room_plan_sections.append({"plan": plan, "rows": rows})
     return {
