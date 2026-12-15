@@ -1,4 +1,5 @@
 import calendar
+import json
 import secrets
 from collections import defaultdict
 from datetime import date, timedelta
@@ -740,6 +741,97 @@ def reservation_screen(request, pk):
     form.fields["booking_status"].disabled = True
     form.initial["check_in"] = reservation.check_in
     return render(request, "hotel/reservation_form.html", {"form": form, "reservation": reservation, "status_form": status_form})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def reservation_nightly_rates(request, pk):
+    """Read and save the nightly prices attached to one reservation."""
+    reservation = get_object_or_404(Reservation, pk=pk)
+
+    if request.method == "GET":
+        saved = list(reservation.nightly_rates.order_by("service_date"))
+        by_date = {row.service_date.isoformat(): row for row in saved}
+        nights = []
+        cursor = reservation.check_in
+        while cursor < reservation.check_out:
+            row = by_date.get(cursor.isoformat())
+            nights.append({
+                "date": cursor.isoformat(),
+                "amount": str(row.amount) if row else "",
+            })
+            cursor += timedelta(days=1)
+        return JsonResponse({
+            "reservation": reservation.reservation_id,
+            "currency": reservation.currency,
+            "channel": saved[0].channel if saved else "ECO",
+            "enabled": bool(saved),
+            "nights": nights,
+        })
+
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse({"success": False, "message": _("Geçersiz fiyat verisi.")}, status=400)
+
+    if not isinstance(payload, dict) or not isinstance(payload.get("nights", []), list):
+        return JsonResponse({"success": False, "message": _("Geçersiz fiyat tablosu.")}, status=400)
+
+    enabled = payload.get("enabled") is True
+    channel = payload.get("channel", "ECO")
+    if channel not in {"ECO", "MANUEL"}:
+        return JsonResponse({"success": False, "message": _("Geçersiz kanal yönetimi seçimi.")}, status=400)
+
+    submitted = {}
+    for item in payload.get("nights", []):
+        if not isinstance(item, dict):
+            return JsonResponse({"success": False, "message": _("Geçersiz fiyat satırı.")}, status=400)
+        raw_date = item.get("date", "")
+        raw_amount = str(item.get("amount", "")).strip().replace(",", ".")
+        try:
+            service_date = date.fromisoformat(raw_date)
+        except (TypeError, ValueError):
+            return JsonResponse({"success": False, "message": _("Geçersiz konaklama tarihi.")}, status=400)
+        if service_date < reservation.check_in or service_date >= reservation.check_out:
+            return JsonResponse({"success": False, "message": _("Fiyat tarihi rezervasyon tarih aralığının dışında.")}, status=400)
+        if service_date in submitted:
+            return JsonResponse({"success": False, "message": _("Aynı tarih için birden fazla fiyat girilemez.")}, status=400)
+        if not raw_amount:
+            continue
+        try:
+            amount = Decimal(raw_amount)
+        except InvalidOperation:
+            return JsonResponse({"success": False, "message": _("Fiyat sayısal olmalıdır.")}, status=400)
+        if not amount.is_finite() or amount <= 0 or amount >= Decimal("100000000"):
+            return JsonResponse({"success": False, "message": _("Fiyat sıfırdan büyük ve geçerli olmalıdır.")}, status=400)
+        if amount != amount.quantize(Decimal("0.01")):
+            return JsonResponse({"success": False, "message": _("Fiyat en fazla iki ondalık basamak içerebilir.")}, status=400)
+        submitted[service_date] = amount
+
+    if enabled and not submitted:
+        return JsonResponse({"success": False, "message": _("Günlük fiyatı etkinleştirmek için en az bir geceye fiyat girin.")}, status=400)
+
+    with transaction.atomic():
+        locked = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if locked.check_in != reservation.check_in or locked.check_out != reservation.check_out:
+            return JsonResponse({"success": False, "message": _("Rezervasyon tarihleri değişmiş. Pencereyi yenileyip tekrar deneyin.")}, status=409)
+        ReservationNightlyRate.objects.filter(reservation=locked).delete()
+        if enabled:
+            ReservationNightlyRate.objects.bulk_create([
+                ReservationNightlyRate(
+                    reservation=locked,
+                    service_date=service_date,
+                    amount=amount,
+                    channel=channel,
+                )
+                for service_date, amount in sorted(submitted.items())
+            ])
+
+    return JsonResponse({
+        "success": True,
+        "message": _("Günlük fiyatlar kaydedildi."),
+        "count": len(submitted) if enabled else 0,
+    })
 
 @login_required
 def reservation_detail(request, pk):
