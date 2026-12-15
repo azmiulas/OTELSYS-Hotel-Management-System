@@ -2641,7 +2641,7 @@ body.reservation-entry-view {
 
 /* Yalnızca Oda sekmesi: Oda Tip planlarından gelen satır sayısına göre doğal yükseklikte uzar. */
 @media (max-width: 760px) {
-  .reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] {
+  .reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"]:not([hidden]) {
     display: block !important;
     flex: 0 0 auto !important;
     height: auto !important;
