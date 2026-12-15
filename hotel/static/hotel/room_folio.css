@@ -1338,8 +1338,9 @@ td [contenteditable="true"]:focus,
 
 
 
-/* Folio detail actions — match the existing Aston/folio palette and compact sizing. */
-.folio-details .folio-detail-actions {
+
+/* Folio detail actions — explicit per-action palette from the folio screen. */
+#folio-save-form .folio-detail-actions {
   display: flex !important;
   flex-flow: row wrap !important;
   align-items: center !important;
@@ -1348,61 +1349,60 @@ td [contenteditable="true"]:focus,
   width: 100%;
   margin: auto 0 0;
 }
-.folio-details .folio-detail-actions > button,
-.folio-details .folio-detail-actions > a {
+#folio-save-form .folio-detail-actions > button,
+#folio-save-form .folio-detail-actions > a {
   display: inline-flex !important;
   flex: 0 0 auto !important;
-  box-sizing: border-box;
-  align-items: center;
-  justify-content: center;
+  box-sizing: border-box !important;
+  align-items: center !important;
+  justify-content: center !important;
   width: auto !important;
   min-width: 0 !important;
   min-height: 24px !important;
   height: auto !important;
+  margin: 0 !important;
   padding: 3px 6px !important;
-  border: 1px solid #8aa0bf !important;
+  border: 1px solid #879bb7 !important;
   border-radius: 0 !important;
-  background: linear-gradient(#e9f1fb, #b0c7e4) !important;
-  color: #111 !important;
+  background: linear-gradient(180deg, #e8ebf3 0%, #c2cadd 100%) !important;
+  color: #080f1c !important;
   box-shadow: none !important;
   font: bold 11px Arial, sans-serif !important;
   line-height: normal !important;
-  text-align: center;
+  text-align: center !important;
   text-decoration: none !important;
-  white-space: nowrap;
+  white-space: nowrap !important;
   cursor: pointer;
 }
-.folio-details .folio-detail-actions > button[type="submit"] {
-  border: 1px solid #8aa0bf !important;
-  background: linear-gradient(#e9f1fb, #b0c7e4) !important;
-  color: #111 !important;
+#folio-save-form .folio-detail-actions > a:last-child {
+  border-color: #c5a66d !important;
+  background: linear-gradient(180deg, #fff7df 0%, #f8e2b9 100%) !important;
+  color: #080f1c !important;
 }
-.folio-details .folio-detail-actions > button:not(:disabled):hover,
-.folio-details .folio-detail-actions > a:hover,
-.folio-details .folio-detail-actions > button[type="submit"]:not(:disabled):hover {
-  border-color: #8aa0bf !important;
+#folio-save-form .folio-detail-actions > button:hover:not(:disabled),
+#folio-save-form .folio-detail-actions > a:hover {
+  border-color: #8195b4 !important;
   background: #fff1c8 !important;
-  color: #111 !important;
+  color: #080f1c !important;
   box-shadow: none !important;
 }
-.folio-details .folio-detail-actions > button:focus-visible,
-.folio-details .folio-detail-actions > a:focus-visible {
+#folio-save-form .folio-detail-actions > button:focus-visible,
+#folio-save-form .folio-detail-actions > a:focus-visible {
   outline: 1px dotted #245c98;
   outline-offset: 1px;
 }
-.folio-details .folio-detail-actions > button:disabled {
+#folio-save-form .folio-detail-actions > button:disabled {
   opacity: .6;
   cursor: not-allowed;
-  box-shadow: none !important;
 }
 @media (max-width: 760px) {
-  .folio-details .folio-detail-actions {
+  #folio-save-form .folio-detail-actions {
     justify-content: flex-end !important;
     gap: 2px !important;
     margin-top: auto;
   }
-  .folio-details .folio-detail-actions > button,
-  .folio-details .folio-detail-actions > a {
+  #folio-save-form .folio-detail-actions > button,
+  #folio-save-form .folio-detail-actions > a {
     min-height: 24px !important;
     padding: 3px 6px !important;
     font: bold 11px Arial, sans-serif !important;
