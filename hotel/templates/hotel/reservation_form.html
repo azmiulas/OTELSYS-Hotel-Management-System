@@ -232,7 +232,7 @@
           <tbody>
             {% for section in room_plan_sections %}
             {% for row in section.rows %}
-            <tr data-customer-room-position="{{ section.plan.position }}" data-customer-slot="{{ row.slot_number }}"{% if row.guest %} data-customer-occupied{% endif %} data-guest-edit-row data-update-url="{% if row.guest %}{% url 'reservation_guest_field' reservation.pk row.guest.pk %}{% else %}{% url 'reservation_room_guest_draft' reservation.pk section.plan.pk row.slot_number %}{% endif %}">
+            <tr data-customer-room-position="{{ section.plan.position }}" data-customer-slot="{{ row.slot_number }}"{% if row.guest %} data-customer-occupied data-customer-detail-url="{% url 'folio_guest' reservation.pk row.guest.pk %}"{% elif row.can_open_detail %} data-customer-detail-url="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk section.plan.pk row.slot_number %}"{% endif %} data-guest-edit-row data-update-url="{% if row.guest %}{% url 'reservation_guest_field' reservation.pk row.guest.pk %}{% else %}{% url 'reservation_room_guest_draft' reservation.pk section.plan.pk row.slot_number %}{% endif %}">
               <td>{{ section.plan.position }}</td>
               <td data-customer-room-picker-cell class="room-assignment-picker-cell">{% if section.plan.room %}{{ section.plan.room.number }}{% else %}{% translate "Oda atanmamış" %}{% endif %}<button type="button" hidden aria-label="{% translate 'Oda ara' %}" data-customer-room-picker-open{% if not room_options_editable %} disabled{% endif %}>...</button></td>
               <td>{{ row.slot_number }}</td>
