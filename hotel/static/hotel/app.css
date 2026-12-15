@@ -1335,3 +1335,56 @@ null
     min-height: 40px;
   }
 }
+
+
+/* OTELSYS modular check-in screen: visual layer only; existing guest formset and POST flow remain intact. */
+.checkin-workspace { width:100%; max-width:1500px; margin:0 auto; color:#1d2b45; font-family:"Segoe UI",Arial,sans-serif; }
+.checkin-window-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; }
+.checkin-heading-title { display:flex; align-items:center; gap:12px; }
+.checkin-heading-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:11px; background:#e4efff; color:#176bd1; font-size:24px; }
+.checkin-heading-title .eyebrow { margin:0 0 2px; color:#71819a; font-size:10px; font-weight:750; letter-spacing:.09em; }
+.checkin-heading-title h1 { margin:0; color:#1c3155; font-size:24px; line-height:1.2; }
+.checkin-top-actions { display:flex; flex-wrap:wrap; gap:7px; }
+.checkin-top-action { display:inline-flex; align-items:center; gap:7px; min-height:38px; padding:0 14px; border:1px solid #d4e0f0; border-radius:9px; background:#f8faff; color:#263b5e; font-size:13px; font-weight:700; text-decoration:none; }
+.checkin-top-action.is-current { border-color:#176bd1; background:#176bd1; color:#fff; }
+.checkin-top-action.is-close { color:#a43c49; }
+.checkin-summary { padding:16px; border:1px solid #d5e1f0; border-radius:13px; background:linear-gradient(145deg,#f7f9fd,#eaf1fb); box-shadow:0 2px 8px #27466d0b; }
+.checkin-room-line { display:grid; grid-template-columns:minmax(150px,1fr) repeat(3,minmax(130px,1.1fr)); gap:10px; align-items:center; padding-bottom:13px; border-bottom:1px solid #d8e2ef; }
+.checkin-room-picker { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:42px; padding:0 12px; border:1px solid #c6d8ef; border-radius:9px; background:#fff; color:#175bb1; font-size:17px; font-weight:800; text-decoration:none; }
+.checkin-room-picker-more { display:grid; place-items:center; width:27px; height:27px; border-radius:6px; background:#edf4ff; }
+.checkin-summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; padding-top:13px; }
+.checkin-readonly { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:37px; padding:6px 9px; border:1px solid #dce5f1; border-radius:8px; background:#f9fbfe; }
+.checkin-readonly span { color:#62728a; font-size:11px; font-weight:650; }
+.checkin-readonly strong { overflow-wrap:anywhere; color:#263a5a; font-size:12px; font-weight:700; text-align:right; }
+.checkin-readonly-note { margin:11px 2px 0; color:#71809a; font-size:11px; }
+.checkin-guest-form { margin-top:16px; padding:0; border:0; background:transparent; }
+.checkin-section-heading { display:flex; align-items:center; gap:9px; padding:0 0 10px; border-bottom:1px solid #dce5f1; }
+.checkin-section-heading h2 { margin:0; color:#1c4f96; font-size:17px; }
+.checkin-section-icon { display:grid; place-items:center; width:32px; height:32px; border-radius:9px; background:#e5efff; color:#176bd1; font-size:19px; }
+.checkin-editable-note { margin:10px 0 0; color:#71809a; font-size:12px; }
+.checkin-guest-grid { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:14px; margin-top:12px; }
+.checkin-guest-grid .guest-fields { min-width:0; padding:14px; border:1px solid #d3e0f0; border-radius:12px; background:#f7f9fc; box-shadow:0 2px 7px #24456b0a; }
+.checkin-guest-grid .guest-fields legend { padding:0 7px; color:#245a9e; font-size:14px; font-weight:750; }
+.checkin-guest-grid .guest-fields .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px 12px; }
+.checkin-guest-grid .guest-fields .field { min-width:0; margin:0; }
+.checkin-guest-grid .guest-fields label { display:block; margin-bottom:4px; color:#40516b; font-size:11px; font-weight:700; }
+.checkin-guest-grid .guest-fields input,.checkin-guest-grid .guest-fields select,.checkin-guest-grid .guest-fields textarea { box-sizing:border-box; width:100%; min-width:0; min-height:35px; padding:6px 9px; border:1px solid #cbd7e6; border-radius:7px; background:#fff; color:#253750; font:13px "Segoe UI",Arial,sans-serif; }
+.checkin-guest-grid .guest-fields input:focus,.checkin-guest-grid .guest-fields select:focus,.checkin-guest-grid .guest-fields textarea:focus { border-color:#4388df; outline:0; box-shadow:0 0 0 3px #4388df20; }
+.checkin-add-guest { margin-top:12px; min-height:36px; }
+.checkin-footer { position:sticky; bottom:0; z-index:3; display:flex; justify-content:flex-end; flex-wrap:wrap; gap:9px; margin-top:16px; padding:12px 0 4px; border-top:1px solid #dce5f1; background:linear-gradient(180deg,#f4f7fcf2,#edf2f9); }
+.checkin-footer .button { min-height:40px; padding:8px 17px; border-radius:8px; font-size:13px; font-weight:700; text-decoration:none; }
+.checkin-footer .checkin-submit { min-width:142px; background:#1268d9; border-color:#1268d9; color:#fff; }
+@media(max-width:900px) { .checkin-room-line { grid-template-columns:repeat(2,minmax(0,1fr)); } .checkin-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:640px) {
+ .checkin-window-heading { align-items:flex-start; }
+ .checkin-heading-title h1 { font-size:20px; }
+ .checkin-top-actions { width:100%; }
+ .checkin-top-action { flex:1 1 auto; justify-content:center; padding:0 8px; font-size:12px; }
+ .checkin-summary { padding:11px; }
+ .checkin-room-line,.checkin-summary-grid { grid-template-columns:minmax(0,1fr); gap:7px; }
+ .checkin-readonly { min-height:34px; }
+ .checkin-guest-grid { grid-template-columns:minmax(0,1fr); }
+ .checkin-guest-grid .guest-fields .form-grid { grid-template-columns:minmax(0,1fr); }
+ .checkin-footer { position:sticky; bottom:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .checkin-footer .button { width:100%; justify-content:center; }
+}
