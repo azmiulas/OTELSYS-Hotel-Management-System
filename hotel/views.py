@@ -662,7 +662,27 @@ def reservation_screen(request, pk):
     form.fields["check_in"].disabled = True
     form.fields["booking_status"].disabled = True
     form.initial["check_in"] = reservation.check_in
-    return render(request, "hotel/reservation_form.html", {"form": form, "reservation": reservation, "status_form": status_form})
+    saved_guests = list(reservation.guests.all())
+    customer_rows = []
+    row_count = max(1, reservation.guest_count, len(saved_guests))
+    for index in range(row_count):
+        guest = saved_guests[index] if index < len(saved_guests) else None
+        if index == 0 and guest is None:
+            first_name, last_name = reservation.guest_first_name, reservation.guest_last_name
+        elif guest is not None:
+            first_name, last_name = guest.first_name, guest.last_name
+        else:
+            first_name, last_name = "", ""
+        customer_rows.append({
+            "room_order": 1,
+            "room_number": reservation.room.number if reservation.room_id else "",
+            "first_name": first_name,
+            "last_name": last_name,
+        })
+    return render(request, "hotel/reservation_form.html", {
+        "form": form, "reservation": reservation, "status_form": status_form,
+        "customer_rows": customer_rows,
+    })
 
 @login_required
 def reservation_detail(request, pk):
