@@ -21,11 +21,28 @@
   <header class="topbar">
     <button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>
     <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}">OTELSYS <span>{% translate "ÖN BÜRO" %}</span></a>
+    {% if request.resolver_match.url_name == "rooms" %}
+    <nav class="rooms-primary-nav" aria-label="{% translate 'Ana modüller' %}">
+      <button type="button" disabled><span aria-hidden="true">♧</span>{% translate "Satış" %}</button>
+      <button type="button" disabled><span aria-hidden="true">◈</span>{% translate "Kanal Yönetimi" %}</button>
+      <a href="{% url 'rooms' %}" aria-current="page"><span aria-hidden="true">♙</span>{% translate "Ön Büro" %}</a>
+      <a target="_blank" rel="noopener" href="{% url 'housekeeping' %}"><span aria-hidden="true">⚒</span>{% translate "Oda Bakım" %}</a>
+      <a target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"><span aria-hidden="true">▤</span>{% translate "Kasa" %}</a>
+      <a href="{% url 'activity_log' %}?period=all"><span aria-hidden="true">⇄</span>{% translate "Hareketler" %}</a>
+      <a target="_blank" rel="noopener" href="{% url 'night_audit' %}"><span aria-hidden="true">▣</span>{% translate "Gün Sonu" %}</a>
+      <a href="{% url 'reports' %}"><span aria-hidden="true">▥</span>{% translate "Raporlar" %}</a>
+      <button type="button" disabled><span aria-hidden="true">⚙</span>{% translate "Araçlar" %}</button>
+      <button type="button" disabled><span aria-hidden="true">▣</span>{% translate "Cari" %}</button>
+      <a href="{% url 'help_assistant' %}"><span aria-hidden="true">ⓘ</span>{% translate "Yardım" %}</a>
+      <button type="button" disabled><span aria-hidden="true">☰</span>{% translate "Menü" %}</button>
+    </nav>
+    {% else %}
     <nav>
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">{% translate "Odalar" %}</a>
       <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %}</a>
       <a class="nav-action" target="_blank" rel="noopener" href="{% url 'reservation_create' %}">{% translate "Yeni rezervasyon" %}</a>
     </nav>
+    {% endif %}
     <div class="account">
       <span class="business-day-label">{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }} · {% translate "Saat" %}: {{ local_datetime|date:"H:i" }}</span>
       <span>{{ request.user.get_username }}</span>
