@@ -61,6 +61,7 @@ urlpatterns = [
     path("reservations/<int:pk>/room-plans/<int:room_plan_id>/guest-slots/<int:slot_number>/draft/", views.reservation_room_guest_draft, name="reservation_room_guest_draft"),
     path("reservations/<int:pk>/room-plans/<int:room_plan_id>/guest-slots/<int:slot_number>/select-customer/", views.reservation_guest_slot_customer, name="reservation_room_plan_guest_slot_customer"),
     path("reservations/<int:pk>/room-plans/<int:room_plan_id>/guest-slots/<int:row_number>/remove/", views.reservation_guest_slot_remove, name="reservation_room_plan_guest_slot_remove"),
+    path("guests/", views.guests_dashboard, name="guests_dashboard"),
     path("customers/identity-lookup/", views.customer_identity_lookup, name="customer_identity_lookup"),
     path("customers/new/", views.customer_entry, name="customer_create"),
     path("customers/<int:pk>/delete/", views.customer_delete, name="customer_delete"),

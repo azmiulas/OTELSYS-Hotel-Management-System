@@ -1,0 +1,67 @@
+{% extends "hotel/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Misafirler" %} · OTELSYS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/guests_dashboard.css' %}?v=2">{% endblock %}
+{% block content %}
+<section class="guests-dashboard">
+  <header class="guests-heading">
+    <h1><span aria-hidden="true">♙</span> {% translate "Misafirler" %}</h1>
+    <form method="get" class="guests-filters">
+      <label class="guest-search"><span aria-hidden="true">⌕</span><input type="search" name="q" value="{{ search }}" placeholder="{% translate 'Oda, Rez. No, Ad Soyad, Acente, Grup, Ülke, Kimlik, Telefon...' %}"></label>
+      <label class="guest-select"><strong>{% translate "Durum:" %}</strong><select name="status"><option value="all">{% translate "Tümü" %}</option><option value="inhouse" selected>{% translate "Konaklayan" %}</option></select></label>
+      <label class="guest-select"><strong>{% translate "Grup:" %}</strong><select name="group"><option value="">{% translate "Tümü" %}</option>{% for value,label in group_choices %}<option value="{{ value }}"{% if selected_group == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="guest-select"><strong>{% translate "Ülke:" %}</strong><select name="country"><option value="">{% translate "Tümü" %}</option>{% for value in countries %}<option value="{{ value }}"{% if selected_country == value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+      <input type="hidden" name="page_size" value="{{ page_size }}">
+      <button class="guest-action guest-search-button" type="submit"><span>⌕</span> {% translate "Ara" %}</button>
+      <a class="guest-action guest-clear-button" href="{% url 'guests_dashboard' %}"><span>⟳</span> {% translate "Temizle" %}</a>
+      <a class="guest-action guest-new-button" href="{% url 'customer_create' %}"><span>＋</span> {% translate "Yeni" %}</a>
+    </form>
+  </header>
+
+  <div class="guests-table-shell">
+    <table class="guests-table">
+      <thead><tr>
+        <th class="select-col"><input type="checkbox" aria-label="{% translate 'Tümünü seç' %}" data-select-all></th>
+        <th>{% translate "Oda" %} ↑</th><th>{% translate "Rez. No" %}</th><th>{% translate "Soyad" %}</th><th>{% translate "Ad" %}</th>
+        <th>{% translate "Grup" %}</th><th class="agency-col">{% translate "Acente" %}</th><th>{% translate "Giriş Tarihi" %}</th>
+        <th>{% translate "Çıkış Tarihi" %}</th><th>{% translate "Pans." %}</th><th>{% translate "Uyruk" %}</th>
+        <th class="room-type-col">♧</th><th>{% translate "Oda Tipi" %}</th><th>{% translate "Müşteri" %}</th>
+        <th>{% translate "Ünvan" %}</th><th>{% translate "Doğum Tarihi" %}</th><th>{% translate "Kişi" %}</th><th class="phone-col">☎</th>
+      </tr></thead>
+      <tbody>
+      {% for guest in guests %}
+        <tr tabindex="0" data-guest-row data-detail-url="{% url 'folio_guest' guest.reservation_id guest.pk %}">
+          <td class="select-col"><input type="checkbox" aria-label="{% blocktranslate with name=guest.first_name surname=guest.last_name %}Select {{ name }} {{ surname }}{% endblocktranslate %}" data-guest-select></td>
+          <td class="room-number">{% if guest.room %}{{ guest.room.number }}{% elif guest.room_plan and guest.room_plan.room %}{{ guest.room_plan.room.number }}{% elif guest.reservation.room %}{{ guest.reservation.room.number }}{% else %}—{% endif %}</td>
+          <td>{{ guest.reservation.reservation_id }}</td><td>{{ guest.last_name }}</td><td>{{ guest.first_name }}</td>
+          <td>{{ guest.reservation.get_reservation_group_display|default:"—" }}</td><td class="agency-cell" title="{{ guest.reservation.agency }}">{{ guest.reservation.agency|default:"—" }}</td>
+          <td>{{ guest.reservation.check_in|date:"d.m.Y" }}</td><td>{{ guest.reservation.check_out|date:"d.m.Y" }}</td>
+          <td>{{ guest.reservation.board|default:"—" }}</td><td><span class="nationality-code">{{ guest.nationality|default:"—" }}</span></td>
+          <td class="room-icon">♧</td><td>{% if guest.room %}{{ guest.room.room_type }}{% elif guest.room_plan and guest.room_plan.room %}{{ guest.room_plan.room.room_type }}{% elif guest.reservation.room %}{{ guest.reservation.room.room_type }}{% else %}—{% endif %}</td>
+          <td class="customer-check"><input type="checkbox" tabindex="-1" disabled{% if guest.customer_id %} checked{% endif %} aria-label="{% translate 'Kayıtlı müşteri' %}"></td>
+          <td>{{ guest.title|default:"—" }}</td><td>{{ guest.birth_date|date:"d.m.Y" }}</td><td>{{ guest.reservation.guest_count }}</td>
+          <td class="phone-col">{% if guest.reservation.phone %}<a href="tel:{{ guest.reservation.phone }}" aria-label="{{ guest.reservation.phone }}">☎</a>{% else %}—{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="18" class="guests-empty">{% translate "Şu anda konaklayan misafir bulunmuyor." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="guests-footer">
+    <strong>{% translate "Toplam:" %} {{ total_guests }} {% translate "misafir" %}</strong>
+    <div class="guest-pagination">
+      <span class="guest-stat">♧ <strong>{{ total_rooms }}</strong> {% translate "Oda" %}</span>
+      <span class="guest-stat">♙ <strong>{{ total_guests }}</strong> {% translate "Kişi" %}</span>
+      <nav aria-label="{% translate 'Sayfalar' %}">
+        {% if page_obj.has_previous %}<a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&page=1">«</a><a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&page={{ page_obj.previous_page_number }}">‹</a>{% else %}<span>«</span><span>‹</span>{% endif %}
+        <b>{{ page_obj.number }}</b>
+        {% if page_obj.has_next %}<a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&page={{ page_obj.next_page_number }}">›</a><a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&page={{ page_obj.paginator.num_pages }}">»</a>{% else %}<span>›</span><span>»</span>{% endif %}
+      </nav>
+      <form method="get" class="guest-page-size"><input type="hidden" name="q" value="{{ search }}"><input type="hidden" name="group" value="{{ selected_group }}"><input type="hidden" name="country" value="{{ selected_country }}"><label>{% translate "Sayfada" %} <select name="page_size" onchange="this.form.submit()"><option value="20"{% if page_size == "20" %} selected{% endif %}>20</option><option value="50"{% if page_size == "50" %} selected{% endif %}>50</option><option value="100"{% if page_size == "100" %} selected{% endif %}>100</option></select> {% translate "kayıt" %}</label></form>
+    </div>
+  </footer>
+</section>
+<script src="{% static 'hotel/guests_dashboard.js' %}?v=1" defer></script>
+{% endblock %}
