@@ -75,3 +75,11 @@
   .guests-footer{flex-wrap:wrap}
   .guest-pagination{flex-wrap:wrap}
 }
+
+
+/* Keyboard-accessible row selection */
+.guests-table tbody tr[data-guest-row] { cursor:pointer; }
+.guests-table tbody tr[data-guest-row]:hover > td { background:#f1f6ff; }
+.guests-table tbody tr[data-guest-row].is-selected > td { background:#e6f0ff; color:#173f78; }
+.guests-table tbody tr[data-guest-row]:focus-visible { outline:2px solid #1768df; outline-offset:-2px; }
+.guests-table tbody tr[data-guest-row].is-selected .room-number { color:#0e58c5; font-weight:800; }
