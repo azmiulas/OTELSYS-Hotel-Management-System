@@ -76,7 +76,7 @@
         <th>EB.Kalan</th><th>OOO</th><th>OOS</th>
       </tr></thead>
       <tbody>{% for day in dates %}
-        <tr data-reservation-day-url="{% url 'reservation_day_list' day.date|date:'Y-m-d' %}"{% if day.date|date:"w" == "0" or day.date|date:"w" == "6" %} class="plan-weekend"{% endif %}>
+        <tr tabindex="0" data-reservation-day-url="{% url 'reservation_day_list' day.date|date:'Y-m-d' %}"{% if day.date|date:"w" == "0" or day.date|date:"w" == "6" %} class="plan-weekend"{% endif %}>
           <th scope="row">{{ day.date|date:"d F Y l" }}</th>
           <td data-label="{% translate 'Özel Gün' %}">{{ day.special_day }}</td>
           <td data-label="{% translate 'Kapasite' %}">{{ day.capacity }}</td>
