@@ -175,6 +175,11 @@ class RoomTypeRate(models.Model):
 
 
 class ReservationNightlyRate(models.Model):
+    CHANNEL_CHOICES = [
+        ("ECO", _("ECO")),
+        ("MANUEL", _("Manuel")),
+    ]
+    channel = models.CharField(_("Kanal yönetimi"), max_length=20, choices=CHANNEL_CHOICES, default="ECO")
     reservation = models.ForeignKey(
         Reservation, on_delete=models.CASCADE, related_name="nightly_rates",
     )
