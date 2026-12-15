@@ -226,7 +226,7 @@ guestRows?.addEventListener("click", (event) => {
   event.preventDefault();
   selectGuestRow(row);
   if (event.detail >= 2) {
-    const link = target.closest("a[href*="/guests/"]") || row.querySelector('a[href*="/guests/"]');
+    const link = target.closest('a[href*="/guests/"]') || row.querySelector('a[href*="/guests/"]');
     if (link) window.open(link.href, "_blank", "noopener");
   }
 }, true);
