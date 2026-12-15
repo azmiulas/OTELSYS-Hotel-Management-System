@@ -68,8 +68,18 @@
     </div>
     <div class="reservation-shortcuts"><button type="button" disabled>Max</button><button type="button" disabled>{% translate "▥ Doluluk" %}</button></div>
     <nav class="reservation-tabs" aria-label="{% translate 'Rezervasyon detay sekmeleri' %}">
-      <span aria-current="page">{% translate "Oda Tip" %}</span><button type="button" disabled>{% translate "Oda" %}</button><button type="button" disabled>{% translate "Müşteri" %}</button><button type="button" disabled>{% translate "Demirbaş" %}</button><button type="button" disabled>{% translate "Özel İstek" %}</button><button type="button" disabled>{% translate "Not" %}</button><button type="button" disabled>Transfer</button><button type="button" disabled>{% translate "Dosya" %}</button><button type="button" disabled>{% translate "Açıklamalar" %}</button><button type="button" disabled>{% translate "Günlük Fiyat" %}</button><button type="button" disabled>{% translate "Erken Ödeme" %}</button><button type="button" disabled>{% translate "Folyo" %}</button><button type="button" disabled>{% translate "Fatura" %}</button><button type="button" disabled>{% translate "Fiyat Kontrol" %}</button>
+      <span aria-current="page" data-room-type-tab>{% translate "Oda Tip" %}</span><button type="button" disabled>{% translate "Oda" %}</button><button type="button" data-customer-tab aria-pressed="false">{% translate "Müşteri" %}</button><button type="button" disabled>{% translate "Demirbaş" %}</button><button type="button" disabled>{% translate "Özel İstek" %}</button><button type="button" disabled>{% translate "Not" %}</button><button type="button" disabled>Transfer</button><button type="button" disabled>{% translate "Dosya" %}</button><button type="button" disabled>{% translate "Açıklamalar" %}</button><button type="button" disabled>{% translate "Günlük Fiyat" %}</button><button type="button" disabled>{% translate "Erken Ödeme" %}</button><button type="button" disabled>{% translate "Folyo" %}</button><button type="button" disabled>{% translate "Fatura" %}</button><button type="button" disabled>{% translate "Fiyat Kontrol" %}</button>
     </nav>
+    <section class="reservation-customer-panel" data-customer-panel hidden>
+      <div class="reservation-customer-table-wrap">
+        <table class="reservation-customer-table">
+          <thead><tr><th>ODA SIRASI</th><th>ODA</th><th>SIRA</th><th>SOYAD</th><th>AD</th><th>M.DETAY</th><th>ARAÇ PLAKA</th><th>M.ARAMA</th><th>M.SİL</th></tr></thead>
+          <tbody data-customer-rows>
+          {% for guest in customer_rows %}<tr><td>{{ guest.room_order }}</td><td>{{ guest.room_number }}</td><td>{{ forloop.counter }}</td><td>{{ guest.last_name }}</td><td>{{ guest.first_name }}</td><td>…</td><td></td><td>…</td><td>…</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
     <section class="reservation-rooms" aria-label="{% translate 'Oda bilgileri' %}">
       <div class="reservation-room-fields">
         {% include "hotel/reservation_entry_field.html" with field=form.room_type %}
@@ -83,13 +93,46 @@
       <div class="reservation-room-actions"><button type="button" disabled>R</button><button type="button" disabled>+</button><button type="button" disabled>X</button><button type="button" disabled>{% translate "G.Fiyat" %}</button><button type="button" disabled>F</button></div>
     </section>
   </div>
-  <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation.status == "Check-in" %}{% translate "Gerçekleşmiş giriş tarihi sabittir; çıkış tarihi değiştirilebilir." %}{% elif reservation.status == "Rezervasyon" %}{% translate "Giriş ve çıkış tarihleri değiştirilebilir." %}{% endif %}</span></footer>
+  <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong data-room-total data-currency="{% if reservation %}{{ reservation.currency }}{% else %}TRY{% endif %}">—</strong></span></footer>
 </form>
 {% if not modal %}<button type="button" class="reservation-restore" data-window-restore hidden>{% translate "REZERVASYON EKRANI" %}</button>{% endif %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   const form = document.querySelector("[data-reservation-form]");
   if (!form) return;
+  const customerTab = form.querySelector("[data-customer-tab]");
+  const customerPanel = form.querySelector("[data-customer-panel]");
+  const roomTypeTab = form.querySelector("[data-room-type-tab]");
+  if (customerTab && customerPanel && roomTypeTab) {
+    customerTab.addEventListener("click", function () {
+      customerPanel.hidden = false;
+      form.querySelector(".reservation-rooms").hidden = true;
+      customerTab.setAttribute("aria-pressed", "true");
+      customerTab.classList.add("is-active");
+      roomTypeTab.setAttribute("aria-current", "false");
+      roomTypeTab.classList.remove("is-active");
+    });
+  }
+  const total = form.querySelector("[data-room-total]");
+  const price = form.querySelector("[name=price]");
+  const roomCount = form.querySelector("[name=room_count]");
+  const currency = form.querySelector("[name=currency]");
+  const updateTotal = function () {
+    if (!total || !price || !arrival || !departure) return;
+    const nightly = Number(String(price.value || "0").replace(",", "."));
+    const rooms = Math.max(1, Number(roomCount && roomCount.value || "1"));
+    const start = arrival.value ? new Date(arrival.value + "T12:00:00") : null;
+    const end = departure.value ? new Date(departure.value + "T12:00:00") : null;
+    const nights = start && end ? Math.max(0, Math.round((end - start) / 86400000)) : 0;
+    const amount = nightly * rooms * nights;
+    const code = currency ? currency.value : total.dataset.currency || "TRY";
+    total.textContent = new Intl.NumberFormat("tr-TR", {minimumFractionDigits:2, maximumFractionDigits:2}).format(amount) + " " + code;
+  };
+  [price, roomCount, currency, arrival, departure].filter(Boolean).forEach(function (field) {
+    field.addEventListener("input", updateTotal);
+    field.addEventListener("change", updateTotal);
+  });
+  updateTotal();
   const days = form.querySelector("[name=stay_days]");
   const arrival = form.querySelector("[name=check_in]");
   const departure = form.querySelector("[name=check_out]");
