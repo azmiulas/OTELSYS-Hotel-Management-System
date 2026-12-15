@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n l10n %}
 {% block title %}{% if reservation %}{% translate "Rezervasyon" %} {{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}?v=room-tab-hidden-fix-20261215"><script src="{% static 'hotel/reservation_window_controls.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}?v=oda-tab-no-frame-20261215"><script src="{% static 'hotel/reservation_window_controls.js' %}" defer></script>{% endblock %}
 {% block content %}
 <form method="post" class="reservation-entry" data-close-href="{% url 'rooms' %}" data-reservation-form{% if is_new_reservation %} data-new-reservation="true"{% endif %}{% if reservation and reservation.status == "Iptal" or reservation and reservation.booking_status == "cancelled" or form.data.booking_status == "cancelled" %} data-booking-cancelled="true"{% endif %}{% if request.GET.tab == "customers" %} data-initial-tab="customers"{% elif request.GET.tab == "rooms" %} data-initial-tab="rooms"{% endif %}>
   {% csrf_token %}
