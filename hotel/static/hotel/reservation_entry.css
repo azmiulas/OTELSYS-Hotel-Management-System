@@ -2720,3 +2720,65 @@ body.reservation-entry-view {
 .reservation-entry .reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody tr:last-child td {
   border-bottom: 1px solid #9eafc5 !important;
 }
+
+
+/* ODA SEKME: dis panel/kutu cercevelerini tamamen kaldir. Oda Tip plan alanina dokunma. */
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"],
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"]::before,
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"]::after {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] > .room-assignment-table-wrap {
+  display: block !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border-collapse: collapse !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table thead,
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody,
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tr {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table th {
+  border: 0 !important;
+  border-bottom: 1px solid #cbd7e5 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #e7eef8 !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table td {
+  border: 0 !important;
+  border-bottom: 1px solid #d6dfeb !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody tr:nth-child(even) td {
+  background: #f1f6fc !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody tr:nth-child(odd) td {
+  background: #ffffff !important;
+}
