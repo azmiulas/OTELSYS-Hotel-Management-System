@@ -31,6 +31,7 @@
         panel.setAttribute("aria-hidden", "true");
       }
     });
+    form.dispatchEvent(new CustomEvent("reservation-tab-activated", { detail: { name: activeName } }));
     if (focusTab) target.focus();
   };
 
