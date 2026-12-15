@@ -3465,3 +3465,52 @@ body.reservation-entry-view {
   color: #7b8795 !important;
   opacity: 1 !important;
 }
+
+
+/* Unified date controls: room-plan fields and room-assignment date cells
+   use the same custom control language as the STD/TWN plan inputs. */
+.reservation-entry .entry-control input[type="date"],
+.reservation-entry .reservation-room-entry input[type="date"],
+.reservation-entry .reservation-rooms input[type="date"],
+.reservation-entry .reservation-rooms input[data-single-room-date] {
+  box-sizing: border-box !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 6px 9px !important;
+  border: 1px solid #cbd7e7 !important;
+  border-radius: 7px !important;
+  background-color: #fff !important;
+  color: #253650 !important;
+  font: 500 12px "Segoe UI", Arial, sans-serif !important;
+  line-height: 1.2 !important;
+  box-shadow: 0 1px 2px rgba(31, 58, 99, .04) !important;
+  vertical-align: middle !important;
+}
+.reservation-entry .entry-control input[type="date"]:focus,
+.reservation-entry .reservation-room-entry input[type="date"]:focus,
+.reservation-entry .reservation-rooms input[type="date"]:focus,
+.reservation-entry .reservation-rooms input[data-single-room-date]:focus {
+  border-color: #3985e8 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(20, 115, 230, .11) !important;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td:has(input[type="date"]) {
+  min-width: 150px !important;
+  padding: 5px 7px !important;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] .room-assignment-table tbody td input[type="date"] {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 6px 9px !important;
+  border-radius: 7px !important;
+  font: 500 12px "Segoe UI", Arial, sans-serif !important;
+}
+.reservation-entry .reservation-rooms input[type="date"]:disabled {
+  background-color: #f1f4f8 !important;
+  color: #7b8795 !important;
+  opacity: 1 !important;
+}
