@@ -3514,3 +3514,34 @@ body.reservation-entry-view {
   color: #7b8795 !important;
   opacity: 1 !important;
 }
+
+
+/* FINAL CONSISTENCY OVERRIDE: both Check-in and Check-out date inputs in
+   every room-plan row must receive identical dimensions and appearance. */
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] table input[type="date"],
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] [data-room-assignment-rows] input[type="date"],
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] input[data-single-room-date] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 9px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #26384d !important;
+  font: 500 13px "Segoe UI", Arial, sans-serif !important;
+  line-height: 1.25 !important;
+  box-shadow: 0 1px 2px rgba(25,45,70,.06) !important;
+  vertical-align: middle !important;
+}
+.reservation-entry .reservation-rooms[data-reservation-panel="rooms"] table input[type="date"]:disabled {
+  background: #f1f4f8 !important;
+  color: #7b8795 !important;
+  opacity: 1 !important;
+}
