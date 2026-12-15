@@ -226,7 +226,9 @@ guestRows?.addEventListener("click", (event) => {
   event.preventDefault();
   selectGuestRow(row);
   if (event.detail >= 2) {
-    const link = target.closest('a[href*="/guests/"]') || row.querySelector('a[href*="/guests/"]');
+    // Future reservations may link an empty guest slot rather than an
+    // existing /guests/<id>/ record. Open either destination in a new tab.
+    const link = target.closest("a") || row.querySelector("a");
     if (link) window.open(link.href, "_blank", "noopener");
   }
 }, true);
