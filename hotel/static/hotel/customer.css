@@ -1832,3 +1832,47 @@ tr.selected .rc-row-check:after { content:"✓"; display:block; color:white; fon
  .rc-filterbar.show-mobile-filters .rc-filter { display:flex !important; }
  .rc-filterbar.show-mobile-filters .rc-mobile-filter { grid-column:2; }
 }
+
+
+/* Mobile customer details: keep every saved label paired with its own value.
+   The two desktop definition lists must stack on narrow screens instead of
+   occupying separate tiny grid columns. */
+@media (max-width:760px) {
+  .rc-customer-summary {
+    grid-template-columns:42px minmax(0,1fr);
+    align-items:start;
+    gap:10px 9px;
+    padding:11px 12px 13px;
+  }
+  .rc-summary-name {
+    grid-column:2;
+    min-width:0;
+    align-self:center;
+  }
+  .rc-summary-name strong {
+    overflow-wrap:anywhere;
+    white-space:normal;
+  }
+  .rc-customer-summary dl {
+    grid-column:1 / -1;
+    display:grid;
+    grid-template-columns:minmax(105px, 38%) minmax(0,1fr);
+    align-items:start;
+    gap:7px 10px;
+    min-width:0;
+    font-size:12px;
+    line-height:1.35;
+  }
+  .rc-customer-summary dt {
+    min-width:0;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  .rc-customer-summary dd {
+    min-width:0;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    overflow:visible;
+    text-overflow:clip;
+  }
+}
