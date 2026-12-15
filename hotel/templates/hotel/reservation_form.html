@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% if reservation %}{% translate "Rezervasyon" %} {{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css' %}"><link rel="stylesheet" href="{% static 'hotel/nightly_rate_dialog.css' %}"><script src="{% static 'hotel/nightly_rate_dialog.js' %}" defer></script>{% endblock %}
 {% block content %}
 <form method="post" class="reservation-entry" data-reservation-form>
   {% csrf_token %}
@@ -80,11 +80,12 @@
         {% include "hotel/reservation_entry_field.html" with field=form.price %}
         {% include "hotel/reservation_entry_field.html" with field=form.currency %}
       </div>
-      <div class="reservation-room-actions"><button type="button" disabled>R</button><button type="button" disabled>+</button><button type="button" disabled>X</button><button type="button" disabled>{% translate "G.Fiyat" %}</button><button type="button" disabled>F</button></div>
+      <div class="reservation-room-actions"><button type="button" disabled>R</button><button type="button" disabled>+</button><button type="button" disabled>X</button><button type="button" data-nightly-open data-endpoint="{% url 'reservation_nightly_rates' reservation.pk %}">{% translate "G.Fiyat" %}</button><button type="button" disabled>F</button></div>
     </section>
   </div>
   <footer class="reservation-footer"><span>{% translate "Oda Toplamı:" %} <strong>—</strong></span><span>{% if reservation.status == "Check-in" %}{% translate "Gerçekleşmiş giriş tarihi sabittir; çıkış tarihi değiştirilebilir." %}{% elif reservation.status == "Rezervasyon" %}{% translate "Giriş ve çıkış tarihleri değiştirilebilir." %}{% endif %}</span></footer>
 </form>
+{% include "hotel/nightly_rate_dialog.html" %}
 {% if not modal %}<button type="button" class="reservation-restore" data-window-restore hidden>{% translate "REZERVASYON EKRANI" %}</button>{% endif %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
