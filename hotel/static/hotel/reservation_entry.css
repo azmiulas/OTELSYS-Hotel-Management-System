@@ -3151,3 +3151,48 @@ body.reservation-entry-view {
 .reservation-entry .reservation-customer-table a {
   white-space: nowrap !important;
 }
+
+
+/* CUSTOMER TAB FIX: hidden draft table must never override the HTML hidden attribute.
+   Keep the saved guest list naturally tall; only horizontal overflow belongs to its wrapper. */
+.reservation-entry section.reservation-customers [data-new-guest-table][hidden],
+.reservation-entry section.reservation-customers .room-assignment-table-wrap[hidden] {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  .reservation-entry section.reservation-customers[data-reservation-panel="customers"]:not([hidden]) {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .reservation-entry section.reservation-customers[data-reservation-panel="customers"] > .room-assignment-table-wrap:not([hidden]) {
+    display: block !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+  .reservation-entry section.reservation-customers .reservation-customer-table {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .reservation-entry .reservation-footer[data-room-total-footer] {
+    position: static !important;
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-height: 34px !important;
+    height: auto !important;
+    margin: 8px 0 0 !important;
+    clear: both !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+  }
+}
