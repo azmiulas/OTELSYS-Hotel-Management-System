@@ -48,7 +48,7 @@
     </div>
   </section>
 
-  <form id="checkin-guest-form" class="checkin-guest-form" method="post" data-check-in-form data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">
+  <form id="checkin-guest-form" class="checkin-guest-form" method="post"{% if modal %} action="?modal=1"{% endif %} data-check-in-form data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">
     {% csrf_token %}
     <div class="checkin-section-heading"><span class="checkin-section-icon" aria-hidden="true">♟</span><h2>{% translate "Misafir" %}</h2></div>
     {% if formset.non_form_errors %}<div class="form-errors">{{ formset.non_form_errors }}</div>{% endif %}
