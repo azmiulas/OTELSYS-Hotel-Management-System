@@ -1972,3 +1972,67 @@ td [contenteditable="true"]:focus,
 .folio-view #folio-save-form .folio-detail-actions > button:first-child {
   background-image: none !important;
 }
+
+
+/* Corrected folio palette: pale-blue popup surfaces with white working areas. */
+.folio-view,
+.folio-view .workspace-inner,
+.folio-view .folio-page,
+.folio-view .folio {
+  background: #e5f3fe !important;
+}
+.folio-view .folio-title,
+.folio-view .folio-toolbar,
+.folio-view .folio-guests,
+.folio-view .folio-details,
+.folio-view .folio-ledger,
+.folio-view .folio-pagination,
+.folio-view .folio-filters,
+.folio-view .folio-ledger-footer,
+.folio-view .folio-statusbar,
+.folio-view .folio-note,
+.folio-view .folio-room-identity,
+.folio-view .folio-room-balances,
+.folio-view .folio-guests::before,
+.folio-view .folio-details::before,
+.folio-view .folio-ledger-body::before {
+  background: #e5f3fe !important;
+  background-image: none !important;
+}
+/* White content: guest rows, ledger rows, editable values and note editor. */
+.folio-view .folio-table tbody td,
+.folio-view .movement-table tbody td,
+.folio-view .folio-field span,
+.folio-view .folio-field span.blank,
+.folio-view .folio-note textarea,
+.folio-view .summary-counts span,
+.folio-view .folio-ledger-footer strong {
+  background: #fff !important;
+  color: #26384f;
+}
+.folio-view .folio-table th,
+.folio-view .movement-table th {
+  background: #dcecf9 !important;
+  color: #29415f !important;
+}
+.folio-view .movement-table tbody tr:nth-child(even) td,
+.folio-view .folio-table tbody tr:nth-child(even) td {
+  background: #f7fbff !important;
+}
+.folio-view .folio-field span.balance {
+  background: #fff0f0 !important;
+  color: #b42318 !important;
+}
+.folio-view .guest-table tbody tr.guest-row-active td,
+.folio-view .guest-table tbody tr.guest-row-active:hover td,
+.folio-view .guest-table tbody tr:has(.guest-cancel-select:checked) td,
+.folio-view .movement-table tbody tr.movement-row-active td,
+.folio-view .movement-table tbody tr.movement-row-active:hover td {
+  background: #d9eaff !important;
+  color: #183d69 !important;
+}
+.folio-view .folio-field input[type="date"],
+.folio-view .folio-price-fields input,
+.folio-view .folio-price-fields select {
+  background: #fff !important;
+}
