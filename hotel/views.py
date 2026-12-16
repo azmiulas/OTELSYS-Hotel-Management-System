@@ -6556,6 +6556,7 @@ def room_plan_check_out(request, pk, room_plan_id):
 
 
 @login_required
+@xframe_options_sameorigin
 def check_in(request, pk):
     modal = request.GET.get("modal") == "1"
     reservation = get_object_or_404(
