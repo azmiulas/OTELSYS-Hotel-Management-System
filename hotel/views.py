@@ -2631,6 +2631,7 @@ def room_block_selection(request, pk):
 
 @login_required
 def cash_dashboard(request):
+    modal = request.GET.get("modal") == "1"
     business_day = current_business_day()
     has_selected_date = "date" in request.GET
     form = CashDateForm(
@@ -2677,6 +2678,7 @@ def cash_dashboard(request):
         request,
         "hotel/cash_dashboard.html",
         {
+            "modal": modal,
             "date_form": form,
             "business_day": business_day,
             "selected_date": selected_date,
