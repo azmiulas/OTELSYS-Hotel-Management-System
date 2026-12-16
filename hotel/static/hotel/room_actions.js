@@ -419,7 +419,14 @@ function openRoomOnDoubleClick(card) {
     }
   }
   const reservationUrl = room.dataset.reservationUrl || card.href;
-  if (reservationUrl) window.openReservationDialog?.({href: reservationUrl, dataset: {modalTitle: "Rezervasyon Ekranı"}});
+  if (reservationUrl && typeof window.openReservationDialog === "function") {
+    const link = document.createElement("a");
+    link.href = reservationUrl;
+    link.setAttribute("data-reservation-modal", "");
+    room.append(link);
+    window.openReservationDialog(link);
+    link.remove();
+  }
 }
 
 function animateRoomFile(card) {
