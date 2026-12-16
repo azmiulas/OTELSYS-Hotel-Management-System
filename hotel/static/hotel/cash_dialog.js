@@ -2,6 +2,9 @@
   const dialog = document.querySelector("[data-cash-dialog]");
   const frame = dialog?.querySelector("[data-cash-frame]");
   const closeButton = dialog?.querySelector("[data-cash-close]");
+  const folioDialog = document.querySelector("[data-cash-folio-dialog]");
+  const folioFrame = folioDialog?.querySelector("[data-cash-folio-frame]");
+  const folioClose = folioDialog?.querySelector("[data-cash-folio-close]");
   if (!dialog || !frame) return;
 
   let lastTrigger = null;
@@ -26,11 +29,37 @@
     if (dialog.open) dialog.close();
   };
   closeButton?.addEventListener("click", close);
+  const closeFolio = () => {
+    if (folioDialog?.open) folioDialog.close();
+    if (folioFrame) folioFrame.src = "about:blank";
+  };
+  folioClose?.addEventListener("click", closeFolio);
+  folioDialog?.addEventListener("click", (event) => {
+    if (event.target === folioDialog) closeFolio();
+  });
+
 
   const attachCashPage = () => {
     let doc;
     try { doc = frame.contentDocument; } catch (_) { return; }
     if (!doc) return;
+
+
+    const openFolio = (row) => {
+      const target = row?.dataset.folioUrl;
+      if (!target || !folioDialog || !folioFrame) return;
+      folioFrame.src = target;
+      if (!folioDialog.open) folioDialog.showModal();
+    };
+    doc.querySelectorAll("[data-cash-movement][data-folio-url]").forEach((row) => {
+      row.addEventListener("click", () => openFolio(row));
+      row.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openFolio(row);
+        }
+      });
+    });
 
     doc.querySelectorAll("[data-cash-currency-tab]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -102,6 +131,7 @@
   frame.addEventListener("load", attachCashPage);
   window.addEventListener("message", (event) => {
     if (event.origin === window.location.origin && event.data?.type === "cash-modal-close") close();
+    if (event.origin === window.location.origin && event.data?.type === "cash-folio-close") closeFolio();
   });
 
   dialog.addEventListener("click", (event) => {
