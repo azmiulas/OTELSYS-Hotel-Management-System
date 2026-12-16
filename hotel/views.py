@@ -6557,6 +6557,7 @@ def room_plan_check_out(request, pk, room_plan_id):
 
 @login_required
 def check_in(request, pk):
+    modal = request.GET.get("modal") == "1"
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
             "additional_room_assignments__room",
@@ -6639,7 +6640,7 @@ def check_in(request, pk):
             else:
                 messages.success(request, _("Misafir eklendi."))
         return redirect("reservation_detail", pk=pk)
-    return render(request, "hotel/check_in.html", {"reservation": reservation, "formset": formset})
+    return render(request, "hotel/check_in.html", {"reservation": reservation, "formset": formset, "modal": modal})
 
 
 CUSTOMER_GUEST_FIELDS = (
