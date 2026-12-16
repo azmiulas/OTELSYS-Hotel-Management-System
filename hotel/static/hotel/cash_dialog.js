@@ -40,12 +40,13 @@
         });
       });
     });
+    const isCash = (row) => row.dataset.method === "cash";
     const filters = {
-      frontdesk: () => true,
-      "frontdesk-fx": (row) => row.dataset.currency !== "TRY",
+      frontdesk: isCash,
+      "frontdesk-fx": (row) => isCash(row) && row.dataset.currency !== "TRY",
       exchange: () => false,
-      cash: () => true,
-      credit: () => false,
+      cash: isCash,
+      credit: (row) => row.dataset.method === "bank",
       cards: (row) => row.dataset.method === "card",
       company: () => false,
       pos: (row) => row.dataset.method === "card",
