@@ -81,13 +81,8 @@
       }
       return;
     }
-    const reservationLink = target.closest(".checkin-top-actions a[href]");
-    if (reservationLink) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      window.location.assign(reservationLink.href);
-      return;
-    }
+    // Let the reservation anchor use its native target=_blank behavior.
+    // Forcing location.assign here navigated inside the check-in iframe instead.
     const checkinButton = target.closest('.checkin-top-actions button[form="checkin-guest-form"]');
     if (checkinButton) {
       event.preventDefault();
