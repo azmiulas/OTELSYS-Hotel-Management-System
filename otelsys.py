@@ -810,7 +810,10 @@ def open_hotel_management_interface():
 
             for i in range(rows):
                 for j in range(columns):
-                    entry = tk.Entry(local_tab_cerc, width=20)
+                    # Check In / Check Out sütunlarını daralt; tüm hücrelerin
+                    # varsayılan yüksekliği aynı kalsın.
+                    entry_width = 12 if j in (5, 6) else 20
+                    entry = tk.Entry(local_tab_cerc, width=entry_width)
                     entry.grid(row=i + 1, column=j, padx=0, pady=0)
 
                     if j == 0 and i < len(room_types):
