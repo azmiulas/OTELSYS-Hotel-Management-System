@@ -3576,3 +3576,34 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     min-height: 54px !important;
   }
 }
+
+
+/* ODA SEKME TIPOGRAFI — oda no ve tarih metinlerini Oda Tip'teki
+   STD/TWN alanlarinin sakin olcegine getir; kontrol kutularini koru. */
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td.room-assignment-picker-cell > [data-room-number-display] {
+  font-family: "Segoe UI", Arial, sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td .otelsys-date-input-wrap > input.otelsys-date-display {
+  font-family: "Segoe UI", Arial, sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+}
+@media (max-width: 760px) {
+  .reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td.room-assignment-picker-cell > [data-room-number-display] {
+    font-size: 16px !important;
+    font-weight: 400 !important;
+  }
+  .reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td .otelsys-date-input-wrap > input.otelsys-date-display {
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+  }
+}
