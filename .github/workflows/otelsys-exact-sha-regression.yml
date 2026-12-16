@@ -1,0 +1,37 @@
+name: OTELSYS exact-SHA regression tests
+
+on:
+  push:
+    branches:
+      - test/multi-room-regression-1d93e5f
+
+jobs:
+  django-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact regression-test commit
+        uses: actions/checkout@v4
+        with:
+          ref: 1d93e5f15d454639c88068db49e31f551d76a39b
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Run Django regression suite
+        env:
+          DJANGO_DEBUG: "True"
+        run: python manage.py test hotel --verbosity 2
+
+  javascript-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact regression-test commit
+        uses: actions/checkout@v4
+        with:
+          ref: 1d93e5f15d454639c88068db49e31f551d76a39b
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run JavaScript regression suite
+        run: node --test hotel/tests_js/*.test.js
