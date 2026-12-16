@@ -665,6 +665,22 @@ function initializeRoomCards(root = document) {
 initializeRoomCards();
 document.addEventListener("rooms:updated", (event) => initializeRoomCards(event.detail || document));
 
+// Dismiss an open room context menu as soon as the user interacts with
+// the page outside that menu (including empty dashboard space).
+function dismissRoomMenusOutside(event) {
+  const target = event.target instanceof Element ? event.target : null;
+  if (target?.closest(".room-actions")) return;
+  roomMenus().forEach((menu) => {
+    if (!menu.open) return;
+    closeRoomMenu(menu);
+    const wrap = menu._roomWrap || menu.closest(".room-card-wrap");
+    const info = wrap?.querySelector(".room-info");
+    if (info) info.hidden = true;
+  });
+}
+document.addEventListener("pointerdown", dismissRoomMenusOutside, true);
+document.addEventListener("contextmenu", dismissRoomMenusOutside, true);
+
 document.addEventListener("click", (event) => {
   const unavailablePayment = event.target instanceof Element
     ? event.target.closest("[data-payment-shortcut][aria-disabled='true']")
