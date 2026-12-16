@@ -406,22 +406,37 @@ if (roomBlockDialog) {
 }
 
 
-// Reserved (pink) arrival rooms: open the check-in dialog on top of the room plan.
-// This capture-phase handler must run before the generic room-card double-click handler below.
-document.addEventListener("dblclick", event => {
-  const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
+// Double-click is the only gesture that opens a room.
+// Pink (reserved) rooms open check-in; all other rooms open the reservation screen.
+function openRoomOnDoubleClick(card) {
   const room = card?.closest(".room-card-wrap");
-  const checkInUrl = room?.dataset.checkInUrl;
-  if (!checkInUrl || room.dataset.arrival !== "1" || room.dataset.reserved !== "1") return;
-  event.preventDefault();
-  event.stopPropagation();
-  event.stopImmediatePropagation();
-  if (typeof window.openCheckinPopup === "function") {
-    window.openCheckinPopup(checkInUrl);
-  } else {
-    console.error("Check-in popup is not initialized; staying on the room plan.");
+  if (!room || room.dataset.workOrderId) return;
+  if (card.classList.contains("reserved")) {
+    const checkInUrl = room.dataset.checkInUrl;
+    if (checkInUrl && typeof window.openCheckinPopup === "function") {
+      window.openCheckinPopup(checkInUrl);
+      return;
+    }
   }
-}, true);
+  const reservationUrl = room.dataset.reservationUrl || card.href;
+  if (reservationUrl && typeof window.openReservationDialog === "function") {
+    const link = document.createElement("a");
+    link.href = reservationUrl;
+    link.setAttribute("data-reservation-modal", "");
+    room.append(link);
+    window.openReservationDialog(link);
+    link.remove();
+  }
+}
+
+function animateRoomFile(card) {
+  const file = card.querySelector(".room-folder-document") || card.querySelector(".room-folder-face");
+  if (!file || typeof file.animate !== "function") return;
+  file.animate(
+    [{transform: "translateY(8px)", opacity: 0.72}, {transform: "translateY(-5px)", opacity: 1}],
+    {duration: 230, easing: "ease-out"}
+  );
+}
 
 function selectRoom(card) {
   document.querySelector(".room-card.is-selected")?.classList.remove("is-selected");
@@ -621,40 +636,29 @@ function initializeRoomCards(root = document) {
     selectRoom(card);
     closeRoomMenu(menu);
     if (touchClick) {
-      // Occupied rooms open their folio on the first tap.
-      // Empty rooms retain the deliberate double-tap Walk-in behavior.
-      if (card.classList.contains("occupied")) {
+      // Every first tap only plays the folder/file opening animation.
+      // A second tap on the same room within the double-tap window opens it.
+      const now = Date.now();
+      if (lastTouchCard === card && now - lastTouchTime <= 320) {
         clearTimeout(touchTapTimer);
         lastTouchCard = null;
-        if (card.hasAttribute("data-folio-modal")) window.openFolioDialog?.(card);
-        else if (card.hasAttribute("data-reservation-modal")) window.openReservationDialog(card);
-        else window.location.assign(card.href);
-        return;
-      }
-      const now = Date.now();
-      clearTimeout(touchTapTimer);
-      if (lastTouchCard === card && now - lastTouchTime <= 300) {
-        lastTouchCard = null;
-        if (card.hasAttribute("data-reservation-modal")) window.openReservationDialog(card);
-        else if (card.hasAttribute("data-folio-modal")) window.openFolioDialog?.(card);
-        else window.location.assign(card.href);
+        openRoomOnDoubleClick(card);
       } else {
+        clearTimeout(touchTapTimer);
         lastTouchCard = card;
         lastTouchTime = now;
-        showRoomInfo(room);
-        touchTapTimer = setTimeout(() => { lastTouchCard = null; }, 300);
+        animateRoomFile(card);
+        touchTapTimer = setTimeout(() => { lastTouchCard = null; }, 320);
       }
       return;
     }
-    showRoomInfo(room);
+    animateRoomFile(card);
   });
   card.addEventListener("dblclick", (event) => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (touchClick) return;
-    if (card.hasAttribute("data-reservation-modal")) window.openReservationDialog(card);
-    else if (card.hasAttribute("data-folio-modal")) window.openFolioDialog?.(card);
-    else window.open(card.href, "_blank", "noopener");
+    openRoomOnDoubleClick(card);
   });
   room.addEventListener("contextmenu", (event) => {
     event.preventDefault();
