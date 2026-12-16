@@ -2,11 +2,16 @@
 {% load static i18n %}
 {% block title %}{% translate "Check-in Ekranı" %} · OTELSYS{% endblock %}
 {% block content %}
+<style>
+.checkin-action-mobile{display:none}
+@media(max-width:767px){.checkin-action-desktop{display:none}.checkin-action-mobile{display:inline}}
+</style>
+
 <main class="checkin-workspace">
   <header class="checkin-window-heading">
     <div class="checkin-heading-title"><span class="checkin-heading-icon" aria-hidden="true">▣</span><div><p class="eyebrow">OTELSYS · ÖN BÜRO</p><h1>{% translate "Check-in Ekranı" %}</h1></div></div>
     <nav class="checkin-top-actions" aria-label="{% translate 'Check-in işlemleri' %}">
-      <button class="checkin-top-action is-current" type="submit" form="checkin-guest-form">▣ {% translate "Oda Check-in" %}</button>
+      <button class="checkin-top-action is-current" type="submit" form="checkin-guest-form"><span class="checkin-action-desktop">▣ {% translate "Oda Check-in" %}</span><span class="checkin-action-mobile">▣ {% translate "Check-in" %}</span></button>
       <a class="checkin-top-action" href="{% url 'reservation_edit' reservation.pk %}" target="_blank" rel="noopener noreferrer">▤ {% translate "Rezervasyon" %}</a>
       <button class="checkin-top-action is-close" type="button" data-checkin-popup-close>✕ {% translate "Kapat" %}</button>
     </nav>
