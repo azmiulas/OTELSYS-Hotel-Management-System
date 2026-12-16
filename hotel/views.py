@@ -4496,22 +4496,28 @@ def reservation_edit(request, pk):
     room_type_plans = _room_type_plan_context(reservation)
     if room_type_error and room_type_rows:
         room_type_plans = _room_type_plan_context(rows=room_type_rows)
-    return render(request, "hotel/reservation_form.html", {
-        "form": form, "reservation": reservation, "edit_mode": True, "modal": modal,
-        "new_room_values": _new_room_values(post_data),
-        "new_guest_draft_values": guest_drafts,
-        "room_type_plan_rows": room_type_plans,
-        "room_type_plans_readonly": reservation.status != Reservation.Status.RESERVED,
-        "room_type_choices": _reservation_room_type_choices(),
-        "currency_choices": CURRENCY_CHOICES,
-        "channel_room_type_choices": _channel_room_type_choices(reservation),
-        "daily_rate_plan_id": request.GET.get("daily_rate_plan", ""),
-        "daily_rate_room_id": request.GET.get("daily_rate_room", ""),
-        "return_screen": request.GET.get("return_screen") == "1",
-        **_reservation_customer_context(reservation),
-        **_room_mapping_context(reservation),
-        **_room_options_context(reservation),
-    })
+    try:
+        reservation_context = {
+            "form": form, "reservation": reservation, "edit_mode": True, "modal": modal,
+            "new_room_values": _new_room_values(post_data),
+            "new_guest_draft_values": guest_drafts,
+            "room_type_plan_rows": room_type_plans,
+            "room_type_plans_readonly": reservation.status != Reservation.Status.RESERVED,
+            "room_type_choices": _reservation_room_type_choices(),
+            "currency_choices": CURRENCY_CHOICES,
+            "channel_room_type_choices": _channel_room_type_choices(reservation),
+            "daily_rate_plan_id": request.GET.get("daily_rate_plan", ""),
+            "daily_rate_room_id": request.GET.get("daily_rate_room", ""),
+            "return_screen": request.GET.get("return_screen") == "1",
+            **_reservation_customer_context(reservation),
+            **_room_mapping_context(reservation),
+            **_room_options_context(reservation),
+        }
+        return render(request, "hotel/reservation_form.html", reservation_context)
+    except Exception:
+        import traceback
+        print("OTELSYS reservation_edit diagnostic traceback:\\n" + traceback.format_exc(), flush=True)
+        raise
 
 
 def _room_plan_for_guest(reservation, guest):
