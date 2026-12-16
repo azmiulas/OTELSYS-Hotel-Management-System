@@ -1928,3 +1928,47 @@ td [contenteditable="true"]:focus,
 .folio {
   background-color: #e5f3fe !important;
 }
+
+
+/* Uniform single-color folio canvas — match the guest check-in popup; no gray panels. */
+.folio-view,
+.folio-view .workspace-inner,
+.folio-view .folio-page,
+.folio-view .folio,
+.folio-view .folio-title,
+.folio-view .folio-toolbar,
+.folio-view .folio-guests,
+.folio-view .folio-details,
+.folio-view .folio-ledger,
+.folio-view .folio-summary,
+.folio-view .folio-pagination,
+.folio-view .folio-filters,
+.folio-view .folio-ledger-footer,
+.folio-view .folio-statusbar,
+.folio-view .folio-note,
+.folio-view .folio-table th,
+.folio-view .folio-table td,
+.folio-view .movement-table th,
+.folio-view .movement-table td,
+.folio-view .summary-counts span,
+.folio-view .folio-field span,
+.folio-view .folio-field span.blank,
+.folio-view .folio-room-identity,
+.folio-view .folio-room-balances,
+.folio-view .folio-guests::before,
+.folio-view .folio-details::before,
+.folio-view .folio-ledger-body::before {
+  background: #e5f3fe !important;
+  background-image: none !important;
+}
+/* Preserve only functional status/selection colors and the primary action button. */
+.folio-view .guest-table tbody tr.guest-row-active td,
+.folio-view .guest-table tbody tr.guest-row-active:hover td,
+.folio-view .guest-table tbody tr:has(.guest-cancel-select:checked) td,
+.folio-view .movement-table tbody tr.movement-row-active td,
+.folio-view .movement-table tbody tr.movement-row-active:hover td,
+.folio-view .folio-field span.balance,
+.folio-view .folio-toolbar a:first-child,
+.folio-view #folio-save-form .folio-detail-actions > button:first-child {
+  background-image: none !important;
+}
