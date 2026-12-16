@@ -150,3 +150,8 @@
   font-size:12px;
   font-weight:800;
 }
+/* Rows outside the selected movement tab stay out of the cash ledger. */
+.cash-movement-grid tr[hidden] { display:none !important; }
+.cash-movement-grid td:nth-child(8),
+.cash-movement-grid td:nth-child(10) { font-variant-numeric:tabular-nums; text-align:right; }
+
