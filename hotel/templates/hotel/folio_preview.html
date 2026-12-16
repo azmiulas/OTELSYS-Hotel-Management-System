@@ -9,7 +9,7 @@
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Excel'e Aktar" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Excel Ayarları" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "E-posta Gönder" %}</button>
-    <a href="{% url 'room_folio' reservation.pk %}">× {% translate "Kapat" %}</a>
+    {% if modal %}<button type="button" data-folio-preview-close>× {% translate "Kapat" %}</button>{% else %}<a href="{% url 'room_folio' reservation.pk %}">× {% translate "Kapat" %}</a>{% endif %}
   </nav>
   <div class="preview-modes">
     <label><input type="radio" name="folio-mode" checked> Posting</label>
