@@ -31,3 +31,31 @@ if (canvas && paper) {
 if (new URLSearchParams(window.location.search).get("print") === "1") {
   window.addEventListener("load", () => window.print(), { once: true });
 }
+
+
+// Open the existing reservation editor above the folio preview.
+const reservationDialog = document.querySelector("[data-preview-reservation-dialog]");
+const reservationFrame = reservationDialog?.querySelector("[data-preview-reservation-frame]");
+const reservationOpen = document.querySelector("[data-folio-preview-reservation]");
+const reservationClose = reservationDialog?.querySelector("[data-preview-reservation-close]");
+const closeReservation = () => {
+  if (reservationDialog?.open) reservationDialog.close();
+};
+reservationOpen?.addEventListener("click", () => {
+  if (!reservationDialog || !reservationFrame) return;
+  const url = new URL(reservationOpen.dataset.url, window.location.href);
+  url.searchParams.set("modal", "1");
+  reservationFrame.src = url.href;
+  if (!reservationDialog.open) reservationDialog.showModal();
+});
+reservationClose?.addEventListener("click", closeReservation);
+reservationDialog?.addEventListener("click", event => {
+  if (event.target === reservationDialog) closeReservation();
+});
+reservationDialog?.addEventListener("close", () => {
+  if (reservationFrame) reservationFrame.src = "about:blank";
+});
+window.addEventListener("message", event => {
+  if (event.origin !== window.location.origin || event.source !== reservationFrame?.contentWindow) return;
+  if (event.data === "reservation-close") closeReservation();
+});
