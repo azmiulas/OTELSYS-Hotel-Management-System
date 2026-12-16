@@ -159,6 +159,18 @@
   <div class="room-filter-actions room-filter-actions-reference"><button type="button" data-refresh-rooms>{% translate "Yenile" %}</button><button type="button" data-statistics-open>{% translate "İstatistik" %}</button></div>
 </aside>
 </div>
+
+<dialog class="checkin-popup-dialog" data-checkin-popup aria-label="Check-in Ekranı"><iframe title="Check-in Ekranı" data-checkin-popup-frame></iframe></dialog>
+<script>
+(() => {
+ const dialog=document.querySelector('[data-checkin-popup]'); const frame=dialog?.querySelector('iframe'); if(!dialog||!frame)return;
+ const open=(url)=>{frame.src=url;dialog.showModal();};
+ document.querySelectorAll('[data-check-in-url]').forEach((wrap)=>{const card=wrap.querySelector('.room-card');const url=wrap.dataset.checkInUrl;if(card&&url)card.addEventListener('dblclick',(e)=>{e.preventDefault();e.stopPropagation();open(url);});});
+ document.querySelectorAll('[data-room-check-in-action], .room-actions-menu a').forEach((link)=>link.addEventListener('click',(e)=>{if(link.href.includes('/check-in/')){e.preventDefault();open(link.href);}}));
+ window.addEventListener('message',(event)=>{if(event.origin!==location.origin||event.data?.type!=='otelsys-checkin-close')return;dialog.close();frame.src='about:blank';if(event.data.refresh)location.reload();});
+ dialog.addEventListener('click',(e)=>{if(e.target===dialog){dialog.close();frame.src='about:blank';}});
+})();
+</script>
 <dialog class="room-statistics-dialog" data-room-statistics aria-labelledby="room-statistics-title">
   <div class="room-statistics-titlebar"><span id="room-statistics-title">{% translate "İSTATİSTİKLER EKRANI" %}</span><button type="button" data-statistics-close aria-label="{% translate 'Kapat' %}">×</button></div>
   <div class="room-statistics-body">
