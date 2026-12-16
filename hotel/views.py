@@ -649,6 +649,8 @@ def reservation_screen(request, pk):
                         reservation.status = Reservation.Status.CANCELLED
                     reservation.save()
                     messages.success(request, _("Rezervasyon bilgileri kaydedildi."))
+                    if request.GET.get("modal") == "1":
+                        return redirect(f"{reverse('reservation_screen', kwargs={'pk': pk})}?modal=1")
                     return redirect("reservation_screen", pk=pk)
     else:
         initial_status = reservation.booking_status
@@ -681,7 +683,7 @@ def reservation_screen(request, pk):
         })
     return render(request, "hotel/reservation_form.html", {
         "form": form, "reservation": reservation, "status_form": status_form,
-        "customer_rows": customer_rows,
+        "customer_rows": customer_rows, "modal": request.GET.get("modal") == "1",
     })
 
 @login_required
