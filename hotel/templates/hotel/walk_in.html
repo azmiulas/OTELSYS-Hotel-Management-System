@@ -39,7 +39,7 @@
       <div class="entry-row"><b>{% translate "Ödeme Tip" %}</b><span class="entry-placeholder">{% translate "Desteklenmiyor" %}</span></div>
       <div class="entry-row"><b>{% translate "Kredi Tip" %}</b><span class="entry-placeholder">{% translate "Desteklenmiyor" %}</span></div>
     </section>
-    <section class="walk-in-column walk-in-module" aria-label="{% translate 'Rezervasyon ve fiyat bilgileri' %}">
+    <section class="walk-in-column" aria-label="{% translate 'Rezervasyon ve fiyat bilgileri' %}">
       {% include "hotel/reservation_entry_field.html" with field=form.agency %}
       {% include "hotel/reservation_entry_field.html" with field=form.price %}
       {% include "hotel/reservation_entry_field.html" with field=form.currency %}
