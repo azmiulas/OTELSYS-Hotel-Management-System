@@ -31,6 +31,14 @@ function setup() {
   const close = element();
   const clear = element();
   const refresh = element();
+  const statisticsOpen = element();
+  const statistics = {
+    open: false,
+    querySelectorAll: () => [],
+    addEventListener() {},
+    showModal() { this.open = true; },
+    close() { this.open = false; },
+  };
   const panel = {
     ...element(),
     classList: {toggle() {}, remove() {}, contains() { return false; }},
@@ -40,6 +48,7 @@ function setup() {
         "[data-filters-close]": close,
         "[data-clear-filters]": clear,
         "[data-refresh-rooms]": refresh,
+        "[data-statistics-open]": statisticsOpen,
       }[selector];
     },
     querySelectorAll(selector) { return selector === "[data-filter]" ? buttons : counts; },
@@ -52,6 +61,7 @@ function setup() {
         "[data-room-filters]": panel,
         "[data-filters-toggle]": toggle,
         "[data-filter-empty]": empty,
+        "[data-room-statistics]": statistics,
       }[selector];
     },
     querySelectorAll: () => cards,
