@@ -35,3 +35,5 @@ jobs:
           node-version: "22"
       - name: Run JavaScript regression suite
         run: node --test hotel/tests_js/*.test.js
+
+# Triggered independently; application checkout remains pinned to the exact SHA above.
