@@ -56,7 +56,7 @@ function initializeGuestCard(card) {
       if (!response.ok) return;
       const data = await response.json();
       if (!data.found || n !== seq || tc.value.trim() !== value) return;
-      for (const name of ["first_name","last_name","nationality","document_number","document_type","title","birth_date","marital_status","gender","residence_address","birthplace","registry_province","registry_district"]) {
+      for (const name of ["first_name","last_name","document_number","document_type","title","birth_date","marital_status","gender","residence_address","birthplace","registry_province","registry_district"]) {
         const control = field(name), value = data.values[name];
         if (!control || value == null || value === "") continue;
         control.value = String(value);
