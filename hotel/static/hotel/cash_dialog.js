@@ -31,6 +31,7 @@
     let doc;
     try { doc = frame.contentDocument; } catch (_) { return; }
     if (!doc) return;
+
     doc.querySelectorAll("[data-cash-currency-tab]").forEach((button) => {
       button.addEventListener("click", () => {
         doc.querySelectorAll("[data-cash-currency-tab]").forEach((item) => item.classList.toggle("active", item === button));
@@ -40,32 +41,57 @@
         });
       });
     });
-    const isCash = (row) => row.dataset.method === "cash";
-    const filters = {
-      frontdesk: isCash,
-      "frontdesk-fx": (row) => isCash(row) && row.dataset.currency !== "TRY",
-      exchange: () => false,
-      cash: isCash,
-      credit: (row) => row.dataset.method === "bank",
-      cards: (row) => row.dataset.method === "card",
-      company: () => false,
-      pos: (row) => row.dataset.method === "card",
-      other: () => false
+    const applyLowerTab = (button, currency = null) => {
+      const key = button.dataset.cashLowerTab;
+      const filters = {
+        frontdesk: (row) => row.dataset.method === "cash",
+        "frontdesk-fx": (row) => row.dataset.method === "cash" && row.dataset.currency !== "TRY",
+        exchange: () => false,
+        cash: (row) => row.dataset.method === "cash",
+        credit: (row) => row.dataset.method === "bank",
+        cards: (row) => row.dataset.method === "card",
+        company: () => false,
+        pos: (row) => row.dataset.method === "card",
+        other: () => false
+      };
+      const filter = filters[key] || (() => false);
+      doc.querySelectorAll("[data-cash-lower-tab]").forEach((item) => {
+        const active = item === button;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      let visible = 0;
+      doc.querySelectorAll("[data-cash-movement]").forEach((row) => {
+        const show = filter(row) && (!currency || row.dataset.currency === currency);
+        row.hidden = !show;
+        if (show) visible += 1;
+      });
+      const empty = doc.querySelector(".cash-tab-empty");
+      if (empty) empty.hidden = visible !== 0;
     };
     doc.querySelectorAll("[data-cash-lower-tab]").forEach((button) => {
-      button.addEventListener("click", () => {
-        doc.querySelectorAll("[data-cash-lower-tab]").forEach((item) => item.classList.toggle("active", item === button));
-        const filter = filters[button.dataset.cashLowerTab] || (() => false);
-        let visible = 0;
-        doc.querySelectorAll("[data-cash-movement]").forEach((row) => {
-          const show = filter(row);
-          row.hidden = !show;
-          if (show) visible += 1;
+      button.addEventListener("click", () => applyLowerTab(button));
+    });
+    const fxTab = doc.querySelector('[data-cash-lower-tab="frontdesk-fx"]');
+    doc.querySelectorAll("[data-cash-currency-row]").forEach((row) => {
+      const selectCurrency = () => {
+        doc.querySelectorAll("[data-cash-currency-row]").forEach((item) => {
+          const selected = item === row;
+          item.classList.toggle("cash-currency-selected", selected);
+          item.setAttribute("aria-pressed", selected ? "true" : "false");
         });
-        const empty = doc.querySelector(".cash-tab-empty");
-        if (empty) empty.hidden = visible !== 0;
+        if (fxTab) applyLowerTab(fxTab, row.dataset.currency);
+      };
+      row.addEventListener("click", selectCurrency);
+      row.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectCurrency();
+        }
       });
     });
+    const initialTab = doc.querySelector("[data-cash-lower-tab].active");
+    if (initialTab) applyLowerTab(initialTab);
     doc.querySelector("[data-cash-toggle-summary]")?.addEventListener("click", () => {
       doc.querySelector("[data-cash-summary]")?.classList.toggle("is-hidden");
     });
