@@ -39,6 +39,9 @@
     let doc;
     try { doc = frame.contentDocument; } catch (_) { return; }
     if (!doc) return;
+    frame.contentWindow.addEventListener("message", (event) => {
+      if (event.origin === window.location.origin && event.data?.type === "cash-folio-close") closeFolio();
+    });
 
     folioDialog = doc.querySelector("[data-cash-folio-dialog]");
     folioFrame = folioDialog?.querySelector("[data-cash-folio-frame]");
