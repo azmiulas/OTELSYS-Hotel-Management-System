@@ -40,8 +40,9 @@ function initializeGuestCard(card) {
       const el = wrapper(name);
       if (el) el.hidden = !tr;
     }
-    const label = wrapper("document_number")?.querySelector("label");
-    if (label) label.textContent = tr ? "Kimlik / pasaport numarası" : "Kimlik No";
+    const documentField = wrapper("document_number");
+    if (documentField) documentField.hidden = tr;
+    if (doc) doc.required = !tr;
   };
   async function lookup() {
     const form = card.closest("[data-check-in-form]");
@@ -69,6 +70,9 @@ function initializeGuestCard(card) {
   nationality?.addEventListener("change",()=>{last="";update();});
   tc?.addEventListener("input",()=>{clearTimeout(timer);last="";timer=setTimeout(lookup,300);});
   tc?.addEventListener("change",lookup);
+  card.closest("[data-check-in-form]")?.addEventListener("submit", () => {
+    if (nationality?.value === "TC" && doc && !doc.value.trim()) doc.value = tc?.value.trim() || "";
+  });
   update();
 }
 
