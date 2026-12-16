@@ -13,3 +13,10 @@
 @keyframes reservation-dialog-in{from{opacity:0;transform:translateY(8px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:760px){.reservation-dialog{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;border:0}.reservation-dialog-titlebar{min-height:40px;flex-basis:40px;padding:0 10px 0 14px}.reservation-dialog-restore{right:10px;bottom:10px;max-width:calc(100vw - 20px)}}
 @media(prefers-reduced-motion:reduce){.reservation-dialog[open]{animation:none}}
+
+/* Walk-in popup is a separate dialog but matches the Check-in frosted glass treatment. */
+.walk-in-popup-dialog{width:min(1320px,95vw);height:min(820px,93dvh);max-width:none;max-height:none;padding:0;border:1px solid rgba(255,255,255,.82);border-radius:12px;overflow:hidden;background:#aec2dc;box-shadow:0 24px 80px rgba(16,36,61,.42)}
+.walk-in-popup-dialog[open]{display:block}
+.walk-in-popup-dialog::backdrop{background:rgba(23,43,69,.55);-webkit-backdrop-filter:blur(9px) saturate(1.12);backdrop-filter:blur(9px) saturate(1.12)}
+.walk-in-popup-dialog iframe{display:block;width:100%;height:100%;border:0;background:#aec2dc}
+@media(max-width:700px){.walk-in-popup-dialog{width:98vw;height:95dvh;border-radius:8px}}
