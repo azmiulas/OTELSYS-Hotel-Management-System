@@ -1,6 +1,7 @@
 name: OTELSYS regression validation
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - test/regression-fixture-and-dom-harness
