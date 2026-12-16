@@ -45,7 +45,7 @@
       "frontdesk-fx": (row) => row.dataset.currency !== "TRY",
       exchange: () => false,
       cash: () => true,
-      credit: (row) => row.dataset.method === "bank",
+      credit: () => false,
       cards: (row) => row.dataset.method === "card",
       company: () => false,
       pos: (row) => row.dataset.method === "card",
