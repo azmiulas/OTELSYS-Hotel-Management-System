@@ -6581,17 +6581,17 @@ def check_in(request, pk):
     formset = guest_formset(
         reservation, request.POST if request.method == "POST" else None, allow_empty=allow_empty,
     )
-    # Room check-in must not depend on guest identity data being entered.
-    # If every guest form is untouched, validate the management form only and
-    # allow the room status change. Partially entered guest data is validated normally.
-    empty_guest_submission = (
+    # A reserved room can be checked in even when guest forms are blank or incomplete.
+    # Guest data is saved only for individually valid guest forms; invalid/empty
+    # guest cards must never prevent the room status transition.
+    management_valid = formset.management_form.is_valid() if request.method == "POST" else False
+    guest_forms_valid = formset.is_valid() if request.method == "POST" and management_valid else False
+    can_process_checkin = (
         request.method == "POST"
-        and allow_empty
-        and formset.is_bound
-        and formset.management_form.is_valid()
-        and not any(form.has_changed() for form in formset.forms)
+        and management_valid
+        and (allow_empty or guest_forms_valid)
     )
-    if request.method == "POST" and (empty_guest_submission or formset.is_valid()):
+    if can_process_checkin:
         with transaction.atomic():
             day = lock_business_day()
             locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
@@ -6623,14 +6623,15 @@ def check_in(request, pk):
                 messages.error(request, _("Bu odada halen konaklayan bir rezervasyon var."))
                 return redirect("reservation_detail", pk=pk)
             saved_guests = 0
-            for form in formset:
-                if form.cleaned_data:
-                    guest = form.save(commit=False)
-                    guest.reservation = reservation
-                    guest.room = form.cleaned_data.get("stay_room") or reservation.room
-                    guest.customer = customer_from_guest(guest)
-                    guest.save()
-                    saved_guests += 1
+            for form in formset.forms:
+                if not form.is_valid() or not form.cleaned_data:
+                    continue
+                guest = form.save(commit=False)
+                guest.reservation = reservation
+                guest.room = reservation.room
+                guest.customer = customer_from_guest(guest)
+                guest.save()
+                saved_guests += 1
             save_only = request.POST.get("save_only") == "1"
             if reservation.status == Reservation.Status.RESERVED and not save_only:
                 reservation.status = Reservation.Status.CHECKED_IN
