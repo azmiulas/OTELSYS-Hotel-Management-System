@@ -1,12 +1,6 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Check-in Ekranı" %} · OTELSYS<script>
-(() => {
- const close=document.querySelector('[data-checkin-popup-close]');
- close?.addEventListener('click',()=>{if(window.parent!==window){window.parent.postMessage({type:'otelsys-checkin-close',refresh:false},window.location.origin);}else{window.history.back();}});
-})();
-</script>
-{% endblock %}
+{% block title %}{% translate "Check-in Ekranı" %} · OTELSYS{% endblock %}
 {% block content %}
 <main class="checkin-workspace">
   <header class="checkin-window-heading">
@@ -70,4 +64,18 @@
   </form>
 </main>
 <script src="{% static 'hotel/check_in.js' %}" defer></script>
+<script>
+document.addEventListener("click", function(event) {
+  const closeButton = event.target.closest("[data-checkin-popup-close]");
+  if (!closeButton) return;
+  event.preventDefault();
+  if (window.parent !== window) {
+    window.parent.postMessage({type: "otelsys-checkin-close", refresh: false}, window.location.origin);
+  } else if (window.history.length > 1) {
+    window.history.back();
+  } else {
+    window.location.href = "{% url 'rooms' %}";
+  }
+});
+</script>
 {% endblock %}
