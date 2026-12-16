@@ -5365,12 +5365,29 @@ def folio_preview(request, pk):
         ), pk=pk,
     )
     payments, postings, manual_postings, movements = folio_movements(reservation)
+    selected_plan = None
+    plan_value = request.GET.get("room_plan", "")
+    if plan_value:
+        if not plan_value.isascii() or not plan_value.isdecimal() or len(plan_value) > 18:
+            raise Http404
+        selected_plan = get_object_or_404(reservation.room_plans.select_related("room"), pk=int(plan_value))
+        payments = [payment for payment in payments if payment.room_plan_id == selected_plan.pk]
+        postings = [posting for posting in postings if posting.room_plan_id == selected_plan.pk]
+        manual_postings = [posting for posting in manual_postings if posting.room_plan_id == selected_plan.pk]
+        movements = [row for row in movements if row["room_plan"] and row["room_plan"].pk == selected_plan.pk]
+        balance = room_plan_balance(selected_plan)
+        folio_guests = reservation.guests.filter(room_plan=selected_plan).select_related("customer")
+    else:
+        balance = reservation_balance(reservation)
+        folio_guests = reservation.guests.all()
     return render(request, "hotel/folio_preview.html", {
         "reservation": reservation,
+        "selected_plan": selected_plan,
+        "folio_guests": folio_guests,
         "movements": reversed(movements),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
         "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
-        "balance": reservation_balance(reservation),
+        "balance": balance,
         "modal": request.GET.get("modal") == "1",
     })
 
