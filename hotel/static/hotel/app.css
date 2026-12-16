@@ -1477,3 +1477,8 @@ body.checkin-modal-view { background:#eaf2fc; overflow:auto; }
 .checkin-modal-view .checkin-window-heading { position:sticky; top:0; z-index:5; background:#eaf2fc; padding:10px 12px; border:1px solid #c5d8ee; border-radius:12px 12px 0 0; margin:0; }
 .checkin-modal-view .checkin-summary, .checkin-modal-view .checkin-guest-form { border-left:1px solid #c5d8ee; border-right:1px solid #c5d8ee; }
 .checkin-modal-view .checkin-guest-form { border-bottom:1px solid #c5d8ee; border-radius:0 0 12px 12px; }
+
+.checkin-popup-dialog{width:min(1500px,96vw);height:min(940px,94vh);max-width:none;max-height:none;padding:0;border:1px solid #8eabc9;border-radius:12px;background:#eaf2fc;box-shadow:0 24px 80px #10243d66;overflow:hidden}
+.checkin-popup-dialog::backdrop{background:#172b45a6;backdrop-filter:blur(2px)}
+.checkin-popup-dialog iframe{display:block;width:100%;height:100%;border:0;background:#eaf2fc}
+.checkin-modal-view{background:#eaf2fc}.checkin-modal-view .page{max-width:none;margin:0;padding:12px;height:100%;overflow:auto}.checkin-modal-view .checkin-workspace{width:100%;max-width:none;margin:0}
