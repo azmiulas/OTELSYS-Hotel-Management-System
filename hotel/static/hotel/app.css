@@ -1558,3 +1558,10 @@ body.checkin-modal-view { background:#eaf2fc; overflow:auto; }
 @media (max-width:900px) { .cash-dialog { width:98vw; height:96vh; } .cash-modal-view .cash-overview { grid-template-columns:1fr; } .cash-modal-view .cash-movements .table-wrap { max-height:34vh; } }
 @media (max-width:600px) { .cash-dialog { width:100vw; height:100dvh; border:0; border-radius:0; } .cash-modal-view .page { padding:15px 10px 20px; } .cash-modal-view .cash-filters { align-items:stretch; } .cash-modal-view .cash-filters .field { min-width:100%; } }
 @media (prefers-reduced-motion:reduce) { .cash-dialog[open] { animation:none; } }
+
+
+/* Cash dashboard selected business date */
+.cash-filters { align-items: end; }
+.cash-filters .field input[type="date"] { min-width: 170px; min-height: 38px; }
+.cash-filters button[type="submit"] { min-height: 38px; min-width: 104px; font-weight: 700; }
+.cash-selected-date { margin-left: auto; padding: 5px 10px; border: 1px solid #cbd9e8; border-radius: 6px; background: #edf4fb; color: #244d75; font-size: 12px; white-space: nowrap; }
