@@ -2,9 +2,9 @@
   const dialog = document.querySelector("[data-cash-dialog]");
   const frame = dialog?.querySelector("[data-cash-frame]");
   const closeButton = dialog?.querySelector("[data-cash-close]");
-  const folioDialog = document.querySelector("[data-cash-folio-dialog]");
-  const folioFrame = folioDialog?.querySelector("[data-cash-folio-frame]");
-  const folioClose = folioDialog?.querySelector("[data-cash-folio-close]");
+  let folioDialog = null;
+  let folioFrame = null;
+  let folioClose = null;
   if (!dialog || !frame) return;
 
   let lastTrigger = null;
@@ -33,16 +33,20 @@
     if (folioDialog?.open) folioDialog.close();
     if (folioFrame) folioFrame.src = "about:blank";
   };
-  folioClose?.addEventListener("click", closeFolio);
-  folioDialog?.addEventListener("click", (event) => {
-    if (event.target === folioDialog) closeFolio();
-  });
 
 
   const attachCashPage = () => {
     let doc;
     try { doc = frame.contentDocument; } catch (_) { return; }
     if (!doc) return;
+
+    folioDialog = doc.querySelector("[data-cash-folio-dialog]");
+    folioFrame = folioDialog?.querySelector("[data-cash-folio-frame]");
+    folioClose = folioDialog?.querySelector("[data-cash-folio-close]");
+    folioClose?.addEventListener("click", closeFolio);
+    folioDialog?.addEventListener("click", (event) => {
+      if (event.target === folioDialog) closeFolio();
+    });
 
 
     const openFolio = (row) => {
