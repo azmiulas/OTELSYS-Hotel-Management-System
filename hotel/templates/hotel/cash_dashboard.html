@@ -15,14 +15,14 @@
 {% translate "Gün sonu tamamlandığında yeni iş gününün nakit, kredi kartı ve banka havale toplamları sıfırdan başlar; önceki günün kayıtları raporda korunur." %}
 {% if selected_date and selected_date != business_day.date %}{% translate "Geçmiş veya farklı bir tarih görüntüleniyor." %} <a href="{% url 'cash_dashboard' %}">{% translate "Aktif iş gününe dön" %}</a>.{% endif %}
 </div>
-<form method="get" class="cash-filters">
+<form method="get" action="{% url 'cash_dashboard' %}" class="cash-filters">
   <div class="field">
     <label for="{{ date_form.date.id_for_label }}">{% translate "İş günü / rapor tarihi" %}</label>
     {{ date_form.date }}
     <small class="business-day-text">{% translate "Aktif otel iş günü:" %} {{ business_day.date|date:"d.m.Y" }}</small>
     {% for error in date_form.date.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
   </div>
-  <button type="submit" class="button secondary">{% translate "Görüntüle" %}</button>
+  <button type="submit" class="button secondary">{% translate "Göster" %}</button>
   <div class="field">
     <label for="{{ date_form.user.id_for_label }}">{{ date_form.user.label }}</label>
     {{ date_form.user }}
@@ -44,7 +44,7 @@
     </div>
   </section>
   <section class="cash-panel cash-summary" aria-labelledby="cash-summary-heading">
-    <div class="cash-panel-heading"><h2 id="cash-summary-heading">{% translate "Kasa Durumu" %}</h2></div>
+    <div class="cash-panel-heading"><h2 id="cash-summary-heading">{% translate "Kasa Durumu" %}</h2><strong class="cash-selected-date">{% if selected_date %}{{ selected_date|date:"d.m.Y" }}{% endif %}</strong></div>
     <p class="muted">{% if selected_date %}{{ selected_date|date:"d.m.Y" }} {% translate "tarihli ödeme toplamları" %}{% else %}{% translate "Tarih seçimini kontrol edin" %}{% endif %}</p>
     <dl>
       <div><dt>{% translate "Nakit" %}</dt><dd>{{ method_totals.cash|default:0|floatformat:2 }} TL</dd></div>
