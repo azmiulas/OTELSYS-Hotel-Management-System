@@ -9,6 +9,7 @@
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Excel'e Aktar" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Excel Ayarları" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "E-posta Gönder" %}</button>
+    <button type="button" data-folio-preview-reservation data-url="{% url 'reservation_edit' reservation.pk %}?modal=1">▤ {% translate "Rezervasyon" %}</button>
     {% if modal %}<button type="button" data-folio-preview-close>× {% translate "Kapat" %}</button>{% else %}<a href="{% url 'room_folio' reservation.pk %}">× {% translate "Kapat" %}</a>{% endif %}
   </nav>
   <div class="preview-modes">
@@ -54,4 +55,8 @@
     </article>
   </div>
 </section>
+<dialog class="preview-reservation-dialog" data-preview-reservation-dialog aria-label="{% translate 'Rezervasyon Ekranı' %}">
+  <div class="preview-reservation-bar"><strong>{% translate "Rezervasyon Ekranı" %}</strong><button type="button" data-preview-reservation-close aria-label="{% translate 'Kapat' %}">×</button></div>
+  <iframe title="{% translate 'Rezervasyon Ekranı' %}" data-preview-reservation-frame></iframe>
+</dialog>
 {% endblock %}
