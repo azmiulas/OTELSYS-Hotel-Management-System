@@ -1,5 +1,7 @@
 * { box-sizing: border-box; }
-.folio-print-shell { min-height: calc(100vh - 110px); display: flex; flex-direction: column; background: #aeb0b2; color: #172033; }
+.folio-page { width: 100%; max-width: none; margin: 0; padding: 0; }
+.folio-view .topbar, .folio-view .workspace-navigation, .folio-view .drawer-backdrop { display: none !important; }
+.folio-print-shell { min-height: 100vh; display: flex; flex-direction: column; background: #aeb0b2; color: #172033; }
 .folio-print-toolbar { min-height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; background: #eaf1f8; border-bottom: 1px solid #9baec4; }
 .folio-print-actions { display: flex; gap: 6px; }
 .folio-print-actions a, .folio-print-actions button { display: inline-flex; align-items: center; min-height: 30px; padding: 5px 12px; border: 1px solid #9aadc4; border-radius: 4px; background: linear-gradient(#fff, #e5edf6); color: #20354f; font: 600 12px Arial, sans-serif; text-decoration: none; cursor: pointer; }
@@ -31,6 +33,8 @@
 @media print {
   html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
   body > * { box-shadow: none !important; }
+  .topbar, .workspace-navigation, .drawer-backdrop, .folio-statusbar { display: none !important; }
+  .page, .folio-page { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
   .folio-print-shell { min-height: 0; background: #fff; }
   .folio-print-toolbar { display: none !important; }
   .folio-print-viewport { display: block; overflow: visible; padding: 0; }
