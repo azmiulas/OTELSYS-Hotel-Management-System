@@ -2429,7 +2429,7 @@ body.reservation-entry-view {
   box-sizing: border-box;
   padding: 0 28px 0 4px;
   font-size: 21px !important;
-  font-weight: 700 !important;
+  font-weight: 400 !important;
   line-height: 1;
   text-align: center;
 }
