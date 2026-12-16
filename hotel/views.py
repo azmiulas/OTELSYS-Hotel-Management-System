@@ -2808,6 +2808,7 @@ def room_payment(request, pk):
     return render(request, "hotel/room_payment.html", {
         "reservation": reservation, "form": form, "modal": modal,
         "balance": reservation_balance(reservation),
+        "modal": request.GET.get("modal") == "1",
         "payments": reservation.payments.select_related("created_by")[:12],
     })
 
@@ -5355,6 +5356,7 @@ def registration_card(request, pk, room_id=None):
 
 
 @login_required
+@xframe_options_sameorigin
 @require_GET
 def folio_preview(request, pk):
     reservation = get_object_or_404(
