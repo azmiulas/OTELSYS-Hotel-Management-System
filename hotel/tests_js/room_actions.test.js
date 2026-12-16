@@ -30,7 +30,7 @@ function setup() {
     trigger.getClientRects = () => trigger.visible ? [{}] : [];
     trigger.focus = () => { focused = trigger; };
     card.focus = () => { focused = card; };
-    const panel = {style: {}, getBoundingClientRect: () => ({width: 130, height: 300})};
+    const panel = {style: {}, querySelector: () => null, getBoundingClientRect: () => ({width: 130, height: 300})};
     const info = {
       hidden: true, style: {},
       getBoundingClientRect() {
@@ -85,7 +85,7 @@ function setup() {
       if (selector === ".room-actions") return rooms.map(({menu}) => menu);
       return [];
     },
-    addEventListener(name, callback) { (documentListeners[name] ||= []).push(callback); },
+    addEventListener(name, callback) { (documentListeners[name] ||= []).push(callback); handlers[name] = callback; },
     createElement() { return {setAttribute() {}, remove() {}, href: ""}; },
   };
   const window = {
