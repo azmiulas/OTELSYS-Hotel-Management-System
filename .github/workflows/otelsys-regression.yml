@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/gfiyat-draft-live-current
+      - azmiulas-django-web-migration
   pull_request:
     branches:
       - azmiulas-django-web-migration
