@@ -151,6 +151,7 @@
     {% block content %}{% endblock %}
   </main>
   <dialog class="cash-dialog" data-cash-dialog aria-label="{% translate 'Kasa' %}">
+    <div class="cash-dialog-bar"><strong>{% translate "Kasa" %}</strong><button type="button" data-cash-close aria-label="{% translate 'Kapat' %}">×</button></div>
     <iframe title="{% translate 'Kasa' %}" data-cash-frame></iframe>
   </dialog>
   <dialog class="shared-confirmation" data-shared-confirmation aria-labelledby="shared-confirmation-title" aria-describedby="shared-confirmation-message">
