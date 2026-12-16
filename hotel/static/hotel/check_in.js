@@ -4,7 +4,7 @@ document.querySelectorAll(".guest-formset").forEach((group) => {
   const totalForms = group.querySelector('[name$="-TOTAL_FORMS"]');
   const emptyGuestForm = group.querySelector(".empty-guest-form");
 
-  addGuest.addEventListener("click", () => {
+  if (addGuest) addGuest.addEventListener("click", () => {
     const form = group.closest("[data-check-in-form]");
     const total = [...form.querySelectorAll('[name$="-TOTAL_FORMS"]')]
       .reduce((sum, input) => sum + Number(input.value), 0);
@@ -19,4 +19,12 @@ document.querySelectorAll(".guest-formset").forEach((group) => {
     );
     totalForms.value = index + 1;
   });
+});
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-focus-guest]");
+  if (!button) return;
+  const card = button.closest(".guest-fields");
+  const firstField = card && card.querySelector("input:not([type=hidden]), select, textarea");
+  if (firstField) firstField.focus();
 });
