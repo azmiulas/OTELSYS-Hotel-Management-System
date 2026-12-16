@@ -3430,3 +3430,55 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     font-weight: 400 !important;
   }
 }
+
+
+/* ROOM DATE PICKER FIX:
+   unified_date_picker.js creates a visible Turkish text input and keeps the
+   native ISO date input as the submitted source. Keep only the display visible
+   inside the horizontally scrollable Rooms table. */
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td .otelsys-date-input-wrap {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  min-width: 165px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td .otelsys-date-input-wrap > input.otelsys-date-source,
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td .otelsys-date-input-wrap > input[type="date"] {
+  display: none !important;
+  position: absolute !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td .otelsys-date-input-wrap > input.otelsys-date-display {
+  display: block !important;
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  min-width: 165px !important;
+  max-width: 100% !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  box-sizing: border-box !important;
+  padding: 5px 12px !important;
+  margin: 0 !important;
+  border: 1px solid #aebed1 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #26384d !important;
+  font: 500 21px/1.25 "Segoe UI", Arial, sans-serif !important;
+  text-align: left !important;
+  -webkit-text-size-adjust: 100% !important;
+}
