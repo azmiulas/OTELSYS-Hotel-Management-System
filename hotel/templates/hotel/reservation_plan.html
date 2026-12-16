@@ -61,7 +61,7 @@
   <nav class="plan-years" aria-label="{% translate 'Yıl seçimi' %}">
     {% for year in years %}<a href="?start={{ year.first }}&amp;end={{ year.last }}"{% if year.date.year == selected_date.year %} aria-current="date"{% endif %}>{{ year.date|date:"Y" }}</a>{% endfor %}
     <a class="plan-action" href="{% url 'reservation_plan' %}">{% translate "Bugün" %}</a>
-    <a class="plan-action" href="{% url 'reservation_list' %}" target="_blank" rel="noopener">{% translate "Rezervasyon Arama" %}</a>
+    <a class="plan-action" href="{% url 'reservation_list' %}">{% translate "Rezervasyon Arama" %}</a>
   </nav>
   <nav class="plan-months" aria-label="{% translate 'Ay seçimi' %}">
     {% for month in months %}<a href="?start={{ month.first }}&amp;end={{ month.last }}"{% if month.date.month == selected_date.month %} aria-current="date"{% endif %}>{{ month.date|date:"F" }}</a>{% endfor %}
