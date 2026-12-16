@@ -2036,3 +2036,172 @@ td [contenteditable="true"]:focus,
 .folio-view .folio-price-fields select {
   background: #fff !important;
 }
+
+
+/* KASA-STYLE FOLIO THEME — final visual layer; no markup or behavior changes. */
+.folio-view,
+.folio-view .workspace-inner,
+.folio-page,
+.folio {
+  background: #eef3fb !important;
+  color: #24364d !important;
+}
+.folio-page { padding: 10px 12px 16px !important; gap: 9px !important; }
+.folio { gap: 9px !important; }
+
+/* Main title and toolbar: soft blue chrome like the Kasa window. */
+.folio-title {
+  min-height: 40px !important;
+  padding: 8px 13px !important;
+  border: 1px solid #d7e3f1 !important;
+  border-radius: 9px !important;
+  background: linear-gradient(180deg,#fbfdff 0%,#e8f1fc 100%) !important;
+  color: #64758b !important;
+}
+.folio-title strong { color: #243d5b !important; }
+.folio-toolbar {
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 7px !important;
+  border: 1px solid #d6e2f0 !important;
+  border-radius: 9px !important;
+  background: linear-gradient(180deg,#f8fbff 0%,#e8f1fb 100%) !important;
+}
+.folio-toolbar a,
+.folio-toolbar button,
+.folio-menu > summary {
+  min-height: 33px !important;
+  padding: 6px 10px !important;
+  border: 1px solid #d2deec !important;
+  border-radius: 6px !important;
+  background: linear-gradient(180deg,#fff 0%,#f4f8fd 100%) !important;
+  color: #344b67 !important;
+  box-shadow: 0 1px 2px #2845680d !important;
+  font: 600 11px/1.2 "Segoe UI",Arial,sans-serif !important;
+}
+.folio-toolbar a:first-child {
+  border-color: #1767bd !important;
+  background: linear-gradient(180deg,#3d91df 0%,#1769bd 100%) !important;
+  color: #fff !important;
+}
+.folio-toolbar a:first-child span { color: #fff !important; }
+.folio-toolbar a:hover,
+.folio-toolbar button:not(:disabled):hover,
+.folio-menu > summary:hover {
+  border-color: #9dbde2 !important;
+  background: #f0f6ff !important;
+  color: #155da7 !important;
+}
+
+/* White work surfaces with pale-blue borders. */
+.folio-guests,
+.folio-details,
+.folio-ledger,
+.folio-summary,
+.folio-note {
+  border: 1px solid #d6e2f0 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 4px #29496b0a !important;
+}
+.folio-top { gap: 8px !important; }
+.folio-details { padding: 10px !important; }
+.folio-room-identity {
+  border: 1px solid #d5e3f3 !important;
+  border-radius: 8px !important;
+  background: linear-gradient(180deg,#f7fbff 0%,#e8f2fc 100%) !important;
+}
+.folio-room-identity-icon { border-color: #d5e3f3 !important; background: #fff !important; }
+
+/* Table headers echo the Kasa screen; records stay white. */
+.folio-table th,
+.movement-table th {
+  background: linear-gradient(180deg,#edf4fc 0%,#dfeaf7 100%) !important;
+  color: #304963 !important;
+  border-bottom: 1px solid #d5e1ef !important;
+  font-weight: 700 !important;
+}
+.folio-table td,
+.movement-table td {
+  background: #fff !important;
+  color: #34465e !important;
+  border-bottom: 1px solid #e8eef6 !important;
+}
+.folio-table tbody tr:nth-child(even) td,
+.movement-table tbody tr:nth-child(even) td { background: #f8fbff !important; }
+.guest-table tbody tr[data-guest-row]:hover td { background: #f0f6fd !important; }
+.guest-table tbody tr.guest-row-active td,
+.guest-table tbody tr.guest-row-active:hover td,
+.guest-table tbody tr:has(.guest-cancel-select:checked) td,
+.movement-table tbody tr.movement-row-active td,
+.movement-table tbody tr.movement-row-active:hover td {
+  background: #6f9fd2 !important;
+  color: #fff !important;
+}
+.guest-table tbody tr.guest-row-active a,
+.movement-table tbody tr.movement-row-active a { color: #fff !important; }
+
+/* Form values remain white and crisp; negative balance keeps its warning tint. */
+.folio-field b { color: #53677f !important; }
+.folio-field span,
+.folio-field span.blank,
+.folio-field input[type="date"],
+.folio-price-fields input,
+.folio-price-fields select {
+  border: 1px solid #d6e1ee !important;
+  border-radius: 5px !important;
+  background: #fff !important;
+  color: #26384f !important;
+}
+.folio-field span.balance {
+  border-color: #f0c9c9 !important;
+  background: #fff0f0 !important;
+  color: #b42318 !important;
+}
+
+/* Notes and transaction filters: white input on pale-blue section chrome. */
+.folio-note {
+  padding: 10px 12px !important;
+  background: linear-gradient(180deg,#f5f9fe 0%,#eaf2fb 100%) !important;
+  color: #29415f !important;
+}
+.folio-note textarea {
+  border: 1px solid #d5e1ef !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: #26384f !important;
+  caret-color: #26384f !important;
+}
+.folio-note textarea::placeholder { color: #8b9bb0 !important; }
+.folio-filters,
+.folio-pagination,
+.folio-ledger-footer,
+.folio-statusbar {
+  border-color: #d8e3f0 !important;
+  background: #edf3fb !important;
+  color: #53677f !important;
+}
+.folio-ledger-footer strong,
+.summary-counts span { border-color: #d6e1ee !important; background: #fff !important; }
+.folio-detail-actions a,
+.folio-detail-actions button,
+#folio-save-form .folio-detail-actions > button,
+#folio-save-form .folio-detail-actions > a {
+  border-color: #d2deec !important;
+  border-radius: 6px !important;
+  background: linear-gradient(180deg,#fff 0%,#f3f7fc 100%) !important;
+  color: #344b67 !important;
+}
+#folio-save-form .folio-detail-actions > button:first-child {
+  border-color: #1767bd !important;
+  background: linear-gradient(180deg,#3d91df 0%,#1769bd 100%) !important;
+  color: #fff !important;
+}
+@media (max-width:760px) {
+  .folio-page { padding: 7px !important; }
+  .folio-toolbar { gap: 5px !important; }
+  .folio-guests,.folio-details,.folio-ledger,.folio-note,.folio-filters {
+    border-color: #d6e2f0 !important;
+    background: #fff !important;
+  }
+}
