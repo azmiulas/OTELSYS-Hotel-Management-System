@@ -6639,6 +6639,8 @@ def check_in(request, pk):
                 messages.success(request, _("Misafir bilgileri kaydedildi. Check-in henüz yapılmadı."))
             else:
                 messages.success(request, _("Misafir eklendi."))
+        if modal:
+            return HttpResponse("<!doctype html><html><body><script>window.parent.postMessage({type:'otelsys-checkin-close',refresh:true}, window.location.origin);</script></body></html>")
         return redirect("reservation_detail", pk=pk)
     return render(request, "hotel/check_in.html", {"reservation": reservation, "formset": formset, "modal": modal})
 
