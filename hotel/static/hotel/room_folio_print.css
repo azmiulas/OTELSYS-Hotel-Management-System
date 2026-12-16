@@ -1,0 +1,43 @@
+* { box-sizing: border-box; }
+.folio-print-shell { min-height: calc(100vh - 110px); display: flex; flex-direction: column; background: #aeb0b2; color: #172033; }
+.folio-print-toolbar { min-height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; background: #eaf1f8; border-bottom: 1px solid #9baec4; }
+.folio-print-actions { display: flex; gap: 6px; }
+.folio-print-actions a, .folio-print-actions button { display: inline-flex; align-items: center; min-height: 30px; padding: 5px 12px; border: 1px solid #9aadc4; border-radius: 4px; background: linear-gradient(#fff, #e5edf6); color: #20354f; font: 600 12px Arial, sans-serif; text-decoration: none; cursor: pointer; }
+.folio-print-actions a:hover, .folio-print-actions button:hover { background: #fff4d7; }
+.folio-print-viewport { flex: 1; min-height: 0; overflow: auto; display: flex; justify-content: center; align-items: flex-start; padding: 18px; }
+.folio-print-paper { width: 210mm; min-height: 297mm; flex: 0 0 210mm; margin: 0 auto; padding: 22mm 18mm 18mm; background: #fff; color: #111; box-shadow: 0 2px 12px #0003; font: 10pt "Times New Roman", serif; }
+.print-report-heading { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 16px; margin-bottom: 18mm; }
+.print-hotel-name { text-align: center; font-size: 13pt; font-weight: bold; }
+.print-report-heading h1 { margin: 0; font-size: 20pt; letter-spacing: .3px; }
+.print-reservation-info { display: grid; grid-template-columns: 1fr 1fr; gap: 18mm; margin-bottom: 8mm; }
+.print-reservation-info p { margin: 0 0 4mm; }
+.print-reservation-info dl { display: grid; grid-template-columns: 28mm 1fr; gap: 2mm 4mm; margin: 0; }
+.print-reservation-info dt { font-weight: bold; }
+.print-reservation-info dd { margin: 0; overflow-wrap: anywhere; }
+.print-movement-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8pt; }
+.print-movement-table th, .print-movement-table td { padding: 2mm 1.2mm; border-bottom: 1px solid #d2d2d2; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.print-movement-table thead th { border-top: 1px solid #222; border-bottom: 1px solid #222; font-weight: bold; }
+.print-movement-table th:nth-child(1) { width: 13%; }.print-movement-table th:nth-child(2) { width: 7%; }.print-movement-table th:nth-child(3) { width: 14%; }.print-movement-table th:nth-child(4) { width: 10%; }.print-movement-table th:nth-child(5) { width: 23%; }.print-movement-table th:nth-child(6), .print-movement-table th:nth-child(7), .print-movement-table th:nth-child(8) { width: 9%; }.print-movement-table th:nth-child(9) { width: 10%; }
+.print-movement-table .number { text-align: right; white-space: nowrap; }
+.print-movement-table tfoot th { border-top: 1px solid #222; font-weight: bold; }
+.print-empty { padding: 8mm 0 !important; text-align: center !important; color: #666; }
+.print-currency-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 12mm; margin: 8mm 0 12mm; padding-bottom: 5mm; border-bottom: 1px solid #333; }
+.print-currency-totals div { display: grid; grid-template-columns: 28mm 1fr; gap: 2mm 4mm; font-size: 8pt; }
+.print-account-summary { width: 72%; margin: 16mm 0 0 auto; font-size: 9pt; }
+.print-account-summary h2 { margin: 0 0 3mm; font-size: 10pt; }
+.print-account-summary div { display: flex; justify-content: space-between; gap: 8mm; padding: 1.5mm 0; }
+.print-final-balance { margin-top: 2mm; border-top: 1px solid #222; font-size: 10pt; }
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body > * { box-shadow: none !important; }
+  .folio-print-shell { min-height: 0; background: #fff; }
+  .folio-print-toolbar { display: none !important; }
+  .folio-print-viewport { display: block; overflow: visible; padding: 0; }
+  .folio-print-paper { width: 210mm; min-height: 297mm; margin: 0; padding: 22mm 18mm 18mm; box-shadow: none; }
+  .print-movement-table thead { display: table-header-group; }
+  .print-movement-table tr { break-inside: avoid; }
+}
+@media screen and (max-width: 850px) {
+  .folio-print-viewport { justify-content: flex-start; }
+}
