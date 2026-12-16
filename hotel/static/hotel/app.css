@@ -1469,3 +1469,11 @@ null
 .checkin-footer,.checkin-add-guest{display:none!important}
 @media(max-width:900px){.checkin-summary{grid-template-columns:minmax(0,1fr)}.checkin-guest-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:55vh}.checkin-counts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.checkin-window-heading{min-height:52px;padding:5px}.checkin-top-actions{width:100%;gap:5px}.checkin-top-action{flex:1;min-width:0;height:40px;min-height:40px;padding:0 5px;font-size:12px}.checkin-info-grid{grid-template-columns:1fr}.checkin-guest-grid{grid-template-columns:1fr;max-height:58vh;padding:7px}.checkin-guest-grid .guest-fields{padding:38px 9px 10px}.checkin-guest-grid .guest-fields .field{grid-template-columns:minmax(105px,38%) minmax(0,1fr)}.checkin-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Check-in opens as a clean standalone popup surface without the global navigation. */
+body.checkin-modal-view { background:#eaf2fc; overflow:auto; }
+.checkin-modal-view .checkin-workspace { width:min(1500px, calc(100vw - 28px)); max-width:none; margin:14px auto; padding:0; }
+.checkin-modal-view .checkin-window-heading { position:sticky; top:0; z-index:5; background:#eaf2fc; padding:10px 12px; border:1px solid #c5d8ee; border-radius:12px 12px 0 0; margin:0; }
+.checkin-modal-view .checkin-summary, .checkin-modal-view .checkin-guest-form { border-left:1px solid #c5d8ee; border-right:1px solid #c5d8ee; }
+.checkin-modal-view .checkin-guest-form { border-bottom:1px solid #c5d8ee; border-radius:0 0 12px 12px; }
