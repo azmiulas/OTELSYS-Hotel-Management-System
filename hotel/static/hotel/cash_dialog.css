@@ -121,3 +121,32 @@
 .cash-status-panel.is-hidden { display:none; }
 @media (max-width:950px) { .cash-upper-layout { grid-template-columns:1fr; } .cash-status-panel { min-height:250px; } .cash-movement-scroll { max-height:38vh; } }
 @media (max-width:600px) { .cash-legacy-shell { padding:5px; } .cash-tool { min-height:32px; padding:0 7px; font-size:11px; } .cash-tool.close { margin-left:0; } .cash-date-user { align-items:stretch; } .cash-filter-field { width:100%; justify-content:space-between; } .cash-filter-field input,.cash-filter-field select { flex:1; width:auto; } .cash-business-day { width:100%; margin:0; } .cash-status-panel { min-height:240px; } }
+
+/* Nakit sekmesi: TL toplamı ve kur satırları */
+.cash-currency-panel [data-cash-currency-row]:first-child {
+  background:#eaf3ff;
+  font-weight:700;
+}
+.cash-currency-panel [data-cash-currency-row]:first-child td:first-child strong {
+  color:#174f88;
+}
+.cash-status-balance {
+  align-items:center;
+  background:#fff1f1;
+  border:1px solid #f0b9b9;
+  border-left:4px solid #d92d20;
+  border-radius:5px;
+}
+.cash-status-balance strong {
+  padding:5px 9px;
+  border-radius:3px;
+  background:#dc2626;
+  color:#fff;
+  font-size:13px;
+  font-weight:800;
+}
+.cash-status-mini b {
+  color:#174f88;
+  font-size:12px;
+  font-weight:800;
+}
