@@ -2808,7 +2808,6 @@ def room_payment(request, pk):
     return render(request, "hotel/room_payment.html", {
         "reservation": reservation, "form": form, "modal": modal,
         "balance": reservation_balance(reservation),
-        "modal": request.GET.get("modal") == "1",
         "payments": reservation.payments.select_related("created_by")[:12],
     })
 
@@ -5371,7 +5370,8 @@ def folio_preview(request, pk):
         "movements": reversed(movements),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
         "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
-                "balance": reservation_balance(reservation),
+        "balance": reservation_balance(reservation),
+        "modal": request.GET.get("modal") == "1",
     })
 
 
