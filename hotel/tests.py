@@ -6686,3 +6686,69 @@ class BootstrapAdminCommandTests(TestCase):
         with patch.dict(os.environ, variables):
             with self.assertRaises(CommandError):
                 call_command("bootstrap_admin", stdout=StringIO(), stderr=StringIO())
+
+
+
+class MultiRoomIndependentCheckInTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="multi-room-frontdesk", password="secure-pass-123",
+        )
+        self.client.force_login(self.user)
+        self.business_date = current_business_day().date
+        self.room_204 = Room.objects.get(number="100A")
+        self.room_205 = Room.objects.get(number="100B")
+        self.reservation = Reservation.objects.create(
+            reservation_id="MULTI-ROOM-TEST",
+            guest_first_name="Ada",
+            guest_last_name="Yilmaz",
+            room=self.room_204,
+            room_type=self.room_204.room_type,
+            room_count=2,
+            guest_count=2,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+            price=Decimal("120.00"),
+        )
+        self.plan_204 = ReservationRoomPlan.objects.create(
+            reservation=self.reservation, room=self.room_204, position=1,
+            planned_guest_count=1,
+        )
+        self.plan_205 = ReservationRoomPlan.objects.create(
+            reservation=self.reservation, room=self.room_205, position=2,
+            planned_guest_count=1,
+        )
+
+    def test_checking_in_one_room_does_not_check_in_its_sibling(self):
+        response = self.client.post(reverse(
+            "room_plan_check_in",
+            args=[self.reservation.pk, self.plan_204.pk],
+        ))
+
+        self.assertEqual(response.status_code, 302)
+        self.plan_204.refresh_from_db()
+        self.plan_205.refresh_from_db()
+        self.reservation.refresh_from_db()
+        self.assertEqual(self.plan_204.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(self.plan_204.checked_in_on, self.business_date)
+        self.assertEqual(self.plan_205.status, Reservation.Status.RESERVED)
+        self.assertIsNone(self.plan_205.checked_in_on)
+        self.assertEqual(self.reservation.status, Reservation.Status.CHECKED_IN)
+
+    def test_sibling_room_can_be_checked_in_later_independently(self):
+        self.client.post(reverse(
+            "room_plan_check_in",
+            args=[self.reservation.pk, self.plan_204.pk],
+        ))
+        response = self.client.post(reverse(
+            "room_plan_check_in",
+            args=[self.reservation.pk, self.plan_205.pk],
+        ))
+
+        self.assertEqual(response.status_code, 302)
+        self.plan_204.refresh_from_db()
+        self.plan_205.refresh_from_db()
+        self.assertEqual(self.plan_204.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(self.plan_205.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(self.plan_204.checked_in_on, self.business_date)
+        self.assertEqual(self.plan_205.checked_in_on, self.business_date)
