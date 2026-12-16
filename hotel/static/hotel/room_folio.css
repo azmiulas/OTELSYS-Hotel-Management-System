@@ -2422,3 +2422,22 @@ body.folio-view .summary-counts span {
   body.folio-view .folio-filters { border-color: #cbd8e7 !important; }
   body.folio-view .folio-note textarea { min-height: 72px !important; height: 72px !important; }
 }
+
+
+/* Folyo Kaydet action: same readable dark label and light button surface as its neighbors. */
+body.folio-view .folio-detail-actions button:first-child:not(:disabled),
+body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(:disabled) {
+  border: 1px solid #d6e0ec !important;
+  background: #f9fbfe !important;
+  color: #29415f !important;
+  -webkit-text-fill-color: #29415f !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+body.folio-view .folio-detail-actions button:first-child:not(:disabled):hover,
+body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(:disabled):hover {
+  border-color: #8eb5dc !important;
+  background: #eaf4ff !important;
+  color: #174f88 !important;
+  -webkit-text-fill-color: #174f88 !important;
+}
