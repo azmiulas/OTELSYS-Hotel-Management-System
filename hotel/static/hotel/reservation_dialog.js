@@ -1,7 +1,7 @@
 const reservationDialog = document.querySelector(".reservation-dialog");
 const reservationFrame = reservationDialog.querySelector("[data-reservation-frame]");
 const reservationError = reservationDialog.querySelector("[data-reservation-error]");
-const reservationFallback = reservationDialog.querySelector("[data-reservation-fallback]");
+const reservationFallbacks = reservationDialog.querySelectorAll("[data-reservation-fallback]");
 const reservationRestore = document.querySelector("[data-reservation-restore]");
 let reservationBusy = false;
 let reservationMinimized = false;
@@ -36,7 +36,7 @@ window.openReservationDialog = (link) => {
   }
   document.querySelectorAll(".room-actions[open]").forEach((menu) => { menu.open = false; });
   const url = new URL(link.href, window.location.href);
-  reservationFallback.href = url.href;
+  reservationFallbacks.forEach((fallback) => { fallback.href = url.href; });
   if (link.hasAttribute("data-customer-modal")) {
     url.searchParams.set("popup", "1");
     reservationRestore.textContent = "MÜŞTERİ EKRANI";
