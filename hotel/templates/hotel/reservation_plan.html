@@ -1,32 +1,6 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% translate "Tüm Rezervasyonlar" %} · OTELSYS 
-<dialog class="reservation-list-popup" data-reservation-list-dialog aria-label="{% translate 'Rezervasyon Listesi' %}">
-  <iframe title="{% translate 'Rezervasyon Listesi' %}" src="{% url 'reservation_list' %}?modal=1" data-reservation-list-frame></iframe>
-</dialog>
-<script>
-(() => {
-  const dialog = document.querySelector("[data-reservation-list-dialog]");
-  const frame = document.querySelector("[data-reservation-list-frame]");
-  if (!dialog || !frame) return;
-  const open = () => { if (!dialog.open) dialog.showModal(); };
-  const close = () => { if (dialog.open) dialog.close(); };
-  document.querySelector("[data-reservation-list-open]")?.addEventListener("click", open);
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) close();
-  });
-  window.addEventListener("message", (event) => {
-    if (event.origin !== window.location.origin) return;
-    if (event.data === "reservation-list-close") close();
-    if (event.data === "reservation-list-new") {
-      close();
-      document.querySelector("[data-reservation-modal]")?.click();
-    }
-  });
-  dialog.addEventListener("close", () => { frame.src = "{% url 'reservation_list' %}?modal=1"; });
-})();
-</script>
-{% endblock %}
 
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_plan.css' %}">{% endblock %}
 {% block content %}
@@ -105,4 +79,29 @@
     <div class="plan-mobile-total"><strong>{% translate "Toplam" %}</strong><span>{% translate "Kapasite" %}<b>{{ totals.capacity }}</b></span><span>{% translate "Dolu" %}<b>{{ totals.occupied }}</b></span><span>{% translate "Boş" %}<b>{{ totals.empty }}</b></span><span>{% translate "Doluluk %" %}<b>{{ totals.occupancy|floatformat:2 }}</b></span></div>
   </div>
 </section>
+<dialog class="reservation-list-popup" data-reservation-list-dialog aria-label="{% translate 'Rezervasyon Listesi' %}">
+  <iframe title="{% translate 'Rezervasyon Listesi' %}" src="{% url 'reservation_list' %}?modal=1" data-reservation-list-frame></iframe>
+</dialog>
+<script>
+(() => {
+  const dialog = document.querySelector("[data-reservation-list-dialog]");
+  const frame = document.querySelector("[data-reservation-list-frame]");
+  if (!dialog || !frame) return;
+  const open = () => { if (!dialog.open) dialog.showModal(); };
+  const close = () => { if (dialog.open) dialog.close(); };
+  document.querySelector("[data-reservation-list-open]")?.addEventListener("click", open);
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) close();
+  });
+  window.addEventListener("message", (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (event.data === "reservation-list-close") close();
+    if (event.data === "reservation-list-new") {
+      close();
+      document.querySelector("[data-reservation-modal]")?.click();
+    }
+  });
+  dialog.addEventListener("close", () => { frame.src = "{% url 'reservation_list' %}?modal=1"; });
+})();
+</script>
 {% endblock %}
