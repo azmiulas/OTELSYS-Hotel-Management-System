@@ -1,3 +1,88 @@
+// Guest cards: dynamically adapt identity fields to the selected nationality,
+// and retrieve an existing customer record when a valid Turkish ID is entered.
+document.querySelectorAll("[data-check-in-form] .guest-fields").forEach((card) => {
+  const field = (name) => card.querySelector(`[name$="-${name}"]`);
+  const wrapper = (name) => field(name)?.closest(".field");
+  const nationality = field("nationality");
+  const tc = field("turkish_identity_number");
+  const documentNumber = field("document_number");
+  const province = field("registry_province");
+  const district = field("registry_district");
+  let lookupTimer = null;
+  let lastLookup = "";
+  let requestNumber = 0;
+
+  function updateNationalityFields() {
+    const isTurkish = nationality?.value === "TC";
+    const tcWrap = wrapper("turkish_identity_number");
+    const provinceWrap = wrapper("registry_province");
+    const districtWrap = wrapper("registry_district");
+    if (tcWrap) tcWrap.hidden = !isTurkish;
+    if (provinceWrap) provinceWrap.hidden = !isTurkish;
+    if (districtWrap) districtWrap.hidden = !isTurkish;
+    const docLabel = wrapper("document_number")?.querySelector("label");
+    if (docLabel) {
+      const label = docLabel.textContent.replace(/\\s*\\*$/, "").trim();
+      docLabel.textContent = (isTurkish ? "Kimlik / pasaport numarası" : "Kimlik No") +
+        (documentNumber?.required ? " *" : "");
+    }
+  }
+
+  async function lookupCustomer() {
+    const form = card.closest("[data-check-in-form]");
+    const value = (tc?.value || "").trim();
+    if (nationality?.value !== "TC" || !/^[0-9]{11}$/.test(value)) return;
+    const key = value;
+    if (key === lastLookup) return;
+    lastLookup = key;
+    const currentRequest = ++requestNumber;
+    try {
+      const url = new URL(form.dataset.identityLookupUrl, location.origin);
+      url.searchParams.set("tc", value);
+      const response = await fetch(url, {
+        credentials: "same-origin",
+        headers: {"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"},
+      });
+      if (!response.ok) return;
+      const result = await response.json();
+      if (currentRequest !== requestNumber || tc.value.trim() !== value) return;
+      if (!result.found) return;
+
+      // Only copy fields that exist on the guest form; never overwrite the
+      // identity number currently being typed or hidden model identifiers.
+      const allowed = [
+        "first_name", "last_name", "nationality", "document_number",
+        "document_type", "title", "birth_date", "marital_status", "gender",
+        "residence_address", "birthplace", "registry_province", "registry_district",
+      ];
+      for (const name of allowed) {
+        const control = field(name);
+        if (!control || result.values[name] == null || result.values[name] === "") continue;
+        control.value = String(result.values[name]);
+        control.dispatchEvent(new Event("input", {bubbles: true}));
+        control.dispatchEvent(new Event("change", {bubbles: true}));
+      }
+      updateNationalityFields();
+      card.dataset.customerFound = "1";
+    } catch (error) {
+      console.error("Check-in customer lookup failed", error);
+    }
+  }
+
+  nationality?.addEventListener("change", () => {
+    lastLookup = "";
+    updateNationalityFields();
+    if (nationality.value === "TC") lookupCustomer();
+  });
+  tc?.addEventListener("input", () => {
+    clearTimeout(lookupTimer);
+    lastLookup = "";
+    lookupTimer = setTimeout(lookupCustomer, 300);
+  });
+  tc?.addEventListener("change", lookupCustomer);
+  updateNationalityFields();
+});
+
 document.querySelectorAll(".guest-formset").forEach((group) => {
   const addGuest = group.querySelector(".add-guest");
   const guestForms = group.querySelector(".guest-forms");
@@ -18,8 +103,61 @@ document.querySelectorAll(".guest-formset").forEach((group) => {
       emptyGuestForm.innerHTML.replaceAll("__prefix__", index).replaceAll("__number__", index + 1),
     );
     totalForms.value = index + 1;
+    const newCard = guestForms.lastElementChild;
+    if (newCard) initializeGuestCard(newCard);
   });
 });
+
+function initializeGuestCard(card) {
+  if (!card || card.dataset.identityInitialized === "1") return;
+  card.dataset.identityInitialized = "1";
+  const field = (name) => card.querySelector(`[name$="-${name}"]`);
+  const wrapper = (name) => field(name)?.closest(".field");
+  const nationality = field("nationality");
+  const tc = field("turkish_identity_number");
+  const doc = field("document_number");
+  let timer = null;
+  let last = "";
+  let seq = 0;
+  const update = () => {
+    const tr = nationality?.value === "TC";
+    for (const name of ["turkish_identity_number", "registry_province", "registry_district"]) {
+      const el = wrapper(name);
+      if (el) el.hidden = !tr;
+    }
+    const label = wrapper("document_number")?.querySelector("label");
+    if (label) label.textContent = tr ? "Kimlik / pasaport numarası" : "Kimlik No";
+  };
+  async function lookup() {
+    const form = card.closest("[data-check-in-form]");
+    const value = (tc?.value || "").trim();
+    if (nationality?.value !== "TC" || !/^[0-9]{11}$/.test(value) || value === last) return;
+    last = value;
+    const n = ++seq;
+    try {
+      const url = new URL(form.dataset.identityLookupUrl, location.origin);
+      url.searchParams.set("tc", value);
+      const response = await fetch(url, {credentials:"same-origin",headers:{"Accept":"application/json"}});
+      if (!response.ok) return;
+      const data = await response.json();
+      if (!data.found || n !== seq || tc.value.trim() !== value) return;
+      for (const name of ["first_name","last_name","nationality","document_number","document_type","title","birth_date","marital_status","gender","residence_address","birthplace","registry_province","registry_district"]) {
+        const control = field(name), value = data.values[name];
+        if (!control || value == null || value === "") continue;
+        control.value = String(value);
+        control.dispatchEvent(new Event("change",{bubbles:true}));
+      }
+      update();
+      card.dataset.customerFound = "1";
+    } catch (error) { console.error("Customer lookup failed",error); }
+  }
+  nationality?.addEventListener("change",()=>{last="";update();});
+  tc?.addEventListener("input",()=>{clearTimeout(timer);last="";timer=setTimeout(lookup,300);});
+  tc?.addEventListener("change",lookup);
+  update();
+}
+
+document.querySelectorAll("[data-check-in-form] .guest-fields").forEach(initializeGuestCard);
 
 document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-focus-guest]");
@@ -27,86 +165,4 @@ document.addEventListener("click", (event) => {
   const card = button.closest(".guest-fields");
   const firstField = card && card.querySelector("input:not([type=hidden]), select, textarea");
   if (firstField) firstField.focus();
-});
-
-
-// Guest identity lookup and nationality-specific identity fields.
-document.querySelectorAll("[data-check-in-form] .guest-fields").forEach((card) => {
-  const field = (name) => card.querySelector(`[name$="-${name}"]`);
-  const wrap = (name) => field(name)?.closest(".field");
-  const nationality = field("nationality");
-  const tc = field("turkish_identity_number");
-  const documentNumber = field("document_number");
-  const documentType = field("document_type");
-  if (!nationality || !tc || !documentNumber) return;
-
-  const lookupUrl = card.closest("[data-check-in-form]")?.dataset.identityLookupUrl;
-  let lookupTimer;
-  let lastLookup = "";
-  let requestController;
-
-  function updateIdentityFields() {
-    const isTurkish = nationality.value === "TC";
-    const tcWrap = wrap("turkish_identity_number");
-    const documentWrap = wrap("document_number");
-    if (tcWrap) tcWrap.hidden = !isTurkish;
-    if (documentWrap) documentWrap.hidden = isTurkish;
-    if (isTurkish) {
-      documentNumber.required = false;
-    } else {
-      documentNumber.required = true;
-    }
-  }
-
-  async function lookupCustomer() {
-    const value = tc.value.trim();
-    if (nationality.value !== "TC" || !/^\d{11}$/.test(value)) return;
-    if (value === lastLookup || !lookupUrl) return;
-    lastLookup = value;
-    requestController?.abort();
-    requestController = new AbortController();
-    try {
-      const response = await fetch(`${lookupUrl}?tc=${encodeURIComponent(value)}`, {
-        credentials: "same-origin",
-        headers: {"X-Requested-With": "XMLHttpRequest"},
-        signal: requestController.signal,
-      });
-      if (!response.ok) return;
-      const result = await response.json();
-      if (tc.value.trim() !== value || nationality.value !== "TC" || !result.found) return;
-      const values = result.values || {};
-      for (const name of [
-        "first_name", "last_name", "nationality", "turkish_identity_number",
-        "document_number", "document_type", "title", "birth_date",
-        "marital_status", "gender", "residence_address", "birthplace",
-        "registry_province", "registry_district",
-      ]) {
-        const input = field(name);
-        if (!input || values[name] === undefined || values[name] === null) continue;
-        input.value = String(values[name]);
-        input.dispatchEvent(new Event("input", {bubbles: true}));
-        input.dispatchEvent(new Event("change", {bubbles: true}));
-      }
-      updateIdentityFields();
-      card.dataset.customerLookupFound = "1";
-    } catch (error) {
-      if (error.name !== "AbortError") console.error("Guest identity lookup failed", error);
-    }
-  }
-
-  nationality.addEventListener("change", () => {
-    lastLookup = "";
-    updateIdentityFields();
-  });
-  tc.addEventListener("input", () => {
-    clearTimeout(lookupTimer);
-    lookupTimer = setTimeout(lookupCustomer, 250);
-  });
-  tc.addEventListener("change", lookupCustomer);
-  card.closest("[data-check-in-form]")?.addEventListener("submit", () => {
-    if (nationality.value === "TC" && !documentNumber.value.trim()) {
-      documentNumber.value = tc.value.trim();
-    }
-  });
-  updateIdentityFields();
 });
