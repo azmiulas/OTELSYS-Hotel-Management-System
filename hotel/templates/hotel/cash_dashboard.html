@@ -117,29 +117,30 @@
       <button type="button" data-cash-voucher-close aria-label="{% translate 'Kapat' %}">×</button>
     </div>
     <div class="cash-voucher-toolbar">
-      <button type="button" disabled>＋ {% translate "Yeni" %}</button>
-      <button type="button" disabled>▣ {% translate "Kaydet" %}</button>
-      <button type="button" disabled>✕ {% translate "Sil" %}</button>
-      <button type="button" disabled>↶ {% translate "Vazgeç" %}</button>
-      <button type="button" disabled>◷ {% translate "Log" %}</button>
-      <button type="button" disabled>▤ {% translate "Not" %}</button>
-      <button type="button" disabled>⟳ {% translate "Yenile" %}</button>
+      <button type="button" data-cash-voucher-new>＋ {% translate "Yeni" %}</button>
+      <button type="submit" form="cash-voucher-form">▣ {% translate "Kaydet" %}</button>
+      <button type="button" data-cash-voucher-reset>↶ {% translate "Vazgeç" %}</button>
       <button type="button" data-cash-voucher-close>✕ {% translate "Kapat" %}</button>
     </div>
     <div class="cash-voucher-body">
-      <div class="cash-voucher-form">
-        <label>{% translate "Tarih" %}<input type="date" value="{{ selected_date|date:'Y-m-d' }}" readonly></label>
-        <label>{% translate "İşlem Tip" %}<select disabled><option></option><option>{% translate "Kasa İşlemi" %}</option></select></label>
-        <label>{% translate "Gir-Çık/Döviz Tip" %}<span class="cash-voucher-inline"><select disabled><option></option><option>{% translate "Giriş" %}</option><option>{% translate "Çıkış" %}</option></select><select disabled><option>TL</option><option>EUR</option><option>GBP</option><option>USD</option></select></span></label>
-        <label>{% translate "Tutar" %}<span class="cash-voucher-inline"><input type="number" placeholder="0,00" disabled><input type="text" value="1,0000" disabled></span></label>
-        <label>{% translate "Belge No" %}<input type="text" disabled></label>
-        <label class="cash-voucher-description">{% translate "Açıklama" %}<textarea rows="3" disabled></textarea></label>
-        <label>{% translate "Grup" %}<select disabled><option></option></select></label>
-        <label>{% translate "Hesap Ad" %}<select disabled><option></option></select></label>
-        <div class="cash-voucher-actions"><button type="button" disabled>▣ {% translate "Kaydet" %}</button><button type="button" disabled>▧ {% translate "Form" %}</button></div>
-      </div>
+      <form id="cash-voucher-form" class="cash-voucher-form" method="post" action="{% url 'cash_voucher_create' %}">
+        {% csrf_token %}
+        <label>{% translate "Tarih" %}<input type="date" name="business_date" value="{{ selected_date|date:'Y-m-d' }}" required></label>
+        <label>{% translate "İşlem Tip" %}<select name="direction" required><option value="in">{% translate "Kasa İşlemi" %} — {% translate "Giriş" %}</option><option value="out">{% translate "Kasa İşlemi" %} — {% translate "Çıkış" %}</option></select></label>
+        <label>{% translate "Gir-Çık/Döviz Tip" %}<span class="cash-voucher-inline"><select disabled aria-label="{% translate 'Giriş veya çıkış' %}"><option>{% translate "Kasa" %}</option></select><select name="currency" data-cash-voucher-currency><option value="TRY">TL</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="USD">USD</option><option value="CHF">CHF</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select></span></label>
+        <label>{% translate "Tutar" %}<span class="cash-voucher-inline"><input type="number" name="amount" min="0.01" step="0.01" placeholder="0.00" required><input type="number" name="exchange_rate" data-cash-voucher-rate min="0.000001" step="0.000001" value="1.000000" required aria-label="{% translate 'Döviz kuru' %}"></span></label>
+        <label>{% translate "Belge No" %}<input type="text" name="document_number" maxlength="50"></label>
+        <label class="cash-voucher-description">{% translate "Açıklama" %}<textarea name="description" rows="3" maxlength="500"></textarea></label>
+        <label>{% translate "Grup" %}<input type="text" name="group_name" maxlength="100"></label>
+        <label>{% translate "Hesap Ad" %}<input type="text" name="account_name" maxlength="150"></label>
+        <div class="cash-voucher-actions"><button type="submit">▣ {% translate "Kaydet" %}</button><button type="reset">↶ {% translate "Temizle" %}</button></div>
+      </form>
       <div class="cash-voucher-ledger">
-        <div class="cash-voucher-ledger-scroll"><table><thead><tr><th>{% translate "Belge No" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Kullanıcı" %}</th><th>{% translate "Kasa Hareketi" %}</th><th>{% translate "Kasa İşlem Tip" %}</th><th>{% translate "Değişiklik" %}</th><th>TL Tutar</th><th>{% translate "Çoklu İşlem" %}</th></tr></thead><tbody><tr><td colspan="10">{% translate "Henüz fiş seçilmedi." %}</td></tr></tbody></table></div>
+        <div class="cash-voucher-ledger-scroll"><table><thead><tr><th>{% translate "Belge No" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Kullanıcı" %}</th><th>{% translate "Kasa Hareketi" %}</th><th>{% translate "Kasa İşlem Tip" %}</th><th>{% translate "Kayıt" %}</th><th>TL Tutar</th><th>{% translate "Grup / Hesap" %}</th></tr></thead><tbody>
+        {% for voucher in cash_vouchers %}
+          <tr><td>{{ voucher.document_number|default:"—" }}</td><td>{{ voucher.amount|floatformat:2 }}</td><td>{{ voucher.description|default:"—" }}</td><td>{{ voucher.currency }}</td><td>{{ voucher.created_by.get_username }}</td><td>{{ voucher.get_direction_display }}</td><td>{% translate "Kasa İşlemi" %}</td><td>{{ voucher.created_at|date:"d.m.Y H:i" }}</td><td>{{ voucher.total_try|floatformat:2 }}</td><td>{{ voucher.group_name }} / {{ voucher.account_name }}</td></tr>
+        {% empty %}<tr><td colspan="10">{% translate "Bu tarihte kasa fişi bulunmuyor." %}</td></tr>{% endfor %}
+        </tbody></table></div>
       </div>
     </div>
   </dialog>
