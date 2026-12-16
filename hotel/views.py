@@ -6581,7 +6581,17 @@ def check_in(request, pk):
     formset = guest_formset(
         reservation, request.POST if request.method == "POST" else None, allow_empty=allow_empty,
     )
-    if request.method == "POST" and formset.is_valid():
+    # Room check-in must not depend on guest identity data being entered.
+    # If every guest form is untouched, validate the management form only and
+    # allow the room status change. Partially entered guest data is validated normally.
+    empty_guest_submission = (
+        request.method == "POST"
+        and allow_empty
+        and formset.is_bound
+        and formset.management_form.is_valid()
+        and not any(form.has_changed() for form in formset.forms)
+    )
+    if request.method == "POST" and (empty_guest_submission or formset.is_valid()):
         with transaction.atomic():
             day = lock_business_day()
             locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
