@@ -16,7 +16,7 @@ from django.utils.text import format_lazy
 from django.utils.translation import get_language, gettext_lazy as _
 
 from .models import (
-    CURRENCY_CHOICES, Customer, Guest, ManualPosting, Reservation, Room, RoomDateLock, RoomPayment, RoomTypeRate,
+    CURRENCY_CHOICES, CashVoucher, Customer, Guest, ManualPosting, Reservation, Room, RoomDateLock, RoomPayment, RoomTypeRate,
 )
 from .night_audit import current_business_day
 from .room_inventory import tariff_total
@@ -1125,3 +1125,26 @@ class FolioSaveForm(forms.Form):
             if conflicts.exists():
                 self.add_error("room", _("Seçilen oda bu tarihler için müsait değil."))
         return data
+
+
+class CashVoucherForm(forms.ModelForm):
+    class Meta:
+        model = CashVoucher
+        fields = (
+            "business_date", "direction", "currency", "amount", "exchange_rate",
+            "document_number", "description", "group_name", "account_name",
+        )
+        widgets = {
+            "business_date": forms.DateInput(attrs={"type": "date"}),
+            "amount": forms.NumberInput(attrs={"step": "0.01", "min": "0.01"}),
+            "exchange_rate": forms.NumberInput(attrs={"step": "0.000001", "min": "0.000001"}),
+            "description": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def clean(self):
+        cleaned = super().clean()
+        currency = cleaned.get("currency")
+        rate = cleaned.get("exchange_rate")
+        if currency == "TRY" and rate is not None and rate != Decimal("1"):
+            cleaned["exchange_rate"] = Decimal("1")
+        return cleaned
