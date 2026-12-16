@@ -197,3 +197,15 @@
 @media(max-width:650px) {
   .cash-folio-dialog { width:100vw; height:100dvh; border:0; border-radius:0; }
 }
+
+
+/* Foreign-currency summary rows are selectable filters (including GBP and other configured currencies). */
+.cash-currency-panel tbody tr[data-cash-currency-row] { cursor:pointer; }
+.cash-currency-panel tbody tr[data-cash-currency-row]:hover td { background:#e5f1ff; }
+.cash-currency-panel tbody tr[data-cash-currency-row].cash-currency-selected td,
+.cash-currency-panel tbody tr[data-cash-currency-row].cash-currency-selected:hover td {
+  background:#cfe3fb;
+  color:#173f6d;
+  box-shadow:inset 0 1px #a9c9ec, inset 0 -1px #a9c9ec;
+}
+.cash-currency-panel tbody tr[data-cash-currency-row]:focus-visible { outline:2px solid #2676bd; outline-offset:-2px; }
