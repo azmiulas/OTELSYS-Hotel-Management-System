@@ -172,39 +172,6 @@
 <dialog class="checkin-popup-dialog" data-checkin-popup aria-label="Check-in Ekranı"><iframe title="Check-in Ekranı" data-checkin-popup-frame></iframe></dialog>
 <script>
 (() => {
-  const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
-  if (isTouchDevice) {
-    let lastTapCard = null;
-    let lastTapAt = 0;
-    let allowRoomCardClick = false;
-    document.addEventListener("click", (event) => {
-      const card = event.target instanceof Element ? event.target.closest("a.room-card") : null;
-      if (!card) return;
-      if (allowRoomCardClick) {
-        allowRoomCardClick = false;
-        return;
-      }
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }, true);
-    document.querySelectorAll("a.room-card").forEach((card) => {
-      card.addEventListener("touchend", (event) => {
-        if (event.target.closest("button, input, select, textarea, [data-room-action]")) return;
-        const now = Date.now();
-        if (lastTapCard === card && now - lastTapAt <= 450) {
-          event.preventDefault();
-          lastTapCard = null;
-          lastTapAt = 0;
-          allowRoomCardClick = true;
-          card.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
-        } else {
-          lastTapCard = card;
-          lastTapAt = now;
-          if (event.cancelable) event.preventDefault();
-        }
-      }, { passive: false });
-    });
-  }
  const walkDialog=document.querySelector('[data-walk-in-popup-dialog]');
  const walkFrame=walkDialog?.querySelector('[data-walk-in-popup-frame]');
  if(walkDialog&&walkFrame){
