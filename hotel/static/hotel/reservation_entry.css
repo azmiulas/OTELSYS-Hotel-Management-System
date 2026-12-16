@@ -3607,3 +3607,11 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     max-height: 44px !important;
   }
 }
+
+
+/* Yalnizca Oda sekmesindeki check-in/check-out tarih metinlerini kucult.
+   Hucre, satir, oda numarasi ve kontrol boyutlari aynen korunur. */
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(3) .otelsys-date-input-wrap > input.otelsys-date-display,
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(4) .otelsys-date-input-wrap > input.otelsys-date-display {
+  font-size: 16px !important;
+}
