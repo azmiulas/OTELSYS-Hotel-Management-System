@@ -126,7 +126,7 @@
       <form id="cash-voucher-form" class="cash-voucher-form" method="post" action="{% url 'cash_voucher_create' %}">
         {% csrf_token %}
         <label>{% translate "Tarih" %}<input type="date" name="business_date" value="{{ selected_date|date:'Y-m-d' }}" required></label>
-        <label>{% translate "İşlem Tip" %}<select name="direction" required><option value="in">{% translate "Kasa İşlemi" %} — {% translate "Giriş" %}</option><option value="out">{% translate "Kasa İşlemi" %} — {% translate "Çıkış" %}</option></select></label>
+        <label>{% translate "İşlem Tip" %}<select name="direction" required><option value="out" selected>{% translate "Gider" %} — {% translate "Kasa Çıkışı" %}</option><option value="in">{% translate "Kasa Girişi" %}</option></select></label>
         <label>{% translate "Gir-Çık/Döviz Tip" %}<span class="cash-voucher-inline"><select disabled aria-label="{% translate 'Giriş veya çıkış' %}"><option>{% translate "Kasa" %}</option></select><select name="currency" data-cash-voucher-currency><option value="TRY">TL</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="USD">USD</option><option value="CHF">CHF</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select></span></label>
         <label>{% translate "Tutar" %}<span class="cash-voucher-inline"><input type="number" name="amount" min="0.01" step="0.01" placeholder="0.00" required><input type="number" name="exchange_rate" data-cash-voucher-rate min="0.000001" step="0.000001" value="1.000000" required aria-label="{% translate 'Döviz kuru' %}"></span></label>
         <label>{% translate "Belge No" %}<input type="text" name="document_number" maxlength="50"></label>
