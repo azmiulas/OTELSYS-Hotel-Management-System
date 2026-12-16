@@ -16,6 +16,7 @@ function setup() {
   const shortcut = {dataset: {unavailableTitle: "Unavailable"}};
   const navigations = [];
   const dialogOpens = [];
+  const checkinOpens = [];
   let selected = null;
   let focused = null;
   let timer = null;
@@ -42,7 +43,7 @@ function setup() {
       contains: (target) => target === trigger,
     };
     const room = element();
-    room.dataset = {reservationUrl: `/reservation/${data.number}`};
+    room.dataset = {reservationUrl: `/reservation/${data.number}`, checkInUrl: `/checkin/${data.number}`};
     room.append = () => {};
     room.hidden = false;
     room.contains = (target) => target === card || target === trigger;
@@ -92,6 +93,7 @@ function setup() {
     addEventListener() {},
     location: {assign(url) { navigations.push(url); }},
     openReservationDialog(card) { dialogOpens.push(card.href); },
+    openCheckinPopup(url) { checkinOpens.push(url); },
     open(url) { navigations.push(url); },
   };
   const script = fs.readFileSync(path.join(__dirname, "../static/hotel/room_actions.js"), "utf8");
@@ -110,7 +112,7 @@ function setup() {
     trigger.handlers.click({preventDefault() {}});
     dispatch("click", {target: trigger, detail: 1, button: 0, preventDefault() {}, stopImmediatePropagation() {}});
   };
-  return {rooms, shortcut, navigations, dialogOpens, tap, tapMenu, handlers, dispatch, getFocused: () => focused, runTimer: () => timer?.()};
+  return {rooms, shortcut, navigations, dialogOpens, checkinOpens, tap, tapMenu, handlers, dispatch, getFocused: () => focused, runTimer: () => timer?.()};
 }
 
 test("one tap selects the room and shows its information without opening the menu", () => {
@@ -202,4 +204,15 @@ test("double-click still opens the room or reservation", () => {
   }
   assert.deepEqual(navigations, []);
   assert.deepEqual(dialogOpens, ["/reservation/100A", "/reservation/100B"]);
+});
+
+
+test("two taps on a pink reserved room open check-in instead of reservation", () => {
+  const {rooms, tap, checkinOpens, dialogOpens} = setup();
+  rooms[1].card.classList.contains = (name) => name === "reserved";
+  tap(rooms[1]);
+  assert.deepEqual(checkinOpens, []);
+  tap(rooms[1]);
+  assert.deepEqual(checkinOpens, ["/checkin/100B"]);
+  assert.deepEqual(dialogOpens, []);
 });
