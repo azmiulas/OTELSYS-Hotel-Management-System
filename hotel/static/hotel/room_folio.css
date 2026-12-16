@@ -145,3 +145,34 @@
     -webkit-text-fill-color: #fff;
   }
 }
+
+
+/* Uniform light-blue folio workspace: remove gray panel backgrounds. */
+.folio-view .workspace-inner,
+.folio-view .folio,
+.folio-view .folio-title,
+.folio-view .folio-toolbar,
+.folio-view .folio-guests,
+.folio-view .folio-details,
+.folio-view .folio-ledger,
+.folio-view .folio-summary,
+.folio-view .folio-pagination,
+.folio-view .folio-ledger-footer,
+.folio-view .folio-statusbar,
+.folio-view .folio-table th,
+.folio-view .folio-table td,
+.folio-view .summary-counts span,
+.folio-view .folio-field span,
+.folio-view .folio-field span.blank {
+  background: #E5F3FE !important;
+  background-image: none !important;
+}
+/* Keep explicit status/alert colors and editable date controls intact. */
+.folio-view .guest-table tbody tr:first-child td:not(.empty-row),
+.folio-view .guest-table tbody tr:has(.guest-cancel-select:checked) td,
+.folio-view .folio-field span.balance,
+.folio-view .folio-note,
+.folio-view .movement-table tbody tr.payment-row td,
+.folio-view .movement-table tbody tr.movement-active td {
+  background-image: none !important;
+}
