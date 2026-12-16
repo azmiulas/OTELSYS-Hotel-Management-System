@@ -2630,6 +2630,7 @@ def room_block_selection(request, pk):
 
 
 @login_required
+@xframe_options_sameorigin
 def cash_dashboard(request):
     modal = request.GET.get("modal") == "1"
     business_day = current_business_day()
