@@ -1,4 +1,8 @@
 document.querySelector("[data-print-folio]")?.addEventListener("click", () => window.print());
+document.querySelector("[data-folio-preview-close]")?.addEventListener("click", () => {
+  window.parent.postMessage({ type: "cash-folio-close" }, window.location.origin);
+});
+
 
 const canvas = document.querySelector(".preview-canvas");
 const paper = document.querySelector(".preview-paper");
