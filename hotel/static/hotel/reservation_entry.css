@@ -3681,3 +3681,12 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 .reservation-entry .reservation-room-actions > button[data-daily-rate-open]:hover:not(:disabled) {
   background: #ffe000 !important;
 }
+
+/* Oda sekmesinde RO/BB yazisinin bulundugu pansiyon secim alani. */
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table select[data-single-room-field="board"],
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table select[name="board"][form="room-options-form"] {
+  background-color: #ffeb00 !important;
+  color: #202a36 !important;
+  border: 1px solid #d6bd00 !important;
+  border-radius: 8px !important;
+}
