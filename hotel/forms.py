@@ -1010,7 +1010,6 @@ class GuestForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
-        reservation = kwargs.pop("reservation", None)
         super().__init__(*args, **kwargs)
         english = (get_language() or "").startswith("en")
         self.fields["nationality"].choices = [("", _("Seçiniz")), ("TC", _("TC — Türkiye"))] + sorted(
@@ -1020,12 +1019,6 @@ class GuestForm(forms.ModelForm):
             ),
             key=lambda choice: choice[1],
         )
-        if reservation and len(reservation.assigned_rooms) > 1:
-            self.fields["stay_room"] = forms.ModelChoiceField(
-                label=_("Misafirin odası"), queryset=Room.objects.filter(
-                    pk__in=[room.pk for room in reservation.assigned_rooms],
-                ).order_by("number"), empty_label="",
-            )
 
     def clean_birth_date(self):
         birth_date = self.cleaned_data["birth_date"]
@@ -1083,7 +1076,7 @@ def guest_formset(reservation, data=None, prefix="form", allow_empty=False):
     initial = None
     if reservation.status == Reservation.Status.RESERVED:
         initial = [{"first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name}]
-    formset = formset_class(data=data, initial=initial, prefix=prefix, form_kwargs={"reservation": reservation})
+    formset = formset_class(data=data, initial=initial, prefix=prefix)
     if allow_empty and formset.forms:
         formset.forms[0].empty_permitted = True
     return formset
