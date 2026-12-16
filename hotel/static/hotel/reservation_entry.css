@@ -3615,3 +3615,20 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 .reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(4) .otelsys-date-input-wrap > input.otelsys-date-display {
   font-size: 16px !important;
 }
+
+/* Match Oda tab date-control frame height to the TWIN selector in Oda Tipi.
+   Keep table cells, row height, date-column widths and all other layout unchanged. */
+@media (max-width: 760px) {
+  .reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(3) .otelsys-date-input-wrap,
+  .reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(4) .otelsys-date-input-wrap {
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+  }
+  .reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(3) .otelsys-date-input-wrap > input.otelsys-date-display,
+  .reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(4) .otelsys-date-input-wrap > input.otelsys-date-display {
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+  }
+}
