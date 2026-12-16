@@ -6,8 +6,9 @@
   <header class="checkin-window-heading">
     <div class="checkin-heading-title"><span class="checkin-heading-icon" aria-hidden="true">▣</span><div><p class="eyebrow">OTELSYS · ÖN BÜRO</p><h1>{% translate "Check-in Ekranı" %}</h1></div></div>
     <nav class="checkin-top-actions" aria-label="{% translate 'Check-in işlemleri' %}">
-      <span class="checkin-top-action is-current">▣ {% translate "Oda Check-in" %}</span>
+      <button class="checkin-top-action is-current" type="submit" form="checkin-guest-form">▣ {% translate "Oda Check-in" %}</button>
       <a class="checkin-top-action" href="{% url 'reservation_edit' reservation.pk %}">▤ {% translate "Rezervasyon" %}</a>
+      <a class="checkin-top-action is-close" href="{% url 'reservation_detail' reservation.pk %}">✕ {% translate "Kapat" %}</a>
     </nav>
   </header>
 
@@ -34,7 +35,7 @@
     <p class="checkin-readonly-note"><span aria-hidden="true">🔒</span> {% translate "Rezervasyon ve konaklama bilgileri salt okunurdur. Yalnızca oda numarası oda seçim ekranını açar." %}</p>
   </section>
 
-  <form class="checkin-guest-form" method="post" data-check-in-form data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">
+  <form id="checkin-guest-form" class="checkin-guest-form" method="post" data-check-in-form data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">
     {% csrf_token %}
     <div class="checkin-section-heading"><span class="checkin-section-icon" aria-hidden="true">♟</span><h2>{% translate "Misafirler" %}</h2></div>
     {% if formset.non_form_errors %}<div class="form-errors">{{ formset.non_form_errors }}</div>{% endif %}
@@ -47,9 +48,6 @@
       </div>
       <template class="empty-guest-form">{% include "hotel/guest_fields.html" with form=formset.empty_form number="__number__" %}</template>
     </div>
-    <footer class="checkin-footer">
-      <button class="button primary checkin-submit" type="submit">✓ {% translate "Check-in" %}</button>
-    </footer>
   </form>
 </main>
 <script src="{% static 'hotel/check_in.js' %}" defer></script>
