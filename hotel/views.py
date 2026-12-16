@@ -59,6 +59,20 @@ from .registration_card_pdf import UnsupportedCardText, registration_card_pdf
 logger = logging.getLogger(__name__)
 
 
+def _log_view_exceptions(view):
+    """Write unexpected view failures to Render logs before returning HTTP 500."""
+    from functools import wraps
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        try:
+            return view(*args, **kwargs)
+        except Exception:
+            logger.exception("OTELSYS view failure: %s", view.__name__)
+            raise
+    return wrapped
+
+
 
 def _log_reservation_activity(*, reservation, user, activity_code, description="", room=None, old_value="", new_value="", reason=""):
     """Create an immutable audit event at the moment an operation succeeds."""
@@ -5395,6 +5409,7 @@ def folio_preview(request, pk):
 @login_required
 @xframe_options_sameorigin
 @require_http_methods(["GET", "POST"])
+@_log_view_exceptions
 def room_folio(request, pk):
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
