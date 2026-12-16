@@ -38,3 +38,129 @@ html, body { min-height: 100%; margin: 0; background: #adbfda; color: #080f1c; f
 .walk-in-guest-card input { width:100%; min-width:0; height:22px; border:1px solid #a3b8ce; border-radius:4px; background:#edf1f5; }
 @media(max-width:1050px) { .walk-in-guest-grid { grid-template-columns:repeat(2,minmax(220px,1fr)); } }
 @media(max-width:650px) { .walk-in-guest-grid { grid-template-columns:minmax(0,1fr); } }
+
+
+/* Modular Walk-in workspace inside the shared frosted reservation dialog. */
+.walk-in {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: linear-gradient(145deg, #edf6ff 0%, #e5f0fb 55%, #edf5fc 100%);
+  color: #203650;
+  font: 13px/1.4 Inter, "Segoe UI", Arial, sans-serif;
+}
+.walk-in-title {
+  flex: 0 0 42px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-bottom: 1px solid #c9d9e9;
+  background: rgba(255,255,255,.74);
+  color: #173957;
+  font-size: 14px;
+}
+.walk-in-title strong { font-weight: 750; letter-spacing: .02em; }
+.walk-in-title a {
+  display: inline-flex; width: 30px; height: 30px;
+  align-items: center; justify-content: center;
+  border-radius: 8px; color: #36536f; font-size: 23px;
+}
+.walk-in-title a:hover { background: #e2effb; }
+.walk-in-toolbar {
+  position: sticky; top: 0; z-index: 8;
+  flex: 0 0 auto; gap: 7px; padding: 8px 14px;
+  border-bottom: 1px solid #c8d9e9;
+  background: rgba(239,247,255,.92);
+}
+.walk-in-toolbar button, .walk-in-toolbar a {
+  min-height: 35px; padding: 6px 12px;
+  border: 1px solid #bfd1e3; border-radius: 8px;
+  background: linear-gradient(#fff,#eaf3fb);
+  color: #244461; font: 650 12px "Segoe UI",Arial,sans-serif;
+  box-shadow: 0 1px 2px rgba(30,60,90,.06);
+}
+.walk-in-toolbar button:not(:disabled):hover, .walk-in-toolbar a:hover {
+  border-color: #83add7; background: #fff;
+}
+.walk-in-content {
+  display:flex; flex:1 1 auto; flex-direction:column;
+  min-height:0; overflow:auto; gap:12px; padding:14px;
+}
+.walk-in-fields {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);
+  gap:12px; padding:0; border:0;
+}
+.walk-in-module {
+  min-width:0; padding:14px;
+  border:1px solid #c8d9e9; border-radius:12px;
+  background:rgba(255,255,255,.66);
+  box-shadow:0 3px 12px rgba(36,67,100,.055);
+}
+.walk-in-module-heading {
+  display:flex; align-items:center; gap:8px;
+  margin:0 0 12px; padding:0 0 9px;
+  border-bottom:1px solid #d5e2ef;
+  color:#1c456b; font-size:13px; font-weight:750;
+}
+.walk-in-module-heading span {
+  display:inline-grid; place-items:center; width:25px; height:25px;
+  border-radius:7px; background:#e2effb; color:#2871ae;
+}
+.walk-in .entry-row {
+  grid-template-columns:minmax(112px,145px) minmax(0,1fr);
+  align-items:center; min-height:34px; gap:9px;
+}
+.walk-in .entry-row b, .walk-in .entry-row label {
+  color:#38536e; font-size:12px; font-weight:650;
+}
+.walk-in .entry-control input, .walk-in .entry-control select,
+.walk-in .entry-row > input, .walk-in .entry-row > select {
+  width:100%; min-width:0; height:30px; padding:4px 9px;
+  border:1px solid #c2d3e4; border-radius:6px;
+  background:#fff; color:#20364d; font:13px "Segoe UI",Arial,sans-serif;
+}
+.walk-in .entry-placeholder {
+  min-height:30px; display:flex; align-items:center;
+  padding:4px 9px; border:1px solid #d3dfeb; border-radius:6px;
+  background:#f1f6fb; color:#63778c;
+}
+.walk-in .entry-guest_first_name input,
+.walk-in .entry-guest_last_name input { background:#fffde1; }
+.walk-in-guest-section { padding:14px; }
+.walk-in-guest-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.walk-in-guest-title { padding:0; border:0; background:transparent; color:#1c456b; font-size:14px; }
+.walk-in-guest-heading > span {
+  padding:5px 10px; border:1px solid #c8dced; border-radius:20px;
+  background:#eaf4fd; color:#24577f; font-size:12px; font-weight:750;
+}
+.walk-in-guest-section > p { margin:8px 0 12px; color:#63788e; font-size:12px; }
+.walk-in-guest-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(245px,1fr)); gap:10px; align-items:stretch; }
+.walk-in-guest-card {
+  min-width:0; padding:12px; border:1px solid #ccdeed;
+  border-radius:10px; background:linear-gradient(160deg,#f9fcff,#edf5fc);
+}
+.walk-in-guest-card h3 {
+  margin:0 0 10px; padding:8px 10px;
+  border-radius:7px; background:#e1effb; color:#214b70; font-size:13px;
+}
+.walk-in-guest-card .entry-row {
+  grid-template-columns:100px minmax(0,1fr); min-height:29px; gap:7px;
+}
+.walk-in-guest-card .entry-row b { font-size:11px; }
+.walk-in-guest-card input {
+  width:100%; min-width:0; height:25px; padding:3px 7px;
+  border:1px solid #c6d6e5; border-radius:5px; background:#f4f7fa;
+}
+.walk-in-footer {
+  position:sticky; bottom:0; z-index:5; flex:0 0 auto;
+  padding:8px 14px; border-top:1px solid #c9d9e9;
+  background:rgba(248,252,255,.94); color:#60758a; font-size:11px;
+}
+@media(max-width:850px) {
+  .walk-in-fields { grid-template-columns:1fr; }
+  .walk-in-content { padding:10px; }
+}
+@media(max-width:560px) {
+  .walk-in-module { padding:11px; }
+  .walk-in .entry-row { grid-template-columns:105px minmax(0,1fr); }
+  .walk-in-guest-grid { grid-template-columns:1fr; }
+}
