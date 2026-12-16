@@ -4790,7 +4790,7 @@ def reservation_screen(request, pk):
     # This keeps the reservation fields usable instead of rendering the read-only screen.
     if (
         reservation.source == Reservation.Source.WALK_IN
-        and reservation.guest_last_name.strip().upper() == "WALKIN"
+        and (reservation.guest_last_name or "").strip().upper() == "WALKIN"
         and reservation.status in (
             Reservation.Status.RESERVED,
             Reservation.Status.CHECKED_IN,
@@ -5374,9 +5374,7 @@ def folio_preview(request, pk):
         "movements": reversed(movements),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
         "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
-        "total_revenue_eur": total_revenue_eur,
-        "total_revenue_try": total_revenue_try,
-        "balance": reservation_balance(reservation),
+                "balance": reservation_balance(reservation),
     })
 
 
