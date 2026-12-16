@@ -3663,3 +3663,8 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 .reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(13) button[data-daily-rate-open]:hover {
   background: #ffe000 !important;
 }
+
+/* Match the G.Fiyat button corners to the rounded room-field controls. */
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(13) button[data-daily-rate-open] {
+  border-radius: 8px !important;
+}
