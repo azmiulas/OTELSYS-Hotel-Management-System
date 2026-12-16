@@ -8,7 +8,6 @@
     <nav class="checkin-top-actions" aria-label="{% translate 'Check-in işlemleri' %}">
       <span class="checkin-top-action is-current">▣ {% translate "Oda Check-in" %}</span>
       <a class="checkin-top-action" href="{% url 'reservation_edit' reservation.pk %}">▤ {% translate "Rezervasyon" %}</a>
-      <a class="checkin-top-action is-close" href="{% url 'reservation_detail' reservation.pk %}">× {% translate "Kapat" %}</a>
     </nav>
   </header>
 
@@ -38,7 +37,6 @@
   <form class="checkin-guest-form" method="post" data-check-in-form data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">
     {% csrf_token %}
     <div class="checkin-section-heading"><span class="checkin-section-icon" aria-hidden="true">♟</span><h2>{% translate "Misafirler" %}</h2></div>
-    <p class="checkin-editable-note">{% translate "Aşağıdaki misafir bilgileri düzenlenebilir. Her misafir kendi kartında kaydedilir." %}</p>
     {% if formset.non_form_errors %}<div class="form-errors">{{ formset.non_form_errors }}</div>{% endif %}
     <div class="guest-formset checkin-guest-formset">
       {{ formset.management_form }}
@@ -48,13 +46,9 @@
         {% endfor %}
       </div>
       <template class="empty-guest-form">{% include "hotel/guest_fields.html" with form=formset.empty_form number="__number__" %}</template>
-      <button class="button secondary add-guest checkin-add-guest" type="button">＋ {% translate "Misafir ekle" %}</button>
     </div>
     <footer class="checkin-footer">
-      <a class="button secondary" href="{% url 'reservation_detail' reservation.pk %}">{% translate "Kapat" %}</a>
-      <button class="button secondary" type="reset">{% translate "Temizle" %}</button>
-      <button class="button secondary" type="submit" name="save_only" value="1">{% translate "Kaydet" %}</button>
-      <button class="button primary checkin-submit" type="submit">{% if reservation.status == "Check-in" %}{% translate "Misafiri kaydet" %}{% else %}✓ {% translate "Check-in" %}{% endif %}</button>
+      <button class="button primary checkin-submit" type="submit">✓ {% translate "Check-in" %}</button>
     </footer>
   </form>
 </main>
