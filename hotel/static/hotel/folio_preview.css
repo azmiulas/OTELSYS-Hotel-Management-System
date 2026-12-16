@@ -34,3 +34,51 @@
   .preview-canvas { padding: 10px 0; }
   .preview-paper { transform-origin: top left; }
 }
+
+
+/* Existing reservation editor opens as a nested frosted popup above the folio. */
+.preview-reservation-dialog {
+  box-sizing: border-box;
+  width: min(1120px, calc(100vw - 36px));
+  height: min(790px, calc(100dvh - 36px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.82);
+  border-radius: 14px;
+  background: rgba(239,246,253,.96);
+  box-shadow: 0 24px 70px rgba(13,30,52,.34);
+  backdrop-filter: blur(16px);
+}
+.preview-reservation-dialog[open] { display: flex; flex-direction: column; }
+.preview-reservation-dialog::backdrop {
+  background: rgba(21,35,54,.38);
+  backdrop-filter: blur(7px);
+}
+.preview-reservation-bar {
+  display: flex;
+  flex: 0 0 42px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-bottom: 1px solid #d4dfeb;
+  background: rgba(248,251,255,.88);
+  color: #29415f;
+  font: 600 13px Arial, sans-serif;
+}
+.preview-reservation-bar button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #d3dce7;
+  border-radius: 7px;
+  background: #fff;
+  color: #53657b;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.preview-reservation-dialog iframe { display:block; flex:1 1 auto; width:100%; min-height:0; border:0; background:#eef4fa; }
+@media (max-width:700px) {
+  .preview-reservation-dialog { width:calc(100vw - 12px); height:calc(100dvh - 12px); border-radius:10px; }
+}
