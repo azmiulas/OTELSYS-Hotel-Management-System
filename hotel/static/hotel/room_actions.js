@@ -410,7 +410,11 @@ if (roomBlockDialog) {
 // Pink (reserved) rooms open check-in; all other rooms open the reservation screen.
 function openRoomOnDoubleClick(card) {
   const room = card?.closest(".room-card-wrap");
-  if (!room || room.dataset.workOrderId) return;
+  if (!room) return;
+  if (card.dataset.workOrderRoomOpen === "" && card.dataset.roomOpenUrl) {
+    window.open(card.dataset.roomOpenUrl, "_blank", "noopener");
+    return;
+  }
   if (card.classList.contains("reserved")) {
     const checkInUrl = room.dataset.checkInUrl;
     if (checkInUrl && typeof window.openCheckinPopup === "function") {
