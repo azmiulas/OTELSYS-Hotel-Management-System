@@ -406,7 +406,8 @@ if (roomBlockDialog) {
 }
 
 
-// Reserved (pink) arrival rooms: double-click opens the dedicated check-in screen.
+// Reserved (pink) arrival rooms: open the check-in dialog on top of the room plan.
+// This capture-phase handler must run before the generic room-card double-click handler below.
 document.addEventListener("dblclick", event => {
   const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
   const room = card?.closest(".room-card-wrap");
@@ -414,7 +415,12 @@ document.addEventListener("dblclick", event => {
   if (!checkInUrl || room.dataset.arrival !== "1" || room.dataset.reserved !== "1") return;
   event.preventDefault();
   event.stopPropagation();
-  window.location.assign(checkInUrl);
+  event.stopImmediatePropagation();
+  if (typeof window.openCheckinPopup === "function") {
+    window.openCheckinPopup(checkInUrl);
+  } else {
+    console.error("Check-in popup is not initialized; staying on the room plan.");
+  }
 }, true);
 
 function selectRoom(card) {
