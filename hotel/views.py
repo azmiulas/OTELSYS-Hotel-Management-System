@@ -2671,17 +2671,26 @@ def cash_dashboard(request):
         totals[payment.currency]["try"] += payment.total_try
         method_totals[payment.method] += payment.total_try
         total_try += payment.total_try
-    currency_rows = [
+    cash_total_try = method_totals[RoomPayment.Method.CASH]
+    card_total_try = method_totals[RoomPayment.Method.CARD]
+    currency_rows = [{
+        "code": "TRY",
+        "label": _("Türk Lirası"),
+        "collection": cash_total_try,
+        "pos": Decimal("0"),
+        "payment_total": cash_total_try,
+    }]
+    currency_rows.extend(
         {
             "code": code,
             "label": label,
-            **totals[code],
-            "collection": totals[code][RoomPayment.Method.CASH] + totals[code][RoomPayment.Method.BANK],
-            "pos": totals[code][RoomPayment.Method.CARD],
-            "payment_total": totals[code][RoomPayment.Method.CASH] + totals[code][RoomPayment.Method.CARD] + totals[code][RoomPayment.Method.BANK],
+            "collection": totals[code][RoomPayment.Method.CASH],
+            "pos": Decimal("0"),
+            "payment_total": totals[code][RoomPayment.Method.CASH],
         }
         for code, label in CURRENCY_CHOICES
-    ]
+        if code != "TRY" and totals[code][RoomPayment.Method.CASH] > 0
+    )
     return render(
         request,
         "hotel/cash_dashboard.html",
@@ -2697,6 +2706,8 @@ def cash_dashboard(request):
             "currency_rows": currency_rows,
             "method_totals": method_totals,
             "total_try": total_try,
+            "cash_total_try": cash_total_try,
+            "card_total_try": card_total_try,
         },
     )
 
