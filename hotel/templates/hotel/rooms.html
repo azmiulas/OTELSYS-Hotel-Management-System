@@ -189,7 +189,7 @@
     }, true);
     document.querySelectorAll("a.room-card").forEach((card) => {
       card.addEventListener("touchend", (event) => {
-        if (event.target.closest("a, button, input, select, textarea") && event.target !== card) return;
+        if (event.target.closest("button, input, select, textarea, [data-room-action]")) return;
         const now = Date.now();
         if (lastTapCard === card && now - lastTapAt <= 450) {
           event.preventDefault();
