@@ -23,11 +23,10 @@
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">▤ {% translate "Not" %}</button>
     <a href="{% url 'rooms' %}" data-walk-in-close>{% translate "× Kapat" %}</a>
   </nav>
-  <div class="walk-in-content">
+  
   {% if form.non_field_errors %}<div class="entry-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
   <div class="walk-in-fields">
-    <section class="walk-in-column walk-in-module" aria-label="{% translate 'Konaklama bilgileri' %}">
-      <h2 class="walk-in-module-heading"><span aria-hidden="true">▣</span>{% translate "Konaklama Bilgileri" %}</h2>
+    <section class="walk-in-column" aria-label="{% translate 'Konaklama bilgileri' %}">
       <div class="entry-row"><b>{% translate "REZ NO" %}</b><span class="entry-placeholder short" title="{% translate 'Kayıt sırasında otomatik oluşturulur' %}">{% translate "Otomatik" %}</span></div>
       {% include "hotel/reservation_entry_field.html" with field=form.room %}
       {% include "hotel/reservation_entry_field.html" with field=form.guest_last_name %}
@@ -41,7 +40,6 @@
       <div class="entry-row"><b>{% translate "Kredi Tip" %}</b><span class="entry-placeholder">{% translate "Desteklenmiyor" %}</span></div>
     </section>
     <section class="walk-in-column walk-in-module" aria-label="{% translate 'Rezervasyon ve fiyat bilgileri' %}">
-      <h2 class="walk-in-module-heading"><span aria-hidden="true">▤</span>{% translate "Rezervasyon ve Fiyat" %}</h2>
       {% include "hotel/reservation_entry_field.html" with field=form.agency %}
       {% include "hotel/reservation_entry_field.html" with field=form.price %}
       {% include "hotel/reservation_entry_field.html" with field=form.currency %}
@@ -55,7 +53,7 @@
       <div class="entry-row"><b>{% translate "Açıklama" %}</b><span class="entry-placeholder">{% translate "Desteklenmiyor" %}</span></div>
     </section>
   </div>
-  <section class="walk-in-guest-section walk-in-module" aria-label="{% translate 'Misafir detayları' %}">
+  <section class="walk-in-guest-section" aria-label="{% translate 'Misafir detayları' %}">
     <div class="walk-in-guest-heading">
       <div class="walk-in-guest-title">{% translate "▤ Misafir Bilgileri" %}</div>
       <span data-walk-in-guest-total>1 {% translate "kişi" %}</span>
