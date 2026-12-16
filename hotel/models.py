@@ -810,3 +810,34 @@ class WorkOrderAttachment(models.Model):
         if self.file and not self.original_name:
             self.original_name = self.file.name.rsplit("/", 1)[-1]
         super().save(*args, **kwargs)
+
+
+class CashVoucher(models.Model):
+    class Direction(models.TextChoices):
+        IN = "in", _("Giriş")
+        OUT = "out", _("Çıkış")
+
+    business_date = models.DateField(_("İş günü"))
+    direction = models.CharField(_("Giriş / Çıkış"), max_length=3, choices=Direction.choices)
+    currency = models.CharField(_("Döviz"), max_length=3, choices=CURRENCY_CHOICES, default="TRY")
+    amount = models.DecimalField(_("Tutar"), max_digits=14, decimal_places=2)
+    exchange_rate = models.DecimalField(_("Kur"), max_digits=12, decimal_places=6, default=1)
+    total_try = models.DecimalField(_("TL tutarı"), max_digits=14, decimal_places=2)
+    document_number = models.CharField(_("Belge No"), max_length=50, blank=True)
+    description = models.CharField(_("Açıklama"), max_length=500, blank=True)
+    group_name = models.CharField(_("Grup"), max_length=100, blank=True)
+    account_name = models.CharField(_("Hesap Adı"), max_length=150, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="cash_vouchers")
+    created_at = models.DateTimeField(_("Kayıt zamanı"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-business_date", "-created_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0) & models.Q(exchange_rate__gt=0) & models.Q(total_try__gt=0),
+                name="cash_voucher_positive_amount_rate",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.business_date} · {self.direction} · {self.amount} {self.currency}"
