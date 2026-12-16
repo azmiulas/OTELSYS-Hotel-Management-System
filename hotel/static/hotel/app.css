@@ -1427,3 +1427,45 @@ null
  .checkin-room-line,.checkin-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .checkin-top-actions { width:auto; }
 }
+
+
+/* Check-in screen — faithful layout to the approved reference image */
+.checkin-workspace{max-width:none;width:100%;margin:0 auto;padding:0 2px 8px;box-sizing:border-box;font-family:"Segoe UI",Arial,sans-serif;color:#172b45}
+.checkin-window-heading{display:flex;align-items:center;justify-content:flex-start;gap:0;min-height:62px;margin:0 0 0;padding:5px 12px;background:linear-gradient(#eaf4ff,#cfe5fb);border:1px solid #9ebbd8;border-radius:7px 7px 0 0}
+.checkin-heading-title{display:none}
+.checkin-top-actions{display:flex;align-items:center;gap:10px}
+.checkin-top-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:118px;height:48px;min-height:48px;padding:0 15px;border:1px solid #9bb9d8;border-radius:7px;background:linear-gradient(#fff,#e8f1fb);box-shadow:0 1px 2px #31577b24;color:#14283f;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer}
+.checkin-top-action.is-current{border-color:#8daecc;background:linear-gradient(#fff,#dceafa);color:#14283f}
+.checkin-top-action.is-close{color:#26384d}
+.checkin-summary{display:grid;grid-template-columns:minmax(0,45%) minmax(0,55%);gap:8px;padding:10px;margin:0;border:1px solid #9db8d3;border-top:0;border-radius:0;background:#e4f0fb;box-shadow:none;min-height:250px;box-sizing:border-box}
+.checkin-room-table-wrap{min-width:0;overflow:auto;border:1px solid #9eb8d2;border-radius:5px;background:#fff}
+.checkin-room-table{width:100%;border-collapse:collapse;font-size:14px;color:#182b42;white-space:nowrap}
+.checkin-room-table th{height:34px;padding:5px 8px;background:linear-gradient(#f7fbff,#dceaf7);border-right:1px solid #c6d7e7;border-bottom:1px solid #b6cadd;text-align:left;font-weight:700}
+.checkin-room-table td{height:38px;padding:4px 8px;background:#d9eafb;border-right:1px solid #d0deeb;border-bottom:1px solid #d0deeb;font-weight:600}
+.checkin-room-picker{display:inline-flex;min-height:0;padding:0;border:0;border-radius:0;background:transparent;color:#1c2f46;font-size:14px;font-weight:700;text-decoration:underline}
+.checkin-selected-mark{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;background:#1674d5;color:white;font-weight:800}
+.checkin-reservation-fields{display:flex;flex-direction:column;gap:9px;min-width:0;padding:4px 8px;border:1px solid #9eb8d2;border-radius:5px;background:#e2effb}
+.checkin-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.checkin-info-grid label,.checkin-counts label{display:grid;grid-template-columns:minmax(75px,32%) minmax(0,1fr);align-items:center;gap:6px;color:#1d3047;font-size:13px;font-weight:700;min-width:0}
+.checkin-info-grid output,.checkin-counts output{display:block;min-width:0;min-height:28px;padding:4px 7px;box-sizing:border-box;border:1px solid #aebfd0;border-radius:2px;background:#fff;color:#17283d;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.checkin-counts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.checkin-counts label{grid-template-columns:auto minmax(35px,1fr);gap:5px;font-size:12px}
+.checkin-counts output{text-align:center}
+.checkin-readonly-note{display:none}
+.checkin-guest-form{margin:8px 0 0;padding:0;border:1px solid #9db8d3;border-radius:5px;background:#dceaf8}
+.checkin-section-heading{display:flex;align-items:center;gap:8px;min-height:39px;padding:0 12px;border:0;border-bottom:1px solid #8eafd0;background:linear-gradient(#f7fbff,#d7e9fa)}
+.checkin-section-heading h2{margin:0;color:#183b64;font-size:17px;font-weight:700}
+.checkin-section-icon{display:none}
+.checkin-guest-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px;padding:10px;margin:0;max-height:calc(100vh - 470px);min-height:300px;overflow-y:auto;overflow-x:hidden;border:0;background:#dceaf8}
+.checkin-guest-grid .guest-fields{position:relative;display:block;min-width:0;min-height:0;margin:0;padding:38px 14px 14px;border:1px solid #9ebbd8;border-radius:10px;background:linear-gradient(#eaf4ff,#e2effb);box-shadow:0 1px 3px #284d7020}
+.checkin-guest-grid .guest-fields legend{position:absolute;top:8px;left:12px;float:none;width:auto;padding:0;color:#183c66;font-size:17px;font-weight:750}
+.guest-card-person-icon{display:inline-block;margin-right:9px;color:#2473c5;font-size:18px}
+.guest-detail-focus{position:absolute;top:7px;right:10px;height:34px;padding:0 14px;border:1px solid #a9bfd6;border-radius:6px;background:linear-gradient(#fff,#e4edf7);color:#1c3048;font-size:13px;font-weight:700;cursor:pointer}
+.checkin-guest-grid .guest-fields .form-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.checkin-guest-grid .guest-fields .field{display:grid;grid-template-columns:minmax(150px,38%) minmax(0,1fr);align-items:center;gap:7px;margin:0;min-width:0}
+.checkin-guest-grid .guest-fields label{margin:0;color:#1d2f46;font-size:13px;font-weight:700;line-height:1.2}
+.checkin-guest-grid .guest-fields input,.checkin-guest-grid .guest-fields select,.checkin-guest-grid .guest-fields textarea{box-sizing:border-box;width:100%;min-width:0;height:29px;min-height:29px;padding:3px 7px;border:1px solid #aebdce;border-radius:3px;background:#fff;color:#17283d;font:13px "Segoe UI",Arial,sans-serif;box-shadow:inset 0 1px 2px #203b5810}
+.checkin-guest-grid .guest-fields input:focus,.checkin-guest-grid .guest-fields select:focus,.checkin-guest-grid .guest-fields textarea:focus{outline:1px solid #5b9de1;border-color:#5b9de1;box-shadow:0 0 0 2px #5b9de126}
+.checkin-footer,.checkin-add-guest{display:none!important}
+@media(max-width:900px){.checkin-summary{grid-template-columns:minmax(0,1fr)}.checkin-guest-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:55vh}.checkin-counts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.checkin-window-heading{min-height:52px;padding:5px}.checkin-top-actions{width:100%;gap:5px}.checkin-top-action{flex:1;min-width:0;height:40px;min-height:40px;padding:0 5px;font-size:12px}.checkin-info-grid{grid-template-columns:1fr}.checkin-guest-grid{grid-template-columns:1fr;max-height:58vh;padding:7px}.checkin-guest-grid .guest-fields{padding:38px 9px 10px}.checkin-guest-grid .guest-fields .field{grid-template-columns:minmax(105px,38%) minmax(0,1fr)}.checkin-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
