@@ -92,7 +92,7 @@
         </tr></thead>
         <tbody>
         {% for payment in payments %}
-          <tr data-cash-movement data-method="{{ payment.method }}" data-currency="{{ payment.currency }}" data-folio-url="{% url 'folio_preview' payment.reservation.pk %}?modal=1" tabindex="0" role="button" aria-label="{% translate 'Folyo görüntüle' %} · {{ payment.reservation.reservation_id }}"{% if payment.method != "cash" %} hidden{% endif %}>
+          <tr data-cash-movement data-method="{{ payment.method }}" data-currency="{{ payment.currency }}" data-folio-url="{% url 'folio_preview' payment.reservation.pk %}?modal=1{% if payment.room_plan_id %}&room_plan={{ payment.room_plan_id }}{% endif %}" tabindex="0" role="button" aria-label="{% translate 'Folyo görüntüle' %} · {{ payment.reservation.reservation_id }}"{% if payment.method != "cash" %} hidden{% endif %}>
             <td>{% if payment.reservation.assigned_room_numbers %}{{ payment.reservation.assigned_room_numbers }}{% elif payment.reservation.room %}{{ payment.reservation.room.number }}{% else %}—{% endif %}</td>
             <td>{{ payment.reservation.reservation_id }}</td><td>{{ payment.document_number|default:"—" }}</td>
             <td>{{ payment.get_method_display }}</td>
