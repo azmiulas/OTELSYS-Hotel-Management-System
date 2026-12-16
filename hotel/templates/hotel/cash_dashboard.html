@@ -41,11 +41,11 @@
           <tbody>
           {% for row in currency_rows %}
             <tr data-cash-currency-row>
-              <td><strong>{{ row.code }}</strong></td><td>—</td>
-              <td data-cash-cell="pos">{{ row.pos|floatformat:2 }}</td>
+              <td><strong>{{ row.code }}</strong></td><td>0,00</td>
+              <td data-cash-cell="pos">0,00</td>
               <td data-cash-cell="cash">{{ row.collection|floatformat:2 }}</td>
-              <td>—</td><td>—</td><td>{{ row.payment_total|floatformat:2 }}</td><td>—</td><td>—</td><td>—</td>
-              <td><strong>{{ row.payment_total|floatformat:2 }}</strong></td>
+              <td>0,00</td><td>0,00</td><td>0,00</td><td>0,00</td><td>0,00</td><td>0,00</td>
+              <td><strong>{{ row.collection|floatformat:2 }}</strong></td>
             </tr>
           {% empty %}<tr><td colspan="11" class="cash-empty">{% translate "Kayıt bulunamadı." %}</td></tr>{% endfor %}
           </tbody>
@@ -60,15 +60,13 @@
         <div><b>{% translate "Kasa Açılış" %}</b><span>—</span><span>—</span></div>
         <div><b>{% translate "Muhasebe" %}</b><span>—</span><span>—</span></div>
         <div><b>{% translate "Ödeme" %}</b><span>{{ total_try|floatformat:2 }}</span><span>0,00</span></div>
-        <div><b>{% translate "Vardiya Hareket" %}</b><span>—</span><span>—</span></div>
+        <div><b>{% translate "Vardiya Hareket" %}</b><span>{{ cash_total_try|floatformat:2 }} TL</span><span>0,00 TL</span></div>
         <div><b>Exchange</b><span>—</span><span>—</span></div>
         <div><b>{% translate "Firma Tahsilat" %}</b><span>—</span><span>—</span></div>
       </div>
-      <div class="cash-status-balance"><b>{% translate "Bakiye" %}</b><strong>{{ total_try|floatformat:2 }} TL</strong></div>
+      <div class="cash-status-balance"><b>{% translate "Bakiye" %}</b><strong>{{ cash_total_try|floatformat:2 }} TL</strong></div>
       <div class="cash-status-mini">
-        <div><span>{% translate "Kredi Kartı Gelir" %}</span><b>{{ method_totals.card|default:0|floatformat:2 }}</b></div>
-        <div><span>{% translate "Banka Gelir" %}</span><b>{{ method_totals.bank|default:0|floatformat:2 }}</b></div>
-        <div><span>{% translate "Nakit Gelir" %}</span><b>{{ method_totals.cash|default:0|floatformat:2 }}</b></div>
+        <div><span>{% translate "Kredi Kartı Tahsilat" %}</span><b>{{ card_total_try|floatformat:2 }} TL</b></div>
       </div>
     </aside>
   </div>
@@ -99,8 +97,8 @@
             <td>{{ payment.reservation.reservation_id }}</td><td>{{ payment.document_number|default:"—" }}</td>
             <td>{{ payment.get_method_display }}</td>
             <td>{{ payment.description|default:_("Oda ödemesi") }}</td><td>{{ payment.get_method_display }}</td>
-            <td>—</td><td>{{ payment.total_try|floatformat:2 }}</td><td>{{ payment.currency }}</td>
-            <td>{{ payment.total_currency|floatformat:2 }}</td><td>{{ payment.created_at|date:"H:i" }}</td>
+            <td>—</td><td>{{ payment.total_try|floatformat:2 }}</td><td>TL</td>
+            <td>{{ payment.total_try|floatformat:2 }}</td><td>{{ payment.created_at|date:"H:i" }}</td>
             <td>{{ payment.created_by.get_username }}</td><td>{{ payment.reservation.reservation_id }}</td>
           </tr>
         {% empty %}<tr><td colspan="13" class="cash-empty">{% translate "Seçilen tarihte kayıtlı kasa hareketi yok." %}</td></tr>{% endfor %}
