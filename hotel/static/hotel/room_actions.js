@@ -567,11 +567,18 @@ window.addEventListener("scroll", () => {
   });
 });
 
-// Own room-card clicks at document capture phase so the anchor can never
-// navigate or open a folio before the single/double-click rule is applied.
+// Room activation is deliberately owned here in capture phase. Room cards are
+// anchors, so this must run before any folio/walk-in click handler or navigation.
 let lastRoomPointerType = "mouse";
+let lastTouchPointerAt = 0;
 document.addEventListener("pointerdown", event => {
-  lastRoomPointerType = event.pointerType || "mouse";
+  const now = Date.now();
+  if (event.pointerType === "touch") {
+    lastRoomPointerType = "touch";
+    lastTouchPointerAt = now;
+  } else if (now - lastTouchPointerAt > 900) {
+    lastRoomPointerType = event.pointerType || "mouse";
+  }
 }, true);
 
 document.addEventListener("click", event => {
@@ -580,7 +587,6 @@ document.addEventListener("click", event => {
   const room = card.closest(".room-card-wrap");
   if (!room) return;
 
-  // A completed drag/drop must not also activate the room.
   if (room.dataset.suppressTransferClick === "1") {
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -588,14 +594,17 @@ document.addEventListener("click", event => {
     return;
   }
 
+  // Never allow the room anchor's href or another click listener to activate
+  // on a single click/tap.
   event.preventDefault();
   event.stopImmediatePropagation();
   selectRoom(card);
   document.querySelectorAll(".room-actions[open]").forEach(closeRoomMenu);
 
-  if (lastRoomPointerType === "touch") {
-    const now = Date.now();
-    if (lastTouchCard === card && now - lastTouchTime <= 450) {
+  const now = Date.now();
+  const isTouch = lastRoomPointerType === "touch" || now - lastTouchPointerAt <= 900;
+  if (isTouch) {
+    if (lastTouchCard === card && now - lastTouchTime <= 500) {
       clearTimeout(touchTapTimer);
       lastTouchCard = null;
       openRoomOnDoubleClick(card);
@@ -604,13 +613,12 @@ document.addEventListener("click", event => {
       lastTouchCard = card;
       lastTouchTime = now;
       animateRoomFile(card);
-      touchTapTimer = setTimeout(() => { lastTouchCard = null; }, 450);
+      touchTapTimer = setTimeout(() => { lastTouchCard = null; }, 500);
     }
     return;
   }
 
-  // Mouse/trackpad single click: animation only. The dblclick event below
-  // is the sole path that opens a room.
+  // Mouse/trackpad: click one only animates; click two is handled by dblclick.
   animateRoomFile(card);
 }, true);
 
@@ -619,7 +627,9 @@ document.addEventListener("dblclick", event => {
   if (!card) return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  if (lastRoomPointerType !== "touch") openRoomOnDoubleClick(card);
+  // Touch browsers can synthesize a dblclick after taps. Touch activation is
+  // handled exclusively by the two-tap timer above.
+  if (Date.now() - lastTouchPointerAt > 900) openRoomOnDoubleClick(card);
 }, true);
 
 function initializeRoomCards(root = document) {
