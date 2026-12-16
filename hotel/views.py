@@ -7496,7 +7496,17 @@ def check_out(request, pk):
 def guests_dashboard(request):
     """List registered guests currently checked into the hotel."""
     guests = Guest.objects.filter(
-        reservation__status=Reservation.Status.CHECKED_IN,
+        Q(
+            room_plan__status=Reservation.Status.CHECKED_IN,
+        )
+        | Q(
+            room_plan__isnull=True,
+            reservation__status=Reservation.Status.CHECKED_IN,
+        )
+        | Q(
+            room_plan__status__isnull=True,
+            reservation__status=Reservation.Status.CHECKED_IN,
+        )
     ).select_related(
         "reservation", "room", "room_plan__room", "customer",
     ).filter(
@@ -7538,7 +7548,9 @@ def guests_dashboard(request):
         page_size = "20"
     page_obj = Paginator(guests, int(page_size)).get_page(request.GET.get("page"))
     countries = Guest.objects.filter(
-        reservation__status=Reservation.Status.CHECKED_IN,
+        Q(room_plan__status=Reservation.Status.CHECKED_IN)
+        | Q(room_plan__isnull=True, reservation__status=Reservation.Status.CHECKED_IN)
+        | Q(room_plan__status__isnull=True, reservation__status=Reservation.Status.CHECKED_IN)
     ).exclude(nationality="").values_list("nationality", flat=True).distinct().order_by("nationality")
     return render(request, "hotel/guests_dashboard.html", {
         "page_obj": page_obj, "guests": page_obj.object_list,
