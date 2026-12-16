@@ -1942,6 +1942,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "170,00")
         self.assertContains(response, "30,00 TL")
         self.assertContains(response, 'data-print-folio')
+        self.assertContains(response, f'data-url="{reverse("reservation_edit", args=[reservation.pk])}?modal=1"')
+        self.assertContains(response, 'data-preview-reservation-dialog')
         self.assertContains(response, 'name="folio-mode" disabled', count=6)
         self.assertEqual(response.content.count(b"10,00 TRY"), 14)
         self.client.logout()
@@ -2795,6 +2797,28 @@ class ReservationWorkflowTests(TestCase):
         self.client.logout()
         response = self.client.get(reverse("cash_dashboard"))
         self.assertRedirects(response, f"{reverse('login')}?next={reverse('cash_dashboard')}")
+
+    def test_cash_foreign_currency_rows_include_clickable_gbp_and_folio_target(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        RoomPayment.objects.create(
+            reservation=reservation,
+            business_date=current_business_day().date,
+            created_by=self.user,
+            method=RoomPayment.Method.CASH,
+            currency="GBP",
+            amount="75.00",
+            exchange_rate="50.00",
+            total_currency="75.00",
+            total_try="3750.00",
+        )
+        response = self.client.get(reverse("cash_dashboard"))
+        self.assertContains(response, 'data-cash-currency-row data-currency="GBP"')
+        self.assertContains(response, 'aria-pressed="false"')
+        self.assertContains(response, 'data-cash-movement data-method="cash" data-currency="GBP"')
+        self.assertContains(
+            response,
+            f'data-folio-url="{reverse("folio_preview", args=[reservation.pk])}?modal=1"',
+        )
 
     def test_night_audit_still_blocks_missing_prices_with_missing_guest_records(self):
         reservation = self.create_reservation(
