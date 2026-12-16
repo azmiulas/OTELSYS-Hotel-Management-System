@@ -8,6 +8,9 @@
     <h1>{% if reservation.status == "Check-in" %}{% translate "Misafir ekle" %}{% else %}Check-in{% endif %}</h1>
     <p class="muted">{% translate "Oda" %} {{ reservation.room.number }} · {{ reservation.room_type }} · {{ reservation.check_in|date:"d.m.Y" }} - {{ reservation.check_out|date:"d.m.Y" }} · {{ reservation.guest_count }} {% translate "kişi" %} · {{ reservation.price }} {{ reservation.currency }}</p>
   </div>
+  <div class="heading-actions">
+    <a class="button secondary" data-reservation-modal href="{% url 'reservation_screen' reservation.pk %}?modal=1">{% translate "Rezervasyon" %}</a>
+  </div>
 </div>
 <form class="form-panel check-in-panel" method="post" data-check-in-form data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">
   {% csrf_token %}
