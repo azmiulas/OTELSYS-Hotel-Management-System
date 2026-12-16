@@ -155,3 +155,45 @@
 .cash-movement-grid td:nth-child(8),
 .cash-movement-grid td:nth-child(10) { font-variant-numeric:tabular-nums; text-align:right; }
 
+
+
+/* Folyo görüntüleme: Kasa penceresinin içinde ikinci katman, buzlu cam modal. */
+.cash-folio-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%,-50%);
+  display: none;
+  flex-direction: column;
+  width: min(94vw, 1500px);
+  height: min(92vh, 940px);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 14px;
+  background: rgba(239,246,255,.96);
+  box-shadow: 0 24px 80px rgba(15,30,50,.38);
+}
+.cash-folio-dialog[open] { display:flex; animation:cash-dialog-enter .18s ease-out; }
+.cash-folio-dialog::backdrop {
+  background:rgba(25,42,62,.34);
+  -webkit-backdrop-filter:blur(9px) saturate(120%);
+  backdrop-filter:blur(9px) saturate(120%);
+}
+.cash-folio-dialog-bar {
+  display:flex; flex:0 0 38px; align-items:center; justify-content:space-between;
+  padding:0 12px 0 16px; border-bottom:1px solid #d4dfeb;
+  background:linear-gradient(#fff,#eaf2fb); color:#24415f; font-size:12px;
+}
+.cash-folio-dialog-bar button {
+  width:27px; height:27px; border:1px solid #d4dfeb; border-radius:6px;
+  background:#fff; color:#53657b; font-size:20px; line-height:1; cursor:pointer;
+}
+.cash-folio-dialog iframe { flex:1 1 auto; width:100%; height:calc(100% - 38px); min-height:0; border:0; background:#aaa; }
+.cash-movement-grid tbody tr[data-folio-url] { cursor:pointer; }
+.cash-movement-grid tbody tr[data-folio-url]:focus-visible { outline:2px solid #2676bd; outline-offset:-2px; }
+@media(max-width:650px) {
+  .cash-folio-dialog { width:100vw; height:100dvh; border:0; border-radius:0; }
+}
