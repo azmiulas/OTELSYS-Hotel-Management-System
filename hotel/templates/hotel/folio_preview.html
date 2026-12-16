@@ -25,8 +25,8 @@
       <header class="preview-header"><strong>OTELSYS</strong><h1>{% translate "ODA FOLYO" %}</h1></header>
       <div class="preview-details">
         <div><p><strong>{% translate "Rezervasyon sahibi" %}:</strong> {{ reservation.guest_name }}<br>
-          <strong>{% translate "Misafirler" %}:</strong> {% for guest in reservation.guests.all %}{{ guest.first_name }} {{ guest.last_name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</p>
-          <dl><dt>{% translate "Oda No" %}</dt><dd>{{ reservation.assigned_room_numbers|default:"—" }}</dd>
+          <strong>{% translate "Misafirler" %}:</strong> {% for guest in folio_guests %}{{ guest.first_name }} {{ guest.last_name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</p>
+          <dl><dt>{% translate "Oda No" %}</dt><dd>{% if selected_plan and selected_plan.room %}{{ selected_plan.room.number }}{% else %}{{ reservation.assigned_room_numbers|default:"—" }}{% endif %}</dd>
             <dt>Check-in</dt><dd>{{ reservation.check_in|date:"d.m.Y" }} {% if reservation.check_in_time %}{{ reservation.check_in_time|time:"H:i" }}{% endif %}</dd>
             <dt>Checkout</dt><dd>{{ reservation.check_out|date:"d.m.Y" }} {% if reservation.check_out_time %}{{ reservation.check_out_time|time:"H:i" }}{% endif %}</dd></dl>
         </div>
