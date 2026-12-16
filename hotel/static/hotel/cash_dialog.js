@@ -1,6 +1,7 @@
 (() => {
   const dialog = document.querySelector("[data-cash-dialog]");
   const frame = dialog?.querySelector("[data-cash-frame]");
+  const closeButton = dialog?.querySelector("[data-cash-close]");
   if (!dialog || !frame) return;
 
   let lastTrigger = null;
@@ -24,6 +25,7 @@
   const close = () => {
     if (dialog.open) dialog.close();
   };
+  closeButton?.addEventListener("click", close);
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) close();
   });
