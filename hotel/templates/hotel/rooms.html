@@ -278,6 +278,41 @@
 <script src="{% static 'hotel/room_actions.js' %}" defer></script>
 <script>
 (() => {
+  const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+  if (isTouchDevice) {
+    document.querySelectorAll(".room-card").forEach((card) => {
+      let lastTapAt = 0;
+      let allowSyntheticClick = false;
+
+      card.addEventListener("click", (event) => {
+        if (allowSyntheticClick) {
+          allowSyntheticClick = false;
+          return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
+
+      card.addEventListener("touchend", (event) => {
+        if (event.target.closest("a, button, input, select, textarea")) return;
+        const now = Date.now();
+        if (lastTapAt && now - lastTapAt <= 450) {
+          event.preventDefault();
+          lastTapAt = 0;
+          allowSyntheticClick = true;
+          card.dispatchEvent(new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            view: window
+          }));
+        } else {
+          lastTapAt = now;
+          if (event.cancelable) event.preventDefault();
+        }
+      }, { passive: false });
+    });
+  }
+
   document.querySelectorAll("[data-work-order-room-open]").forEach((card) => {
     card.addEventListener("click", (event) => {
       event.preventDefault();
