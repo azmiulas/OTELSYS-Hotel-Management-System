@@ -52,10 +52,19 @@
       <div class="entry-row"><b>{% translate "Açıklama" %}</b><span class="entry-placeholder">{% translate "Desteklenmiyor" %}</span></div>
     </section>
   </div>
-  <section class="walk-in-guest" aria-label="{% translate 'Misafir detayları' %}">
-    <div class="walk-in-guest-title">{% translate "▤ Detay Gir" %}</div>
-    <p>{% translate "Misafir kimlik bilgileri check-in sırasında girilir." %}</p>
-    {% for label in guest_detail_labels %}<div class="entry-row"><b>{{ label }}</b><input disabled aria-label="{{ label }}" title="{% translate 'Check-in sırasında girilir' %}"></div>{% endfor %}
+  <section class="walk-in-guest-section" aria-label="{% translate 'Misafir detayları' %}">
+    <div class="walk-in-guest-heading">
+      <div class="walk-in-guest-title">{% translate "▤ Misafir Bilgileri" %}</div>
+      <span data-walk-in-guest-total>1 {% translate "kişi" %}</span>
+    </div>
+    <p>{% translate "Misafir kimlik bilgileri check-in sırasında girilir. Kişi sayısını değiştirdiğinizde misafir bölmeleri otomatik güncellenir." %}</p>
+    <div class="walk-in-guest-grid" data-walk-in-guest-list></div>
+    <template data-walk-in-guest-template>
+      <article class="walk-in-guest-card">
+        <h3>{% translate "Misafir" %} __number__</h3>
+        {% for label in guest_detail_labels %}<div class="entry-row"><b>{{ label }}</b><input disabled aria-label="{{ label }}" title="{% translate 'Check-in sırasında girilir' %}"></div>{% endfor %}
+      </article>
+    </template>
   </section>
   <footer class="walk-in-footer">{% translate "Bu işlem rezervasyon oluşturur; check-in ayrıca yapılır. Soluk alanlar henüz kullanılamıyor." %}</footer>
 </form>
