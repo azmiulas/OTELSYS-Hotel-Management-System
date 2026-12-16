@@ -3632,3 +3632,17 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     max-height: 38px !important;
   }
 }
+
+
+/* Oda sekmesindeki satır içi G.Fiyat butonunu 38px yüksekliğe sabitle. */
+@media (max-width: 760px) {
+  .reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td > button[data-room-daily-rate-open] {
+    box-sizing: border-box !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    line-height: 1.2 !important;
+  }
+}
