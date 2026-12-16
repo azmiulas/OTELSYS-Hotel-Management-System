@@ -3482,3 +3482,39 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   text-align: left !important;
   -webkit-text-size-adjust: 100% !important;
 }
+
+
+/* Prevent the enlarged check-in/check-out display controls from spilling
+   across adjacent table cells on narrow mobile screens. */
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table {
+  table-layout: auto !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(3),
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(4) {
+  width: 180px !important;
+  min-width: 180px !important;
+  max-width: 180px !important;
+  padding-left: 7px !important;
+  padding-right: 7px !important;
+  overflow: hidden !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(3) .otelsys-date-input-wrap,
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(4) .otelsys-date-input-wrap {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(3) .otelsys-date-input-wrap > input.otelsys-date-display,
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] .room-assignment-table tbody td:nth-child(4) .otelsys-date-input-wrap > input.otelsys-date-display {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding-left: 9px !important;
+  padding-right: 5px !important;
+  font-size: 19px !important;
+}
