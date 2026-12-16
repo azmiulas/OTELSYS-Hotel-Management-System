@@ -621,6 +621,16 @@ function initializeRoomCards(root = document) {
     selectRoom(card);
     closeRoomMenu(menu);
     if (touchClick) {
+      // Occupied rooms open their folio on the first tap.
+      // Empty rooms retain the deliberate double-tap Walk-in behavior.
+      if (card.classList.contains("occupied")) {
+        clearTimeout(touchTapTimer);
+        lastTouchCard = null;
+        if (card.hasAttribute("data-folio-modal")) window.openFolioDialog?.(card);
+        else if (card.hasAttribute("data-reservation-modal")) window.openReservationDialog(card);
+        else window.location.assign(card.href);
+        return;
+      }
       const now = Date.now();
       clearTimeout(touchTapTimer);
       if (lastTouchCard === card && now - lastTouchTime <= 300) {
@@ -632,9 +642,7 @@ function initializeRoomCards(root = document) {
         lastTouchCard = card;
         lastTouchTime = now;
         showRoomInfo(room);
-        touchTapTimer = setTimeout(() => {
-          lastTouchCard = null;
-        }, 300);
+        touchTapTimer = setTimeout(() => { lastTouchCard = null; }, 300);
       }
       return;
     }
