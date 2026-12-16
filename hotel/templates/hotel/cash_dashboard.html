@@ -13,7 +13,7 @@
 <div class="cash-notice" role="status">
 {% translate "Tahsilat kayıtları ve seçilen günün oda ücretleri ayrı gösterilir. Oda ücretleri tahsilat değildir; rezervasyon bakiyesine işlenir." %}
 {% translate "Gün sonu tamamlandığında yeni iş gününün nakit, kredi kartı ve banka havale toplamları sıfırdan başlar; önceki günün kayıtları raporda korunur." %}
-{% if selected_date and selected_date != business_day.date %}{% translate "Geçmiş veya farklı bir tarih görüntüleniyor." %} <a href="{% url 'cash_dashboard' %}">{% translate "Aktif iş gününe dön" %}</a>.{% endif %}
+{% if selected_date and selected_date != business_day.date %}{% translate "Geçmiş veya farklı bir tarih görüntüleniyor." %} <a href="{% url 'cash_dashboard' %}{% if modal %}?modal=1{% endif %}">{% translate "Aktif iş gününe dön" %}</a>.{% endif %}
 </div>
 <form method="get" class="cash-filters">
   <div class="field">
@@ -22,6 +22,7 @@
     <small class="business-day-text">{% translate "Aktif otel iş günü:" %} {{ business_day.date|date:"d.m.Y" }}</small>
     {% for error in date_form.date.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
   </div>
+  {% if modal %}<input type="hidden" name="modal" value="1">{% endif %}
   <button type="submit" class="button secondary">{% translate "Görüntüle" %}</button>
   <div class="field">
     <label for="{{ date_form.user.id_for_label }}">{{ date_form.user.label }}</label>
