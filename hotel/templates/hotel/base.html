@@ -111,7 +111,7 @@
       <span class="workspace-row-break" aria-hidden="true"></span>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Satışlar" %}</button>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Aktif Folyolar" %}</button>
-      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>{% translate "Kasa" %}</a>
+      <a class="workspace-tab" data-cash-modal href="{% url 'cash_dashboard' %}?modal=1"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>{% translate "Kasa" %}</a>
       <a class="workspace-tab" href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}>{% translate "Raporlar" %}</a>
     {% if request.resolver_match.url_name == "cash_dashboard" %}
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Yeni Fiş" %}</button>
