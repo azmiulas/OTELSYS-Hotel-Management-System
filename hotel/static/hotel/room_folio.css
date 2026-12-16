@@ -1920,3 +1920,11 @@ td [contenteditable="true"]:focus,
 .folio-toolbar button,
 .folio-menu > summary { background: #f7f8fa; }
 .folio-toolbar a:first-child { background: #2465ad !important; }
+
+/* OTELSYS folio canvas: match the pale-blue guest check-in popup background. */
+.folio-view,
+.folio-view .workspace-inner,
+.folio-page,
+.folio {
+  background-color: #e5f3fe !important;
+}
