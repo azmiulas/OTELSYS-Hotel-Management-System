@@ -42,6 +42,8 @@ function setup() {
       contains: (target) => target === trigger,
     };
     const room = element();
+    room.dataset = {reservationUrl: `/reservation/${data.number}`};
+    room.append = () => {};
     room.hidden = false;
     room.contains = (target) => target === card || target === trigger;
     room.getBoundingClientRect = () => data.occupied
@@ -55,9 +57,12 @@ function setup() {
     }[selector] || null);
     menu.closest = () => room;
     card.href = `/room/${data.number}`;
+    card.dataset = {};
+    card.animate = () => {};
     card.classList = {
       add() { selected = card; },
       remove() { if (selected === card) selected = null; },
+      contains(name) { return name === "reserved" && data.reserved === true; },
     };
     card.closest = () => room;
     card.getBoundingClientRect = room.getBoundingClientRect;
@@ -80,6 +85,7 @@ function setup() {
       return [];
     },
     addEventListener(name, callback) { (documentListeners[name] ||= []).push(callback); },
+    createElement() { return {setAttribute() {}, remove() {}, href: ""}; },
   };
   const window = {
     innerWidth: 390, innerHeight: 844,
@@ -187,14 +193,13 @@ test("two taps open the existing folio or reservation dialog", () => {
 });
 
 test("double-click still opens the room or reservation", () => {
-  const {rooms, navigations, dialogOpens} = setup();
-  const {dispatch} = setup();
+  const {rooms, navigations, dialogOpens, dispatch} = setup();
   for (const {card} of rooms) {
     dispatch("pointerdown", {target: card, pointerType: "mouse", button: 0});
     dispatch("click", {target: card, detail: 1, button: 0, preventDefault() {}, stopImmediatePropagation() {}});
     dispatch("click", {target: card, detail: 2, button: 0, preventDefault() {}, stopImmediatePropagation() {}});
     dispatch("dblclick", {target: card, button: 0, preventDefault() {}, stopImmediatePropagation() {}});
   }
-  assert.deepEqual(navigations, ["/room/100A"]);
-  assert.deepEqual(dialogOpens, ["/room/100B"]);
+  assert.deepEqual(navigations, []);
+  assert.deepEqual(dialogOpens, ["/reservation/100A", "/reservation/100B"]);
 });
