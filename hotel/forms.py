@@ -912,12 +912,6 @@ class CustomerForm(forms.ModelForm):
         for field in ("birth_date", "wedding_date", "issued_date"):
             self.fields[field].input_formats = ["%d.%m.%Y", "%Y-%m-%d"]
         self.fields["last_name"].widget.attrs.update({"autofocus": True, "data-initial-focus": True})
-        if reservation and len(reservation.assigned_rooms) > 1:
-            self.fields["stay_room"] = forms.ModelChoiceField(
-                label=_("Misafirin odası"), queryset=Room.objects.filter(
-                    pk__in=[room.pk for room in reservation.assigned_rooms],
-                ).order_by("number"), empty_label="",
-            )
 
     def clean_discount_percent(self):
         discount = self.cleaned_data["discount_percent"]
