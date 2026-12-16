@@ -125,14 +125,22 @@
     <div class="cash-voucher-body">
       <form id="cash-voucher-form" class="cash-voucher-form" method="post" action="{% url 'cash_voucher_create' %}">
         {% csrf_token %}
-        <label>{% translate "Tarih" %}<input type="date" name="business_date" value="{{ selected_date|date:'Y-m-d' }}" required></label>
-        <label>{% translate "İşlem Tip" %}<select name="direction" required><option value="out" selected>{% translate "Gider" %} — {% translate "Kasa Çıkışı" %}</option><option value="in">{% translate "Kasa Girişi" %}</option></select></label>
-        <label>{% translate "Gir-Çık/Döviz Tip" %}<span class="cash-voucher-inline"><select disabled aria-label="{% translate 'Giriş veya çıkış' %}"><option>{% translate "Kasa" %}</option></select><select name="currency" data-cash-voucher-currency><option value="TRY">TL</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="USD">USD</option><option value="CHF">CHF</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select></span></label>
+        <label>{% translate "Tarih" %}<input type="date" name="business_date" value="{{ selected_date|date:'Y-m-d' }}" readonly aria-readonly="true" required></label>
+        <label>{% translate "İşlem Tip" %}<select name="operation_type"><option value="">{% translate "Seçiniz" %}</option><option value="cash">{% translate "Kasa İşlemi" %}</option></select></label>
+        <label>{% translate "Gir-Çık/Döviz Tip" %}<span class="cash-voucher-inline"><select name="direction" required aria-label="{% translate 'Giriş veya çıkış' %}"><option value="out" selected>{% translate "Çıkış" %}</option><option value="in">{% translate "Giriş" %}</option></select><select name="currency" data-cash-voucher-currency required><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="TRY">TL</option><option value="USD">USD</option></select></span></label>
         <label>{% translate "Tutar" %}<span class="cash-voucher-inline"><input type="number" name="amount" min="0.01" step="0.01" placeholder="0.00" required><input type="number" name="exchange_rate" data-cash-voucher-rate min="0.000001" step="0.000001" value="1.000000" required aria-label="{% translate 'Döviz kuru' %}"></span></label>
         <label>{% translate "Belge No" %}<input type="text" name="document_number" maxlength="50"></label>
         <label class="cash-voucher-description">{% translate "Açıklama" %}<textarea name="description" rows="3" maxlength="500"></textarea></label>
-        <label>{% translate "Grup" %}<input type="text" name="group_name" maxlength="100"></label>
-        <label>{% translate "Hesap Ad" %}<input type="text" name="account_name" maxlength="150"></label>
+        <label>{% translate "Grup" %}<select name="group_name"><option value="">{% translate "Seçiniz" %}</option>
+          <option>Su Faturaları</option><option>Elektrik Faturaları</option><option>Doğalgaz Faturaları</option>
+          <option>Türk Telekomikasyon</option><option>Turkcell Telekom</option><option>Vodafone Telekom</option>
+          <option>Avea Telekom</option><option>Teknik Servis Hizmetleri</option><option>Aylık Bakım Bedelleri</option>
+          <option>Exchange</option><option>Genel Giderler</option><option>Gıda Giderleri</option></select></label>
+        <label>{% translate "Hesap Ad" %}<select name="account_name"><option value="">{% translate "Seçiniz" %}</option>
+          <option value="111">Cash Payment / Kasa Nakit — 111</option>
+          <option value="113">Credit Card / Kredi Kartı — 113</option>
+          <option value="114">Bank Payment / Banka Havale — 114</option>
+          <option value="122">City Ledger / Kredili Konaklama — 122</option></select></label>
         <div class="cash-voucher-actions"><button type="submit">▣ {% translate "Kaydet" %}</button><button type="reset">↶ {% translate "Temizle" %}</button></div>
       </form>
       <div class="cash-voucher-ledger">
