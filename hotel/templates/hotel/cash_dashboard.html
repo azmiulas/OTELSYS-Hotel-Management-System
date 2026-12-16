@@ -40,7 +40,7 @@
           </tr></thead>
           <tbody>
           {% for row in currency_rows %}
-            <tr data-cash-currency-row>
+            <tr data-cash-currency-row data-currency="{{ row.code }}" tabindex="0" role="button" aria-label="{{ row.code }} döviz hareketlerini göster">
               <td><strong>{{ row.code }}</strong></td><td>0,00</td>
               <td data-cash-cell="pos">0,00</td>
               <td data-cash-cell="cash">{{ row.collection|floatformat:2 }}</td>
