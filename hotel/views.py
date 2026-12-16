@@ -743,6 +743,76 @@ def room_folio(request, pk):
 
 
 @login_required
+def room_folio_print(request, pk):
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("room").prefetch_related("guests"),
+        pk=pk,
+    )
+    payments = list(reservation.payments.select_related("created_by"))
+    postings = list(
+        reservation.audit_postings.select_related("audit__completed_by")
+    )
+    rows = [
+        {
+            "kind": "payment",
+            "date": payment.business_date,
+            "time": payment.created_at,
+            "account": payment.get_method_display(),
+            "document": payment.document_number,
+            "description": payment.description or payment.get_method_display(),
+            "debit": Decimal("0"),
+            "credit": payment.total_try,
+            "currency": payment.currency,
+            "foreign_amount": payment.total_currency,
+            "user": payment.created_by.get_username(),
+        }
+        for payment in payments
+    ]
+    rows.extend(
+        {
+            "kind": "posting",
+            "date": posting.audit.date,
+            "time": posting.audit.completed_at,
+            "account": _("001 Konaklama Bedeli"),
+            "document": "",
+            "description": f"{posting.room_number} · {posting.guest_name}",
+            "debit": posting.total_try,
+            "credit": Decimal("0"),
+            "currency": posting.currency,
+            "foreign_amount": posting.amount,
+            "user": posting.audit.completed_by.get_username(),
+        }
+        for posting in postings
+    )
+    rows.sort(key=lambda row: (row["date"], row["time"], row["kind"]))
+    running_balance = Decimal("0")
+    debit_total = Decimal("0")
+    credit_total = Decimal("0")
+    currency_totals = defaultdict(lambda: Decimal("0"))
+    for row in rows:
+        debit_total += row["debit"]
+        credit_total += row["credit"]
+        running_balance += row["debit"] - row["credit"]
+        row["balance"] = running_balance
+        currency_totals[row["currency"]] += (
+            row["foreign_amount"] if row["kind"] == "payment"
+            else -row["foreign_amount"]
+        )
+    return render(request, "hotel/room_folio_print.html", {
+        "reservation": reservation,
+        "guests": reservation.guests.all(),
+        "movements": rows,
+        "debit_total": debit_total,
+        "credit_total": credit_total,
+        "balance": running_balance,
+        "currency_totals": [
+            {"currency": currency, "amount": amount}
+            for currency, amount in sorted(currency_totals.items())
+        ],
+    })
+
+
+@login_required
 @require_POST
 def save_folio(request, pk):
     with transaction.atomic():
