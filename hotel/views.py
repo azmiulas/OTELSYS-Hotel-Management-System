@@ -29,7 +29,7 @@ from django.utils.cache import patch_cache_control
 from django.utils.translation import gettext as _
 
 from .forms import (
-    MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CustomerForm,
+    MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CashVoucherForm, CustomerForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, FolioSaveForm,
     FolioInvoiceForm, FolioManualPriceForm, HousekeepingReportForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, guest_formset,
@@ -40,7 +40,7 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    CURRENCY_CHOICES, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
+    CURRENCY_CHOICES, CashVoucher, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
     ReservationAdditionalRoom, ReservationGuestDraft, ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan,
     Room, RoomDateLock, RoomPayment, RoomTypeRate, ReservationActivityLog, WorkOrder, WorkOrderAttachment,
 )
@@ -2659,6 +2659,11 @@ def cash_dashboard(request):
         else None if has_selected_date else business_day.date
     )
     selected_user = form.cleaned_data.get("user") if has_selected_date and valid_form else None
+    vouchers = CashVoucher.objects.filter(business_date=selected_date) if selected_date else CashVoucher.objects.none()
+    if selected_user:
+        vouchers = vouchers.filter(created_by=selected_user)
+    voucher_in_try = sum((v.total_try for v in vouchers if v.direction == CashVoucher.Direction.IN), Decimal("0"))
+    voucher_out_try = sum((v.total_try for v in vouchers if v.direction == CashVoucher.Direction.OUT), Decimal("0"))
     payments = RoomPayment.objects.select_related("reservation__room", "created_by").prefetch_related(
         "reservation__additional_room_assignments__room",
     )
@@ -2685,7 +2690,7 @@ def cash_dashboard(request):
         totals[payment.currency]["try"] += payment.total_try
         method_totals[payment.method] += payment.total_try
         total_try += payment.total_try
-    cash_total_try = method_totals[RoomPayment.Method.CASH]
+    cash_total_try = method_totals[RoomPayment.Method.CASH] + voucher_in_try - voucher_out_try
     card_total_try = method_totals[RoomPayment.Method.CARD]
     # The upper currency grid is foreign-currency-only.
     # TRY totals belong exclusively in the right-side TL summary.
@@ -2711,6 +2716,11 @@ def cash_dashboard(request):
             "selected_user": selected_user,
             "users": form.fields["user"].queryset,
             "payments": payments,
+            "cash_vouchers": vouchers,
+            "voucher_form": CashVoucherForm(initial={"business_date": selected_date or business_day.date, "exchange_rate": 1}),
+            "voucher_in_try": voucher_in_try,
+            "voucher_out_try": voucher_out_try,
+            "voucher_dialog_open": request.GET.get("voucher") == "1",
             "audit_postings": audit_postings,
             "currency_rows": currency_rows,
             "method_totals": method_totals,
@@ -2719,6 +2729,24 @@ def cash_dashboard(request):
             "card_total_try": card_total_try,
         },
     )
+
+
+@login_required
+@require_POST
+def cash_voucher_create(request):
+    form = CashVoucherForm(request.POST)
+    if form.is_valid():
+        voucher = form.save(commit=False)
+        if voucher.currency == "TRY":
+            voucher.exchange_rate = Decimal("1")
+        voucher.total_try = (voucher.amount * voucher.exchange_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        voucher.created_by = request.user
+        voucher.save()
+        messages.success(request, _("Kasa fişi kaydedildi."))
+        return redirect(f"{reverse('cash_dashboard')}?date={voucher.business_date.isoformat()}&voucher=1")
+    messages.error(request, _("Kasa fişi kaydedilemedi. Lütfen alanları kontrol edin."))
+    date_value = request.POST.get("business_date", "")
+    return redirect(f"{reverse('cash_dashboard')}?date={date_value}&voucher=1")
 
 
 @login_required
