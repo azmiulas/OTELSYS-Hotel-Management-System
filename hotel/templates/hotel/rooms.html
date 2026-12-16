@@ -55,7 +55,7 @@
     <details class="room-actions">
       <summary aria-label="{% blocktranslate with number=item.room.number %}{{ number }} numaralı oda işlemleri{% endblocktranslate %}"><span aria-hidden="true">⋮</span></summary>
       <div class="room-actions-menu">
-        {% if not item.reservation %}<a data-reservation-modal href="{% url 'reservation_create' %}?room={{ item.room.pk }}">{% translate "Walk-in (rezervasyon oluştur)" %}</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Walk-in</button>{% endif %}
+        {% if not item.reservation %}<a data-walk-in-popup href="{% url 'reservation_create' %}?room={{ item.room.pk }}">{% translate "Walk-in (rezervasyon oluştur)" %}</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Walk-in</button>{% endif %}
         {% if item.room_status == "Rezervasyon" %}
         <a href="{% url 'check_in' item.reservation.pk %}?modal=1" data-room-check-in-action>Check-in</a>
         <a href="{% url 'check_in' item.reservation.pk %}?modal=1">{% translate "Hızlı Check-in" %}</a>
@@ -168,9 +168,29 @@
   <iframe title="Rezervasyon Ekranı" data-reservation-frame hidden></iframe>
 </dialog>
 <script src="{% static 'hotel/reservation_dialog.js' %}?v=frosted-room-modal-20261216" defer></script>
+<dialog class="checkin-popup-dialog" data-walk-in-popup-dialog aria-label="Walk-in Ekranı"><iframe title="Walk-in Ekranı" data-walk-in-popup-frame></iframe></dialog>
 <dialog class="checkin-popup-dialog" data-checkin-popup aria-label="Check-in Ekranı"><iframe title="Check-in Ekranı" data-checkin-popup-frame></iframe></dialog>
 <script>
 (() => {
+ const walkDialog=document.querySelector('[data-walk-in-popup-dialog]');
+ const walkFrame=walkDialog?.querySelector('[data-walk-in-popup-frame]');
+ if(walkDialog&&walkFrame){
+   const closeWalkIn=()=>{if(walkDialog.open)walkDialog.close();walkFrame.src='about:blank';};
+   document.addEventListener('click',(event)=>{
+     const link=event.target instanceof Element?event.target.closest('a[data-walk-in-popup]'):null;
+     if(!link)return;
+     event.preventDefault();event.stopImmediatePropagation();
+     const url=new URL(link.href,location.href);url.searchParams.set('modal','1');
+     walkFrame.src=url.href;walkDialog.showModal();
+   },true);
+   window.addEventListener('message',(event)=>{
+     if(event.origin!==location.origin||event.source!==walkFrame.contentWindow)return;
+     if(event.data==='walk-in-close')closeWalkIn();
+     if(event.data==='walk-in-saved'){closeWalkIn();location.reload();}
+   });
+   walkDialog.addEventListener('click',(event)=>{if(event.target===walkDialog)closeWalkIn();});
+   walkDialog.addEventListener('cancel',()=>{walkFrame.src='about:blank';});
+ }
  const dialog=document.querySelector('[data-checkin-popup]');
  const frame=dialog?.querySelector('[data-checkin-popup-frame]');
  if(!dialog||!frame)return;
