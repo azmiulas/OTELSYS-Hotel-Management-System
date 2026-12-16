@@ -6678,6 +6678,23 @@ def check_in(request, pk):
             ):
                 messages.error(request, _("Bu odada halen konaklayan bir rezervasyon var."))
                 return redirect("reservation_detail", pk=pk)
+            # Apply the same one-person/one-active-room rule used by the
+            # reservation customer screens to every guest entered directly
+            # in this Check-in form. A duplicate guest is rejected at field level;
+            # the room check-in itself retains its existing optional-guest behavior.
+            for guest_form in formset.forms:
+                if not guest_form.is_valid() or not guest_form.cleaned_data:
+                    continue
+                candidate_guest = guest_form.save(commit=False)
+                candidate_customer = Customer(**{
+                    field: getattr(candidate_guest, field) for field in CUSTOMER_GUEST_FIELDS
+                })
+                if _customer_is_staying_in_another_room(candidate_customer, reservation.room):
+                    guest_form.add_error(
+                        None,
+                        _("Bu misafir şu anda başka bir odada konaklıyor; aynı misafir başka odaya eklenemez."),
+                    )
+
             saved_guests = 0
             for form in formset.forms:
                 if not form.is_valid() or not form.cleaned_data:
