@@ -6589,6 +6589,60 @@ def _checkout_accommodation_details(reservation, business_date, plan=None):
 
 
 @login_required
+@require_POST
+def room_plan_check_in(request, pk, room_plan_id):
+    """Check in one room within a multi-room reservation without changing its siblings."""
+    with transaction.atomic():
+        day = lock_business_day()
+        reservation = get_object_or_404(
+            Reservation.objects.select_for_update(), pk=pk,
+        )
+        plans = list(
+            reservation.room_plans.select_for_update()
+            .select_related("room").order_by("position")
+        )
+        plan = next((item for item in plans if item.pk == room_plan_id), None)
+        if (
+            plan is None
+            or reservation.status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT)
+            or reservation.booking_status == Reservation.BookingStatus.CANCELLED
+        ):
+            messages.error(request, _("Bu rezervasyonda oda check-in yapılamaz."))
+        elif not plan.room_id:
+            messages.error(request, _("Önce bu oda planına bir oda atayın."))
+        elif plan.effective_status != Reservation.Status.RESERVED:
+            messages.error(request, _("Yalnızca rezervasyon durumundaki oda check-in yapılabilir."))
+        elif plan.effective_check_in > day.date or plan.effective_check_out <= day.date:
+            messages.error(request, _("Odanın giriş ve çıkış tarihleri bugünü kapsamıyor."))
+        else:
+            room = Room.objects.select_for_update().get(pk=plan.room_id)
+            _initialize_room_statuses(reservation, plans)
+            if not room_available_for_stay(
+                room, plan.effective_check_in, plan.effective_check_out,
+                ignore_reservation_id=reservation.pk,
+            ):
+                messages.error(request, _("Bu oda seçilen tarihlerde başka bir konaklama için dolu."))
+            else:
+                plan.status = Reservation.Status.CHECKED_IN
+                plan.checked_in_on = day.date
+                plan.checked_out_on = None
+                plan.checked_out_at = None
+                plan.save(update_fields=[
+                    "status", "checked_in_on", "checked_out_on", "checked_out_at",
+                ])
+                _sync_reservation_status(reservation, plans, day)
+                _log_reservation_activity(
+                    reservation=reservation, user=request.user, room=room,
+                    activity_code="ODA CHECKIN",
+                    description="Çok odalı rezervasyonda oda bazlı check-in",
+                    old_value=Reservation.Status.RESERVED,
+                    new_value=Reservation.Status.CHECKED_IN,
+                )
+                messages.success(request, _("Oda check-in işlemi tamamlandı."))
+    return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+
+
+@login_required
 @require_http_methods(["GET", "POST"])
 def room_plan_check_out(request, pk, room_plan_id):
     modal = request.GET.get("modal") == "1"
