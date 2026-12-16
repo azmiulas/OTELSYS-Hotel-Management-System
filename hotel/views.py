@@ -2673,14 +2673,9 @@ def cash_dashboard(request):
         total_try += payment.total_try
     cash_total_try = method_totals[RoomPayment.Method.CASH]
     card_total_try = method_totals[RoomPayment.Method.CARD]
-    currency_rows = [{
-        "code": "TRY",
-        "label": _("Türk Lirası"),
-        "collection": cash_total_try,
-        "pos": Decimal("0"),
-        "payment_total": cash_total_try,
-    }]
-    currency_rows.extend(
+    # The upper currency grid is foreign-currency-only.
+    # TRY totals belong exclusively in the right-side TL summary.
+    currency_rows = [
         {
             "code": code,
             "label": label,
@@ -2690,7 +2685,7 @@ def cash_dashboard(request):
         }
         for code, label in CURRENCY_CHOICES
         if code != "TRY" and totals[code][RoomPayment.Method.CASH] > 0
-    )
+    ]
     return render(
         request,
         "hotel/cash_dashboard.html",
