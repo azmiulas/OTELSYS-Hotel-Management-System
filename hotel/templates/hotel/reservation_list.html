@@ -1,27 +1,26 @@
 {% extends "hotel/base.html" %}
-{% load i18n %}
-{% block title %}Rezervasyonlar · OTELSYS{% endblock %}
+{% load static i18n %}
+{% block title %}{% translate "Rezervasyon Listesi" %} · OTELSYS{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_list.css' %}">{% endblock %}
 {% block content %}
-<div class="page-heading">
-  <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Rezervasyonlar" %}</h1><p class="muted">{% translate "Tüm konaklama kayıtları" %}</p></div>
-  <a class="button primary" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "+ Yeni rezervasyon" %}</a>
-</div>
-<div class="table-wrap">
-  <table>
-    <thead><tr><th>{% translate "Rez. No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Giriş" %}</th><th>{% translate "Çıkış" %}</th><th>{% translate "Durum" %}</th><th></th></tr></thead>
-    <tbody>
-      {% for reservation in reservations %}
-        <tr>
-          <td><a class="table-link" target="_blank" rel="noopener" href="{% url 'reservation_detail' reservation.pk %}">#{{ reservation.reservation_id }}</a></td>
-          <td>{{ reservation.guest_name }}</td><td>{% if reservation.room %}{{ reservation.room.number }}{% else %}<strong>{% translate "Oda atanmamış" %}</strong>{% endif %} · {{ reservation.room_type }}{% if reservation.booking_status %} · {{ reservation.get_booking_status_display }}{% else %}{% with payments=reservation.payments.all %}{% if payments %} {% translate "· Garantili" %}{% else %} {% translate "· Ön ödemesiz, garanti değil" %}{% endif %}{% endwith %}{% endif %}</td>
-          <td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
-          <td><span class="status {{ reservation.status|slugify }}">{{ reservation.get_status_display }}</span></td>
-          <td><a class="table-link" target="_blank" rel="noopener" href="{% url 'reservation_detail' reservation.pk %}">{% translate "Aç →" %}</a></td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="7" class="empty-state">{% translate "Henüz rezervasyon yok." %}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
+<section class="reservation-list-shell{% if modal %} is-embedded{% endif %}" aria-label="{% translate 'Rezervasyon Listesi' %}">
+  <header class="reservation-list-heading"><div class="reservation-list-title"><span class="reservation-list-icon" aria-hidden="true">▦</span><h1>{% translate "Rezervasyon Listesi" %}</h1></div><button class="reservation-list-x" type="button" aria-label="{% translate 'Kapat' %}" data-reservation-list-close>×</button></header>
+  <div class="reservation-list-toolbar"><div class="reservation-list-actions"><button class="reservation-list-new" type="button" data-reservation-list-new><span aria-hidden="true">＋</span> {% translate "Yeni Kayıt" %}</button><button class="reservation-list-close" type="button" data-reservation-list-close><span aria-hidden="true">×</span> {% translate "Kapat" %}</button></div><label class="reservation-list-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="{% translate 'Ara... (Ad, Soyad, Ref, Oda, Firma)' %}" data-reservation-search></label></div>
+  <div class="reservation-list-table-wrap"><table class="reservation-list-table"><thead><tr><th>NO</th><th>{% translate "DURUM" %}</th><th>CHECKIN</th><th>{% translate "FİRMA" %}</th><th>{% translate "ADI SOYADI / GRUP ADI" %}</th><th>REF</th><th>CHECKIN</th><th>CHECKOUT</th><th>{% translate "ODA" %}</th><th>{% translate "KİŞİ" %}</th><th>{% translate "PANSİYON" %}</th><th>{% translate "ODA NO" %}</th><th>{% translate "FİYAT" %}</th><th>{% translate "DÖVİZ" %}</th><th>{% translate "KAYNAK" %}</th><th>{% translate "KAYIT" %}</th></tr></thead><tbody>
+  {% for reservation in reservations %}
+  <tr class="reservation-row status-{{ reservation.status|slugify }} booking-{{ reservation.booking_status|default:'none'|slugify }}" data-reservation-row data-search="{{ reservation.reservation_id }} {{ reservation.guest_name }} {{ reservation.agency }} {{ reservation.agency_reference }} {{ reservation.room.number|default:'' }} {{ reservation.room_type }}">
+    <td><a href="{% url 'reservation_detail' reservation.pk %}" target="_blank" rel="noopener">{{ reservation.reservation_id }}</a></td><td>{{ reservation.get_status_display }}</td><td>{% if reservation.status == "Check-in" or reservation.status == "Check-out" %}{% translate "Geldi" %}{% else %}{% translate "Gelmedi" %}{% endif %}</td><td>{{ reservation.agency|default:"—" }}</td><td class="guest-name">{{ reservation.guest_name }}</td><td>{{ reservation.agency_reference|default:"—" }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>{{ reservation.room_count }}</td><td>{{ reservation.guest_count }}</td><td>{{ reservation.board|default:"—" }}</td><td>{{ reservation.room.number|default:"—" }}</td><td>{{ reservation.price|floatformat:2 }}</td><td>{{ reservation.currency }}</td><td>{{ reservation.get_source_display|default:"—" }}</td><td>{{ reservation.created_at|date:"d.m.Y H:i:s" }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="16" class="reservation-list-empty">{% translate "Henüz rezervasyon yok." %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="reservation-list-mobile" data-reservation-mobile>{% for reservation in reservations %}
+    <article class="reservation-mobile-card status-{{ reservation.status|slugify }} booking-{{ reservation.booking_status|default:'none'|slugify }}" data-reservation-row data-search="{{ reservation.reservation_id }} {{ reservation.guest_name }} {{ reservation.agency }} {{ reservation.agency_reference }} {{ reservation.room.number|default:'' }} {{ reservation.room_type }}">
+      <div class="reservation-mobile-top"><strong>#{{ reservation.reservation_id }}</strong><span class="reservation-status-pill">{{ reservation.get_status_display }}</span><span class="reservation-mobile-room">{% translate "Oda" %}: {{ reservation.room.number|default:"—" }}</span></div><div class="reservation-mobile-name">{{ reservation.guest_name }}</div>
+      <div class="reservation-mobile-grid"><span>{% translate "Giriş" %}<b>{{ reservation.check_in|date:"d.m.Y" }}</b></span><span>{% translate "Çıkış" %}<b>{{ reservation.check_out|date:"d.m.Y" }}</b></span><span>{% translate "Firma" %}<b>{{ reservation.agency|default:"—" }}</b></span><span>{% translate "Ref" %}<b>{{ reservation.agency_reference|default:"—" }}</b></span><span>{% translate "Kişi" %}<b>{{ reservation.guest_count }}</b></span><span>{% translate "Pansiyon" %}<b>{{ reservation.board|default:"—" }}</b></span></div>
+      <div class="reservation-mobile-bottom"><span>{{ reservation.get_source_display|default:"—" }}</span><strong>{{ reservation.price|floatformat:2 }} {{ reservation.currency }}</strong><a href="{% url 'reservation_detail' reservation.pk %}" target="_blank" rel="noopener">{% translate "Detay" %} →</a></div>
+    </article>
+  {% empty %}<p class="reservation-list-empty">{% translate "Henüz rezervasyon yok." %}</p>{% endfor %}</div>
+  <footer class="reservation-list-footer"><span>{% translate "Toplam Kayıt" %}: <strong>{{ page_obj.paginator.count }}</strong></span><label>{% translate "Sayfa" %}: <strong>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</strong></label><nav class="reservation-list-pagination" aria-label="{% translate 'Sayfalama' %}">{% if page_obj.has_previous %}<a href="?{% if modal %}modal=1&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="{% translate 'Önceki sayfa' %}">‹</a>{% else %}<span aria-disabled="true">‹</span>{% endif %}{% if page_obj.has_next %}<a href="?{% if modal %}modal=1&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="{% translate 'Sonraki sayfa' %}">›</a>{% else %}<span aria-disabled="true">›</span>{% endif %}</nav></footer>
+</section>
+<script src="{% static 'hotel/reservation_list.js' %}" defer></script>
 {% endblock %}
