@@ -3681,3 +3681,22 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 .reservation-entry .reservation-room-actions > button[data-daily-rate-open]:hover:not(:disabled) {
   background: #ffe000 !important;
 }
+
+/* Oda sekmesindeki satir ici G.Fiyat kisayolu: RO secicisiyle ayni parlak sari. */
+.reservation-entry .reservation-room-daily-rate-shortcut[data-daily-rate-open] {
+  box-sizing: border-box !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: 1.2 !important;
+  border-radius: 8px !important;
+  background-color: #ffeb00 !important;
+  background-image: none !important;
+  border: 1px solid #d6bd00 !important;
+  color: #202a36 !important;
+}
+.reservation-entry .reservation-room-daily-rate-shortcut[data-daily-rate-open]:hover:not(:disabled) {
+  background-color: #ffeb00 !important;
+}
