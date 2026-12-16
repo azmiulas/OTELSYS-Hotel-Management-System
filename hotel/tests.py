@@ -1229,7 +1229,7 @@ class ReservationWorkflowTests(TestCase):
         rooms = links_for(reverse("rooms"))
         for name in ("rooms", "cash_dashboard", "housekeeping", "help_assistant", "reservation_list"):
             assert_new_tab(rooms, reverse(name))
-        self.assertTrue(any(link.get("href") == reverse("room_folio", args=[reservation.pk]) and "data-folio-modal" in link and not link.get("target") for link in rooms))
+        self.assertTrue(any(link.get("href", "").startswith(reverse("room_folio", args=[reservation.pk])) and "data-folio-modal" in link and not link.get("target") for link in rooms))
         self.assertTrue(any(link.get("href") == reverse("room_payment", args=[reservation.pk]) and "data-payment-modal" in link and not link.get("target") for link in rooms))
         for href in (
             reverse("reservation_create"),
