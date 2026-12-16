@@ -163,12 +163,29 @@
 <dialog class="checkin-popup-dialog" data-checkin-popup aria-label="Check-in Ekranı"><iframe title="Check-in Ekranı" data-checkin-popup-frame></iframe></dialog>
 <script>
 (() => {
- const dialog=document.querySelector('[data-checkin-popup]'); const frame=dialog?.querySelector('iframe'); if(!dialog||!frame)return;
- const open=(url)=>{frame.src=url;dialog.showModal();};
- document.querySelectorAll('[data-check-in-url]').forEach((wrap)=>{const card=wrap.querySelector('.room-card');const url=wrap.dataset.checkInUrl;if(card&&url)card.addEventListener('dblclick',(e)=>{e.preventDefault();e.stopPropagation();open(url);});});
- document.querySelectorAll('[data-room-check-in-action], .room-actions-menu a').forEach((link)=>link.addEventListener('click',(e)=>{if(link.href.includes('/check-in/')){e.preventDefault();open(link.href);}}));
- window.addEventListener('message',(event)=>{if(event.origin!==location.origin||event.data?.type!=='otelsys-checkin-close')return;dialog.close();frame.src='about:blank';if(event.data.refresh)location.reload();});
- dialog.addEventListener('click',(e)=>{if(e.target===dialog){dialog.close();frame.src='about:blank';}});
+ const dialog=document.querySelector('[data-checkin-popup]');
+ const frame=dialog?.querySelector('[data-checkin-popup-frame]');
+ if(!dialog||!frame)return;
+ window.openCheckinPopup=(url)=>{
+   if(!url)return;
+   if(dialog.open)dialog.close();
+   frame.src=url;
+   dialog.showModal();
+ };
+ const close=()=>{if(dialog.open)dialog.close();frame.src='about:blank';};
+ document.addEventListener('click',(event)=>{
+   const link=event.target instanceof Element?event.target.closest('.room-actions-menu a[href*="/check-in/"]'):null;
+   if(!link)return;
+   event.preventDefault();event.stopImmediatePropagation();
+   window.openCheckinPopup(link.href);
+ },true);
+ window.addEventListener('message',(event)=>{
+   if(event.origin!==location.origin||event.data?.type!=='otelsys-checkin-close')return;
+   close();
+   if(event.data.refresh)location.reload();
+ });
+ dialog.addEventListener('click',(event)=>{if(event.target===dialog)close();});
+ dialog.addEventListener('cancel',()=>{frame.src='about:blank';});
 })();
 </script>
 <dialog class="room-statistics-dialog" data-room-statistics aria-labelledby="room-statistics-title">
