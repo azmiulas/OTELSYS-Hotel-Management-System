@@ -3348,3 +3348,37 @@ form.reservation-entry section[data-reservation-panel="rooms"] .room-assignment-
     min-width: 145px !important;
   }
 }
+
+
+/* MOBILE ROOM DATE FIELDS — keep the displayed date text consistent
+   across the single-room and room-plan date inputs. */
+form.reservation-entry section[data-reservation-panel="rooms"] input[type="date"],
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-single-room-date],
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-preview-field="check_in"],
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-preview-field="check_out"] {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
+  padding: 0 8px !important;
+  font: 500 18px/1.2 "Segoe UI", Arial, sans-serif !important;
+  -webkit-text-size-adjust: 100% !important;
+}
+form.reservation-entry section[data-reservation-panel="rooms"] input[type="date"]::-webkit-datetime-edit,
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-single-room-date]::-webkit-datetime-edit,
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-preview-field="check_in"]::-webkit-datetime-edit,
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-preview-field="check_out"]::-webkit-datetime-edit {
+  font: inherit !important;
+  line-height: 1.2 !important;
+  padding: 0 !important;
+}
+form.reservation-entry section[data-reservation-panel="rooms"] input[type="date"]::-webkit-date-and-time-value,
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-single-room-date]::-webkit-date-and-time-value,
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-preview-field="check_in"]::-webkit-date-and-time-value,
+form.reservation-entry section[data-reservation-panel="rooms"] input[data-preview-field="check_out"]::-webkit-date-and-time-value {
+  min-height: 1.2em;
+  text-align: left !important;
+}
