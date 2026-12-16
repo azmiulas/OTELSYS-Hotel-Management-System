@@ -1,0 +1,81 @@
+{% extends "hotel/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Folyo Görüntüleme" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'hotel/room_folio_print.css' %}">
+{% endblock %}
+{% block content %}
+<section class="folio-print-shell" aria-label="{% translate 'Folyo görüntüleme' %}">
+  <header class="folio-print-toolbar">
+    <strong>{% translate "Folyo Görüntüleme" %}</strong>
+    <div class="folio-print-actions">
+      <button type="button" onclick="window.print()">{% translate "Yazdır" %}</button>
+      <a href="{% url 'room_folio' reservation.pk %}">{% translate "Folyo Ekranına Dön" %}</a>
+      <a href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
+    </div>
+  </header>
+  <div class="folio-print-viewport">
+    <article class="folio-print-paper">
+      <header class="print-report-heading">
+        <div class="print-hotel-name">{{ hotel_name|default:"OTELSYS" }}</div>
+        <h1>{% translate "ODA FOLYO" %}</h1>
+      </header>
+      <section class="print-reservation-info">
+        <div class="print-guest-info">
+          <p><b>{% translate "Rezervasyon sahibi:" %}</b> {{ reservation.guest_name }}</p>
+          <p><b>{% translate "Misafirler:" %}</b> {% for guest in guests %}{{ guest.first_name }} {{ guest.last_name }}{% if not forloop.last %}, {% endif %}{% empty %}{{ reservation.guest_name }}{% endfor %}</p>
+          <dl>
+            <dt>{% translate "Oda No" %}</dt><dd>{% if reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</dd>
+            <dt>{% translate "Blok" %}</dt><dd>—</dd>
+            <dt>Check-in</dt><dd>{{ reservation.check_in|date:"d.m.Y" }}{% if reservation.check_in_time %} {{ reservation.check_in_time|time:"H:i" }}{% endif %}</dd>
+            <dt>Checkout</dt><dd>{{ reservation.check_out|date:"d.m.Y" }}{% if reservation.check_out_time %} {{ reservation.check_out_time|time:"H:i" }}{% endif %}</dd>
+          </dl>
+        </div>
+        <div class="print-booking-info">
+          <dl>
+            <dt>{% translate "Folyo" %}</dt><dd>{{ reservation.reservation_id }}</dd>
+            <dt>{% translate "Grup" %}</dt><dd>{{ reservation.get_reservation_group_display|default:"—" }}</dd>
+            <dt>{% translate "Rez No" %}</dt><dd>{{ reservation.reservation_id }}</dd>
+            <dt>{% translate "Acente" %}</dt><dd>{{ reservation.agency|default:"—" }}</dd>
+            <dt>{% translate "Oda fiyatı" %}</dt><dd>{{ reservation.price|floatformat:2 }} {{ reservation.currency }}</dd>
+            <dt>{% translate "Kişi sayısı" %}</dt><dd>{{ reservation.guest_count }} · {% translate "Çocuk" %}: {{ reservation.children_count }}</dd>
+            <dt>{% translate "Pansiyon" %}</dt><dd>{{ reservation.board|default:"—" }}</dd>
+          </dl>
+        </div>
+      </section>
+      <table class="print-movement-table">
+        <thead><tr>
+          <th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "H.K." %}</th>
+          <th>{% translate "Belge No" %}</th><th>{% translate "Açıklama" %}</th>
+          <th>{% translate "Borç" %}</th><th>{% translate "Alacak" %}</th><th>{% translate "Bakiye" %}</th><th>{% translate "Kullanıcı" %}</th>
+        </tr></thead>
+        <tbody>
+          {% for row in movements %}
+          <tr>
+            <td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.time|time:"H:i" }}</td><td>{{ row.account }}</td>
+            <td>{{ row.document|default:"—" }}</td><td>{{ row.description }}</td>
+            <td class="number">{% if row.debit %}{{ row.debit|floatformat:2 }}{% else %}.00{% endif %}</td>
+            <td class="number">{% if row.credit %}{{ row.credit|floatformat:2 }}{% else %}.00{% endif %}</td>
+            <td class="number">{{ row.balance|floatformat:2 }}</td><td>{{ row.user }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="9" class="print-empty">{% translate "Henüz folyo hareketi yok." %}</td></tr>{% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="5">{% translate "HAREKET TOPLAMLARI" %}</th><th class="number">{{ debit_total|floatformat:2 }}</th><th class="number">{{ credit_total|floatformat:2 }}</th><th class="number">{{ balance|floatformat:2 }}</th><th></th></tr></tfoot>
+      </table>
+      {% if currency_totals %}
+      <section class="print-currency-totals" aria-label="{% translate 'Döviz toplamları' %}">
+        {% for item in currency_totals %}
+        <div><b>{% translate "DÖVİZ TİPİ" %}</b><span>{{ item.currency }}</span><b>{% translate "DÖVİZ TOPLAM" %}</b><span>{{ item.amount|floatformat:2 }}</span></div>
+        {% endfor %}
+      </section>
+      {% endif %}
+      <section class="print-account-summary">
+        <h2>{% translate "Hesap Özeti" %}</h2>
+        <div><b>{% translate "Borç Toplamı" %}</b><span>{{ debit_total|floatformat:2 }} TL</span></div>
+        <div><b>{% translate "Alacak Toplamı" %}</b><span>{{ credit_total|floatformat:2 }} TL</span></div>
+        <div class="print-final-balance"><b>{% translate "Bakiye" %}</b><strong>{{ balance|floatformat:2 }} TL</strong></div>
+      </section>
+    </article>
+  </div>
+</section>
+{% endblock %}
