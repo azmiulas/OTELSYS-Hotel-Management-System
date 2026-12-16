@@ -563,6 +563,61 @@ window.addEventListener("scroll", () => {
   });
 });
 
+// Own room-card clicks at document capture phase so the anchor can never
+// navigate or open a folio before the single/double-click rule is applied.
+let lastRoomPointerType = "mouse";
+document.addEventListener("pointerdown", event => {
+  lastRoomPointerType = event.pointerType || "mouse";
+}, true);
+
+document.addEventListener("click", event => {
+  const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
+  if (!card) return;
+  const room = card.closest(".room-card-wrap");
+  if (!room) return;
+
+  // A completed drag/drop must not also activate the room.
+  if (room.dataset.suppressTransferClick === "1") {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    room.dataset.suppressTransferClick = "0";
+    return;
+  }
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  selectRoom(card);
+  document.querySelectorAll(".room-actions[open]").forEach(closeRoomMenu);
+
+  if (lastRoomPointerType === "touch") {
+    const now = Date.now();
+    if (lastTouchCard === card && now - lastTouchTime <= 450) {
+      clearTimeout(touchTapTimer);
+      lastTouchCard = null;
+      openRoomOnDoubleClick(card);
+    } else {
+      clearTimeout(touchTapTimer);
+      lastTouchCard = card;
+      lastTouchTime = now;
+      animateRoomFile(card);
+      touchTapTimer = setTimeout(() => { lastTouchCard = null; }, 450);
+    }
+    return;
+  }
+
+  // Mouse/trackpad single click: animation only. The dblclick event below
+  // is the sole path that opens a room.
+  animateRoomFile(card);
+}, true);
+
+document.addEventListener("dblclick", event => {
+  const card = event.target instanceof Element ? event.target.closest(".room-card") : null;
+  if (!card) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (lastRoomPointerType !== "touch") openRoomOnDoubleClick(card);
+}, true);
+
 function initializeRoomCards(root = document) {
   root.querySelectorAll(".room-card-wrap").forEach((room) => {
   const card = room.querySelector(".room-card");
@@ -624,41 +679,6 @@ function initializeRoomCards(root = document) {
   card.addEventListener("blur", () => { if (info && !menu.open) info.hidden = true; });
   card.addEventListener("pointerdown", (event) => {
     touchClick = event.pointerType === "touch";
-  });
-  card.addEventListener("click", (event) => {
-    if (card.closest(".room-card-wrap")?.dataset.suppressTransferClick === "1") {
-      event.preventDefault();
-      card.closest(".room-card-wrap").dataset.suppressTransferClick = "0";
-      return;
-    }
-    if (event.detail === 0 || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    selectRoom(card);
-    closeRoomMenu(menu);
-    if (touchClick) {
-      // Every first tap only plays the folder/file opening animation.
-      // A second tap on the same room within the double-tap window opens it.
-      const now = Date.now();
-      if (lastTouchCard === card && now - lastTouchTime <= 320) {
-        clearTimeout(touchTapTimer);
-        lastTouchCard = null;
-        openRoomOnDoubleClick(card);
-      } else {
-        clearTimeout(touchTapTimer);
-        lastTouchCard = card;
-        lastTouchTime = now;
-        animateRoomFile(card);
-        touchTapTimer = setTimeout(() => { lastTouchCard = null; }, 320);
-      }
-      return;
-    }
-    animateRoomFile(card);
-  });
-  card.addEventListener("dblclick", (event) => {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    if (touchClick) return;
-    openRoomOnDoubleClick(card);
   });
   room.addEventListener("contextmenu", (event) => {
     event.preventDefault();
