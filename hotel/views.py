@@ -2672,7 +2672,14 @@ def cash_dashboard(request):
         method_totals[payment.method] += payment.total_try
         total_try += payment.total_try
     currency_rows = [
-        {"code": code, "label": label, **totals[code]}
+        {
+            "code": code,
+            "label": label,
+            **totals[code],
+            "collection": totals[code][RoomPayment.Method.CASH] + totals[code][RoomPayment.Method.BANK],
+            "pos": totals[code][RoomPayment.Method.CARD],
+            "payment_total": totals[code][RoomPayment.Method.CASH] + totals[code][RoomPayment.Method.CARD] + totals[code][RoomPayment.Method.BANK],
+        }
         for code, label in CURRENCY_CHOICES
     ]
     return render(
