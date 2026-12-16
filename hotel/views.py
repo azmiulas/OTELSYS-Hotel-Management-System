@@ -4770,6 +4770,8 @@ def _reservation_customer_context(reservation):
         "single_room_plan": single_room_plan if reservation.room_count == 1 else None,
     }
 
+@login_required
+@xframe_options_sameorigin
 def reservation_screen(request, pk):
     modal = request.GET.get("modal") == "1" or request.POST.get("modal") == "1"
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
