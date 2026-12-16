@@ -98,3 +98,9 @@ body:has(.reservation-plan) .topbar nav a[aria-current=page]{background:#1264e8;
  .plan-mobile-total b{color:#101828;font-size:14px}
 }
 @media(max-width:380px){.plan-mobile-metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}.plan-mobile-card{min-height:115px}.plan-mobile-total{grid-template-columns:repeat(2,minmax(0,1fr))}.plan-mobile-total strong{grid-column:1/-1}}
+
+.plan-period-actions .plan-search{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid #d5dfed;border-radius:8px;background:#f7faff;color:#14213a;font:700 12px Arial,sans-serif;cursor:pointer}
+.reservation-list-popup{width:min(94vw,1510px);height:min(88dvh,900px);max-width:none;max-height:none;padding:0;overflow:hidden;border:1px solid #ffffffb8;border-radius:19px;background:transparent;box-shadow:0 24px 70px #12294d55}
+.reservation-list-popup::backdrop{background:#172b49a6;backdrop-filter:blur(8px) saturate(115%);-webkit-backdrop-filter:blur(8px) saturate(115%)}
+.reservation-list-popup iframe{display:block;width:100%;height:100%;border:0;background:transparent}
+@media(max-width:760px){.reservation-list-popup{width:100vw;height:100dvh;border:0;border-radius:0}.reservation-list-popup::backdrop{background:#172b4980;backdrop-filter:blur(6px)}}
