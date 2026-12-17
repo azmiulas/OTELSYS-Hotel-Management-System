@@ -1,27 +1,31 @@
 {% extends "hotel/base.html" %}
-{% load i18n %}
-{% block title %}Rezervasyonlar · OTELSYS{% endblock %}
+{% load i18n static %}
+{% block title %}Misafirler · OTELSYS{% endblock %}
 {% block content %}
 <div class="page-heading">
-  <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Rezervasyonlar" %}</h1><p class="muted">{% translate "Tüm konaklama kayıtları" %}</p></div>
-  <a class="button primary" target="_blank" rel="noopener" href="{% url 'reservation_create' %}">{% translate "+ Yeni rezervasyon" %}</a>
+  <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Misafirler" %}</h1><p class="muted">{% translate "Misafir satırını seçerek bağlı olduğu rezervasyonun folyo ekranını açın." %}</p></div>
+  <a class="button primary" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "+ Yeni rezervasyon" %}</a>
 </div>
 <div class="table-wrap">
   <table>
-    <thead><tr><th>{% translate "Rez. No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Giriş" %}</th><th>{% translate "Çıkış" %}</th><th>{% translate "Durum" %}</th><th></th></tr></thead>
+    <thead><tr><th>{% translate "Rez. No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Giriş" %}</th><th>{% translate "Çıkış" %}</th><th>{% translate "Durum" %}</th></tr></thead>
     <tbody>
-      {% for reservation in reservations %}
-        <tr>
-          <td><a class="table-link" target="_blank" rel="noopener" href="{% url 'reservation_detail' reservation.pk %}">#{{ reservation.reservation_id }}</a></td>
-          <td>{{ reservation.guest_name }}</td><td>{% if reservation.assigned_room_numbers %}{{ reservation.assigned_room_numbers }}{% else %}<strong>{% translate "Oda atanmamış" %}</strong>{% endif %} · {{ reservation.room_type }}{% if reservation.booking_status %} · {{ reservation.get_booking_status_display }}{% else %}{% with payments=reservation.payments.all %}{% if payments %} {% translate "· Garantili" %}{% else %} {% translate "· Ön ödemesiz, garanti değil" %}{% endif %}{% endwith %}{% endif %}</td>
-          <td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
+      {% for row in guest_rows %}
+        {% with reservation=row.reservation guest=row.guest %}
+        <tr class="guest-reservation-row" data-row-href="{% url 'room_folio' reservation.pk %}" tabindex="0" role="link" aria-label="{% blocktranslate with first=guest.first_name last=guest.last_name number=reservation.reservation_id %}{{ first }} {{ last }} — {{ number }} rezervasyonunun folyosunu aç{% endblocktranslate %}">
+          <td><a class="table-link" target="_blank" rel="noopener" href="{% url 'room_folio' reservation.pk %}">#{{ reservation.reservation_id }}</a></td>
+          <td>{{ guest.first_name }} {{ guest.last_name }}</td>
+          <td>{% if reservation.assigned_room_numbers %}{{ reservation.assigned_room_numbers }}{% else %}<strong>{% translate "Oda atanmamış" %}</strong>{% endif %} · {{ reservation.room_type }}{% if reservation.booking_status %} · {{ reservation.get_booking_status_display }}{% else %}{% with payments=reservation.payments.all %}{% if payments %} {% translate "· Garantili" %}{% else %} {% translate "· Ön ödemesiz, garanti değil" %}{% endif %}{% endwith %}{% endif %}</td>
+          <td>{{ reservation.check_in|date:"d.m.Y" }}</td>
+          <td>{{ reservation.check_out|date:"d.m.Y" }}</td>
           <td><span class="status {{ reservation.status|slugify }}">{{ reservation.get_status_display }}</span></td>
-          <td><a class="table-link" target="_blank" rel="noopener" href="{% url 'reservation_detail' reservation.pk %}">{% translate "Aç →" %}</a></td>
         </tr>
+        {% endwith %}
       {% empty %}
-        <tr><td colspan="7" class="empty-state">{% translate "Henüz rezervasyon yok." %}</td></tr>
+        <tr><td colspan="6" class="empty-state">{% translate "Henüz kayıtlı misafir yok." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
+<script src="{% static 'hotel/guest_reservation_rows.js' %}" defer></script>
 {% endblock %}
