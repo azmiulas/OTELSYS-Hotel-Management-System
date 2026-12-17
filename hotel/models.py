@@ -320,6 +320,52 @@ class ReservationRoomPlan(models.Model):
         return f"{self.reservation.reservation_id} · {self.room or self.position}"
 
 
+class ReservationFolio(models.Model):
+    """Financial folio attached either to one room plan or to a reservation master."""
+
+    class Kind(models.TextChoices):
+        ROOM = "room", _("ODA")
+        MASTER = "master", _("MASTER")
+
+    reservation = models.ForeignKey(
+        Reservation, on_delete=models.PROTECT, related_name="folios",
+    )
+    room_plan = models.ForeignKey(
+        ReservationRoomPlan, on_delete=models.PROTECT,
+        related_name="folios", null=True, blank=True,
+    )
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    is_open = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["reservation_id", "kind", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reservation"],
+                condition=models.Q(kind="master"),
+                name="one_master_folio_per_reservation",
+            ),
+            models.UniqueConstraint(
+                fields=["room_plan"],
+                condition=models.Q(kind="room", room_plan__isnull=False),
+                name="one_room_folio_per_room_plan",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(kind="room", room_plan__isnull=False)
+                    | models.Q(kind="master", room_plan__isnull=True)
+                ),
+                name="reservation_folio_kind_room_plan",
+            ),
+        ]
+
+    def __str__(self):
+        suffix = "MASTER" if self.kind == self.Kind.MASTER else f"ODA {self.room_plan_id}"
+        return f"{self.reservation.reservation_id} · {suffix}"
+
+
 class RoomTypeRate(models.Model):
     room_type = models.CharField(_("Oda tipi"), max_length=30)
     valid_from = models.DateField(_("Başlangıç tarihi"))
