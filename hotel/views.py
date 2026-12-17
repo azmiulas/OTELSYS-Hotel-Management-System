@@ -4143,8 +4143,9 @@ def reservation_create(request):
                         return redirect("reservation_detail", pk=reservation.pk)
     if walk_in:
         return render(request, "hotel/walk_in.html", {
-            "form": form, "room": Room.objects.filter(pk=request.GET.get("room")).first(),
+            "form": form, "room": Room.objects.filter(pk=(request.GET.get("room") or request.POST.get("room"))).first(),
             "business_day": business_day.date, "business_time": timezone.localtime().time(),
+            "reservation_number": "",
         })
     return render(request, "hotel/reservation_form.html", {
         "form": form, "modal": modal, "block_room": block_room, "is_new_reservation": True,
