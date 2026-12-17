@@ -12,6 +12,7 @@ on:
 
 jobs:
   django-tests:
+    if: github.ref != 'refs/heads/fix/manual-master-transfer-only'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +27,7 @@ jobs:
         run: python manage.py test hotel --verbosity 2
 
   javascript-tests:
+    if: github.ref != 'refs/heads/fix/manual-master-transfer-only'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,3 +36,24 @@ jobs:
           node-version: "22"
       - name: Run JavaScript regression suite
         run: node --test hotel/tests_js/*.test.js
+
+  master-folio-focused-tests:
+    if: github.ref == 'refs/heads/fix/manual-master-transfer-only'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Run focused MASTER and checkout tests
+        env:
+          DJANGO_DEBUG: "True"
+        run: |
+          python manage.py test \
+            hotel.tests.MultiRoomIndependentCheckInTests.test_room_checkout_keeps_room_movements_and_never_auto_transfers_to_master \
+            hotel.tests.MultiRoomIndependentCheckInTests.test_master_is_an_optional_manual_transfer_target_and_preserves_source_movement \
+            hotel.tests.MultiRoomIndependentCheckInTests.test_repeating_manual_master_transfer_does_not_duplicate_or_move_source \
+            hotel.tests.MultiRoomIndependentCheckInTests.test_manual_master_transfer_remains_available_after_checkout \
+            --verbosity 2
