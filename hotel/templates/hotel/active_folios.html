@@ -1,0 +1,23 @@
+{% extends "hotel/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Aktif Folyolar" %} · OTELSYS{% endblock %}
+{% block content %}
+<section class="active-folios-shell" aria-label="{% translate 'Aktif Folyolar' %}">
+  <header class="active-folios-heading">
+    <div><h1>{% translate "Aktif Folyolar" %}</h1><p>{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }}</p></div>
+    <div class="active-folios-actions">
+      <button type="button" disabled>＋ {% translate "Yeni Desk Folyo Aç" %}</button><button type="button" disabled>{% translate "Peşin Öde" %}</button><button type="button" disabled>{% translate "Kredi ile Öde" %}</button><button type="button" disabled>{% translate "Checkout" %}</button><button type="button" disabled>{% translate "Folyo Detay" %}</button><button type="button" disabled>{% translate "Folyo Raporu" %}</button><button type="button" disabled>{% translate "Not" %}</button><a href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
+    </div>
+  </header>
+  <div class="active-folios-filters">
+    <label><input type="checkbox" checked> {% translate "Master" %}</label><label><input type="checkbox"> {% translate "Oda" %}</label><label><input type="checkbox" checked> {% translate "Müşteri" %}</label><label><input type="checkbox" checked> {% translate "Desk Folyo" %}</label><label><input type="checkbox"> {% translate "Ön Ödemeleri Gösterme" %}</label>
+  </div>
+  <div class="active-folios-table-wrap"><table class="active-folios-table">
+    <thead><tr><th>{% translate "Rezervasyon No" %}</th><th>{% translate "Folyo" %}</th><th>{% translate "Folyo Tip" %}</th><th>{% translate "Ödeme Tip" %}</th><th>{% translate "Folyo Açıklama" %}</th><th>{% translate "Ünvan" %}</th><th>{% translate "Grup" %}</th><th>{% translate "Giriş Tarih" %}</th><th>{% translate "Çıkış Tarih" %}</th><th>{% translate "Toplam Oda" %}</th><th>{% translate "Bakiye" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Toplam Posting" %}</th><th>{% translate "Toplam Ödeme" %}</th><th>{% translate "Ticari Ünvan" %}</th><th>{% translate "Kayıt Tarih" %}</th></tr></thead>
+    <tbody>
+      {% for folio in desk_folios %}<tr class="desk-folio-row"><td>—</td><td>{{ folio.number }}</td><td>DESK</td><td>—</td><td>{{ folio.description }}</td><td>—</td><td>—</td><td>{{ business_day.date|date:"d.m.Y" }}</td><td>{{ business_day.date|date:"d.m.Y" }}</td><td>0</td><td class="money">0,00</td><td>—</td><td class="money">0,00</td><td class="money">0,00</td><td>—</td><td>{{ business_day.date|date:"d.m.Y" }}</td></tr>{% endfor %}
+      {% for row in folio_rows %}<tr><td>{{ row.reservation.reservation_id }}</td><td>{{ row.folio_number }}</td><td>{{ row.folio_type }}</td><td>{{ row.reservation.get_payment_type_display|default:"—" }}</td><td>{{ row.description }}</td><td>{{ row.reservation.agency|default:"—" }}</td><td>{{ row.reservation.get_reservation_group_display|default:"—" }}</td><td>{{ row.check_in|date:"d.m.Y" }}</td><td>{{ row.check_out|date:"d.m.Y" }}</td><td>{{ row.room_count }}</td><td class="money">{% if row.balance is None %}—{% else %}{{ row.balance|floatformat:2 }}{% endif %}</td><td>{{ row.room_names|default:"—" }}</td><td class="money">—</td><td class="money">—</td><td>—</td><td>—</td></tr>{% empty %}<tr class="active-folios-empty"><td colspan="16">{% translate "Bu iş gününde aktif rezervasyon folyosu bulunmuyor." %}</td></tr>{% endfor %}
+    </tbody></table></div>
+  <footer class="active-folios-status"><span>{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }}</span><strong>0,00</strong></footer>
+</section>
+{% endblock %}
