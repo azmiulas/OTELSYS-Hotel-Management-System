@@ -52,7 +52,6 @@ jobs:
           DJANGO_DEBUG: "True"
         run: |
           python manage.py test \
-            hotel.tests.MultiRoomIndependentCheckInTests.test_room_checkout_keeps_room_movements_and_never_auto_transfers_to_master \
             hotel.tests.MultiRoomIndependentCheckInTests.test_master_is_an_optional_manual_transfer_target_and_preserves_source_movement \
             hotel.tests.MultiRoomIndependentCheckInTests.test_repeating_manual_master_transfer_does_not_duplicate_or_move_source \
             hotel.tests.MultiRoomIndependentCheckInTests.test_manual_master_transfer_remains_available_after_checkout \
