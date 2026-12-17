@@ -6756,7 +6756,7 @@ class MultiRoomIndependentCheckInTests(TestCase):
 
     def test_room_checkout_keeps_room_movements_and_never_auto_transfers_to_master(self):
         self.plan_204.status = Reservation.Status.CHECKED_IN
-        self.plan_204.checked_in_on = self.business_date
+        self.plan_204.checked_in_on = self.business_date - timedelta(days=1)
         self.plan_204.save(update_fields=["status", "checked_in_on"])
         # The sibling room has not checked in; do not inherit the
         # reservation-level CHECKED_IN status during checkout initialization.
