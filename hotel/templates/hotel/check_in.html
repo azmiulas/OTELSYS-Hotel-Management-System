@@ -5,6 +5,30 @@
 <style>
 .checkin-action-mobile{display:none}
 @media(max-width:767px){.checkin-action-desktop{display:none}.checkin-action-mobile{display:inline}}
+
+{% if modal %}
+html, body { width:100%; height:100%; min-height:0; margin:0; overflow:hidden !important; }
+body { padding:0 !important; }
+body > * { box-sizing:border-box; }
+.checkin-workspace { width:100% !important; max-width:none !important; height:100dvh !important; min-height:0 !important; max-height:100dvh !important; margin:0 !important; padding:10px 12px !important; display:flex !important; flex-direction:column !important; gap:8px !important; overflow:hidden !important; box-sizing:border-box !important; }
+.checkin-window-heading { flex:0 0 auto; min-height:0; }
+.checkin-top-actions { flex-wrap:wrap; }
+.checkin-summary { flex:0 0 auto; min-height:0; max-height:34%; overflow:auto; }
+.checkin-room-table-wrap, .checkin-reservation-fields { min-width:0; }
+.checkin-guest-form { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.checkin-section-heading { flex:0 0 auto; }
+.guest-formset, .checkin-guest-formset { flex:1 1 auto; min-height:0; overflow:auto; }
+.checkin-guest-grid { min-height:0; align-content:start; }
+.checkin-guest-grid > * { min-width:0; }
+.checkin-guest-formset .guest-card, .checkin-guest-formset .guest-form-card { min-width:0; }
+.checkin-guest-formset input, .checkin-guest-formset select, .checkin-guest-formset textarea { max-width:100%; box-sizing:border-box; }
+@media (max-width: 900px) {
+ .checkin-workspace { padding:8px !important; }
+ .checkin-summary { max-height:40%; grid-template-columns:minmax(0,1fr); }
+ .checkin-guest-grid { grid-template-columns:minmax(0,1fr) !important; }
+}
+{% endif %}
+
 </style>
 
 <main class="checkin-workspace">
