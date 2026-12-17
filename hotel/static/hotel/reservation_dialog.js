@@ -70,9 +70,21 @@ reservationDialog.querySelector("[data-reservation-dismiss]").addEventListener("
 reservationFrame.addEventListener("load", () => {
   reservationBusy = false;
   if (!reservationDialog.open || !reservationFrame.hasAttribute("src")) return;
+
+  let frameDocument;
   try {
-    const frameDocument = reservationFrame.contentDocument;
-    frameDocument?.addEventListener("click", (event) => {
+    frameDocument = reservationFrame.contentDocument;
+    // Same-origin application pages are valid popup content even when they
+    // do not expose one of the older, screen-specific marker attributes.
+    const hasApplicationContent = Boolean(
+      frameDocument?.body &&
+      (frameDocument.body.children.length > 0 || frameDocument.body.textContent.trim())
+    );
+    if (!frameDocument || !hasApplicationContent) {
+      throw new Error("Popup içeriği yüklenemedi.");
+    }
+
+    frameDocument.addEventListener("click", (event) => {
       const closeLink = event.target.closest("[data-reservation-close], [data-walk-in-close]");
       if (!closeLink) return;
       event.preventDefault();
@@ -80,19 +92,20 @@ reservationFrame.addEventListener("load", () => {
       event.stopPropagation();
       closeReservationDialog();
     }, true);
-    if (frameDocument?.querySelector("[data-reservation-form], [data-walk-in-form], [data-walk-in-saved], [data-customer-form], [data-payment-form], [data-payment-saved]")) {
-      // Only operational entry screens should receive initial input focus.
-      // Customer cards must remain keyboard-free until the user taps a field.
-      if (frameDocument.querySelector("[data-reservation-form], [data-walk-in-form]")) {
-        reservationFrame.contentWindow.focusFirstEditable?.();
-      }
-      return;
+
+    // Reservation screens, room folios and other same-origin OTELSYS pages
+    // should remain inside the modal; do not mistake an unknown marker for
+    // an iframe failure and show the unwanted new-tab fallback.
+    reservationFrame.hidden = false;
+    reservationError.hidden = true;
+
+    if (frameDocument.querySelector("[data-reservation-form], [data-walk-in-form]")) {
+      reservationFrame.contentWindow.focusFirstEditable?.();
     }
   } catch (error) {
-    // A blocked frame uses the same-page fallback.
+    reservationFrame.hidden = true;
+    reservationError.hidden = false;
   }
-  reservationFrame.hidden = true;
-  reservationError.hidden = false;
 });
 window.addEventListener("message", (event) => {
   if (event.origin !== window.location.origin || event.source !== reservationFrame.contentWindow) return;
