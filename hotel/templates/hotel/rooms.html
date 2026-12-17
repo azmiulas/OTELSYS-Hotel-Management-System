@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% translate "Odalar" %} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/folio_dialog.css' %}?v=1"><link rel="stylesheet" href="{% static 'hotel/reservation_dialog.css' %}?v=frosted-reservation-20261216">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/folio_dialog.css' %}?v=1">{% endblock %}
 {% block content %}
 <div class="page-heading">
   <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Oda durumu" %}</h1><p class="muted">{% translate "Bugünün oda görünümü ve aktif konaklamalar" %}</p></div>
@@ -54,7 +54,7 @@
     <details class="room-actions">
       <summary aria-label="{% blocktranslate with number=item.room.number %}{{ number }} numaralı oda işlemleri{% endblocktranslate %}"><span aria-hidden="true">⋮</span></summary>
       <div class="room-actions-menu">
-        {% if not item.reservation %}<a data-walk-in-popup href="{% url 'reservation_create' %}?room={{ item.room.pk }}">{% translate "Walk-in (rezervasyon oluştur)" %}</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Walk-in</button>{% endif %}
+        <button type="button" disabled title="{% translate 'Walk-in ekranı yeniden hazırlanıyor' %}">Walk-in</button>
         {% if item.room_status == "Rezervasyon" %}
         {% if item.reservation.room_count > 1 and item.room_plan %}
         <a href="{% url 'room_plan_check_in' item.reservation.pk item.room_plan.pk %}?modal=1" data-room-check-in-action>Check-in</a>
