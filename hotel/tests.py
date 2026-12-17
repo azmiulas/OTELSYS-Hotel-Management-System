@@ -6834,6 +6834,20 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertContains(response, '<span>Expedia</span>')
         self.assertNotContains(response, '<span>Booking.com</span>')
 
+    def test_room_dashboard_posts_multi_room_check_in_to_selected_room_plan(self):
+        response = self.client.get(reverse("rooms"))
+
+        self.assertEqual(response.status_code, 200)
+        check_in_url = reverse(
+            "room_plan_check_in",
+            args=[self.reservation.pk, self.plan_204.pk],
+        )
+        self.assertContains(response, f'action="{check_in_url}"')
+        self.assertNotContains(
+            response,
+            f'data-check-in-url="{reverse("check_in", args=[self.reservation.pk])}?modal=1"',
+        )
+
     def test_checking_in_one_room_does_not_check_in_its_sibling(self):
         response = self.client.post(reverse(
             "room_plan_check_in",
