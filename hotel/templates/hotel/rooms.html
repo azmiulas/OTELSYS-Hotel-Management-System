@@ -57,8 +57,8 @@
         {% if not item.reservation %}<a data-walk-in-popup href="{% url 'reservation_create' %}?room={{ item.room.pk }}">{% translate "Walk-in (rezervasyon oluştur)" %}</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Walk-in</button>{% endif %}
         {% if item.room_status == "Rezervasyon" %}
         {% if item.reservation.room_count > 1 and item.room_plan %}
-        <form method="post" action="{% url 'room_plan_check_in' item.reservation.pk item.room_plan.pk %}">{% csrf_token %}<button type="submit" data-room-check-in-action>Check-in</button></form>
-        <form method="post" action="{% url 'room_plan_check_in' item.reservation.pk item.room_plan.pk %}">{% csrf_token %}<button type="submit">{% translate "Hızlı Check-in" %}</button></form>
+        <a href="{% url 'room_plan_check_in' item.reservation.pk item.room_plan.pk %}?modal=1" data-room-check-in-action>Check-in</a>
+        <a href="{% url 'room_plan_check_in' item.reservation.pk item.room_plan.pk %}?modal=1">{% translate "Hızlı Check-in" %}</a>
         {% else %}
         <a href="{% url 'check_in' item.reservation.pk %}?modal=1" data-room-check-in-action>Check-in</a>
         <a href="{% url 'check_in' item.reservation.pk %}?modal=1">{% translate "Hızlı Check-in" %}</a>
