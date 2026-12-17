@@ -4113,8 +4113,11 @@ def reservation_create(request):
                     if walkin_duplicate_room:
                         form.add_error(
                             None,
-                            _("İşlem yapılamadı. Bu rezervasyondaki müşteri aşağıdaki odada check-in durumundadır. Oda: %(room)s")
-                            % {"room": walkin_duplicate_room.number},
+                            _("İşlem yapılamadı. Bu rezervasyondaki müşteri aşağıdaki odada check-in durumundadır. %(room)s: %(guest)s")
+                            % {
+                                "room": walkin_duplicate_room.number,
+                                "guest": f"{guest_candidate.first_name} {guest_candidate.last_name}".strip(),
+                            },
                         )
             if walk_in and form.is_valid() and walkin_room is not None:
                 if not room_available_for_stay(
