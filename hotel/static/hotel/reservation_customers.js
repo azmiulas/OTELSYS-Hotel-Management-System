@@ -153,8 +153,7 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
           };
           const positionCell = addCell();
           const numberCell = addCell();
-          numberCell.classList.add("room-assignment-picker-cell");
-          numberCell.dataset.customerRoomPickerCell = "";
+          numberCell.classList.add("customer-room-number-cell");
           const numberDisplay = document.createElement("span");
           numberDisplay.dataset.customerRoomNumberDisplay = "";
           numberCell.append(numberDisplay);
@@ -216,6 +215,7 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
     updatePayload();
   };
   form.addEventListener("room-rows-updated", render);
+  form.addEventListener("room-assignment-updated", render);
   form.addEventListener("submit", (event) => {
     updatePayload();
     if (!warning.hidden) {
