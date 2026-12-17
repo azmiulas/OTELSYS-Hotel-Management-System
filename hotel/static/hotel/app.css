@@ -1518,3 +1518,22 @@ body.checkin-modal-view { background:#eaf2fc; overflow:auto; }
 .cash-filters .field input[type="date"] { min-width: 170px; min-height: 38px; }
 .cash-filters button[type="submit"] { min-height: 38px; min-width: 104px; font-weight: 700; }
 .cash-selected-date { margin-left: auto; padding: 5px 10px; border: 1px solid #cbd9e8; border-radius: 6px; background: #edf4fb; color: #244d75; font-size: 12px; white-space: nowrap; }
+
+
+/* Walk-in screen */
+.walkin-page{max-width:1100px;margin:22px auto;padding:22px;background:#f7f9fc;border:1px solid #d7e0ea;border-radius:12px}
+.walkin-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.walkin-heading p{margin:0 0 4px;color:#78889b;font-size:11px;font-weight:700;letter-spacing:.12em}
+.walkin-heading h1{margin:0;font-size:24px;color:#203247}
+.walkin-heading>span{color:#7a8795;font-size:12px}
+.walkin-top-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
+.walkin-top-grid label{display:flex;flex-direction:column;gap:5px;color:#536174;font-size:12px;font-weight:650}
+.walkin-top-grid input,.walkin-top-grid select{width:100%;min-height:36px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:5px;background:#fff;color:#243447;font:inherit}
+.walkin-top-grid .walkin-fixed{pointer-events:none}
+.walkin-top-grid .walkin-resno,.walkin-top-grid .walkin-room{background:#f5a623;color:#111;font-weight:800;border-color:#e49a18}
+.walkin-top-grid .walkin-beige{background:#f3e8d2;color:#514b42;font-weight:500;border-color:#e4d7bf}
+.walkin-top-grid .walkin-sob{background:#f3e8d2;color:#a4a09a;font-weight:400;border-color:#e4d7bf}
+.walkin-note{margin-top:18px;padding:11px 13px;border:1px solid #e5dcc9;background:#fbf7ee;color:#81745f;font-size:12px}
+.walkin-form footer{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+@media(max-width:760px){.walkin-top-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.walkin-page{margin:10px;padding:14px}}
+@media(max-width:480px){.walkin-top-grid{grid-template-columns:1fr}}
