@@ -2441,3 +2441,22 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
   color: #174f88 !important;
   -webkit-text-fill-color: #174f88 !important;
 }
+
+
+/* Folyo Arama: reservation room folios and MASTER are selected explicitly. */
+body.folio-view .folio-selector {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 29px;
+  padding: 4px 22px 4px 7px;
+  border: 1px solid #d7e0ea;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f3045;
+  font: 11px "Segoe UI",Arial,sans-serif;
+}
+body.folio-view .folio-selector:focus-visible {
+  outline: 2px solid #2878bd;
+  outline-offset: 1px;
+}
