@@ -1175,6 +1175,38 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(payment.total_try, Decimal("125.50"))
         self.assertEqual(payment.business_date, day)
 
+    def test_master_stay_extension_is_independent_of_room_checkout_and_folio_balance(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            reservation_id="MASTER-INDEPENDENT",
+            room_count=2,
+            check_in=day - timedelta(days=2),
+            check_out=day,
+            status=Reservation.Status.CHECKED_OUT,
+        )
+        room_plan_states = list(
+            reservation.room_plans.order_by("position").values_list("status", "checked_out_on")
+        )
+        master = reservation.folios.get(kind=ReservationFolio.Kind.MASTER)
+        self.assertTrue(master.is_open)
+
+        response = self.client.post(
+            reverse("extend_folio_stay", args=[reservation.pk]),
+            {"check_out": (day + timedelta(days=2)).isoformat()},
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reservation.refresh_from_db()
+        master.refresh_from_db()
+        self.assertEqual(reservation.check_out, day + timedelta(days=2))
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
+        self.assertTrue(master.is_open)
+        self.assertEqual(
+            list(reservation.room_plans.order_by("position").values_list("status", "checked_out_on")),
+            room_plan_states,
+        )
+
     def test_english_missing_price_opens_folio_detail_for_price_update(self):
         reservation = self.create_reservation(
             check_in=self.business_date,
