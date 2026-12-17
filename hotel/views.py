@@ -6969,7 +6969,7 @@ def room_plan_check_in(request, pk, room_plan_id):
             business_day = lock_business_day()
             locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
             plans = list(
-                locked_reservation.room_plans.select_for_update()
+                locked_reservation.room_plans.select_for_update(of=("self",))
                 .select_related("room").order_by("position")
             )
             locked_plan = next((item for item in plans if item.pk == room_plan_id), None)
