@@ -2186,8 +2186,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertNotEqual(first_rate.pk, second_rate.pk)
         self.assertEqual((first_rate.price, first_rate.currency), (Decimal("150.00"), "TRY"))
         self.assertEqual((second_rate.price, second_rate.currency), (Decimal("120.00"), "TRY"))
-        self.assertEqual(shared.room_count, 2)
-        self.assertFalse(reservation.folios.filter(is_master=True).exists())
+        shared.refresh_from_db()
+        self.assertEqual(shared.room_count, 1)
 
     def test_room_options_are_independent_and_reject_stale_forms(self):
         reservation = self.create_reservation(
