@@ -6851,6 +6851,7 @@ def _checkout_accommodation_details(reservation, business_date, plan=None):
 
 
 @login_required
+@xframe_options_sameorigin
 @require_http_methods(["GET", "POST"])
 def room_plan_check_in(request, pk, room_plan_id):
     """Show and save guests for exactly one room plan, then check in that room only."""
