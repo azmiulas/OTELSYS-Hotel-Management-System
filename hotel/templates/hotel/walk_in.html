@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WALK-IN EKRANI · OTELSYS</title>
   <link rel="stylesheet" href="{% static 'hotel/unified_date_picker.css' %}">
-  <link rel="stylesheet" href="{% static 'hotel/app.css' %}?v=walkin-red-area-only-e5c325d">
+  <link rel="stylesheet" href="{% static 'hotel/app.css' %}?v=walkin-guest-form-active-20261217">
   <style>
     html,body{margin:0!important;padding:0!important;width:100%;height:100%;overflow:hidden;background:#b7cce2!important}
     body.walkin-view>.walkin-desktop{width:100%;height:100%;min-height:0;padding:0;display:block}
@@ -62,21 +62,22 @@
       </div>
       <div class="walkin-guest-area">
         <div class="walkin-guest-heading"><span>✎</span><strong>Detay Gir</strong></div>
+        {% if guest_form.errors %}<div class="walkin-errors">{{ guest_form.errors }}</div>{% endif %}
         <div class="walkin-guest-fields">
-          <label>Uyruk<select disabled><option>TC</option></select></label>
-          <label>TC Kimlik No<input disabled></label>
-          <label>Kimlik No<input disabled></label>
-          <label>Kimlik Tip<select disabled><option>Pasaport</option></select></label>
-          <label>Ünvan<select disabled><option>Bay</option></select></label>
-          <label>Soyad<input value="{{ form.guest_last_name.value|default:'' }}" disabled></label>
-          <label>Ad<input value="{{ form.guest_first_name.value|default:'' }}" disabled></label>
-          <label>Doğum Tarihi<input disabled></label>
-          <label>Medeni Hal<select disabled><option>Bekar</option></select></label>
-          <label>Cinsiyet<select disabled><option>Erkek</option></select></label>
-          <label>İkamet<input disabled></label>
-          <label>Doğum Yeri<input disabled></label>
-          <label>Nüfus İl<select disabled></select></label>
-          <label>Nüfus İlçe<select disabled></select></label>
+          <label>Uyruk{{ guest_form.nationality }}</label>
+          <label>TC Kimlik No{{ guest_form.turkish_identity_number }}</label>
+          <label>Kimlik No{{ guest_form.document_number }}</label>
+          <label>Kimlik Tip{{ guest_form.document_type }}</label>
+          <label>Ünvan{{ guest_form.title }}</label>
+          <label>Soyad{{ guest_form.last_name }}</label>
+          <label>Ad{{ guest_form.first_name }}</label>
+          <label>Doğum Tarihi{{ guest_form.birth_date }}</label>
+          <label>Medeni Hal{{ guest_form.marital_status }}</label>
+          <label>Cinsiyet{{ guest_form.gender }}</label>
+          <label>İkamet{{ guest_form.residence_address }}</label>
+          <label>Doğum Yeri{{ guest_form.birthplace }}</label>
+          <label>Nüfus İl{{ guest_form.registry_province }}</label>
+          <label>Nüfus İlçe{{ guest_form.registry_district }}</label>
         </div>
       </div>
       <input type="hidden" name="room" value="{{ room.pk }}">
@@ -89,7 +90,7 @@
     </form>
   </section>
 </main>
-<script src="{% static 'hotel/unified_date_picker.js' %}?v=walkin-popup-inner-only-20261217" defer></script>
+<script src="{% static 'hotel/unified_date_picker.js' %}?v=walkin-guest-form-active-20261217" defer></script>
 <script>document.querySelector("[data-walkin-close]")?.addEventListener("click",()=>window.parent.postMessage({type:"otelsys-walkin-close"},"*"));</script>
 </body>
 </html>
