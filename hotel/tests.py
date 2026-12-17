@@ -5873,7 +5873,7 @@ class ReservationWorkflowTests(TestCase):
             amount_try="-425.00", created_by=self.user,
         )
         before_transfer = (
-            transfer.pk, transfer.amount_try, transfer.payment_id,
+            transfer.pk, Decimal(transfer.amount_try), transfer.payment_id,
             transfer.source_room_plan_id, transfer.master_folio_id,
         )
 
