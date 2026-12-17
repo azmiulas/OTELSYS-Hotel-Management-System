@@ -30,7 +30,7 @@
       </tr></thead>
       <tbody>
       {% for guest in guests %}
-        <tr tabindex="0" data-guest-row data-detail-url="{% url 'folio_guest' guest.reservation_id guest.pk %}">
+        <tr tabindex="0" data-guest-row data-detail-url="{% url 'room_folio' guest.reservation_id %}">
           <td class="select-col"><input type="checkbox" aria-label="{% blocktranslate with name=guest.first_name surname=guest.last_name %}Select {{ name }} {{ surname }}{% endblocktranslate %}" data-guest-select></td>
           <td class="room-number">{% if guest.room %}{{ guest.room.number }}{% elif guest.room_plan and guest.room_plan.room %}{{ guest.room_plan.room.number }}{% elif guest.reservation.room %}{{ guest.reservation.room.number }}{% else %}—{% endif %}</td>
           <td>{{ guest.reservation.reservation_id }}</td><td>{{ guest.last_name }}</td><td>{{ guest.first_name }}</td>
