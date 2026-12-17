@@ -1355,6 +1355,19 @@ def rooms_dashboard(request):
             for candidate, plan, status, _start, _end in item["candidates"]
         )
         item["departing"] = occupied and item["room_check_out"] <= business_day.date
+        item["checkout_balance"] = Decimal("0")
+        if item["departing"] and reservation:
+            # Match the balance used by the corresponding checkout flow. A single-room
+            # reservation uses its complete reservation balance; multi-room stays are
+            # evaluated strictly against the selected room plan.
+            item["checkout_balance"] = (
+                room_plan_balance(item["room_plan"])
+                if reservation.room_count > 1 and item["room_plan"]
+                else reservation_balance(reservation)
+            )
+        item["has_positive_checkout_balance"] = (
+            item["departing"] and item["checkout_balance"] > Decimal("0")
+        )
         actual_room_guest_count = len(item["room_guests"])
         item["guest_count"] = actual_room_guest_count if occupied else 0
         item["display_guest_count"] = (
