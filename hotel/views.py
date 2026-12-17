@@ -3303,7 +3303,6 @@ def active_folios(request):
     """Show the current business day's desk folios and active reservation folios."""
     business_day = current_business_day()
     reservations = Reservation.objects.filter(
-        check_in__lte=business_day.date,
         check_out__gte=business_day.date,
         status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
     ).select_related("room").prefetch_related(
@@ -3322,10 +3321,7 @@ def active_folios(request):
             for plan in plans:
                 rows.append({
                     "reservation": reservation,
-                    "folio_number": (
-                        f"{reservation.reservation_id}-01" if len(plans) == 1
-                        else f"ODA · {plan.room.number}"
-                    ),
+                    "folio_number": f"{reservation.reservation_id}-01",
                     "folio_type": "ODA",
                     "description": description,
                     "room_names": plan.room.number,
@@ -3333,6 +3329,7 @@ def active_folios(request):
                     "check_out": plan.effective_check_out,
                     "room_count": 1,
                     "balance": room_plan_balance(plan),
+                    "url": f"{reverse('room_folio', args=[reservation.pk])}?room_plan={plan.pk}",
                 })
         else:
             rows.append({
@@ -3345,6 +3342,7 @@ def active_folios(request):
                 "check_out": reservation.check_out,
                 "room_count": len(assigned_rooms) or reservation.room_count,
                 "balance": reservation_balance(reservation),
+                "url": reverse("room_folio", args=[reservation.pk]),
             })
 
         master = reservation.folios.filter(kind=ReservationFolio.Kind.MASTER).first()
@@ -3359,6 +3357,7 @@ def active_folios(request):
                 "check_out": reservation.check_out,
                 "room_count": len(assigned_rooms) or reservation.room_count,
                 "balance": master_folio_balance(master),
+                "url": f"{reverse('room_folio', args=[reservation.pk])}?folio=master",
             })
     desk_folios = [
         {"number": "1-00", "description": _("Peşin Folyo")},
