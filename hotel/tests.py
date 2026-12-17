@@ -6923,8 +6923,9 @@ class MultiRoomIndependentCheckInTests(TestCase):
         checked_in_row = html.split(f'data-room-status="Check-in" data-position="{self.plan_204.position}"', 1)[1].split("</tr>", 1)[0]
         reserved_row = html.split(f'data-room-status="Rezervasyon" data-position="{self.plan_205.position}"', 1)[1].split("</tr>", 1)[0]
         self.assertIn('name="check_out"', checked_in_row)
-        self.assertIn('disabled', checked_in_row)
-        self.assertNotIn('disabled', reserved_row)
+        self.assertRegex(checked_in_row, r'name="board"[^>]*disabled')
+        self.assertRegex(reserved_row, r'name="board"[^>]*>')
+        self.assertNotRegex(reserved_row, r'name="board"[^>]*disabled')
 
     def test_checking_in_one_room_does_not_check_in_its_sibling(self):
         response = self.client.post(reverse(
