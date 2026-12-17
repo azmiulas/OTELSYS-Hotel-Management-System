@@ -6805,6 +6805,20 @@ class MultiRoomIndependentCheckInTests(TestCase):
             total_try=Decimal("100.00"),
             description="Şirketin karşıladığı kahvaltı",
         )
+        personal_posting = ManualPosting.objects.create(
+            reservation=self.reservation,
+            room_plan=self.plan_204,
+            business_date=self.business_date,
+            created_by=self.user,
+            account=ManualPosting.Account.RESTAURANT,
+            currency="TRY",
+            amount=Decimal("30.00"),
+            exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"),
+            total_currency=Decimal("30.00"),
+            total_try=Decimal("30.00"),
+            description="Misafirin kendi ödediği kahve",
+        )
 
         transfer_url = reverse("folio_transfer", args=[self.reservation.pk])
         page = self.client.get(transfer_url, {
@@ -6833,7 +6847,11 @@ class MultiRoomIndependentCheckInTests(TestCase):
             reservation=self.reservation, kind=ReservationFolio.Kind.MASTER,
         )
         self.assertEqual(transfer.master_folio_id, master.pk)
-        self.assertEqual(room_plan_balance(self.plan_204), Decimal("0.00"))
+        personal_posting.refresh_from_db()
+        self.assertEqual(personal_posting.reservation_id, self.reservation.pk)
+        self.assertEqual(personal_posting.room_plan_id, self.plan_204.pk)
+        self.assertEqual(FolioMovementTransfer.objects.filter(manual_posting=personal_posting).count(), 0)
+        self.assertEqual(room_plan_balance(self.plan_204), Decimal("30.00"))
 
     def test_repeating_manual_master_transfer_does_not_duplicate_or_move_source(self):
         self.reservation.status = Reservation.Status.CHECKED_IN
