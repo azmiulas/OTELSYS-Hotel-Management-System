@@ -5702,9 +5702,7 @@ def room_folio(request, pk):
     if master_folio_selected:
         from .folio_services import master_folio_balance
         master_folio, movements, balance = master_folio_movements(reservation)
-        master_transfers = list(master_folio.transfers.select_related(
-            "payment", "manual_posting", "audit_posting__audit", "source_room_plan__room",
-        )) if hasattr(master_folio, "transfers") else []
+        master_transfers = []
         payments = []
         postings = []
         manual_postings = []
