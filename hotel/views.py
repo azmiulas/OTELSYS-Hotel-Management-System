@@ -4116,7 +4116,7 @@ def reservation_create(request):
                     reservation = form.save(commit=False)
                     if walk_in:
                         reservation.booking_status = Reservation.BookingStatus.GUARANTEED
-                        reservation.source = "WALKIN"
+                        reservation.source = Reservation.Source.WALK_IN
                     if reservation.booking_status == Reservation.BookingStatus.CANCELLED:
                         reservation.status = Reservation.Status.CANCELLED
                     reservation.exchange_rate = exchange_rate
@@ -4143,7 +4143,7 @@ def reservation_create(request):
     if walk_in:
         return render(request, "hotel/walk_in.html", {
             "form": form, "room": Room.objects.filter(pk=request.GET.get("room")).first(),
-            "business_day": business_day.date, "business_time": business_day.time,
+            "business_day": business_day.date, "business_time": timezone.localtime().time(),
         })
     return render(request, "hotel/reservation_form.html", {
         "form": form, "modal": modal, "block_room": block_room, "is_new_reservation": True,
