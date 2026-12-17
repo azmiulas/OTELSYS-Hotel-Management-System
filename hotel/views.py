@@ -1630,6 +1630,13 @@ def folio_transfer(request, pk):
     if request.method == "POST":
         target_value = request.POST.get("target_room", "")
         if target_value == "master":
+            is_multi_room = (
+                source_reservation.room_count > 1
+                or source_reservation.room_plans.filter(room_id__isnull=False).count() > 1
+            )
+            if not is_multi_room:
+                messages.error(request, _("Tek odalı rezervasyonda MASTER transferi yapılamaz."))
+                return redirect("room_folio", pk=pk)
             try:
                 with transaction.atomic():
                     locked_source = get_object_or_404(
@@ -1815,9 +1822,11 @@ def folio_transfer(request, pk):
         "source_reservation": source_reservation,
         "selected_rows": selected_rows,
         "destination_rows": destination_rows,
-        # MASTER (reservation_id-02) is a valid manual transfer target for
-        # single-room and multi-room reservations alike.
-        "can_transfer_to_master": True,
+        # MASTER is a transfer target only for multi-room reservations.
+        "can_transfer_to_master": (
+            source_reservation.room_count > 1
+            or source_reservation.room_plans.filter(room_id__isnull=False).count() > 1
+        ),
         "selected_values": [f"{kind}-{item_id}" for kind, item_id in selected],
         "modal": request.GET.get("modal") == "1",
         "master_folio_id": source_reservation.folios.filter(kind=ReservationFolio.Kind.MASTER).values_list("pk", flat=True).first(),
@@ -3388,7 +3397,7 @@ def active_folios(request):
             kind=ReservationFolio.Kind.MASTER,
             defaults={"room_plan": None},
         )
-        if master:
+        if master and (reservation.room_count > 1 or len(plans) > 1):
             rows.append({
                 "reservation": reservation,
                 "folio_number": f"{reservation.reservation_id}-02",
