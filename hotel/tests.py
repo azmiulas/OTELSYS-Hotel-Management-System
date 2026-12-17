@@ -6758,6 +6758,10 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.plan_204.status = Reservation.Status.CHECKED_IN
         self.plan_204.checked_in_on = self.business_date
         self.plan_204.save(update_fields=["status", "checked_in_on"])
+        # The sibling room has not checked in; do not inherit the
+        # reservation-level CHECKED_IN status during checkout initialization.
+        self.plan_205.status = Reservation.Status.RESERVED
+        self.plan_205.save(update_fields=["status"])
         posting = ManualPosting.objects.create(
             reservation=self.reservation,
             room_plan=self.plan_204,
