@@ -5610,7 +5610,7 @@ def room_folio(request, pk):
     if master_folio_selected:
         from .models import ReservationFolio, FolioMovementTransfer
         from .folio_services import master_folio_balance
-        master_folio, _ = ReservationFolio.objects.get_or_create(
+        master_folio, _created = ReservationFolio.objects.get_or_create(
             reservation=reservation,
             kind=ReservationFolio.Kind.MASTER,
             defaults={"room_plan": None},
