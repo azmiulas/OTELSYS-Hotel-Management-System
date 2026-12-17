@@ -1,7 +1,18 @@
-{% extends "hotel/base.html" %}
-{% load i18n %}
-{% block title %}WALK-IN EKRANI · OTELSYS{% endblock %}
-{% block content %}
+{% load static i18n %}
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WALK-IN EKRANI · OTELSYS</title>
+  <link rel="stylesheet" href="{% static 'hotel/unified_date_picker.css' %}">
+  <link rel="stylesheet" href="{% static 'hotel/app.css' %}?v=walkin-popup-inner-only-20261217">
+  <style>
+    html,body{margin:0!important;padding:0!important;width:100%;min-height:100%;overflow:auto;background:#b7cce2!important}
+    body.walkin-view>.walkin-desktop{min-height:100vh;padding:18px 12px}
+  </style>
+</head>
+<body class="walkin-view">
 <main class="walkin-desktop">
   <section class="walkin-window" aria-label="WALK-IN EKRANI">
     <header class="walkin-titlebar"><span class="walkin-title-mark">✎</span><span>WALK-IN EKRANI</span><span class="walkin-window-controls">—　□　×</span></header>
@@ -77,4 +88,6 @@
     </form>
   </section>
 </main>
-{% endblock %}
+<script src="{% static 'hotel/unified_date_picker.js' %}?v=walkin-popup-inner-only-20261217" defer></script>
+</body>
+</html>
