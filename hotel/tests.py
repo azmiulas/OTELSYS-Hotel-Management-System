@@ -6849,7 +6849,7 @@ class MultiRoomIndependentCheckInTests(TestCase):
             "room_plan_check_in",
             args=[self.reservation.pk, self.plan_204.pk],
         )
-        self.assertContains(response, f'action="{check_in_url}"')
+        self.assertContains(response, f'href="{check_in_url}?modal=1"')
         self.assertNotContains(
             response,
             f'data-check-in-url="{reverse("check_in", args=[self.reservation.pk])}?modal=1"',
