@@ -6252,8 +6252,29 @@ class ReservationWorkflowTests(TestCase):
             follow=True,
         )
         self.assertContains(response, "ODALAR CHECK-IN İÇİN HAZIR DEĞİL!")
+        self.assertContains(response, 'class="message warning"')
         self.assertContains(response, "205")
         self.assertContains(response, "Hiçbir odaya check-in yapılmadı.")
+        for plan in plans:
+            plan.refresh_from_db()
+            self.assertEqual(plan.effective_status, Reservation.Status.RESERVED)
+            self.assertIsNone(plan.checked_in_on)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+
+    def test_new_group_check_in_is_atomic_when_204_is_dirty(self):
+        reservation, room_204, room_205, plans = self.create_204_205_group_check_in()
+        room_204.housekeeping_status = Room.HousekeepingStatus.DIRTY
+        room_204.save(update_fields=["housekeeping_status"])
+
+        response = self.client.post(
+            reverse("group_check_in"),
+            {"room_plan": [str(plans[0].pk), str(plans[1].pk)]},
+            follow=True,
+        )
+        self.assertContains(response, "ODALAR CHECK-IN İÇİN HAZIR DEĞİL!")
+        self.assertContains(response, 'class="message warning"')
+        self.assertContains(response, "204")
         for plan in plans:
             plan.refresh_from_db()
             self.assertEqual(plan.effective_status, Reservation.Status.RESERVED)
