@@ -4405,9 +4405,11 @@ def reservation_room_options(request, pk):
             else:
                 for plan, (price, currency, changed) in zip(plans, parsed_prices):
                     if changed:
-                        # Room and room-type tabs share the same mapped base rate.
-                        # Updating a room row therefore updates its room-type plan too.
-                        source = rate_mapping[plan.pk]
+                        # A room-row price edit must never mutate a shared
+                        # room-type rate plan used by a sibling room.
+                        source = _isolate_room_rate_plan(
+                            reservation, plan, plans, rate_mapping,
+                        )
                         source.price, source.currency = price, currency
                         source.nightly_rates.all().delete()
                         source.daily_rate_enabled = False
