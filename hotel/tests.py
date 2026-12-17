@@ -5864,7 +5864,7 @@ class ReservationWorkflowTests(TestCase):
         guest_205.room_plan = plans[1]
         guest_205.save(update_fields=["room", "room_plan"])
 
-        master = ReservationFolio.objects.create(
+        master = ReservationFolio.objects.get(
             reservation=reservation, kind=ReservationFolio.Kind.MASTER,
         )
         payment = self.create_payment(reservation, amount="425.00")
