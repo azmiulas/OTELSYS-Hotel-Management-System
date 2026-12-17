@@ -25,6 +25,7 @@
     row.addEventListener("click", event => {
       if (event.target.closest("a, input, button, select, textarea")) return;
       selectRow(row, true);
+      openGuest(row);
     });
     row.addEventListener("focus", () => selectRow(row));
     row.addEventListener("dblclick", event => {
