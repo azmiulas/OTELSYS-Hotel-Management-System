@@ -16,6 +16,7 @@ from django.core import signing
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.forms import modelformset_factory
 from django.db.models import Count, F, Max, Q, Sum
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -32,7 +33,7 @@ from .forms import (
     MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CashVoucherForm, CustomerForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, FolioSaveForm,
     FolioInvoiceForm, FolioManualPriceForm, HousekeepingReportForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
-    ReservationStatusForm, RoomPaymentForm, guest_formset,
+    ReservationStatusForm, RoomPaymentForm, GuestForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rate_for_date, get_tcmb_rates
 from .ai_assistant import AssistantAIUnavailable, process_ai_message
@@ -6827,57 +6828,114 @@ def _checkout_accommodation_details(reservation, business_date, plan=None):
 
 
 @login_required
-@require_POST
+@require_http_methods(["GET", "POST"])
 def room_plan_check_in(request, pk, room_plan_id):
-    """Check in one room within a multi-room reservation without changing its siblings."""
-    with transaction.atomic():
-        day = lock_business_day()
-        reservation = get_object_or_404(
-            Reservation.objects.select_for_update(), pk=pk,
-        )
-        plans = list(
-            reservation.room_plans.select_for_update()
-            .select_related("room").order_by("position")
-        )
-        plan = next((item for item in plans if item.pk == room_plan_id), None)
-        if (
-            plan is None
-            or reservation.status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT)
-            or reservation.booking_status == Reservation.BookingStatus.CANCELLED
-        ):
-            messages.error(request, _("Bu rezervasyonda oda check-in yapılamaz."))
-        elif not plan.room_id:
-            messages.error(request, _("Önce bu oda planına bir oda atayın."))
-        elif plan.effective_status != Reservation.Status.RESERVED:
-            messages.error(request, _("Yalnızca rezervasyon durumundaki oda check-in yapılabilir."))
-        elif plan.effective_check_in > day.date or plan.effective_check_out <= day.date:
-            messages.error(request, _("Odanın giriş ve çıkış tarihleri bugünü kapsamıyor."))
-        else:
-            room = Room.objects.select_for_update().get(pk=plan.room_id)
-            _initialize_room_statuses(reservation, plans)
-            if not room_available_for_stay(
-                room, plan.effective_check_in, plan.effective_check_out,
-                ignore_reservation_id=reservation.pk,
-            ):
-                messages.error(request, _("Bu oda seçilen tarihlerde başka bir konaklama için dolu."))
-            else:
-                plan.status = Reservation.Status.CHECKED_IN
-                plan.checked_in_on = day.date
-                plan.checked_out_on = None
-                plan.checked_out_at = None
-                plan.save(update_fields=[
-                    "status", "checked_in_on", "checked_out_on", "checked_out_at",
-                ])
-                _sync_reservation_status(reservation, plans, day)
-                _log_reservation_activity(
-                    reservation=reservation, user=request.user, room=room,
-                    activity_code="ODA CHECKIN",
-                    description="Çok odalı rezervasyonda oda bazlı check-in",
-                    old_value=Reservation.Status.RESERVED,
-                    new_value=Reservation.Status.CHECKED_IN,
+    """Show and save guests for exactly one room plan, then check in that room only."""
+    reservation = get_object_or_404(Reservation, pk=pk)
+    plan = get_object_or_404(
+        reservation.room_plans.select_related("room", "reservation"), pk=room_plan_id,
+    )
+    day = current_business_day()
+    error = None
+    if reservation.status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT) or reservation.booking_status == Reservation.BookingStatus.CANCELLED:
+        error = _("Bu rezervasyonda oda check-in yapılamaz.")
+    elif not plan.room_id:
+        error = _("Önce bu oda planına bir oda atayın.")
+    elif plan.effective_status != Reservation.Status.RESERVED:
+        error = _("Yalnızca rezervasyon durumundaki oda check-in yapılabilir.")
+    elif plan.effective_check_in > day.date or plan.effective_check_out <= day.date:
+        error = _("Odanın giriş ve çıkış tarihleri bugünü kapsamıyor.")
+    if error:
+        messages.error(request, error)
+        return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+
+    room = plan.room
+    guests = Guest.objects.filter(reservation=reservation).filter(
+        Q(room_plan=plan) | Q(room=room, room_plan__isnull=True)
+    ).distinct().order_by("created_at", "pk")
+    extra = max(0, (plan.planned_guest_count or 0) - guests.count())
+    GuestFormSet = modelformset_factory(
+        Guest, form=GuestForm, extra=extra, max_num=MAX_GUESTS_PER_CHECK_IN, validate_max=True,
+    )
+    formset = GuestFormSet(request.POST or None, queryset=guests, prefix="guest")
+
+    if request.method == "POST" and formset.is_valid():
+        with transaction.atomic():
+            business_day = lock_business_day()
+            locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+            locked_plan = get_object_or_404(
+                ReservationRoomPlan.objects.select_for_update().select_related("room"),
+                pk=room_plan_id, reservation=locked_reservation,
+            )
+            locked_room = Room.objects.select_for_update().get(pk=locked_plan.room_id)
+            plans = list(locked_reservation.room_plans.select_for_update().select_related("room").order_by("position"))
+            if (
+                locked_plan.effective_status != Reservation.Status.RESERVED
+                or locked_reservation.status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT)
+                or locked_reservation.booking_status == Reservation.BookingStatus.CANCELLED
+                or not room_available_for_stay(
+                    locked_room, locked_plan.effective_check_in, locked_plan.effective_check_out,
+                    ignore_reservation_id=locked_reservation.pk,
                 )
-                messages.success(request, _("Oda check-in işlemi tamamlandı."))
-    return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+            ):
+                messages.error(request, _("Oda durumu veya müsaitliği değişti; check-in yapılamadı."))
+                return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+
+            for guest_form in formset.forms:
+                if not guest_form.is_valid() or not guest_form.has_changed():
+                    continue
+                candidate = guest_form.save(commit=False)
+                customer_candidate = Customer(**{
+                    field: getattr(candidate, field) for field in CUSTOMER_GUEST_FIELDS
+                })
+                if _customer_is_staying_in_another_room(customer_candidate, locked_room):
+                    guest_form.add_error(
+                        None,
+                        _("Bu misafir şu anda başka bir odada konaklıyor; aynı misafir başka odaya eklenemez."),
+                    )
+            if any(form.errors for form in formset.forms):
+                return render(request, "hotel/check_in.html", {
+                    "reservation": reservation, "plan": plan, "formset": formset,
+                    "modal": request.GET.get("modal") == "1",
+                })
+
+            for guest_form in formset.forms:
+                if not guest_form.is_valid() or not guest_form.has_changed():
+                    continue
+                guest = guest_form.save(commit=False)
+                guest.reservation = locked_reservation
+                guest.room = locked_room
+                guest.room_plan = locked_plan
+                if guest.customer_id:
+                    for field in CUSTOMER_GUEST_FIELDS:
+                        setattr(guest.customer, field, getattr(guest, field))
+                    guest.customer.save()
+                else:
+                    guest.customer = customer_from_guest(guest)
+                guest.save()
+
+            _initialize_room_statuses(locked_reservation, plans)
+            locked_plan.status = Reservation.Status.CHECKED_IN
+            locked_plan.checked_in_on = business_day.date
+            locked_plan.checked_out_on = None
+            locked_plan.checked_out_at = None
+            locked_plan.save(update_fields=["status", "checked_in_on", "checked_out_on", "checked_out_at"])
+            _sync_reservation_status(locked_reservation, plans, business_day)
+            _log_reservation_activity(
+                reservation=locked_reservation, user=request.user, room=locked_room,
+                activity_code="ODA CHECKIN",
+                description="Çok odalı rezervasyonda oda bazlı check-in",
+                old_value=Reservation.Status.RESERVED, new_value=Reservation.Status.CHECKED_IN,
+            )
+            messages.success(request, _("Oda check-in işlemi tamamlandı."))
+        if request.GET.get("modal") == "1":
+            return HttpResponse("<!doctype html><html><body><script>window.parent.postMessage({type:'otelsys-checkin-close',refresh:true}, window.location.origin);</script></body></html>")
+        return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+
+    return render(request, "hotel/check_in.html", {
+        "reservation": reservation, "plan": plan, "formset": formset,
+        "modal": request.GET.get("modal") == "1",
+    })
 
 
 @login_required
