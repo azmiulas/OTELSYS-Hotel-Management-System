@@ -25,10 +25,10 @@
           <th>{% translate "Checkout" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Seç" %}</th>
         </tr></thead>
         <tbody><tr>
-          <td><a class="checkin-room-picker" href="{% url 'reservation_screen' reservation.pk %}?tab=rooms" title="{% translate 'Oda seçimi ekranını aç' %}">{{ reservation.room.number|default:"—" }}</a></td>
-          <td>{{ reservation.room_type|default:"—" }}</td>
-          <td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
-          <td>{{ reservation.guest_count }}</td><td><span class="checkin-selected-mark">✓</span></td>
+          <td><a class="checkin-room-picker" href="{% url 'reservation_screen' reservation.pk %}?tab=rooms" title="{% translate 'Oda seçimi ekranını aç' %}">{% if plan %}{{ plan.room.number|default:"—" }}{% else %}{{ reservation.room.number|default:"—" }}{% endif %}</a></td>
+          <td>{% if plan %}{{ plan.room.room_type|default:reservation.room_type|default:"—" }}{% else %}{{ reservation.room_type|default:"—" }}{% endif %}</td>
+          <td>{% if plan %}{{ plan.effective_check_in|date:"d.m.Y" }}{% else %}{{ reservation.check_in|date:"d.m.Y" }}{% endif %}</td><td>{% if plan %}{{ plan.effective_check_out|date:"d.m.Y" }}{% else %}{{ reservation.check_out|date:"d.m.Y" }}{% endif %}</td>
+          <td>{% if plan %}{{ plan.planned_guest_count|default:0 }}{% else %}{{ reservation.guest_count }}{% endif %}</td><td><span class="checkin-selected-mark">✓</span></td>
         </tr></tbody>
       </table>
     </div>
@@ -53,7 +53,7 @@
     </div>
   </section>
 
-  <form id="checkin-guest-form" class="checkin-guest-form" method="post" novalidate{% if modal %} action="{% url 'check_in' reservation.pk %}?modal=1"{% endif %} data-check-in-form data-identity-lookup-url="{% url 'customer_identity_lookup' %}" data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">
+  <form id="checkin-guest-form" class="checkin-guest-form" method="post" novalidate{% if plan %} action="{% url 'room_plan_check_in' reservation.pk plan.pk %}{% if modal %}?modal=1{% endif %}"{% elif modal %} action="{% url 'check_in' reservation.pk %}?modal=1"{% endif %} data-check-in-form data-identity-lookup-url="{% url 'customer_identity_lookup' %}" data-guest-limit-message="{% translate 'Bir işlemde en fazla 50 misafir alanı açılabilir.' %}">
     {% csrf_token %}
     <div class="checkin-section-heading"><span class="checkin-section-icon" aria-hidden="true">♟</span><h2>{% translate "Misafir" %}</h2></div>
     {% if formset.non_form_errors %}<div class="form-errors">{{ formset.non_form_errors }}</div>{% endif %}
