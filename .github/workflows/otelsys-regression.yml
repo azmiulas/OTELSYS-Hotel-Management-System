@@ -6,6 +6,7 @@ on:
       - feature/gfiyat-draft-live-current
       - azmiulas-django-web-migration
       - fix/manual-master-transfer-only
+      - fix/single-room-no-master-transfer
   pull_request:
     branches:
       - azmiulas-django-web-migration
@@ -38,7 +39,7 @@ jobs:
         run: node --test hotel/tests_js/*.test.js
 
   master-folio-focused-tests:
-    if: (github.event_name == 'pull_request' && (github.head_ref == 'feat/auto-master-active-folios' || github.head_ref == 'fix/active-folios-and-transfer-targets' || github.head_ref == 'fix/single-room-no-master-transfer')) || (github.event_name == 'push' && github.ref == 'refs/heads/fix/manual-master-transfer-only')
+    if: (github.event_name == 'pull_request' && (github.head_ref == 'feat/auto-master-active-folios' || github.head_ref == 'fix/active-folios-and-transfer-targets' || github.head_ref == 'fix/single-room-no-master-transfer')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/manual-master-transfer-only' || github.ref == 'refs/heads/fix/single-room-no-master-transfer'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
