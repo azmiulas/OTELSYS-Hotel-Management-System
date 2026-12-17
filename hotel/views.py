@@ -4338,6 +4338,13 @@ def reservation_room_options(request, pk):
                         break
                     parsed_room_types.append(room_type)
                     parsed_guest_counts.append(guest_count)
+            if not error and parsed_room_types:
+                for index, plan in enumerate(plans):
+                    selected_type = parsed_room_types[index]
+                    selected_id = assigned_rooms[index] if assigned_rooms else str(plan.room_id or "")
+                    if plan.room_id and selected_id == str(plan.room_id) and plan.room.room_type.upper() != selected_type.upper():
+                        error = _("Oda tipi değişikliği için aynı satırda uyumlu bir oda numarası da seçin.")
+                        break
             if assigned_rooms and not error:
                 for index, (plan, selected_id) in enumerate(zip(plans, assigned_rooms)):
                     new_type = parsed_room_types[index] if parsed_room_types else (
@@ -4440,6 +4447,9 @@ def reservation_room_options(request, pk):
                 for index, plan in enumerate(plans):
                     price_change = parsed_prices[index] if parsed_prices else None
                     source = rate_mapping.get(plan.pk)
+                    if (parsed_room_types or parsed_guest_counts) and source is None:
+                        error = _("Oda tipi ve kişi sayısını değiştirmeden önce oda fiyat planlarını eşleştirin.")
+                        break
                     target_type = parsed_room_types[index] if parsed_room_types else (source.room_type if source else reservation.room_type)
                     target_guests = parsed_guest_counts[index] if parsed_guest_counts else plan.planned_guest_count
                     plan_changed = bool(source and (
@@ -4490,6 +4500,10 @@ def reservation_room_options(request, pk):
                     if plan.room_id != reservation.room_id:
                         ReservationAdditionalRoom.objects.get_or_create(reservation=reservation, room=plan.room)
                     Guest.objects.filter(reservation=reservation, room_plan=plan).update(room_id=plan.room_id)
+                current_room_ids = {plan.room_id for plan in plans if plan.room_id}
+                ReservationAdditionalRoom.objects.filter(reservation=reservation).exclude(
+                    room_id__in=current_room_ids,
+                ).exclude(room_id=reservation.room_id).delete()
                 save_succeeded = True
                 save_message = _("Oda bilgileri kaydedildi.")
                 messages.success(request, save_message)
