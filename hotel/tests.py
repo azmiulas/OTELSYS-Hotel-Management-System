@@ -2193,6 +2193,13 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(first.status, Reservation.Status.CHECKED_IN)
         self.assertEqual(second.status, Reservation.Status.RESERVED)
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        # Simulate an older/partially migrated row: the parent is now
+        # CHECKED_IN, room 1 has an explicit status, but room 2 is still NULL.
+        # Room 2 must remain RESERVED rather than inherit the parent status.
+        second.status = None
+        second.checked_in_on = None
+        second.save(update_fields=["status", "checked_in_on"])
+        self.assertEqual(second.effective_status, Reservation.Status.RESERVED)
         self.create_saved_guest(reservation, room=self.room)
         snapshot = audit_snapshot(current_business_day())
         self.assertEqual(sum(row["room_count"] for row in snapshot["postings"]), 1)
