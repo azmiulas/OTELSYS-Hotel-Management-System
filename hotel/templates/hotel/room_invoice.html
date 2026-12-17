@@ -24,7 +24,7 @@
     {% if selected_guest %}<button type="submit" form="invoice-form" name="action" value="save_address">✓ {% translate "Adres Kaydet" %}</button>{% else %}<button type="button" disabled title="{% translate 'Adres kaydetmek için misafir kaydı seçin.' %}">✓ {% translate "Adres Kaydet" %}</button>{% endif %}
     <button type="button" data-invoice-export>▦ {% translate "Excele At" %}</button>
     <button type="button" disabled title="{% translate 'Excel ayarları henüz kullanılamıyor.' %}">▤ {% translate "Excel Ayarları" %}</button>
-    <a href="{% url 'room_folio' reservation.pk %}">× {% translate "Kapat" %}</a>
+    <a href="{% url 'room_folio' reservation.pk %}{% if is_master_folio %}?folio=master{% endif %}">× {% translate "Kapat" %}</a>
   </header>
   {% if messages %}<div class="invoice-messages">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
   <div class="invoice-workspace">
