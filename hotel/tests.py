@@ -7069,6 +7069,57 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertEqual(FolioMovementTransfer.objects.filter(manual_posting=personal_posting).count(), 0)
         self.assertEqual(room_plan_balance(self.plan_204), Decimal("30.00"))
 
+    def test_master_folio_print_and_invoice_use_only_transferred_movements(self):
+        self.reservation.status = Reservation.Status.CHECKED_IN
+        self.reservation.save(update_fields=["status"])
+        self.plan_204.status = Reservation.Status.CHECKED_IN
+        self.plan_204.checked_in_on = self.business_date
+        self.plan_204.save(update_fields=["status", "checked_in_on"])
+        transferred = ManualPosting.objects.create(
+            reservation=self.reservation, room_plan=self.plan_204,
+            business_date=self.business_date, created_by=self.user,
+            account=ManualPosting.Account.BREAKFAST, currency="TRY",
+            amount=Decimal("100.00"), exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"), total_currency=Decimal("100.00"),
+            total_try=Decimal("100.00"), description="MASTER aktarilan kahvalti",
+        )
+        not_transferred = ManualPosting.objects.create(
+            reservation=self.reservation, room_plan=self.plan_204,
+            business_date=self.business_date, created_by=self.user,
+            account=ManualPosting.Account.RESTAURANT, currency="TRY",
+            amount=Decimal("30.00"), exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"), total_currency=Decimal("30.00"),
+            total_try=Decimal("30.00"), description="Odada kalan kahve",
+        )
+        transfer_url = reverse("folio_transfer", args=[self.reservation.pk])
+        response = self.client.post(transfer_url, {
+            "movement": f"manual-{transferred.pk}",
+            "target_room": "master",
+            "source_room": str(self.room_204.pk),
+        })
+        self.assertEqual(response.status_code, 302)
+
+        folio_page = self.client.get(
+            reverse("room_folio", args=[self.reservation.pk]), {"folio": "master"},
+        )
+        self.assertContains(folio_page, f'href="{reverse("folio_preview", args=[self.reservation.pk])}?folio=master">')
+        self.assertContains(folio_page, f'href="{reverse("room_invoice", args=[self.reservation.pk])}?folio=master">')
+
+        preview = self.client.get(
+            reverse("folio_preview", args=[self.reservation.pk]), {"folio": "master"},
+        )
+        self.assertEqual(preview.status_code, 200)
+        self.assertContains(preview, "MASTER FOLYO")
+        self.assertContains(preview, "MASTER aktarilan kahvalti")
+        self.assertNotContains(preview, "Odada kalan kahve")
+
+        invoice = self.client.get(
+            reverse("room_invoice", args=[self.reservation.pk]), {"folio": "master"},
+        )
+        self.assertEqual(invoice.status_code, 200)
+        self.assertContains(invoice, "MASTER aktarilan kahvalti")
+        self.assertNotContains(invoice, "Odada kalan kahve")
+
     def test_single_room_reservation_does_not_offer_master_transfer(self):
         self.reservation.room_count = 1
         self.reservation.status = Reservation.Status.CHECKED_IN
