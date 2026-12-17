@@ -4100,11 +4100,11 @@ def reservation_create(request):
                 form.add_error("currency", rate_error or _("Rezervasyon değişti; lütfen tekrar deneyin."))
             walkin_duplicate_room = None
             walkin_room = None
-            if walk_in and form.is_valid() and guest_form.has_changed() and guest_form.is_valid():
+            if walk_in and form.is_valid():
                 walkin_room = Room.objects.select_for_update().filter(pk=room_id).first()
                 if walkin_room is None:
                     form.add_error("room", _("Seçilen oda bulunamadı."))
-                else:
+                elif guest_form.has_changed() and guest_form.is_valid():
                     guest_candidate = guest_form.save(commit=False)
                     customer_candidate = Customer(**{
                         field: getattr(guest_candidate, field) for field in CUSTOMER_GUEST_FIELDS
