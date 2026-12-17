@@ -2107,6 +2107,26 @@ class ReservationWorkflowTests(TestCase):
             "Check-in yap",
         )
 
+    def test_each_guest_row_opens_the_folio_of_its_linked_reservation(self):
+        reservation = self.create_reservation()
+        first = self.create_saved_guest(reservation, first_name="Mina", last_name="Kaya")
+        second = self.create_saved_guest(
+            reservation, first_name="Can", last_name="Demir",
+            document_number="TEST-DOCUMENT-2",
+        )
+
+        response = self.client.get(reverse("reservation_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["guest_rows"]), 2)
+        folio_url = reverse("room_folio", args=[reservation.pk])
+        self.assertContains(response, f'data-row-href="{folio_url}"', count=2)
+        self.assertContains(response, "Mina Kaya")
+        self.assertContains(response, "Can Demir")
+        self.assertContains(response, "guest_reservation_rows.js")
+        self.assertEqual(first.reservation_id, reservation.pk)
+        self.assertEqual(second.reservation_id, reservation.pk)
+
     def test_check_in_and_check_out_follow_legacy_status_rules(self):
         reservation = self.create_reservation()
         response = self.client.post(
