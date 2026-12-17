@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WALK-IN EKRANI · OTELSYS</title>
   <link rel="stylesheet" href="{% static 'hotel/unified_date_picker.css' %}">
-  <link rel="stylesheet" href="{% static 'hotel/app.css' %}?v=walkin-guest-form-active-20261217">
+  <link rel="stylesheet" href="{% static 'hotel/app.css' %}?v=walkin-empty-price-confirm-20261217">
   <style>
     html,body{margin:0!important;padding:0!important;width:100%;height:100%;overflow:hidden;background:#b7cce2!important}
     body.walkin-view>.walkin-desktop{width:100%;height:100%;min-height:0;padding:0;display:block}
@@ -88,8 +88,25 @@
       <input type="hidden" name="check_in_time" value="{{ business_time|time:'H:i' }}">
       <input type="hidden" name="source" value="walk_in">
       <input type="hidden" name="guest_customer_id" id="walkin-customer-id" value="">
+      <input type="hidden" name="confirm_empty_price" id="walkin-confirm-empty-price" value="">
     </form>
+  </section><div id="walkin-price-confirm" class="walkin-confirm-backdrop" hidden>
+  <section class="walkin-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="walkin-confirm-title">
+    <header id="walkin-confirm-title">Onay Ekranı</header>
+    <div>Henüz fiyat vermediniz boş geçmek istiyormusunuz</div>
+    <footer><button type="button" data-price-confirm="yes">✔ Evet</button><button type="button" data-price-confirm="no">✖ Hayır</button></footer>
   </section>
+</div>
+<style>
+.walkin-confirm-backdrop{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0005}
+.walkin-confirm-backdrop[hidden]{display:none}
+.walkin-confirm-dialog{width:min(350px,calc(100vw - 32px));background:#b7cce2;border:1px solid #728da8;border-radius:7px;box-shadow:0 4px 18px #0005;color:#111;font:12px Tahoma,Arial,sans-serif}
+.walkin-confirm-dialog header{padding:7px 10px;background:#eee;border-bottom:1px solid #aab6c2}
+.walkin-confirm-dialog>div{height:110px;padding:12px 8px;background:#f7dfb2;font-weight:bold}
+.walkin-confirm-dialog footer{display:flex;justify-content:center;gap:56px;padding:8px}
+.walkin-confirm-dialog button{min-width:82px;padding:6px 10px;border:1px solid #8999aa;border-radius:4px;background:linear-gradient(#fff,#d8e0e9);font:12px Tahoma,Arial,sans-serif;cursor:pointer}
+</style>
+
 </main>
 <script src="{% static 'hotel/unified_date_picker.js' %}?v=walkin-guest-form-active-20261217" defer></script>
 <script>document.querySelector("[data-walkin-close]")?.addEventListener("click",()=>window.parent.postMessage({type:"otelsys-walkin-close"},"*"));</script>
@@ -167,5 +184,34 @@
   });
 })();
 </script>
+<script>
+(() => {
+  const form = document.getElementById("walkin-form");
+  const dialog = document.getElementById("walkin-price-confirm");
+  const confirmed = document.getElementById("walkin-confirm-empty-price");
+  const price = form?.querySelector('[name="price"]');
+  if (!form || !dialog || !price) return;
+  let waiting = false;
+  form.addEventListener("submit", event => {
+    if ((price.value || "").trim() !== "" || confirmed.value === "yes") return;
+    event.preventDefault();
+    if (waiting) return;
+    waiting = true;
+    dialog.hidden = false;
+  });
+  dialog.querySelector('[data-price-confirm="yes"]').addEventListener("click", () => {
+    confirmed.value = "yes";
+    dialog.hidden = true;
+    waiting = false;
+    form.requestSubmit();
+  });
+  dialog.querySelector('[data-price-confirm="no"]').addEventListener("click", () => {
+    dialog.hidden = true;
+    waiting = false;
+    price.focus();
+  });
+})();
+</script>
+
 </body>
 </html>
