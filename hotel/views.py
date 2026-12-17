@@ -7652,7 +7652,7 @@ def group_check_in(request):
             for reservation_id in reservation_ids:
                 reservation = locked_reservations[reservation_id]
                 all_plans = list(
-                    ReservationRoomPlan.objects.select_for_update()
+                    ReservationRoomPlan.objects.select_for_update(of=("self",))
                     .filter(reservation_id=reservation_id).select_related("room").order_by("position")
                 )
                 # Persist each sibling's own pre-check-in state before updating
