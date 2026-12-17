@@ -430,7 +430,7 @@ function openRoomOnDoubleClick(card) {
   }
 
   const reservationUrl = room.dataset.reservationUrl;
-  if (reservationUrl && card.classList.contains("occupied")) {
+  if (reservationUrl) {
     window.open(reservationUrl, "_blank", "noopener");
   }
 }
