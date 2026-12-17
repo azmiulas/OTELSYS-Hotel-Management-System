@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 
 from .models import (
     FolioMovementTransfer, ManualPosting, NightAuditPosting, Reservation,
@@ -64,9 +65,7 @@ def transfer_room_plan_to_master(room_plan, user):
         FolioMovementTransfer.objects.bulk_create(transfers)
 
     room_folio.is_open = False
-    room_folio.closed_at = room_folio.closed_at or __import__(
-        "django.utils.timezone", fromlist=["now"]
-    ).now()
+    room_folio.closed_at = room_folio.closed_at or timezone.now()
     room_folio.save(update_fields=["is_open", "closed_at"])
     return master
 
