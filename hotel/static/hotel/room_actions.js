@@ -419,26 +419,9 @@ function openRoomOnDoubleClick(card) {
     const checkInUrl = room.dataset.checkInUrl;
     if (checkInUrl && typeof window.openCheckinPopup === "function") {
       window.openCheckinPopup(checkInUrl);
-      return;
     }
   }
-  // Empty rooms must use the existing Walk-in form popup, not the
-  // reservation-screen iframe (which caused the misleading fallback).
-  if (card.classList.contains("free") && !room.dataset.reserved && room.dataset.walkInUrl) {
-    if (typeof window.openWalkInPopup === "function") {
-      window.openWalkInPopup(room.dataset.walkInUrl);
-      return;
-    }
-  }
-  const reservationUrl = room.dataset.reservationUrl || card.href;
-  if (reservationUrl && typeof window.openReservationDialog === "function") {
-    const link = document.createElement("a");
-    link.href = reservationUrl;
-    link.setAttribute("data-reservation-modal", "");
-    room.append(link);
-    window.openReservationDialog(link);
-    link.remove();
-  }
+  // Reservation and Walk-in room screens are temporarily retired for rebuild.
 }
 
 function animateRoomFile(card) {
