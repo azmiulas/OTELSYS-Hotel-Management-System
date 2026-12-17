@@ -6855,6 +6855,60 @@ class MultiRoomIndependentCheckInTests(TestCase):
             f'data-check-in-url="{reverse("check_in", args=[self.reservation.pk])}?modal=1"',
         )
 
+    def test_room_plan_check_in_form_only_loads_selected_room_guests(self):
+        Guest.objects.create(
+            reservation=self.reservation, room=self.room_205, room_plan=self.plan_205,
+            citizenship=Guest.Citizenship.FOREIGN, nationality="USA",
+            document_number="P205-ONLY", document_type="Pasaport", title="Bay",
+            last_name="OTHERROOM", first_name="GUEST",
+            birth_date=date(1990, 1, 1), marital_status="Bekar", gender="Erkek",
+        )
+        response = self.client.get(reverse(
+            "room_plan_check_in", args=[self.reservation.pk, self.plan_204.pk],
+        ))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["plan"].pk, self.plan_204.pk)
+        self.assertNotContains(response, "P205-ONLY")
+        self.assertContains(response, 'name="form-TOTAL_FORMS"')
+
+    def test_room_plan_check_in_saves_guest_only_to_selected_room_and_checks_in_only_that_room(self):
+        Guest.objects.create(
+            reservation=self.reservation, room=self.room_205, room_plan=self.plan_205,
+            citizenship=Guest.Citizenship.FOREIGN, nationality="USA",
+            document_number="P205-KEEP", document_type="Pasaport", title="Bay",
+            last_name="SECOND", first_name="ROOM",
+            birth_date=date(1991, 2, 2), marital_status="Bekar", gender="Erkek",
+        )
+        response = self.client.post(
+            reverse("room_plan_check_in", args=[self.reservation.pk, self.plan_204.pk]),
+            {
+                "form-TOTAL_FORMS": "1",
+                "form-INITIAL_FORMS": "0",
+                "form-MIN_NUM_FORMS": "0",
+                "form-MAX_NUM_FORMS": "50",
+                "form-0-nationality": "USA",
+                "form-0-document_number": "P204-NEW",
+                "form-0-document_type": "Pasaport",
+                "form-0-title": "Bay",
+                "form-0-last_name": "FIRST",
+                "form-0-first_name": "ROOM",
+                "form-0-birth_date": "1992-03-03",
+                "form-0-marital_status": "Bekar",
+                "form-0-gender": "Erkek",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        guest_204 = Guest.objects.get(document_number="P204-NEW")
+        guest_205 = Guest.objects.get(document_number="P205-KEEP")
+        self.assertEqual(guest_204.room_plan_id, self.plan_204.pk)
+        self.assertEqual(guest_204.room_id, self.room_204.pk)
+        self.assertEqual(guest_205.room_plan_id, self.plan_205.pk)
+        self.assertEqual(guest_205.room_id, self.room_205.pk)
+        self.plan_204.refresh_from_db()
+        self.plan_205.refresh_from_db()
+        self.assertEqual(self.plan_204.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(self.plan_205.status, Reservation.Status.RESERVED)
+
     def test_checking_in_one_room_does_not_check_in_its_sibling(self):
         response = self.client.post(reverse(
             "room_plan_check_in",
