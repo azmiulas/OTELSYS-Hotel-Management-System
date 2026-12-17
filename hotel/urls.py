@@ -16,6 +16,7 @@ urlpatterns = [
     path("cash/", views.cash_dashboard, name="cash_dashboard"),
     path("cash/vouchers/create/", views.cash_voucher_create, name="cash_voucher_create"),
     path("night-audit/", views.night_audit, name="night_audit"),
+    path("folios/active/", views.active_folios, name="active_folios"),
     path("exchange-rates/tcmb/", views.tcmb_rates, name="tcmb_rates"),
     path("internal/tcmb/refresh/", views.internal_tcmb_refresh, name="internal_tcmb_refresh"),
     path("reservations/", views.reservation_list, name="reservation_list"),
