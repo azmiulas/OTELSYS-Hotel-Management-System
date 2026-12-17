@@ -5651,6 +5651,10 @@ def room_folio(request, pk):
             selected_type_plan = type_plans[0]
         if selected_type_plan:
             displayed_price, displayed_currency = selected_type_plan.price, selected_type_plan.currency
+    if master_folio_selected:
+        # MASTER is a collection folio, never a room or accommodation-rate source.
+        displayed_price = Decimal("0.00")
+        displayed_currency = reservation.currency
     if scope_active and not master_folio_selected:
         plan_id = selected_plan.pk if selected_plan else None
         payments = [payment for payment in payments if payment.room_plan_id == plan_id]
