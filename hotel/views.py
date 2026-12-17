@@ -4098,6 +4098,29 @@ def reservation_create(request):
                 form.add_error(None, guest_draft_error)
             if form.is_valid() and exchange_rate is None:
                 form.add_error("currency", rate_error or _("Rezervasyon değişti; lütfen tekrar deneyin."))
+            walkin_duplicate_room = None
+            walkin_room = None
+            if walk_in and form.is_valid() and guest_form.has_changed() and guest_form.is_valid():
+                walkin_room = Room.objects.select_for_update().filter(pk=room_id).first()
+                if walkin_room is None:
+                    form.add_error("room", _("Seçilen oda bulunamadı."))
+                else:
+                    guest_candidate = guest_form.save(commit=False)
+                    customer_candidate = Customer(**{
+                        field: getattr(guest_candidate, field) for field in CUSTOMER_GUEST_FIELDS
+                    })
+                    walkin_duplicate_room = _find_active_room_for_customer(customer_candidate, walkin_room)
+                    if walkin_duplicate_room:
+                        form.add_error(
+                            None,
+                            _("İşlem yapılamadı. Bu rezervasyondaki müşteri aşağıdaki odada check-in durumundadır. Oda: %(room)s")
+                            % {"room": walkin_duplicate_room.number},
+                        )
+            if walk_in and form.is_valid() and walkin_room is not None:
+                if not room_available_for_stay(
+                    walkin_room, form.cleaned_data["check_in"], form.cleaned_data["check_out"],
+                ):
+                    form.add_error("room", _("Seçilen oda bu tarihlerde müsait değil."))
             if form.is_valid() and (not walk_in or not guest_form.has_changed() or guest_form.is_valid()):
                 if not walk_in and room_type_rows is None:
                     room_type_rows, room_type_error = _parse_room_type_plan_rows(
@@ -4119,7 +4142,9 @@ def reservation_create(request):
                     if walk_in:
                         reservation.booking_status = Reservation.BookingStatus.GUARANTEED
                         reservation.source = Reservation.Source.WALK_IN
+                        reservation.status = Reservation.Status.CHECKED_IN
                         reservation.check_in_time = timezone.localtime().time()
+                        reservation.room = walkin_room
                     if reservation.booking_status == Reservation.BookingStatus.CANCELLED:
                         reservation.status = Reservation.Status.CANCELLED
                     reservation.exchange_rate = exchange_rate
@@ -4131,7 +4156,7 @@ def reservation_create(request):
                     if walk_in and guest_form.has_changed() and guest_form.is_valid():
                         walkin_guest = guest_form.save(commit=False)
                         walkin_guest.reservation = reservation
-                        walkin_guest.room = Room.objects.filter(pk=room_id).first()
+                        walkin_guest.room = walkin_room
                         existing_customer_id = request.POST.get("guest_customer_id", "").strip()
                         if existing_customer_id.isascii() and existing_customer_id.isdecimal():
                             walkin_guest.customer = get_object_or_404(Customer, pk=existing_customer_id)
@@ -4861,13 +4886,13 @@ def _unique_active_room_guests(queryset):
     return sorted(unique.values(), key=lambda guest: (guest.created_at, guest.pk))
 
 
-def _customer_is_staying_in_another_room(customer, target_room, exclude_guest_id=None):
-    """Prevent one identified person from being assigned to two occupied rooms."""
+def _find_active_room_for_customer(customer, target_room, exclude_guest_id=None):
+    """Return the other occupied room for this person, if one exists."""
     if target_room is None:
-        return False
+        return None
     active_guests = Guest.objects.filter(
         reservation__status=Reservation.Status.CHECKED_IN,
-    ).exclude(room=target_room)
+    ).exclude(room=target_room).select_related("room")
     if exclude_guest_id:
         active_guests = active_guests.exclude(pk=exclude_guest_id)
 
@@ -4879,26 +4904,31 @@ def _customer_is_staying_in_another_room(customer, target_room, exclude_guest_id
     gender = (customer.gender or "").strip().casefold()
 
     for active in active_guests.iterator():
-        if customer.pk and active.customer_id == customer.pk:
-            return True
+        same_person = bool(customer.pk and active.customer_id == customer.pk)
         active_identity = (active.turkish_identity_number or "").strip()
-        if identity_number and active_identity and identity_number == active_identity:
-            return True
+        same_person = same_person or bool(
+            identity_number and active_identity and identity_number == active_identity
+        )
         active_document = (active.document_number or "").strip()
-        if (
+        same_person = same_person or bool(
             document_number and active_document
             and document_number.casefold() == active_document.casefold()
             and document_type == (active.document_type or "").strip().casefold()
-        ):
-            return True
-        if (
+        )
+        same_person = same_person or bool(
             first_name and last_name and customer.birth_date == active.birth_date
             and first_name == " ".join((active.first_name or "").split()).casefold()
             and last_name == " ".join((active.last_name or "").split()).casefold()
             and gender == (active.gender or "").strip().casefold()
-        ):
-            return True
-    return False
+        )
+        if same_person:
+            return active.room
+    return None
+
+
+def _customer_is_staying_in_another_room(customer, target_room, exclude_guest_id=None):
+    """Prevent one identified person from being assigned to two occupied rooms."""
+    return _find_active_room_for_customer(customer, target_room, exclude_guest_id) is not None
 
 
 def _reservation_customer_context(reservation):
