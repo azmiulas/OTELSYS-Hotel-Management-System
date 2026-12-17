@@ -6857,7 +6857,7 @@ def room_plan_check_in(request, pk, room_plan_id):
     GuestFormSet = modelformset_factory(
         Guest, form=GuestForm, extra=extra, max_num=MAX_GUESTS_PER_CHECK_IN, validate_max=True,
     )
-    formset = GuestFormSet(request.POST or None, queryset=guests, prefix="guest")
+    formset = GuestFormSet(request.POST or None, queryset=guests, prefix="form")
 
     if request.method == "POST" and formset.is_valid():
         with transaction.atomic():
