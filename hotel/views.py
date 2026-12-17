@@ -6853,7 +6853,7 @@ def room_plan_check_in(request, pk, room_plan_id):
     guests = Guest.objects.filter(reservation=reservation).filter(
         Q(room_plan=plan) | Q(room=room, room_plan__isnull=True)
     ).distinct().order_by("created_at", "pk")
-    extra = max(0, (plan.planned_guest_count or 0) - guests.count())
+    extra = max(1, (plan.planned_guest_count or 0) - guests.count())
     GuestFormSet = modelformset_factory(
         Guest, form=GuestForm, extra=extra, max_num=MAX_GUESTS_PER_CHECK_IN, validate_max=True,
     )
