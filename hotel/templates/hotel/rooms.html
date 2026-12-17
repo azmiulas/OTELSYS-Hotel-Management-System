@@ -171,7 +171,7 @@
   <div class="reservation-dialog-error" data-reservation-error role="alert" hidden><p>Rezervasyon ekranı popup içinde açılamadı.</p><a data-reservation-fallback target="_blank" rel="noopener">Rezervasyonu yeni sekmede aç</a></div>
   <iframe title="Rezervasyon Ekranı" data-reservation-frame hidden></iframe>
 </dialog>
-<script src="{% static 'hotel/reservation_dialog.js' %}?v=reservation-frame-load-fix-20261217-2e5f1cc" defer></script>
+<script src="{% static 'hotel/reservation_dialog.js' %}?v=reservation-frame-single-dialog-20261217" defer></script>
 <style>
 /* Check-in popup: iframe and its content occupy the complete dialog canvas. */
 .checkin-popup-dialog {
@@ -214,9 +214,18 @@
    const closeWalkIn=()=>{if(walkDialog.open)walkDialog.close();walkFrame.src='about:blank';};
    window.openWalkInPopup=(url)=>{
      if(!url)return;
+     // A room double-click must show exactly one dialog. Close the generic
+     // reservation iframe (including its stale fallback message) before
+     // opening the Walk-in form.
+     const reservationDialog=document.querySelector('.reservation-dialog');
+     const reservationFrame=reservationDialog?.querySelector('[data-reservation-frame]');
+     if(reservationDialog?.open) reservationDialog.close();
+     if(reservationFrame) reservationFrame.removeAttribute('src');
+     const checkinDialog=document.querySelector('[data-checkin-popup]');
+     if(checkinDialog?.open) checkinDialog.close();
      const target=new URL(url,location.href);target.searchParams.set('modal','1');
      walkFrame.src=target.href;
-     walkDialog.showModal();
+     if(!walkDialog.open) walkDialog.showModal();
    };
    document.addEventListener('click',(event)=>{
      const link=event.target instanceof Element?event.target.closest('a[data-walk-in-popup]'):null;
