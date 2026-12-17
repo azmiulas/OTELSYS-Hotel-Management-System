@@ -424,6 +424,13 @@ function openRoomOnDoubleClick(card) {
     return;
   }
 
+  // An in-house room opens its own room folio, never the reservation editor.
+  const folioUrl = room.dataset.folioUrl;
+  if (folioUrl) {
+    window.open(folioUrl, "_blank", "noopener");
+    return;
+  }
+
   const checkInUrl = room.dataset.checkInUrl;
   if (checkInUrl) {
     const standaloneCheckInUrl = checkInUrl
