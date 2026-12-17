@@ -6291,10 +6291,12 @@ class ReservationWorkflowTests(TestCase):
         plans[0].refresh_from_db()
         plans[1].refresh_from_db()
         self.assertEqual(plans[0].status, Reservation.Status.CHECKED_IN)
-        self.assertEqual(plans[1].effective_status, Reservation.Status.RESERVED)
+        self.assertEqual(plans[1].status, Reservation.Status.RESERVED)
         self.assertIsNone(plans[1].checked_in_on)
         reservation.refresh_from_db()
-        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        # Reservation status is the aggregate: any checked-in room makes the
+        # parent checked-in, while the unselected room remains reserved.
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
 
     def test_new_group_check_in_rejects_empty_selection_without_changes(self):
         reservation, room_204, room_205, plans = self.create_204_205_group_check_in()
