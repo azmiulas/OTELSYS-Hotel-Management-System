@@ -6743,12 +6743,25 @@ def night_audit(request):
 
 
 def _initialize_room_statuses(reservation, plans):
+    # Preserve legacy reservation-wide status only when no room has ever had
+    # an individual status. Once one room has an explicit status, NULL siblings
+    # represent rooms still waiting for their own check-in.
+    has_individual_status = any(plan.status is not None for plan in plans)
     for plan in plans:
         if plan.status is None:
-            plan.status = reservation.status
-            plan.checked_in_on = reservation.checked_in_on
-            plan.checked_out_on = reservation.checked_out_on
-            plan.checked_out_at = reservation.checked_out_at
+            plan.status = (
+                Reservation.Status.RESERVED
+                if has_individual_status and reservation.room_count > 1
+                else reservation.status
+            )
+            if plan.status == Reservation.Status.RESERVED and has_individual_status:
+                plan.checked_in_on = None
+                plan.checked_out_on = None
+                plan.checked_out_at = None
+            else:
+                plan.checked_in_on = reservation.checked_in_on
+                plan.checked_out_on = reservation.checked_out_on
+                plan.checked_out_at = reservation.checked_out_at
     ReservationRoomPlan.objects.bulk_update(
         plans, ["status", "checked_in_on", "checked_out_on", "checked_out_at"],
     )
