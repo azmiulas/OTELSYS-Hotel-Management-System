@@ -3345,7 +3345,10 @@ def active_folios(request):
                 "url": reverse("room_folio", args=[reservation.pk]),
             })
 
-        master = reservation.folios.filter(kind=ReservationFolio.Kind.MASTER).first()
+        master, _ = reservation.folios.get_or_create(
+            kind=ReservationFolio.Kind.MASTER,
+            defaults={"room_plan": None},
+        )
         if master:
             rows.append({
                 "reservation": reservation,
