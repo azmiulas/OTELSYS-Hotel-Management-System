@@ -38,7 +38,7 @@ jobs:
         run: node --test hotel/tests_js/*.test.js
 
   master-folio-focused-tests:
-    if: github.ref == 'refs/heads/fix/manual-master-transfer-only'
+    if: (github.event_name == 'pull_request' && github.head_ref == 'feat/auto-master-active-folios') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/manual-master-transfer-only')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +47,12 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Run focused MASTER and checkout tests
+      - name: Run automatic MASTER creation and folio display tests
+        if: github.event_name == 'pull_request'
+        env:
+          DJANGO_DEBUG: "True"
+        run: python manage.py test hotel.test_master_folio_auto --verbosity 2
+      - name: Run manual MASTER transfer and checkout regression tests
         env:
           DJANGO_DEBUG: "True"
         run: |
