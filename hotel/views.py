@@ -4027,6 +4027,7 @@ def reservation_create(request):
         post_data,
         business_date=business_day.date,
     )
+    guest_form = GuestForm(post_data if walk_in and request.method == "POST" else None, prefix="guest") if walk_in else None
     if request.method == "GET" and not walk_in:
         customer_id = request.GET.get("customer", "")
         if customer_id:
@@ -4090,13 +4091,14 @@ def reservation_create(request):
                 # Serialize reference allocation and same-room availability checks.
                 Room.objects.select_for_update().get(pk=room_id)
             form = form_class(post_data, business_date=business_day.date)
+            guest_form = GuestForm(post_data, prefix="guest") if walk_in else None
             if room_type_error:
                 form.add_error(None, room_type_error)
             if guest_draft_error and not walk_in:
                 form.add_error(None, guest_draft_error)
             if form.is_valid() and exchange_rate is None:
                 form.add_error("currency", rate_error or _("Rezervasyon değişti; lütfen tekrar deneyin."))
-            if form.is_valid():
+            if form.is_valid() and (not walk_in or not guest_form.has_changed() or guest_form.is_valid()):
                 if not walk_in and room_type_rows is None:
                     room_type_rows, room_type_error = _parse_room_type_plan_rows(
                         post_data, fallback=form.cleaned_data,
@@ -4126,6 +4128,12 @@ def reservation_create(request):
                     numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
                     reservation.reservation_id = str(max([999, *numeric_ids]) + 1)
                     reservation.save()
+                    if walk_in and guest_form.has_changed() and guest_form.is_valid():
+                        walkin_guest = guest_form.save(commit=False)
+                        walkin_guest.reservation = reservation
+                        walkin_guest.room = Room.objects.filter(pk=room_id).first()
+                        walkin_guest.customer = customer_from_guest(walkin_guest)
+                        walkin_guest.save()
                     _log_reservation_snapshot(reservation=reservation, user=request.user, created=True)
                     if not walk_in and room_type_rows:
                         _save_room_type_plans(reservation, room_type_rows)
@@ -4146,6 +4154,7 @@ def reservation_create(request):
             "form": form, "room": Room.objects.filter(pk=(request.GET.get("room") or request.POST.get("room"))).first(),
             "business_day": business_day.date, "business_time": timezone.localtime().time(),
             "reservation_number": "",
+            "guest_form": guest_form,
         })
     return render(request, "hotel/reservation_form.html", {
         "form": form, "modal": modal, "block_room": block_room, "is_new_reservation": True,
