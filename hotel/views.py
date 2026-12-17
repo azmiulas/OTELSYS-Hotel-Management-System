@@ -4143,6 +4143,7 @@ def reservation_create(request):
                         reservation.booking_status = Reservation.BookingStatus.GUARANTEED
                         reservation.source = Reservation.Source.WALK_IN
                         reservation.status = Reservation.Status.CHECKED_IN
+                        reservation.checked_in_on = business_day.date
                         reservation.check_in_time = timezone.localtime().time()
                         reservation.room = walkin_room
                     if reservation.booking_status == Reservation.BookingStatus.CANCELLED:
