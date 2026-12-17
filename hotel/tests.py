@@ -5438,20 +5438,12 @@ class ReservationWorkflowTests(TestCase):
             online_rate["check_out"].value(), self.business_date + timedelta(days=1),
         )
 
-    def test_room_walk_in_prefills_room_type_and_business_dates(self):
-        response = self.client.get(reverse("reservation_create"), {"room": self.room.pk, "modal": "1"})
-        self.assertContains(response, "WALK-IN EKRANI")
-        self.assertContains(response, 'type="number" min="1" step="1" value="1" data-stay-days')
-        self.assertContains(response, "hotel/stay_duration.js")
-        self.assertContains(response, "Misafir kimlik bilgileri check-in sırasında girilir.")
-        self.assertEqual(str(response.context["form"]["room"].value()), str(self.room.pk))
-        self.assertEqual(response.context["form"]["room_type"].value(), self.room.room_type)
-        business_date = current_business_day().date
-        self.assertEqual(response.context["form"]["check_in"].value(), business_date)
-        self.assertEqual(response.context["form"]["check_out"].value(), business_date + timedelta(days=1))
-        self.assertEqual(response.headers["X-Frame-Options"], "SAMEORIGIN")
-        for field in response.context["form"]:
-            self.assertContains(response, f'name="{field.html_name}"', count=1)
+    def test_legacy_room_walk_in_screen_is_retired(self):
+        response = self.client.get(
+            reverse("reservation_create"), {"room": self.room.pk, "modal": "1"},
+        )
+        self.assertRedirects(response, reverse("rooms"))
+        self.assertContains(response, "Boş oda rezervasyon ekranı yeniden hazırlanıyor.", status_code=200)
 
     def test_room_block_quick_check_in_creates_stay_and_opens_editable_reservation(self):
         day = current_business_day().date
