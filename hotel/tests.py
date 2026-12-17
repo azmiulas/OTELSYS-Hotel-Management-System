@@ -2148,6 +2148,47 @@ class ReservationWorkflowTests(TestCase):
         plan.save(update_fields=["room_type_plan"])
         self.assertIsNone(self.client.get(url, {"room_plan": plan.pk}).context["displayed_price"])
 
+    def test_room_price_edit_splits_shared_rate_plan_for_selected_room_only(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN, room_count=2, guest_count=2,
+            board="RO", price=Decimal("120.00"),
+        )
+        shared = ReservationRoomTypePlan.objects.create(
+            reservation=reservation, position=1, room_type=self.room.room_type,
+            room_count=2, guest_count=2, price=Decimal("120.00"), currency="TRY",
+        )
+        first, second = list(reservation.room_plans.order_by("position"))
+        first.planned_guest_count = second.planned_guest_count = 1
+        first.room_type_plan = second.room_type_plan = shared
+        ReservationRoomPlan.objects.bulk_update(
+            [first, second], ["planned_guest_count", "room_type_plan"],
+        )
+        screen_url = reverse("reservation_screen", args=[reservation.pk])
+        options_url = reverse("reservation_room_options", args=[reservation.pk])
+        page = self.client.get(screen_url)
+        response = self.client.post(options_url, {
+            "return_screen": "1",
+            "signature": page.context["room_options_signature"],
+            "room_plan_id": [str(first.pk), str(second.pk)],
+            "board": ["RO", "RO"],
+            "credit_type": ["standard", "standard"],
+            "payment_type": ["self_payment", "self_payment"],
+            "check_in": [reservation.check_in.isoformat()] * 2,
+            "check_out": [reservation.check_out.isoformat()] * 2,
+            "room_price": ["150.00", "120.00"],
+            "room_currency": ["TRY", "TRY"],
+        })
+        self.assertRedirects(response, screen_url + "?tab=rooms")
+        first.refresh_from_db()
+        second.refresh_from_db()
+        first_rate = first.room_type_plan
+        second_rate = second.room_type_plan
+        self.assertNotEqual(first_rate.pk, second_rate.pk)
+        self.assertEqual((first_rate.price, first_rate.currency), (Decimal("150.00"), "TRY"))
+        self.assertEqual((second_rate.price, second_rate.currency), (Decimal("120.00"), "TRY"))
+        self.assertEqual(shared.room_count, 2)
+        self.assertFalse(reservation.folios.filter(is_master=True).exists())
+
     def test_room_options_are_independent_and_reject_stale_forms(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, room_count=2, board="RO",
