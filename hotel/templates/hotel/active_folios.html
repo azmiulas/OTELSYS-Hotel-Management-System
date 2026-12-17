@@ -26,7 +26,11 @@
   const filters = document.querySelectorAll("[data-folio-filter]");
   const applyFilters = () => {
     const enabled = new Set(Array.from(filters).filter((item) => item.checked).map((item) => item.dataset.folioFilter));
-    rows.forEach((row) => { row.hidden = !enabled.has(row.dataset.folioType); });
+    rows.forEach((row) => {
+      const visible = enabled.has(row.dataset.folioType);
+      row.hidden = !visible;
+      row.style.display = visible ? "table-row" : "none";
+    });
   };
   filters.forEach((item) => item.addEventListener("change", applyFilters));
   rows.forEach((row) => {

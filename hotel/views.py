@@ -41,7 +41,7 @@ from .help_agent import (
 )
 from .models import (
     CURRENCY_CHOICES, CashVoucher, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
-    ReservationAdditionalRoom, ReservationGuestDraft, ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan,
+    ReservationAdditionalRoom, ReservationFolio, ReservationGuestDraft, ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan,
     Room, RoomDateLock, RoomPayment, RoomTypeRate, ReservationActivityLog, WorkOrder, WorkOrderAttachment,
 )
 from .night_audit import (
@@ -1590,6 +1590,12 @@ def folio_transfer(request, pk):
 
     source_room_value = request.GET.get("room", request.POST.get("source_room", ""))
     source_room_id = int(source_room_value) if source_room_value.isascii() and source_room_value.isdecimal() and len(source_room_value) <= 18 else None
+    if source_room_id is None:
+        source_plan_value = request.GET.get("room_plan", "")
+        if source_plan_value.isascii() and source_plan_value.isdecimal() and len(source_plan_value) <= 18:
+            source_room_id = ReservationRoomPlan.objects.filter(
+                pk=int(source_plan_value), reservation=source_reservation,
+            ).values_list("room_id", flat=True).first()
     destination_rows = []
     active_bookings = Reservation.objects.filter(
         status=Reservation.Status.CHECKED_IN,
@@ -1602,11 +1608,22 @@ def folio_transfer(request, pk):
             if booking.pk == source_reservation.pk and room.pk == source_room_id:
                 continue
             plan = plans_by_room.get(room.pk)
+            if plan and plan.effective_status != Reservation.Status.CHECKED_IN:
+                continue
+            room_folio = (
+                plan.folios.filter(kind=ReservationFolio.Kind.ROOM).first()
+                if plan else None
+            )
             destination_rows.append({
                 "room": room, "reservation": booking, "room_plan": plan,
+                "folio_number": f"{booking.reservation_id}-01",
+                "folio_type": "ODA",
+                "folio_id": room_folio.pk if room_folio else "",
+                "group": booking.get_reservation_group_display() or "—",
                 "guest_name": booking.guest_name,
                 "reservation_number": booking.reservation_id,
-                "balance": room_plan_balance(plan) if plan else reservation_balance(booking),
+                "balance": room_plan_balance(plan) if plan else 0,
+                "description": booking.reservation_description or "",
             })
     destination_rows.sort(key=lambda row: (row["room"].number, row["reservation_number"]))
 
@@ -1659,25 +1676,36 @@ def folio_transfer(request, pk):
                         _("%(count)s seçili hareket MASTER folyosuna aktarıldı. Kaynak oda hareketleri korundu.")
                         % {"count": len(selected)},
                     )
-                    return redirect(
-                        f"{reverse('room_folio', args=[locked_source.pk])}?room_plan={source_plan.pk}"
-                    )
+                    target_url = f"{reverse('room_folio', args=[locked_source.pk])}?room_plan={source_plan.pk}"
+                    if request.GET.get("modal") == "1":
+                        target_url += "&modal=1&transfer_saved=1"
+                    return redirect(target_url)
             except ValidationError as error:
                 messages.error(request, "; ".join(error.messages))
             except Exception:
                 logger.exception("Manual MASTER folio transfer failed: reservation=%s", pk)
                 messages.error(request, _("MASTER transferi tamamlanamadı. Kaynak hareketler değiştirilmedi."))
-            return redirect(
-                f"{reverse('folio_transfer', args=[pk])}?"
-                + "&".join(f"movement={kind}-{item_id}" for kind, item_id in selected)
-                + (f"&room={source_room_id}" if source_room_id else "")
+            retry_url = f"{reverse('folio_transfer', args=[pk])}?" + "&".join(
+                f"movement={kind}-{item_id}" for kind, item_id in selected
             )
+            if request.GET.get("modal") == "1":
+                retry_url += "&modal=1"
+            if source_room_id:
+                retry_url += f"&room={source_room_id}"
+            return redirect(retry_url)
 
         target_id = int(target_value) if target_value.isascii() and target_value.isdecimal() and len(target_value) <= 18 else None
         target_row = next((row for row in destination_rows if row["room"].pk == target_id), None)
         if target_row is None:
             messages.error(request, _("Aktif folyosu bulunan geçerli bir hedef oda seçin."))
-            return redirect(f"{reverse('folio_transfer', args=[pk])}?" + "&".join(f"movement={kind}-{item_id}" for kind, item_id in selected))
+            retry_url = f"{reverse('folio_transfer', args=[pk])}?" + "&".join(
+                f"movement={kind}-{item_id}" for kind, item_id in selected
+            )
+            if request.GET.get("modal") == "1":
+                retry_url += "&modal=1"
+            if source_room_id:
+                retry_url += f"&room={source_room_id}"
+            return redirect(retry_url)
         try:
             with transaction.atomic():
                 locked_source = get_object_or_404(Reservation.objects.select_for_update(), pk=pk, status=Reservation.Status.CHECKED_IN)
@@ -1751,13 +1779,23 @@ def folio_transfer(request, pk):
                         description=_("Folyo hareketleri %(source)s numaralı rezervasyondan transfer edildi.") % {"source": locked_source.reservation_id},
                     )
                 messages.success(request, _("%(count)s hareket %(room)s numaralı odanın aktif folyosuna transfer edildi.") % {"count": len(selected), "room": locked_room.number})
-                return redirect(f"{reverse('room_folio', args=[locked_target.pk])}?room={locked_room.pk}")
+                target_url = f"{reverse('room_folio', args=[locked_target.pk])}?room={locked_room.pk}"
+                if request.GET.get("modal") == "1":
+                    target_url += "&modal=1&transfer_saved=1"
+                return redirect(target_url)
         except ValidationError as error:
             messages.error(request, "; ".join(error.messages))
         except Exception:
             logger.exception("Folio movement transfer failed: reservation=%s target_room=%s", pk, target_id)
             messages.error(request, _("Folyo hareket transferi tamamlanamadı. Hiçbir kayıt değiştirilmedi."))
-        return redirect(f"{reverse('folio_transfer', args=[pk])}?" + "&".join(f"movement={kind}-{item_id}" for kind, item_id in selected))
+        retry_url = f"{reverse('folio_transfer', args=[pk])}?" + "&".join(
+            f"movement={kind}-{item_id}" for kind, item_id in selected
+        )
+        if request.GET.get("modal") == "1":
+            retry_url += "&modal=1"
+        if source_room_id:
+            retry_url += f"&room={source_room_id}"
+        return redirect(retry_url)
 
     selected_rows = []
     for kind, item_id in selected:
@@ -1777,11 +1815,12 @@ def folio_transfer(request, pk):
         "source_reservation": source_reservation,
         "selected_rows": selected_rows,
         "destination_rows": destination_rows,
-        "can_transfer_to_master": (
-            source_reservation.room_count > 1
-            or source_reservation.room_plans.filter(room_id__isnull=False).count() > 1
-        ),
+        # MASTER (reservation_id-02) is a valid manual transfer target for
+        # single-room and multi-room reservations alike.
+        "can_transfer_to_master": True,
         "selected_values": [f"{kind}-{item_id}" for kind, item_id in selected],
+        "modal": request.GET.get("modal") == "1",
+        "master_folio_id": source_reservation.folios.filter(kind=ReservationFolio.Kind.MASTER).values_list("pk", flat=True).first(),
     })
 
 
