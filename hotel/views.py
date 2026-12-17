@@ -7711,6 +7711,43 @@ def cancel_room_check_in(request, pk):
 
 @login_required
 @require_POST
+def cancel_room_plan_check_in(request, pk, room_plan_id):
+    """Cancel check-in for one room plan without changing MASTER folio movements."""
+    with transaction.atomic():
+        day = lock_business_day()
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        plans = list(
+            reservation.room_plans.select_for_update().select_related("room").order_by("position")
+        )
+        plan = next((item for item in plans if item.pk == room_plan_id), None)
+        if plan is None or not plan.room_id:
+            messages.error(request, _("Oda planı bulunamadı veya odaya atanmamış."))
+        elif plan.effective_status != Reservation.Status.CHECKED_IN:
+            messages.error(request, _("Check-in iptali yalnızca check-in yapılmış odalarda kullanılabilir."))
+        elif plan.checked_in_on is None:
+            messages.error(request, _("Check-in işlem tarihi bilinmediği için iptal yapılamaz."))
+        elif plan.checked_in_on != day.date:
+            messages.error(request, _("Check-in yalnızca giriş yapılan gün iptal edilebilir."))
+        else:
+            room = Room.objects.select_for_update().get(pk=plan.room_id)
+            Guest.objects.select_for_update().filter(reservation=reservation).filter(
+                Q(room_plan=plan) | Q(room=room, room_plan__isnull=True)
+            ).delete()
+            plan.status = Reservation.Status.RESERVED
+            plan.checked_in_on = None
+            plan.checked_out_on = None
+            plan.checked_out_at = None
+            plan.save(update_fields=["status", "checked_in_on", "checked_out_on", "checked_out_at"])
+            room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+            room.housekeeping_updated_at = timezone.now()
+            room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+            _sync_reservation_status(reservation, plans, day)
+            messages.success(request, _("Oda check-in işlemi iptal edildi; diğer odalar ve finansal hareketler korunuldu."))
+    return redirect("rooms")
+
+
+@login_required
+@require_POST
 def cancel_guest_check_in(request, pk):
     with transaction.atomic():
         lock_business_day()
