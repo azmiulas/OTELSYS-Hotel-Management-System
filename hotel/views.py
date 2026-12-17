@@ -1606,7 +1606,7 @@ def folio_transfer(request, pk):
                 "room": room, "reservation": booking, "room_plan": plan,
                 "guest_name": booking.guest_name,
                 "reservation_number": booking.reservation_id,
-                "balance": room_plan_balance(plan) if plan else reservation_balance(booking),
+                "balance": room_plan_balance(plan) if plan else 0,
             })
     destination_rows.sort(key=lambda row: (row["room"].number, row["reservation_number"]))
 
@@ -1777,10 +1777,9 @@ def folio_transfer(request, pk):
         "source_reservation": source_reservation,
         "selected_rows": selected_rows,
         "destination_rows": destination_rows,
-        "can_transfer_to_master": (
-            source_reservation.room_count > 1
-            or source_reservation.room_plans.filter(room_id__isnull=False).count() > 1
-        ),
+        # MASTER (reservation_id-02) is a valid manual transfer target for
+        # single-room and multi-room reservations alike.
+        "can_transfer_to_master": True,
         "selected_values": [f"{kind}-{item_id}" for kind, item_id in selected],
     })
 
