@@ -71,6 +71,13 @@ def transfer_room_plan_to_master(room_plan, user):
 
 
 def master_folio_balance(folio):
+    """Return the signed balance allocated to this MASTER folio."""
+    from django.db.models import Sum
+
+    return FolioMovementTransfer.objects.filter(
+        master_folio=folio,
+    ).aggregate(total=Sum("amount_try"))["total"] or Decimal("0.00")
+
     total = sum(
         FolioMovementTransfer.objects.filter(master_folio=folio).values_list("amount_try", flat=True),
         Decimal("0.00"),
