@@ -415,16 +415,16 @@ function openRoomOnDoubleClick(card) {
     window.open(card.dataset.roomOpenUrl, "_blank", "noopener");
     return;
   }
-  if (card.classList.contains("reserved")) {
-    const checkInUrl = room.dataset.checkInUrl;
-    if (checkInUrl && typeof window.openCheckinPopup === "function") {
-      window.openCheckinPopup(checkInUrl);
-      return;
-    }
+  // Check-in destination is authoritative: do not infer the workflow
+  // from the room card color/class (reserved/occupied can vary by room state).
+  const checkInUrl = room.dataset.checkInUrl;
+  if (checkInUrl && typeof window.openCheckinPopup === "function") {
+    window.openCheckinPopup(checkInUrl);
+    return;
   }
 
-  // Keep existing reservation records accessible. Only the separate legacy
-  // Walk-in creation screen is retired while its replacement is rebuilt.
+  // Existing occupied reservations remain accessible when no check-in
+  // action is available for that room.
   const reservationUrl = room.dataset.reservationUrl;
   if (reservationUrl && card.classList.contains("occupied")) {
     window.location.assign(reservationUrl);
