@@ -10,7 +10,7 @@
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Excel Ayarları" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "E-posta Gönder" %}</button>
     <button type="button" data-folio-preview-reservation data-url="{% url 'reservation_edit' reservation.pk %}?modal=1">▤ {% translate "Rezervasyon" %}</button>
-    {% if modal %}<button type="button" data-folio-preview-close>× {% translate "Kapat" %}</button>{% else %}<a href="{% url 'room_folio' reservation.pk %}">× {% translate "Kapat" %}</a>{% endif %}
+    {% if modal %}<button type="button" data-folio-preview-close>× {% translate "Kapat" %}</button>{% else %}<a href="{% url 'room_folio' reservation.pk %}{% if is_master_folio %}?folio=master{% endif %}">× {% translate "Kapat" %}</a>{% endif %}
   </nav>
   <div class="preview-modes">
     <label><input type="radio" name="folio-mode" checked> Posting</label>
@@ -23,15 +23,15 @@
   </div>
   <div class="preview-canvas">
     <article class="preview-paper">
-      <header class="preview-header"><strong>OTELSYS</strong><h1>{% translate "ODA FOLYO" %}</h1></header>
+      <header class="preview-header"><strong>OTELSYS</strong><h1>{% if is_master_folio %}{% translate "MASTER FOLYO" %}{% else %}{% translate "ODA FOLYO" %}{% endif %}</h1></header>
       <div class="preview-details">
         <div><p><strong>{% translate "Rezervasyon sahibi" %}:</strong> {{ reservation.guest_name }}<br>
           <strong>{% translate "Misafirler" %}:</strong> {% for guest in folio_guests %}{{ guest.first_name }} {{ guest.last_name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</p>
-          <dl><dt>{% translate "Oda No" %}</dt><dd>{% if selected_plan and selected_plan.room %}{{ selected_plan.room.number }}{% else %}{{ reservation.assigned_room_numbers|default:"—" }}{% endif %}</dd>
+          <dl><dt>{% translate "Oda No" %}</dt><dd>{% if is_master_folio %}MASTER{% elif selected_plan and selected_plan.room %}{{ selected_plan.room.number }}{% else %}{{ reservation.assigned_room_numbers|default:"—" }}{% endif %}</dd>
             <dt>Check-in</dt><dd>{{ reservation.check_in|date:"d.m.Y" }} {% if reservation.check_in_time %}{{ reservation.check_in_time|time:"H:i" }}{% endif %}</dd>
             <dt>Checkout</dt><dd>{{ reservation.check_out|date:"d.m.Y" }} {% if reservation.check_out_time %}{{ reservation.check_out_time|time:"H:i" }}{% endif %}</dd></dl>
         </div>
-        <dl><dt>{% translate "Rez NO" %}</dt><dd>{{ reservation.reservation_id }}</dd>
+        <dl><dt>{% translate "Rez NO" %}</dt><dd>{{ folio_number|default:reservation.reservation_id }}</dd>
           <dt>{% translate "Rezervasyon Grup" %}</dt><dd>{{ reservation.get_reservation_group_display|default:"—" }}</dd>
           <dt>{% translate "Acente" %}</dt><dd>{{ reservation.agency|default:"—" }}</dd>
           <dt>{% translate "Oda fiyatı" %}</dt><dd>{{ reservation.price|floatformat:2 }} {{ reservation.currency }}</dd>
