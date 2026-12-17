@@ -2964,12 +2964,6 @@ def room_posting(request, pk):
                             locked.room_plans.select_for_update().select_related("room", "room_type_plan").order_by("position")
                         )
                         target_plan = next((item for item in plans if item.pk == int(checkout_plan_id)), None)
-                        if target_plan and (
-                            locked.room_count > 1
-                            or locked.room_plans.filter(room_id__isnull=False).count() > 1
-                        ):
-                            from .folio_services import transfer_room_plan_to_master
-                            transfer_room_plan_to_master(target_plan, request.user)
                         if target_plan and room_plan_balance(target_plan) == 0:
                             room = Room.objects.select_for_update().get(pk=target_plan.room_id)
                             _initialize_room_statuses(locked, plans)
@@ -6758,9 +6752,6 @@ def room_plan_check_out(request, pk, room_plan_id):
             messages.error(request, _("Oda durumu değişti; check-out yapılamadı."))
         else:
             room = Room.objects.select_for_update().get(pk=plan.room_id)
-            if reservation.room_count > 1 or len([item for item in plans if item.room_id]) > 1:
-                from .folio_services import transfer_room_plan_to_master
-                transfer_room_plan_to_master(plan, request.user)
             _initialize_room_statuses(reservation, plans)
             plan.status = Reservation.Status.CHECKED_OUT
             plan.checked_out_on = day.date
