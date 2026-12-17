@@ -172,6 +172,38 @@
   <iframe title="Rezervasyon Ekranı" data-reservation-frame hidden></iframe>
 </dialog>
 <script src="{% static 'hotel/reservation_dialog.js' %}?v=frosted-room-modal-20261216" defer></script>
+<style>
+/* Check-in popup: iframe and its content occupy the complete dialog canvas. */
+.checkin-popup-dialog {
+  box-sizing:border-box !important;
+  width:min(96vw, 1540px) !important;
+  height:94dvh !important;
+  max-width:none !important;
+  max-height:none !important;
+  margin:auto !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  border:1px solid #b8cde3 !important;
+  border-radius:12px !important;
+  background:#dcecf9 !important;
+  box-shadow:0 22px 64px rgba(17,39,75,.32) !important;
+}
+.checkin-popup-dialog[open] { display:block !important; }
+.checkin-popup-dialog::backdrop { background:rgba(24,43,68,.58); backdrop-filter:blur(8px); }
+.checkin-popup-dialog iframe {
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  background:#dcecf9 !important;
+}
+@media(max-width:700px) {
+  .checkin-popup-dialog { width:100vw !important; height:100dvh !important; border:0 !important; border-radius:0 !important; }
+}
+</style>
 <dialog class="checkin-popup-dialog walk-in-popup-dialog" data-walk-in-popup-dialog aria-label="Walk-in Ekranı"><iframe title="Walk-in Ekranı" data-walk-in-popup-frame></iframe></dialog>
 <dialog class="checkin-popup-dialog" data-checkin-popup aria-label="Check-in Ekranı"><iframe title="Check-in Ekranı" data-checkin-popup-frame></iframe></dialog>
 <script>
