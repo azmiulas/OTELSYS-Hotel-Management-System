@@ -5638,7 +5638,7 @@ def folio_preview(request, pk):
         payments, postings, manual_postings, movements = folio_movements(reservation)
     selected_plan = None
     plan_value = request.GET.get("room_plan", "")
-    if plan_value:
+    if plan_value and not is_master_folio:
         if not plan_value.isascii() or not plan_value.isdecimal() or len(plan_value) > 18:
             raise Http404
         selected_plan = get_object_or_404(reservation.room_plans.select_related("room"), pk=int(plan_value))
