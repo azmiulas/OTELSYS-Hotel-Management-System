@@ -2,7 +2,7 @@ from django.db.models import Max
 from django.db.models.signals import post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
-from .models import Guest, Reservation, ReservationAdditionalRoom, ReservationRoomPlan
+from .models import Guest, Reservation, ReservationAdditionalRoom, ReservationFolio, ReservationRoomPlan
 
 
 def _append_room_plan(reservation, room_id=None):
@@ -71,6 +71,13 @@ def create_or_update_reservation_room_plans(sender, instance, created, raw=False
                 position=position,
                 planned_guest_count=instance.guest_count if plan_count == 1 else None,
             )
+        # Every reservation gets its own empty MASTER immediately. It is not
+        # tied to a room plan and receives no room movements until manual transfer.
+        ReservationFolio.objects.using(using).get_or_create(
+            reservation_id=instance.pk,
+            kind=ReservationFolio.Kind.MASTER,
+            defaults={"room_plan": None},
+        )
         return
 
     previous_state = getattr(instance, "_room_plan_previous_state", None)
