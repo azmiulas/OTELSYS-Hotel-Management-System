@@ -6710,14 +6710,15 @@ class MultiRoomIndependentCheckInTests(TestCase):
             check_out=self.business_date + timedelta(days=2),
             price=Decimal("120.00"),
         )
-        self.plan_204 = ReservationRoomPlan.objects.create(
-            reservation=self.reservation, room=self.room_204, position=1,
-            planned_guest_count=1,
-        )
-        self.plan_205 = ReservationRoomPlan.objects.create(
-            reservation=self.reservation, room=self.room_205, position=2,
-            planned_guest_count=1,
-        )
+        # Reservation post_save creates one room plan per requested room.
+        # Reuse those plans instead of inserting duplicate (reservation, room) rows.
+        self.plan_204 = self.reservation.room_plans.get(room=self.room_204)
+        self.plan_205 = self.reservation.room_plans.get(position=2)
+        self.plan_205.room = self.room_205
+        self.plan_205.planned_guest_count = 1
+        self.plan_205.save(update_fields=["room", "planned_guest_count"])
+        self.plan_204.planned_guest_count = 1
+        self.plan_204.save(update_fields=["planned_guest_count"])
 
     def test_checking_in_one_room_does_not_check_in_its_sibling(self):
         response = self.client.post(reverse(
