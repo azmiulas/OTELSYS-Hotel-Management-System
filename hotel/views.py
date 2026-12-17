@@ -7558,6 +7558,10 @@ def group_check_in(request):
                     ReservationRoomPlan.objects.select_for_update()
                     .filter(reservation_id=reservation_id).select_related("room").order_by("position")
                 )
+                # Persist each sibling's own pre-check-in state before updating
+                # the reservation aggregate; otherwise NULL siblings inherit the
+                # parent's CHECKED_IN status through effective_status.
+                _initialize_room_statuses(reservation, all_plans)
                 _sync_reservation_status(reservation, all_plans, day)
 
         messages.success(request, _("Seçtiğiniz odaların check-in işlemi tamamlandı."))
