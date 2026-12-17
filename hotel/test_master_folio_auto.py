@@ -90,4 +90,6 @@ class AutomaticMasterFolioTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["master_folio_selected"])
         self.assertEqual(response.context["balance"], Decimal("0.00"))
+        self.assertEqual(response.context["displayed_price"], Decimal("0.00"))
+        self.assertEqual(response.context["displayed_currency"], reservation.currency)
         self.assertEqual(list(response.context["movements"]), [])
