@@ -148,7 +148,10 @@ class FolioExtendStayForm(AuditReservationForm):
         self.fields["check_out"].widget.attrs["min"] = earliest.isoformat()
 
     def clean_check_out(self):
-        check_out = super().clean_check_out()
+        # MASTER stay dates are independent of room-plan status and room availability.
+        check_out = self.cleaned_data["check_out"]
+        if check_out <= self.reservation.check_in:
+            raise forms.ValidationError(_("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
         if check_out <= max(self.reservation.check_out, self.business_date):
             raise forms.ValidationError(
                 _("Yeni çıkış tarihi mevcut çıkış tarihinden ve iş gününden sonra olmalıdır.")

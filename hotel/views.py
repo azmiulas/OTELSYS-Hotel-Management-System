@@ -16,6 +16,7 @@ from django.core import signing
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.forms import modelformset_factory
 from django.db.models import Count, F, Max, Q, Sum
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -32,7 +33,7 @@ from .forms import (
     MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CashVoucherForm, CustomerForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, FolioSaveForm,
     FolioInvoiceForm, FolioManualPriceForm, HousekeepingReportForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
-    ReservationStatusForm, RoomPaymentForm, guest_formset,
+    ReservationStatusForm, RoomPaymentForm, GuestForm, guest_formset,
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rate_for_date, get_tcmb_rates
 from .ai_assistant import AssistantAIUnavailable, process_ai_message
@@ -5583,6 +5584,39 @@ def registration_card(request, pk, room_id=None):
     return response
 
 
+def master_folio_movements(reservation):
+    """Return the MASTER folio and only movements explicitly transferred to it."""
+    from .models import ReservationFolio, FolioMovementTransfer
+    from .folio_services import master_folio_balance
+
+    master_folio, _created = ReservationFolio.objects.get_or_create(
+        reservation=reservation,
+        kind=ReservationFolio.Kind.MASTER,
+        defaults={"room_plan": None, "agency": reservation.agency},
+    )
+    transfers = list(
+        FolioMovementTransfer.objects.filter(master_folio=master_folio)
+        .select_related("payment__created_by", "manual_posting__created_by",
+                        "audit_posting__audit__completed_by", "source_room_plan__room")
+    )
+    movements = []
+    for transfer in transfers:
+        if transfer.payment_id:
+            item = transfer.payment
+            movements.append({"kind": "payment", "payment": item,
+                              "date": item.created_at.date(), "timestamp": item.created_at})
+        elif transfer.manual_posting_id:
+            item = transfer.manual_posting
+            movements.append({"kind": "manual", "posting": item,
+                              "date": item.created_at.date(), "timestamp": item.created_at})
+        elif transfer.audit_posting_id:
+            item = transfer.audit_posting
+            movements.append({"kind": "posting", "posting": item,
+                              "date": item.audit.date, "timestamp": item.audit.completed_at})
+    movements.sort(key=lambda row: (row["timestamp"], row["kind"]))
+    return master_folio, movements, master_folio_balance(master_folio)
+
+
 @login_required
 @xframe_options_sameorigin
 @require_GET
@@ -5593,10 +5627,18 @@ def folio_preview(request, pk):
             "manual_postings__created_by", "additional_room_assignments__room",
         ), pk=pk,
     )
-    payments, postings, manual_postings, movements = folio_movements(reservation)
+    is_master_folio = request.GET.get("folio") == "master" and reservation.room_count > 1
+    if is_master_folio:
+        _master_folio, movements, balance = master_folio_movements(reservation)
+        payments = [row["payment"] for row in movements if row["kind"] == "payment"]
+        postings = [row["posting"] for row in movements if row["kind"] == "posting"]
+        manual_postings = [row["posting"] for row in movements if row["kind"] == "manual"]
+        folio_guests = reservation.guests.all()
+    else:
+        payments, postings, manual_postings, movements = folio_movements(reservation)
     selected_plan = None
     plan_value = request.GET.get("room_plan", "")
-    if plan_value:
+    if plan_value and not is_master_folio:
         if not plan_value.isascii() or not plan_value.isdecimal() or len(plan_value) > 18:
             raise Http404
         selected_plan = get_object_or_404(reservation.room_plans.select_related("room"), pk=int(plan_value))
@@ -5606,12 +5648,14 @@ def folio_preview(request, pk):
         movements = [row for row in movements if row["room_plan"] and row["room_plan"].pk == selected_plan.pk]
         balance = room_plan_balance(selected_plan)
         folio_guests = reservation.guests.filter(room_plan=selected_plan).select_related("customer")
-    else:
+    elif not is_master_folio:
         balance = reservation_balance(reservation)
         folio_guests = reservation.guests.all()
     return render(request, "hotel/folio_preview.html", {
         "reservation": reservation,
         "selected_plan": selected_plan,
+        "is_master_folio": is_master_folio,
+        "folio_number": f"{reservation.reservation_id}-02" if is_master_folio else f"{reservation.reservation_id}-01",
         "folio_guests": folio_guests,
         "movements": reversed(movements),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
@@ -5656,33 +5700,12 @@ def room_folio(request, pk):
         shared_folio = False
         master_folio_selected = False
     if master_folio_selected:
-        from .models import ReservationFolio, FolioMovementTransfer
         from .folio_services import master_folio_balance
-        master_folio, _created = ReservationFolio.objects.get_or_create(
-            reservation=reservation,
-            kind=ReservationFolio.Kind.MASTER,
-            defaults={"room_plan": None, "agency": reservation.agency},
-        )
-        master_transfers = list(
-            FolioMovementTransfer.objects.filter(master_folio=master_folio)
-            .select_related("payment", "manual_posting", "audit_posting__audit", "source_room_plan__room")
-        )
-        master_movements = []
-        for transfer in master_transfers:
-            if transfer.payment_id:
-                item = transfer.payment
-                master_movements.append({"kind": "payment", "payment": item, "date": item.created_at.date(), "timestamp": item.created_at})
-            elif transfer.manual_posting_id:
-                item = transfer.manual_posting
-                master_movements.append({"kind": "manual", "posting": item, "date": item.created_at.date(), "timestamp": item.created_at})
-            elif transfer.audit_posting_id:
-                item = transfer.audit_posting
-                master_movements.append({"kind": "posting", "posting": item, "date": item.audit.date, "timestamp": item.audit.completed_at})
-        movements = sorted(master_movements, key=lambda row: (row["timestamp"], row["kind"]))
+        master_folio, movements, balance = master_folio_movements(reservation)
+        master_transfers = []
         payments = []
         postings = []
         manual_postings = []
-        balance = master_folio_balance(master_folio)
         payment_total = sum((-row["payment"].total_try for row in movements if row["kind"] == "payment"), Decimal("0"))
         posting_total = sum((row["posting"].total_try for row in movements if row["kind"] != "payment"), Decimal("0"))
     scope_active = selected_plan is not None or shared_folio or master_folio_selected
@@ -6066,7 +6089,14 @@ def room_invoice(request, pk):
         pk=pk,
     )
     guests = list(reservation.guests.all())
-    invoice_payments, audit_postings, manual_postings, movements = folio_movements(reservation)
+    is_master_folio = request.GET.get("folio") == "master" and reservation.room_count > 1
+    if is_master_folio:
+        _master_folio, movements, _master_balance = master_folio_movements(reservation)
+        invoice_payments = [row["payment"] for row in movements if row["kind"] == "payment"]
+        audit_postings = [row["posting"] for row in movements if row["kind"] == "posting"]
+        manual_postings = [row["posting"] for row in movements if row["kind"] == "manual"]
+    else:
+        invoice_payments, audit_postings, manual_postings, movements = folio_movements(reservation)
     guest_id = request.POST.get("bill_to_guest") if request.method == "POST" else request.GET.get("guest", "")
     selected_guest = next((guest for guest in guests if str(guest.pk) == str(guest_id)), None)
     if guest_id and selected_guest is None:
@@ -6127,7 +6157,7 @@ def room_invoice(request, pk):
                         guest.customer = customer
                         guest.save(update_fields=["customer"])
                 messages.success(request, _("Fatura adresi misafir müşteri kartına kaydedildi."))
-                return redirect(f"{reverse('room_invoice', args=[pk])}?guest={guest.pk}")
+                return redirect(f"{reverse('room_invoice', args=[pk])}?{'folio=master&' if is_master_folio else ''}guest={guest.pk}")
 
     invoice_items = []
     for row in reversed(movements):
@@ -6159,6 +6189,8 @@ def room_invoice(request, pk):
         "reservation": reservation,
         "form": form,
         "selected_guest": selected_guest,
+        "is_master_folio": is_master_folio,
+        "folio_number": f"{reservation.reservation_id}-02" if is_master_folio else f"{reservation.reservation_id}-01",
         "invoice_items": invoice_items,
         "payments": payment_rows,
         "invoice_total": sum((Decimal(item["amount"]) for item in invoice_items), Decimal("0")),
@@ -6285,30 +6317,22 @@ def save_folio(request, pk):
 @login_required
 @require_POST
 def extend_folio_stay(request, pk):
+    # This action extends the reservation-level MASTER stay date only.
+    # It must not depend on room check-in/out states, room assignments,
+    # room availability, or MASTER balance.
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-        if (
-            reservation.status != Reservation.Status.CHECKED_IN
-            or _has_individual_stays(reservation)
-            or len(reservation.assigned_rooms) < max(1, reservation.room_count)
-            or reservation.check_out > day.date
-        ):
-            messages.error(request, _("Yalnızca çıkış tarihi gelmiş konaklamalar uzatılabilir."))
+        form = FolioExtendStayForm(
+            request.POST, reservation=reservation, business_date=day.date,
+        )
+        if form.is_valid():
+            reservation.check_out = form.cleaned_data["check_out"]
+            reservation.save(update_fields=["check_out"])
+            messages.success(request, _("Çıkış tarihi uzatıldı."))
         else:
-            list(Room.objects.select_for_update().filter(
-                pk__in=[room.pk for room in reservation.assigned_rooms],
-            ).order_by("pk"))
-            form = FolioExtendStayForm(
-                request.POST, reservation=reservation, business_date=day.date,
-            )
-            if form.is_valid():
-                reservation.check_out = form.cleaned_data["check_out"]
-                reservation.save(update_fields=["check_out"])
-                messages.success(request, _("Çıkış tarihi uzatıldı."))
-            else:
-                for error in form.errors.get("check_out", []):
-                    messages.error(request, error)
+            for error in form.errors.get("check_out", []):
+                messages.error(request, error)
     return redirect("room_folio", pk=pk)
 
 
@@ -6743,12 +6767,25 @@ def night_audit(request):
 
 
 def _initialize_room_statuses(reservation, plans):
+    # Preserve legacy reservation-wide status only when no room has ever had
+    # an individual status. Once one room has an explicit status, NULL siblings
+    # represent rooms still waiting for their own check-in.
+    has_individual_status = any(plan.status is not None for plan in plans)
     for plan in plans:
         if plan.status is None:
-            plan.status = reservation.status
-            plan.checked_in_on = reservation.checked_in_on
-            plan.checked_out_on = reservation.checked_out_on
-            plan.checked_out_at = reservation.checked_out_at
+            plan.status = (
+                Reservation.Status.RESERVED
+                if has_individual_status and reservation.room_count > 1
+                else reservation.status
+            )
+            if plan.status == Reservation.Status.RESERVED and has_individual_status:
+                plan.checked_in_on = None
+                plan.checked_out_on = None
+                plan.checked_out_at = None
+            else:
+                plan.checked_in_on = reservation.checked_in_on
+                plan.checked_out_on = reservation.checked_out_on
+                plan.checked_out_at = reservation.checked_out_at
     ReservationRoomPlan.objects.bulk_update(
         plans, ["status", "checked_in_on", "checked_out_on", "checked_out_at"],
     )
@@ -6814,57 +6851,118 @@ def _checkout_accommodation_details(reservation, business_date, plan=None):
 
 
 @login_required
-@require_POST
+@require_http_methods(["GET", "POST"])
 def room_plan_check_in(request, pk, room_plan_id):
-    """Check in one room within a multi-room reservation without changing its siblings."""
-    with transaction.atomic():
-        day = lock_business_day()
-        reservation = get_object_or_404(
-            Reservation.objects.select_for_update(), pk=pk,
-        )
-        plans = list(
-            reservation.room_plans.select_for_update()
-            .select_related("room").order_by("position")
-        )
-        plan = next((item for item in plans if item.pk == room_plan_id), None)
-        if (
-            plan is None
-            or reservation.status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT)
-            or reservation.booking_status == Reservation.BookingStatus.CANCELLED
-        ):
-            messages.error(request, _("Bu rezervasyonda oda check-in yapılamaz."))
-        elif not plan.room_id:
-            messages.error(request, _("Önce bu oda planına bir oda atayın."))
-        elif plan.effective_status != Reservation.Status.RESERVED:
-            messages.error(request, _("Yalnızca rezervasyon durumundaki oda check-in yapılabilir."))
-        elif plan.effective_check_in > day.date or plan.effective_check_out <= day.date:
-            messages.error(request, _("Odanın giriş ve çıkış tarihleri bugünü kapsamıyor."))
-        else:
-            room = Room.objects.select_for_update().get(pk=plan.room_id)
-            _initialize_room_statuses(reservation, plans)
-            if not room_available_for_stay(
-                room, plan.effective_check_in, plan.effective_check_out,
-                ignore_reservation_id=reservation.pk,
-            ):
-                messages.error(request, _("Bu oda seçilen tarihlerde başka bir konaklama için dolu."))
-            else:
-                plan.status = Reservation.Status.CHECKED_IN
-                plan.checked_in_on = day.date
-                plan.checked_out_on = None
-                plan.checked_out_at = None
-                plan.save(update_fields=[
-                    "status", "checked_in_on", "checked_out_on", "checked_out_at",
-                ])
-                _sync_reservation_status(reservation, plans, day)
-                _log_reservation_activity(
-                    reservation=reservation, user=request.user, room=room,
-                    activity_code="ODA CHECKIN",
-                    description="Çok odalı rezervasyonda oda bazlı check-in",
-                    old_value=Reservation.Status.RESERVED,
-                    new_value=Reservation.Status.CHECKED_IN,
+    """Show and save guests for exactly one room plan, then check in that room only."""
+    reservation = get_object_or_404(Reservation, pk=pk)
+    plan = get_object_or_404(
+        reservation.room_plans.select_related("room", "reservation"), pk=room_plan_id,
+    )
+    day = current_business_day()
+    error = None
+    if reservation.status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT) or reservation.booking_status == Reservation.BookingStatus.CANCELLED:
+        error = _("Bu rezervasyonda oda check-in yapılamaz.")
+    elif not plan.room_id:
+        error = _("Önce bu oda planına bir oda atayın.")
+    elif plan.effective_status != Reservation.Status.RESERVED:
+        error = _("Yalnızca rezervasyon durumundaki oda check-in yapılabilir.")
+    elif plan.effective_check_in > day.date or plan.effective_check_out <= day.date:
+        error = _("Odanın giriş ve çıkış tarihleri bugünü kapsamıyor.")
+    if error:
+        messages.error(request, error)
+        return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+
+    room = plan.room
+    guests = Guest.objects.filter(reservation=reservation).filter(
+        Q(room_plan=plan) | Q(room=room, room_plan__isnull=True)
+    ).distinct().order_by("created_at", "pk")
+    guest_total = guests.count()
+    extra = 0 if guest_total >= MAX_GUESTS_PER_CHECK_IN else max(1, (plan.planned_guest_count or 0) - guest_total)
+    GuestFormSet = modelformset_factory(
+        Guest, form=GuestForm, extra=extra, max_num=MAX_GUESTS_PER_CHECK_IN, validate_max=True,
+    )
+    formset = GuestFormSet(request.POST or None, queryset=guests, prefix="form")
+
+    if request.method == "POST" and formset.is_valid():
+        with transaction.atomic():
+            business_day = lock_business_day()
+            locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+            plans = list(
+                locked_reservation.room_plans.select_for_update()
+                .select_related("room").order_by("position")
+            )
+            locked_plan = next((item for item in plans if item.pk == room_plan_id), None)
+            if locked_plan is None or not locked_plan.room_id:
+                messages.error(request, _("Oda planı değişti; check-in yapılamadı."))
+                return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+            locked_room = Room.objects.select_for_update().get(pk=locked_plan.room_id)
+            if (
+                locked_plan.effective_status != Reservation.Status.RESERVED
+                or locked_reservation.status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT)
+                or locked_reservation.booking_status == Reservation.BookingStatus.CANCELLED
+                or not room_available_for_stay(
+                    locked_room, locked_plan.effective_check_in, locked_plan.effective_check_out,
+                    ignore_reservation_id=locked_reservation.pk,
                 )
-                messages.success(request, _("Oda check-in işlemi tamamlandı."))
-    return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+            ):
+                messages.error(request, _("Oda durumu veya müsaitliği değişti; check-in yapılamadı."))
+                return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+
+            for guest_form in formset.forms:
+                if not guest_form.is_valid() or not guest_form.has_changed():
+                    continue
+                candidate = guest_form.save(commit=False)
+                customer_candidate = Customer(**{
+                    field: getattr(candidate, field) for field in CUSTOMER_GUEST_FIELDS
+                })
+                if _customer_is_staying_in_another_room(customer_candidate, locked_room):
+                    guest_form.add_error(
+                        None,
+                        _("Bu misafir şu anda başka bir odada konaklıyor; aynı misafir başka odaya eklenemez."),
+                    )
+            if any(form.errors for form in formset.forms):
+                return render(request, "hotel/check_in.html", {
+                    "reservation": reservation, "plan": plan, "formset": formset,
+                    "modal": request.GET.get("modal") == "1",
+                })
+
+            for guest_form in formset.forms:
+                if not guest_form.is_valid() or not guest_form.has_changed():
+                    continue
+                guest = guest_form.save(commit=False)
+                guest.reservation = locked_reservation
+                guest.room = locked_room
+                guest.room_plan = locked_plan
+                if guest.customer_id:
+                    for field in CUSTOMER_GUEST_FIELDS:
+                        setattr(guest.customer, field, getattr(guest, field))
+                    guest.customer.save()
+                else:
+                    guest.customer = customer_from_guest(guest)
+                guest.save()
+
+            _initialize_room_statuses(locked_reservation, plans)
+            locked_plan.status = Reservation.Status.CHECKED_IN
+            locked_plan.checked_in_on = business_day.date
+            locked_plan.checked_out_on = None
+            locked_plan.checked_out_at = None
+            locked_plan.save(update_fields=["status", "checked_in_on", "checked_out_on", "checked_out_at"])
+            _sync_reservation_status(locked_reservation, plans, business_day)
+            _log_reservation_activity(
+                reservation=locked_reservation, user=request.user, room=locked_room,
+                activity_code="ODA CHECKIN",
+                description="Çok odalı rezervasyonda oda bazlı check-in",
+                old_value=Reservation.Status.RESERVED, new_value=Reservation.Status.CHECKED_IN,
+            )
+            messages.success(request, _("Oda check-in işlemi tamamlandı."))
+        if request.GET.get("modal") == "1":
+            return HttpResponse("<!doctype html><html><body><script>window.parent.postMessage({type:'otelsys-checkin-close',refresh:true}, window.location.origin);</script></body></html>")
+        return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+
+    return render(request, "hotel/check_in.html", {
+        "reservation": reservation, "plan": plan, "formset": formset,
+        "modal": request.GET.get("modal") == "1",
+    })
 
 
 @login_required

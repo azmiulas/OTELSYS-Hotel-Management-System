@@ -1175,6 +1175,38 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(payment.total_try, Decimal("125.50"))
         self.assertEqual(payment.business_date, day)
 
+    def test_master_stay_extension_is_independent_of_room_checkout_and_folio_balance(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            reservation_id="MASTER-INDEPENDENT",
+            room_count=2,
+            check_in=day - timedelta(days=2),
+            check_out=day,
+            status=Reservation.Status.CHECKED_OUT,
+        )
+        room_plan_states = list(
+            reservation.room_plans.order_by("position").values_list("status", "checked_out_on")
+        )
+        master = reservation.folios.get(kind=ReservationFolio.Kind.MASTER)
+        self.assertTrue(master.is_open)
+
+        response = self.client.post(
+            reverse("extend_folio_stay", args=[reservation.pk]),
+            {"check_out": (day + timedelta(days=2)).isoformat()},
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        reservation.refresh_from_db()
+        master.refresh_from_db()
+        self.assertEqual(reservation.check_out, day + timedelta(days=2))
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_OUT)
+        self.assertTrue(master.is_open)
+        self.assertEqual(
+            list(reservation.room_plans.order_by("position").values_list("status", "checked_out_on")),
+            room_plan_states,
+        )
+
     def test_english_missing_price_opens_folio_detail_for_price_update(self):
         reservation = self.create_reservation(
             check_in=self.business_date,
@@ -2193,6 +2225,13 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(first.status, Reservation.Status.CHECKED_IN)
         self.assertEqual(second.status, Reservation.Status.RESERVED)
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        # Simulate an older/partially migrated row: the parent is now
+        # CHECKED_IN, room 1 has an explicit status, but room 2 is still NULL.
+        # Room 2 must remain RESERVED rather than inherit the parent status.
+        second.status = None
+        second.checked_in_on = None
+        second.save(update_fields=["status", "checked_in_on"])
+        self.assertEqual(second.effective_status, Reservation.Status.RESERVED)
         self.create_saved_guest(reservation, room=self.room)
         snapshot = audit_snapshot(current_business_day())
         self.assertEqual(sum(row["room_count"] for row in snapshot["postings"]), 1)
@@ -6834,11 +6873,101 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertContains(response, '<span>Expedia</span>')
         self.assertNotContains(response, '<span>Booking.com</span>')
 
-    def test_checking_in_one_room_does_not_check_in_its_sibling(self):
-        response = self.client.post(reverse(
+    def test_room_dashboard_posts_multi_room_check_in_to_selected_room_plan(self):
+        response = self.client.get(reverse("rooms"))
+
+        self.assertEqual(response.status_code, 200)
+        check_in_url = reverse(
             "room_plan_check_in",
             args=[self.reservation.pk, self.plan_204.pk],
+        )
+        self.assertContains(response, f'href="{check_in_url}?modal=1"')
+        self.assertNotContains(
+            response,
+            f'data-check-in-url="{reverse("check_in", args=[self.reservation.pk])}?modal=1"',
+        )
+
+    def test_room_plan_check_in_form_only_loads_selected_room_guests(self):
+        Guest.objects.create(
+            reservation=self.reservation, room=self.room_205, room_plan=self.plan_205,
+            citizenship=Guest.Citizenship.FOREIGN, nationality="USA",
+            document_number="P205-ONLY", document_type="Pasaport", title="Bay",
+            last_name="OTHERROOM", first_name="GUEST",
+            birth_date=date(1990, 1, 1), marital_status="Bekar", gender="Erkek",
+        )
+        response = self.client.get(reverse(
+            "room_plan_check_in", args=[self.reservation.pk, self.plan_204.pk],
         ))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["plan"].pk, self.plan_204.pk)
+        self.assertNotContains(response, "P205-ONLY")
+        self.assertContains(response, 'name="form-TOTAL_FORMS"')
+
+    def test_room_plan_check_in_saves_guest_only_to_selected_room_and_checks_in_only_that_room(self):
+        Guest.objects.create(
+            reservation=self.reservation, room=self.room_205, room_plan=self.plan_205,
+            citizenship=Guest.Citizenship.FOREIGN, nationality="USA",
+            document_number="P205-KEEP", document_type="Pasaport", title="Bay",
+            last_name="SECOND", first_name="ROOM",
+            birth_date=date(1991, 2, 2), marital_status="Bekar", gender="Erkek",
+        )
+        response = self.client.post(
+            reverse("room_plan_check_in", args=[self.reservation.pk, self.plan_204.pk]),
+            {
+                "form-TOTAL_FORMS": "1",
+                "form-INITIAL_FORMS": "0",
+                "form-MIN_NUM_FORMS": "0",
+                "form-MAX_NUM_FORMS": "50",
+                "form-0-nationality": "USA",
+                "form-0-document_number": "P204-NEW",
+                "form-0-document_type": "Pasaport",
+                "form-0-title": "Bay",
+                "form-0-last_name": "FIRST",
+                "form-0-first_name": "ROOM",
+                "form-0-birth_date": "1992-03-03",
+                "form-0-marital_status": "Bekar",
+                "form-0-gender": "Erkek",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        guest_204 = Guest.objects.get(document_number="P204-NEW")
+        guest_205 = Guest.objects.get(document_number="P205-KEEP")
+        self.assertEqual(guest_204.room_plan_id, self.plan_204.pk)
+        self.assertEqual(guest_204.room_id, self.room_204.pk)
+        self.assertEqual(guest_205.room_plan_id, self.plan_205.pk)
+        self.assertEqual(guest_205.room_id, self.room_205.pk)
+        self.plan_204.refresh_from_db()
+        self.plan_205.refresh_from_db()
+        self.assertEqual(self.plan_204.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(self.plan_205.status, Reservation.Status.RESERVED)
+
+    def test_room_row_permissions_follow_each_room_plan_status(self):
+        self.plan_204.status = Reservation.Status.CHECKED_IN
+        self.plan_204.checked_in_on = self.business_date
+        self.plan_204.save(update_fields=["status", "checked_in_on"])
+        self.reservation.status = Reservation.Status.CHECKED_IN
+        self.reservation.save(update_fields=["status"])
+        response = self.client.get(reverse("reservation_edit", args=[self.reservation.pk]))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn(f'data-room-status="Check-in" data-position="{self.plan_204.position}"', html)
+        self.assertIn(f'data-room-status="Rezervasyon" data-position="{self.plan_205.position}"', html)
+        checked_in_row = html.split(f'data-room-status="Check-in" data-position="{self.plan_204.position}"', 1)[1].split("</tr>", 1)[0]
+        reserved_row = html.split(f'data-room-status="Rezervasyon" data-position="{self.plan_205.position}"', 1)[1].split("</tr>", 1)[0]
+        self.assertIn('name="check_out"', checked_in_row)
+        self.assertRegex(checked_in_row, r'name="board"[^>]*disabled')
+        self.assertRegex(reserved_row, r'name="board"[^>]*>')
+        self.assertNotRegex(reserved_row, r'name="board"[^>]*disabled')
+
+    def test_checking_in_one_room_does_not_check_in_its_sibling(self):
+        empty_guest_formset = {
+            "form-TOTAL_FORMS": "0", "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "50",
+        }
+        response = self.client.post(
+            reverse("room_plan_check_in", args=[self.reservation.pk, self.plan_204.pk]),
+            empty_guest_formset,
+        )
 
         self.assertEqual(response.status_code, 302)
         self.plan_204.refresh_from_db()
@@ -6851,14 +6980,18 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertEqual(self.reservation.status, Reservation.Status.CHECKED_IN)
 
     def test_sibling_room_can_be_checked_in_later_independently(self):
-        self.client.post(reverse(
-            "room_plan_check_in",
-            args=[self.reservation.pk, self.plan_204.pk],
-        ))
-        response = self.client.post(reverse(
-            "room_plan_check_in",
-            args=[self.reservation.pk, self.plan_205.pk],
-        ))
+        empty_guest_formset = {
+            "form-TOTAL_FORMS": "0", "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "50",
+        }
+        self.client.post(
+            reverse("room_plan_check_in", args=[self.reservation.pk, self.plan_204.pk]),
+            empty_guest_formset,
+        )
+        response = self.client.post(
+            reverse("room_plan_check_in", args=[self.reservation.pk, self.plan_205.pk]),
+            empty_guest_formset,
+        )
 
         self.assertEqual(response.status_code, 302)
         self.plan_204.refresh_from_db()
@@ -6935,6 +7068,57 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertEqual(personal_posting.room_plan_id, self.plan_204.pk)
         self.assertEqual(FolioMovementTransfer.objects.filter(manual_posting=personal_posting).count(), 0)
         self.assertEqual(room_plan_balance(self.plan_204), Decimal("30.00"))
+
+    def test_master_folio_print_and_invoice_use_only_transferred_movements(self):
+        self.reservation.status = Reservation.Status.CHECKED_IN
+        self.reservation.save(update_fields=["status"])
+        self.plan_204.status = Reservation.Status.CHECKED_IN
+        self.plan_204.checked_in_on = self.business_date
+        self.plan_204.save(update_fields=["status", "checked_in_on"])
+        transferred = ManualPosting.objects.create(
+            reservation=self.reservation, room_plan=self.plan_204,
+            business_date=self.business_date, created_by=self.user,
+            account=ManualPosting.Account.BREAKFAST, currency="TRY",
+            amount=Decimal("100.00"), exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"), total_currency=Decimal("100.00"),
+            total_try=Decimal("100.00"), description="MASTER aktarilan kahvalti",
+        )
+        not_transferred = ManualPosting.objects.create(
+            reservation=self.reservation, room_plan=self.plan_204,
+            business_date=self.business_date, created_by=self.user,
+            account=ManualPosting.Account.RESTAURANT, currency="TRY",
+            amount=Decimal("30.00"), exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"), total_currency=Decimal("30.00"),
+            total_try=Decimal("30.00"), description="Odada kalan kahve",
+        )
+        transfer_url = reverse("folio_transfer", args=[self.reservation.pk])
+        response = self.client.post(transfer_url, {
+            "movement": f"manual-{transferred.pk}",
+            "target_room": "master",
+            "source_room": str(self.room_204.pk),
+        })
+        self.assertEqual(response.status_code, 302)
+
+        folio_page = self.client.get(
+            reverse("room_folio", args=[self.reservation.pk]), {"folio": "master"},
+        )
+        self.assertContains(folio_page, f'href="{reverse("folio_preview", args=[self.reservation.pk])}?folio=master">')
+        self.assertContains(folio_page, f'href="{reverse("room_invoice", args=[self.reservation.pk])}?folio=master">')
+
+        preview = self.client.get(
+            reverse("folio_preview", args=[self.reservation.pk]), {"folio": "master"},
+        )
+        self.assertEqual(preview.status_code, 200)
+        self.assertContains(preview, "MASTER FOLYO")
+        self.assertContains(preview, "MASTER aktarilan kahvalti")
+        self.assertNotContains(preview, "Odada kalan kahve")
+
+        invoice = self.client.get(
+            reverse("room_invoice", args=[self.reservation.pk]), {"folio": "master"},
+        )
+        self.assertEqual(invoice.status_code, 200)
+        self.assertContains(invoice, "MASTER aktarilan kahvalti")
+        self.assertNotContains(invoice, "Odada kalan kahve")
 
     def test_single_room_reservation_does_not_offer_master_transfer(self):
         self.reservation.room_count = 1
