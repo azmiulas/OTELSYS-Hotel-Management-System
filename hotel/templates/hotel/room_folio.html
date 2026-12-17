@@ -71,7 +71,10 @@
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Provizyon" %}</button>
       </div>
     </details>
-    {% if scope_active %}<button type="button" disabled title="{% translate 'Ayrı oda çıktısı henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Folyo" %}</button><button type="button" disabled title="{% translate 'Ayrı oda faturası henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Fatura" %}</button>{% else %}<a href="{% url 'folio_preview' reservation.pk %}"><span>▤</span> {% translate "Folyo" %}</a>
+    {% if master_folio_selected %}<a href="{% url 'folio_preview' reservation.pk %}?folio=master"><span>▤</span> {% translate "Folyo" %}</a>
+    <a href="{% url 'room_invoice' reservation.pk %}?folio=master"><span>▤</span> {% translate "Fatura" %}</a>
+    {% elif scope_active %}<button type="button" disabled title="{% translate 'Ayrı oda çıktısı henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Folyo" %}</button><button type="button" disabled title="{% translate 'Ayrı oda faturası henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Fatura" %}</button>
+    {% else %}<a href="{% url 'folio_preview' reservation.pk %}"><span>▤</span> {% translate "Folyo" %}</a>
     <a href="{% url 'room_invoice' reservation.pk %}"><span>▤</span> {% translate "Fatura" %}</a>{% endif %}
     <details class="folio-menu">
       <summary><span>■</span> {% translate "İptal" %}</summary>
