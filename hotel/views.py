@@ -1608,6 +1608,8 @@ def folio_transfer(request, pk):
             if booking.pk == source_reservation.pk and room.pk == source_room_id:
                 continue
             plan = plans_by_room.get(room.pk)
+            if plan and plan.effective_status != Reservation.Status.CHECKED_IN:
+                continue
             room_folio = (
                 plan.folios.filter(kind=ReservationFolio.Kind.ROOM).first()
                 if plan else None
@@ -1683,17 +1685,27 @@ def folio_transfer(request, pk):
             except Exception:
                 logger.exception("Manual MASTER folio transfer failed: reservation=%s", pk)
                 messages.error(request, _("MASTER transferi tamamlanamadı. Kaynak hareketler değiştirilmedi."))
-            return redirect(
-                f"{reverse('folio_transfer', args=[pk])}?"
-                + "&".join(f"movement={kind}-{item_id}" for kind, item_id in selected)
-                + (f"&room={source_room_id}" if source_room_id else "")
+            retry_url = f"{reverse('folio_transfer', args=[pk])}?" + "&".join(
+                f"movement={kind}-{item_id}" for kind, item_id in selected
             )
+            if request.GET.get("modal") == "1":
+                retry_url += "&modal=1"
+            if source_room_id:
+                retry_url += f"&room={source_room_id}"
+            return redirect(retry_url)
 
         target_id = int(target_value) if target_value.isascii() and target_value.isdecimal() and len(target_value) <= 18 else None
         target_row = next((row for row in destination_rows if row["room"].pk == target_id), None)
         if target_row is None:
             messages.error(request, _("Aktif folyosu bulunan geçerli bir hedef oda seçin."))
-            return redirect(f"{reverse('folio_transfer', args=[pk])}?" + "&".join(f"movement={kind}-{item_id}" for kind, item_id in selected))
+            retry_url = f"{reverse('folio_transfer', args=[pk])}?" + "&".join(
+                f"movement={kind}-{item_id}" for kind, item_id in selected
+            )
+            if request.GET.get("modal") == "1":
+                retry_url += "&modal=1"
+            if source_room_id:
+                retry_url += f"&room={source_room_id}"
+            return redirect(retry_url)
         try:
             with transaction.atomic():
                 locked_source = get_object_or_404(Reservation.objects.select_for_update(), pk=pk, status=Reservation.Status.CHECKED_IN)
@@ -1776,7 +1788,14 @@ def folio_transfer(request, pk):
         except Exception:
             logger.exception("Folio movement transfer failed: reservation=%s target_room=%s", pk, target_id)
             messages.error(request, _("Folyo hareket transferi tamamlanamadı. Hiçbir kayıt değiştirilmedi."))
-        return redirect(f"{reverse('folio_transfer', args=[pk])}?" + "&".join(f"movement={kind}-{item_id}" for kind, item_id in selected))
+        retry_url = f"{reverse('folio_transfer', args=[pk])}?" + "&".join(
+            f"movement={kind}-{item_id}" for kind, item_id in selected
+        )
+        if request.GET.get("modal") == "1":
+            retry_url += "&modal=1"
+        if source_room_id:
+            retry_url += f"&room={source_room_id}"
+        return redirect(retry_url)
 
     selected_rows = []
     for kind, item_id in selected:
