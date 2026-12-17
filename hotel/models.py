@@ -749,6 +749,61 @@ class NightAuditPosting(models.Model):
         ]
 
 
+class FolioMovementTransfer(models.Model):
+    """Append-only allocation of an original room movement to a reservation MASTER."""
+
+    master_folio = models.ForeignKey(
+        ReservationFolio, on_delete=models.PROTECT, related_name="transfers",
+    )
+    source_room_plan = models.ForeignKey(
+        ReservationRoomPlan, on_delete=models.PROTECT, related_name="folio_transfers",
+    )
+    payment = models.ForeignKey(
+        RoomPayment, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="folio_transfers",
+    )
+    manual_posting = models.ForeignKey(
+        ManualPosting, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="folio_transfers",
+    )
+    audit_posting = models.ForeignKey(
+        NightAuditPosting, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="folio_transfers",
+    )
+    # Positive postings are debits; payments are stored as negative allocations.
+    amount_try = models.DecimalField(max_digits=14, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name="folio_movement_transfers",
+    )
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["payment"], condition=models.Q(payment__isnull=False),
+                name="one_master_transfer_per_payment",
+            ),
+            models.UniqueConstraint(
+                fields=["manual_posting"], condition=models.Q(manual_posting__isnull=False),
+                name="one_master_transfer_per_manual_posting",
+            ),
+            models.UniqueConstraint(
+                fields=["audit_posting"], condition=models.Q(audit_posting__isnull=False),
+                name="one_master_transfer_per_audit_posting",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(payment__isnull=False, manual_posting__isnull=True, audit_posting__isnull=True)
+                    | models.Q(payment__isnull=True, manual_posting__isnull=False, audit_posting__isnull=True)
+                    | models.Q(payment__isnull=True, manual_posting__isnull=True, audit_posting__isnull=False)
+                ),
+                name="folio_transfer_exactly_one_source",
+            ),
+        ]
+
+
 class ReservationActivityLog(models.Model):
     """Append-only operational history for reservation and room activity."""
 
