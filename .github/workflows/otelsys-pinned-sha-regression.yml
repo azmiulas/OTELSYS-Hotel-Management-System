@@ -2,6 +2,12 @@ name: OTELSYS pinned-SHA regression tests
 
 on:
   workflow_dispatch:
+    inputs:
+      regression_sha:
+        description: Full commit SHA to test
+        required: true
+        type: string
+        default: 1d93e5f15d454639c88068db49e31f551d76a39b
 
 permissions:
   contents: read
@@ -10,10 +16,14 @@ jobs:
   django-tests:
     runs-on: ubuntu-latest
     steps:
+      - name: Validate regression commit SHA
+        env:
+          REGRESSION_SHA: ${{ inputs.regression_sha }}
+        run: '[[ "$REGRESSION_SHA" =~ ^[0-9a-fA-F]{40}$ ]]'
       - name: Checkout exact regression-test commit
         uses: actions/checkout@v4
         with:
-          ref: 1d93e5f15d454639c88068db49e31f551d76a39b
+          ref: ${{ inputs.regression_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -27,10 +37,14 @@ jobs:
   javascript-tests:
     runs-on: ubuntu-latest
     steps:
+      - name: Validate regression commit SHA
+        env:
+          REGRESSION_SHA: ${{ inputs.regression_sha }}
+        run: '[[ "$REGRESSION_SHA" =~ ^[0-9a-fA-F]{40}$ ]]'
       - name: Checkout exact regression-test commit
         uses: actions/checkout@v4
         with:
-          ref: 1d93e5f15d454639c88068db49e31f551d76a39b
+          ref: ${{ inputs.regression_sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
