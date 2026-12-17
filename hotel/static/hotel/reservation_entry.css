@@ -3700,3 +3700,8 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 .reservation-entry .reservation-room-daily-rate-shortcut[data-daily-rate-open]:hover:not(:disabled) {
   background-color: #ffeb00 !important;
 }
+/* Reservation tab status colors: in-house = orange, not checked in = blue. */
+.reservation-tabs[data-stay-state="in-house"] > button { background: #ffb347; color: #111; }
+.reservation-tabs[data-stay-state="reserved"] > button { background: #4781b5; color: #fff; }
+.reservation-tabs[data-stay-state="in-house"] > button[aria-selected="true"] { background: #ffb347; color: #111; }
+.reservation-tabs[data-stay-state="reserved"] > button[aria-selected="true"] { background: #4781b5; color: #fff; }
