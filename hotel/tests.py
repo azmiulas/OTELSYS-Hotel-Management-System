@@ -27,7 +27,7 @@ from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate_for_date, get_tcm
 from .models import (
     BusinessDay, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
     ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan, Room, RoomDateLock,
-    RoomPayment, RoomTypeRate,
+    FolioMovementTransfer, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
     audit_snapshot, current_business_day, reservation_balance, room_plan_balance,
@@ -6752,3 +6752,35 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertEqual(self.plan_205.status, Reservation.Status.CHECKED_IN)
         self.assertEqual(self.plan_204.checked_in_on, self.business_date)
         self.assertEqual(self.plan_205.checked_in_on, self.business_date)
+
+    def test_room_checkout_keeps_room_movements_and_never_auto_transfers_to_master(self):
+        self.plan_204.status = Reservation.Status.CHECKED_IN
+        self.plan_204.checked_in_on = self.business_date
+        self.plan_204.save(update_fields=["status", "checked_in_on"])
+        posting = ManualPosting.objects.create(
+            reservation=self.reservation,
+            room_plan=self.plan_204,
+            business_date=self.business_date,
+            created_by=self.user,
+            account=ManualPosting.Account.BREAKFAST,
+            currency="TRY",
+            amount=Decimal("100.00"),
+            exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"),
+            total_currency=Decimal("100.00"),
+            total_try=Decimal("100.00"),
+            description="Misafir kahvaltısı",
+        )
+
+        response = self.client.post(reverse(
+            "room_plan_check_out",
+            args=[self.reservation.pk, self.plan_204.pk],
+        ))
+
+        self.assertEqual(response.status_code, 302)
+        self.plan_204.refresh_from_db()
+        posting.refresh_from_db()
+        self.assertEqual(self.plan_204.status, Reservation.Status.CHECKED_OUT)
+        self.assertEqual(posting.reservation_id, self.reservation.pk)
+        self.assertEqual(posting.room_plan_id, self.plan_204.pk)
+        self.assertEqual(FolioMovementTransfer.objects.count(), 0)
