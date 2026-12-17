@@ -212,12 +212,17 @@
  const walkFrame=walkDialog?.querySelector('[data-walk-in-popup-frame]');
  if(walkDialog&&walkFrame){
    const closeWalkIn=()=>{if(walkDialog.open)walkDialog.close();walkFrame.src='about:blank';};
+   window.openWalkInPopup=(url)=>{
+     if(!url)return;
+     const target=new URL(url,location.href);target.searchParams.set('modal','1');
+     walkFrame.src=target.href;
+     walkDialog.showModal();
+   };
    document.addEventListener('click',(event)=>{
      const link=event.target instanceof Element?event.target.closest('a[data-walk-in-popup]'):null;
      if(!link)return;
      event.preventDefault();event.stopImmediatePropagation();
-     const url=new URL(link.href,location.href);url.searchParams.set('modal','1');
-     walkFrame.src=url.href;walkDialog.showModal();
+     window.openWalkInPopup(link.href);
    },true);
    window.addEventListener('message',(event)=>{
      if(event.origin!==location.origin||event.source!==walkFrame.contentWindow)return;
