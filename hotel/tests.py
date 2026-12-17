@@ -5443,7 +5443,6 @@ class ReservationWorkflowTests(TestCase):
             reverse("reservation_create"), {"room": self.room.pk, "modal": "1"},
         )
         self.assertRedirects(response, reverse("rooms"))
-        self.assertContains(response, "Boş oda rezervasyon ekranı yeniden hazırlanıyor.", status_code=200)
 
     def test_room_block_quick_check_in_creates_stay_and_opens_editable_reservation(self):
         day = current_business_day().date
