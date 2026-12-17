@@ -419,9 +419,16 @@ function openRoomOnDoubleClick(card) {
     const checkInUrl = room.dataset.checkInUrl;
     if (checkInUrl && typeof window.openCheckinPopup === "function") {
       window.openCheckinPopup(checkInUrl);
+      return;
     }
   }
-  // Reservation and Walk-in room screens are temporarily retired for rebuild.
+
+  // Keep existing reservation records accessible. Only the separate legacy
+  // Walk-in creation screen is retired while its replacement is rebuilt.
+  const reservationUrl = room.dataset.reservationUrl;
+  if (reservationUrl && card.classList.contains("occupied")) {
+    window.location.assign(reservationUrl);
+  }
 }
 
 function animateRoomFile(card) {
