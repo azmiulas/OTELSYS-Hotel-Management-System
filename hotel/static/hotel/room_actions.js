@@ -443,7 +443,7 @@ function animateRoomFile(card) {
 }
 
 function selectRoom(card) {
-  document.querySelector(".room-card.is-selected")?.classList.remove("is-selected");
+  document.querySelectorAll(".room-card.is-selected").forEach(selected => selected.classList.remove("is-selected"));
   card.classList.add("is-selected");
   const roomWrap = card.closest(".room-card-wrap");
   const postingShortcut = document.querySelector("[data-posting-shortcut]");
@@ -471,6 +471,21 @@ function selectRoom(card) {
     }
   }
   roomSelectionStatus.textContent = roomSelectionStatus.dataset.message.replace("{number}", card.querySelector(".room-card-top strong").textContent);
+}
+
+function selectReservationRooms(room) {
+  const reservationId = room?.dataset.reservationId;
+  if (!reservationId) return;
+  const matchingRooms = [...document.querySelectorAll(".room-card-wrap")]
+    .filter(candidate => candidate.dataset.reservationId === reservationId);
+  const cards = matchingRooms.map(candidate => candidate.querySelector(".room-card")).filter(Boolean);
+  if (!cards.length) return;
+  // Keep the clicked room as the active operational context, while extending
+  // the existing gray selection to every room in the same reservation.
+  selectRoom(room.querySelector(".room-card") || cards[0]);
+  cards.forEach(card => card.classList.add("is-selected"));
+  roomSelectionStatus.textContent = (roomSelectionStatus.dataset.groupMessage || "Rezervasyondaki {number} oda seçildi.")
+    .replace("{number}", String(cards.length));
 }
 
 function positionStatusSubmenu(submenu) {
@@ -710,6 +725,18 @@ function initializeRoomCards(root = document) {
 
 initializeRoomCards();
 document.addEventListener("rooms:updated", (event) => initializeRoomCards(event.detail || document));
+
+document.addEventListener("click", event => {
+  const button = event.target instanceof Element
+    ? event.target.closest("[data-select-reservation-rooms]")
+    : null;
+  if (!button) return;
+  event.preventDefault();
+  const room = button.closest(".room-card-wrap");
+  selectReservationRooms(room);
+  const menu = button.closest(".room-actions");
+  if (menu) closeRoomMenu(menu);
+});
 
 // Dismiss an open room context menu as soon as the user interacts with
 // the page outside that menu (including empty dashboard space).
