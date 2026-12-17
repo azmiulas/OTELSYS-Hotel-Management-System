@@ -76,7 +76,7 @@ def create_or_update_reservation_room_plans(sender, instance, created, raw=False
         ReservationFolio.objects.using(using).get_or_create(
             reservation_id=instance.pk,
             kind=ReservationFolio.Kind.MASTER,
-            defaults={"room_plan": None},
+            defaults={"room_plan": None, "agency": instance.agency},
         )
         return
 

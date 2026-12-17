@@ -335,6 +335,7 @@ class ReservationFolio(models.Model):
         related_name="folios", null=True, blank=True,
     )
     kind = models.CharField(max_length=10, choices=Kind.choices)
+    agency = models.CharField(_("Acente"), max_length=100, blank=True)
     is_open = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     closed_at = models.DateTimeField(null=True, blank=True)

@@ -3395,7 +3395,7 @@ def active_folios(request):
 
         master, master_created = reservation.folios.get_or_create(
             kind=ReservationFolio.Kind.MASTER,
-            defaults={"room_plan": None},
+            defaults={"room_plan": None, "agency": reservation.agency},
         )
         if master and (reservation.room_count > 1 or len(plans) > 1):
             rows.append({
@@ -5661,7 +5661,7 @@ def room_folio(request, pk):
         master_folio, _created = ReservationFolio.objects.get_or_create(
             reservation=reservation,
             kind=ReservationFolio.Kind.MASTER,
-            defaults={"room_plan": None},
+            defaults={"room_plan": None, "agency": reservation.agency},
         )
         master_transfers = list(
             FolioMovementTransfer.objects.filter(master_folio=master_folio)

@@ -6720,6 +6720,48 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.plan_204.planned_guest_count = 1
         self.plan_204.save(update_fields=["planned_guest_count"])
 
+    def test_master_folio_snapshots_selected_agency_for_single_and_multi_room_reservations(self):
+        for room_count, reservation_id, agency in (
+            (1, "AGENCY-SINGLE", "Walk in"),
+            (2, "AGENCY-MULTI", "Expedia"),
+        ):
+            with self.subTest(room_count=room_count, agency=agency):
+                reservation = Reservation.objects.create(
+                    reservation_id=reservation_id,
+                    guest_first_name="Agency",
+                    guest_last_name="Snapshot",
+                    agency=agency,
+                    room=self.room_204,
+                    room_type=self.room_204.room_type,
+                    room_count=room_count,
+                    guest_count=1,
+                    check_in=self.business_date,
+                    check_out=self.business_date + timedelta(days=1),
+                )
+                master = reservation.folios.get(kind=ReservationFolio.Kind.MASTER)
+                self.assertEqual(master.agency, agency)
+
+                reservation.agency = "Changed later"
+                reservation.save(update_fields=["agency"])
+                master.refresh_from_db()
+                self.assertEqual(master.agency, agency)
+
+    def test_master_folio_screen_displays_its_saved_agency_snapshot(self):
+        self.reservation.agency = "Booking.com"
+        self.reservation.save(update_fields=["agency"])
+        master = self.reservation.folios.get(kind=ReservationFolio.Kind.MASTER)
+        master.agency = "Expedia"
+        master.save(update_fields=["agency"])
+
+        response = self.client.get(
+            reverse("room_folio", args=[self.reservation.pk]),
+            {"folio": "master"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<span>Expedia</span>')
+        self.assertNotContains(response, '<span>Booking.com</span>')
+
     def test_checking_in_one_room_does_not_check_in_its_sibling(self):
         response = self.client.post(reverse(
             "room_plan_check_in",
