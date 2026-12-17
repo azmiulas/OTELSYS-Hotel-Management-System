@@ -6871,3 +6871,34 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertEqual(posting.reservation_id, self.reservation.pk)
         self.assertEqual(posting.room_plan_id, self.plan_204.pk)
         self.assertEqual(FolioMovementTransfer.objects.filter(manual_posting=posting).count(), 1)
+
+    def test_manual_master_transfer_remains_available_after_checkout(self):
+        self.reservation.status = Reservation.Status.CHECKED_OUT
+        self.reservation.save(update_fields=["status"])
+        self.plan_204.status = Reservation.Status.CHECKED_OUT
+        self.plan_204.checked_in_on = self.business_date
+        self.plan_204.checked_out_on = self.business_date
+        self.plan_204.save(update_fields=["status", "checked_in_on", "checked_out_on"])
+        posting = ManualPosting.objects.create(
+            reservation=self.reservation,
+            room_plan=self.plan_204,
+            business_date=self.business_date,
+            created_by=self.user,
+            account=ManualPosting.Account.BREAKFAST,
+            currency="TRY",
+            amount=Decimal("75.00"),
+            exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"),
+            total_currency=Decimal("75.00"),
+            total_try=Decimal("75.00"),
+            description="Checkout sonrası şirket faturası aktarımı",
+        )
+
+        response = self.client.post(reverse("folio_transfer", args=[self.reservation.pk]), {
+            "movement": f"manual-{posting.pk}",
+            "target_room": "master",
+            "source_room": str(self.room_204.pk),
+        })
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(FolioMovementTransfer.objects.filter(manual_posting=posting).count(), 1)
