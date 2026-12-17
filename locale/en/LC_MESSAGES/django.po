@@ -1523,9 +1523,6 @@ msgstr "Save and check in"
 #: hotel/templates/hotel/group_check_in_select.html:6
 #: hotel/templates/hotel/rooms.html:7 hotel/templates/hotel/rooms.html:57
 #: hotel/templates/hotel/rooms.html:61
-msgid "Grup Check-in"
-msgstr "Group check-in"
-
 #: hotel/templates/hotel/group_check_in.html:6
 msgid "Her oda için en az bir misafir girin. Boş alanları daha sonra doldurabilirsiniz."
 msgstr "Enter at least one guest per room. Other details can be added later."
