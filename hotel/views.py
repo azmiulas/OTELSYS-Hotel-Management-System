@@ -331,8 +331,10 @@ def _room_rate_split_error(room_plan, room_plans, mapping):
     return None
 
 
-def _isolate_room_rate_plan(reservation, room_plan, room_plans, mapping):
+def _isolate_room_rate_plan(reservation, room_plan, room_plans, mapping, room_type_plan_id):
     source = mapping[room_plan.pk]
+    if source.pk != room_type_plan_id:
+        raise ValueError("Room type plan does not belong to the selected room plan.")
     if source.room_count > 1:
         position = reservation.room_type_plans.order_by("-position").values_list("position", flat=True).first() + 1
         isolated = ReservationRoomTypePlan.objects.create(
@@ -4462,7 +4464,7 @@ def reservation_room_options(request, pk):
                     price_changed = bool(price_change and price_change[2])
                     if plan_changed or price_changed:
                         # Split shared type/price data before editing this room.
-                        source = _isolate_room_rate_plan(reservation, plan, plans, rate_mapping)
+                        source = _isolate_room_rate_plan(reservation, plan, plans, rate_mapping, source.pk)
                     if source:
                         fields = []
                         if plan_changed:
