@@ -1568,3 +1568,5 @@ body.walkin-view .page{padding:0!important;margin:0!important;max-width:none!imp
 .walkin-guest-fields input,.walkin-guest-fields select{height:17px;min-width:0;width:100%;box-sizing:border-box;border:1px solid #a5b3c3;background:#fff;padding:0 3px;font:10px Tahoma,Arial,sans-serif}
 .walkin-errors{background:#fff0f0;color:#9d1111;padding:5px;margin-bottom:5px}
 @media(max-width:700px){.walkin-desktop{padding:5px}.walkin-window{width:100%;min-height:calc(100vh - 10px)}.walkin-data-panel{height:auto;grid-template-columns:1fr;gap:6px}.walkin-left-fields,.walkin-right-fields{grid-auto-rows:24px}.walkin-guest-area{width:100%;height:auto}.walkin-guest-fields{grid-template-columns:1fr 1fr}.walkin-toolbar{overflow-x:auto}.walkin-toolbar button,.walkin-toolbar a{white-space:nowrap}}
+
+.walkin-left-fields .walkin-sob{background:#f5e6c9;color:#aaa49a;font-weight:400}
