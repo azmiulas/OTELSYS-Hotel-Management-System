@@ -6286,30 +6286,22 @@ def save_folio(request, pk):
 @login_required
 @require_POST
 def extend_folio_stay(request, pk):
+    # This action extends the reservation-level MASTER stay date only.
+    # It must not depend on room check-in/out states, room assignments,
+    # room availability, or MASTER balance.
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-        if (
-            reservation.status != Reservation.Status.CHECKED_IN
-            or _has_individual_stays(reservation)
-            or len(reservation.assigned_rooms) < max(1, reservation.room_count)
-            or reservation.check_out > day.date
-        ):
-            messages.error(request, _("Yalnızca çıkış tarihi gelmiş konaklamalar uzatılabilir."))
+        form = FolioExtendStayForm(
+            request.POST, reservation=reservation, business_date=day.date,
+        )
+        if form.is_valid():
+            reservation.check_out = form.cleaned_data["check_out"]
+            reservation.save(update_fields=["check_out"])
+            messages.success(request, _("Çıkış tarihi uzatıldı."))
         else:
-            list(Room.objects.select_for_update().filter(
-                pk__in=[room.pk for room in reservation.assigned_rooms],
-            ).order_by("pk"))
-            form = FolioExtendStayForm(
-                request.POST, reservation=reservation, business_date=day.date,
-            )
-            if form.is_valid():
-                reservation.check_out = form.cleaned_data["check_out"]
-                reservation.save(update_fields=["check_out"])
-                messages.success(request, _("Çıkış tarihi uzatıldı."))
-            else:
-                for error in form.errors.get("check_out", []):
-                    messages.error(request, error)
+            for error in form.errors.get("check_out", []):
+                messages.error(request, error)
     return redirect("room_folio", pk=pk)
 
 
