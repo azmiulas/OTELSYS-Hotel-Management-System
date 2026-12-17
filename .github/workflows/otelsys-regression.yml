@@ -5,6 +5,7 @@ on:
     branches:
       - feature/gfiyat-draft-live-current
       - azmiulas-django-web-migration
+      - fix/manual-master-transfer-only
   pull_request:
     branches:
       - azmiulas-django-web-migration
