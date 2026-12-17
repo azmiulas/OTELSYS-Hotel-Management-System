@@ -2189,6 +2189,46 @@ class ReservationWorkflowTests(TestCase):
         shared.refresh_from_db()
         self.assertEqual(shared.room_count, 1)
 
+    def test_room_type_number_and_guest_count_are_saved_independently(self):
+        shared = ReservationRoomTypePlan.objects.create(
+            reservation=self.reservation, position=1, room_type="STD",
+            room_count=2, guest_count=2, price=Decimal("120.00"), currency="TRY",
+        )
+        self.plan_204.room_type_plan = shared
+        self.plan_205.room_type_plan = shared
+        ReservationRoomPlan.objects.bulk_update(
+            [self.plan_204, self.plan_205], ["room_type_plan"],
+        )
+        new_room = Room.objects.get(number="203")
+        screen_url = reverse("reservation_screen", args=[self.reservation.pk])
+        options_url = reverse("reservation_room_options", args=[self.reservation.pk])
+        page = self.client.get(screen_url)
+        response = self.client.post(options_url, {
+            "return_screen": "1",
+            "signature": page.context["room_options_signature"],
+            "room_plan_id": [str(self.plan_204.pk), str(self.plan_205.pk)],
+            "assigned_room_id": [str(new_room.pk), str(self.room_205.pk)],
+            "room_type": ["TWN", "STD"],
+            "room_guest_count": ["1", "1"],
+            "board": ["RO", "RO"],
+            "credit_type": ["standard", "standard"],
+            "payment_type": ["self_payment", "self_payment"],
+            "check_in": [self.reservation.check_in.isoformat()] * 2,
+            "check_out": [self.reservation.check_out.isoformat()] * 2,
+        })
+        self.assertRedirects(response, screen_url + "?tab=rooms")
+        self.plan_204.refresh_from_db()
+        self.plan_205.refresh_from_db()
+        first_type = self.plan_204.room_type_plan
+        second_type = self.plan_205.room_type_plan
+        self.assertNotEqual(first_type.pk, second_type.pk)
+        self.assertEqual((first_type.room_type, first_type.room_count, first_type.guest_count), ("TWN", 1, 1))
+        self.assertEqual((second_type.room_type, second_type.room_count, second_type.guest_count), ("STD", 1, 1))
+        self.assertEqual(self.plan_204.room_id, new_room.pk)
+        self.assertEqual(self.plan_205.room_id, self.room_205.pk)
+        self.assertEqual(self.plan_204.planned_guest_count, 1)
+        self.assertEqual(self.plan_205.planned_guest_count, 1)
+
     def test_room_options_are_independent_and_reject_stale_forms(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, room_count=2, board="RO",
