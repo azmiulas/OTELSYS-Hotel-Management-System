@@ -6085,20 +6085,6 @@ class ReservationWorkflowTests(TestCase):
             ("", "", "", ""),
         )
 
-    def test_group_check_in_allows_optional_address_birthplace_and_registry(self):
-        reservation = self.create_reservation()
-        data = {"reservation": [reservation.pk]}
-        data.update(self.guest_formset(
-            self.guest_data(nationality="TC", turkish_identity_number="12345678901",
-                            residence_address="", birthplace="", registry_province="", registry_district=""),
-            prefix=f"reservation-{reservation.pk}", initial_forms=1,
-        ))
-        response = self.client.post(reverse("group_check_in"), data)
-        self.assertRedirects(response, reverse("rooms"))
-        reservation.refresh_from_db()
-        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
-        self.assertEqual(reservation.guests.count(), 1)
-
     def test_multiple_guests_at_check_in_and_add_guest_later(self):
         reservation = self.create_reservation()
         url = reverse("check_in", args=[reservation.pk])
@@ -6196,42 +6182,18 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.guests.count(), 1)
         self.assertEqual(len(self.client.get(url).context["formset"].forms), 2)
 
-    def test_group_check_in_shows_person_count_and_saves_each_room(self):
-        first = self.create_reservation(guest_count=2)
-        second = self.create_reservation(
-            reservation_id="1001", room=Room.objects.get(number="100B"), guest_count=1,
-        )
-        url = reverse("group_check_in")
-        response = self.client.get(url, {"reservation": [first.pk, second.pk]})
-        self.assertEqual([len(group["formset"].forms) for group in response.context["groups"]], [2, 1])
 
-        data = {"reservation": [first.pk, second.pk]}
-        data.update(self.guest_formset(self.guest_data(), {}, prefix=f"reservation-{first.pk}", initial_forms=1))
-        data.update(self.guest_formset(self.guest_data(first_name="Mina"), prefix=f"reservation-{second.pk}", initial_forms=1))
-        response = self.client.post(url, data)
-        self.assertRedirects(response, reverse("rooms"))
+    def test_individual_room_check_in_does_not_check_in_other_room(self):
+        first = self.create_reservation(guest_count=1)
+        second = self.create_reservation(reservation_id="1001", room=Room.objects.get(number="100B"), guest_count=1)
+        response = self.client.post(reverse("check_in", args=[first.pk]), self.guest_formset(self.guest_data()))
+        self.assertRedirects(response, reverse("reservation_detail", args=[first.pk]))
         first.refresh_from_db()
         second.refresh_from_db()
         self.assertEqual(first.status, Reservation.Status.CHECKED_IN)
-        self.assertEqual(second.status, Reservation.Status.CHECKED_IN)
-        self.assertEqual(first.checked_in_on, self.business_date)
-        self.assertEqual(second.checked_in_on, self.business_date)
-        self.assertEqual(first.guests.count(), 1)
-        self.assertEqual(second.guests.count(), 1)
-
-    def test_group_check_in_saves_nothing_when_any_room_is_invalid(self):
-        first = self.create_reservation()
-        second = self.create_reservation(reservation_id="1001", room=Room.objects.get(number="100B"))
-        data = {"reservation": [first.pk, second.pk]}
-        data.update(self.guest_formset(self.guest_data(), prefix=f"reservation-{first.pk}", initial_forms=1))
-        data.update(self.guest_formset(self.guest_data(first_name=""), prefix=f"reservation-{second.pk}", initial_forms=1))
-        response = self.client.post(reverse("group_check_in"), data)
-        self.assertEqual(response.status_code, 200)
-        first.refresh_from_db()
-        second.refresh_from_db()
-        self.assertEqual(first.status, Reservation.Status.RESERVED)
         self.assertEqual(second.status, Reservation.Status.RESERVED)
-        self.assertEqual(Guest.objects.count(), 0)
+        self.assertEqual(first.guests.count(), 1)
+        self.assertEqual(second.guests.count(), 0)
 
     def test_check_in_rejects_an_occupied_room(self):
         self.create_reservation(status=Reservation.Status.CHECKED_IN)
@@ -6244,35 +6206,6 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
         self.assertFalse(reservation.guests.exists())
 
-    def test_group_selection_rejects_same_room_twice(self):
-        first = self.create_reservation()
-        second = self.create_reservation(reservation_id="1001")
-        response = self.client.get(
-            reverse("group_check_in"), {"reservation": [first.pk, second.pk]}, follow=True,
-        )
-        self.assertRedirects(response, reverse("group_check_in"))
-        self.assertContains(response, "Aynı odadan yalnızca bir rezervasyon seçebilirsiniz.")
-
-    def test_group_check_in_rejects_occupied_room_without_partial_save(self):
-        self.create_reservation(status=Reservation.Status.CHECKED_IN)
-        first = self.create_reservation(reservation_id="1001")
-        second = self.create_reservation(reservation_id="1002", room=Room.objects.get(number="100B"))
-        data = {"reservation": [first.pk, second.pk]}
-        data.update(self.guest_formset(self.guest_data(), prefix=f"reservation-{first.pk}", initial_forms=1))
-        data.update(self.guest_formset(self.guest_data(), prefix=f"reservation-{second.pk}", initial_forms=1))
-        response = self.client.post(reverse("group_check_in"), data)
-        self.assertRedirects(response, reverse("group_check_in"))
-        first.refresh_from_db()
-        second.refresh_from_db()
-        self.assertEqual(first.status, Reservation.Status.RESERVED)
-        self.assertEqual(second.status, Reservation.Status.RESERVED)
-        self.assertFalse(Guest.objects.exists())
-
-    def test_group_check_in_is_not_available_without_login(self):
-        self.client.logout()
-        response = self.client.get(reverse("group_check_in"))
-        self.assertRedirects(response, f"{reverse('login')}?next={reverse('group_check_in')}")
-
     def test_room_actions_match_reservation_status(self):
         reservation = self.create_reservation()
         response = self.client.get(reverse("rooms"))
@@ -6281,7 +6214,6 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Walk-in (rezervasyon oluştur)")
         self.assertContains(response, 'data-room-selection-status role="status"')
         self.assertNotContains(response, "Grup Check-in")
-        self.assertNotContains(response, reverse("group_check_in"))
 
     def test_room_card_marks_only_pending_arrivals_today_with_b(self):
         business_day = current_business_day()
