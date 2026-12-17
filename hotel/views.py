@@ -7504,8 +7504,12 @@ def group_check_in(request):
             }
 
             invalid = False
+            dirty_rooms = []
             for plan in plans:
                 reservation = locked_reservations.get(plan.reservation_id)
+                room = locked_rooms[plan.room_id]
+                if room.housekeeping_status != Room.HousekeepingStatus.CLEAN:
+                    dirty_rooms.append(room.number)
                 if (
                     reservation is None
                     or reservation.status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT)
@@ -7514,12 +7518,19 @@ def group_check_in(request):
                     or plan.effective_check_in > day.date
                     or plan.effective_check_out <= day.date
                     or not room_available_for_stay(
-                        locked_rooms[plan.room_id], plan.effective_check_in,
+                        room, plan.effective_check_in,
                         plan.effective_check_out, ignore_reservation_id=reservation.pk,
                     )
                 ):
                     invalid = True
-                    break
+            if dirty_rooms:
+                room_list = ", ".join(sorted(set(dirty_rooms)))
+                messages.warning(
+                    request,
+                    _("ODALAR CHECK-IN İÇİN HAZIR DEĞİL! Kirli veya hazır olmayan odalar: %(rooms)s. Lütfen odalar hazırlandıktan sonra tekrar deneyin. Hiçbir odaya check-in yapılmadı.")
+                    % {"rooms": room_list},
+                )
+                return redirect("group_check_in")
             if invalid:
                 messages.error(request, _("Seçilen odalardan en az biri check-in için uygun değil. Hiçbir odaya işlem uygulanmadı."))
                 return redirect("group_check_in")
