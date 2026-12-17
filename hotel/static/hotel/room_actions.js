@@ -431,8 +431,43 @@ function openRoomOnDoubleClick(card) {
 
   const reservationUrl = room.dataset.reservationUrl;
   if (reservationUrl) {
-    window.open(reservationUrl, "_blank", "noopener");
+    if (reservationUrl.includes("/reservations/new") || reservationUrl.includes("reservation_create")) {
+      openWalkInPopup(reservationUrl);
+    } else {
+      window.open(reservationUrl, "_blank", "noopener");
+    }
   }
+}
+
+function openWalkInPopup(url) {
+  let dialog = document.querySelector("[data-walkin-popup]");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.className = "walkin-popup-dialog";
+    dialog.dataset.walkinPopup = "";
+    dialog.innerHTML = `
+      <div class="walkin-popup-frame">
+        <button type="button" class="walkin-popup-close" aria-label="Kapat" data-walkin-popup-close>×</button>
+        <iframe title="Walk-in ekranı" data-walkin-popup-frame></iframe>
+      </div>`;
+    document.body.append(dialog);
+    dialog.querySelector("[data-walkin-popup-close]").addEventListener("click", () => {
+      dialog.close();
+      dialog.querySelector("iframe").src = "about:blank";
+    });
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) {
+        dialog.close();
+        dialog.querySelector("iframe").src = "about:blank";
+      }
+    });
+    dialog.addEventListener("close", () => {
+      dialog.querySelector("iframe").src = "about:blank";
+    });
+  }
+  const frame = dialog.querySelector("iframe");
+  frame.src = url;
+  dialog.showModal();
 }
 
 function animateRoomFile(card) {
