@@ -1,35 +1,79 @@
 {% extends "hotel/base.html" %}
 {% load i18n %}
-{% block title %}Walk-in · OTELSYS{% endblock %}
+{% block title %}WALK-IN EKRANI · OTELSYS{% endblock %}
 {% block content %}
-<section class="walkin-page">
-  <header class="walkin-heading"><div><p>ÖN BÜRO</p><h1>WALK-IN EKRANI</h1></div><span>Yeni konaklama kaydı</span></header>
-  <form method="post" class="walkin-form">
-    {% csrf_token %}
-    {% if form.non_field_errors %}<div class="entry-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-    <div class="walkin-top-grid">
-      <label>REZ NO<input value="OTOMATİK" readonly class="walkin-fixed walkin-resno"></label>
-      <label>ODA<input value="{{ room.number }}" readonly class="walkin-fixed walkin-room"></label>
-      <label>Adı Soyadı{{ form.guest_first_name }}{{ form.guest_last_name }}</label>
-      <label>Acente{{ form.agency }}</label>
-      <label>Check-in Tarih<input value="{{ business_day|date:'d.m.Y' }}" readonly class="walkin-fixed walkin-beige"></label>
-      <label>Check-in Saat<input value="{{ business_time|time:'H:i' }}" readonly class="walkin-fixed walkin-beige"></label>
-      <label>Check-out{{ form.check_out }}</label>
-      <label>Fiyat{{ form.price }}</label>
-      <label>Döviz{{ form.currency }}</label>
-      <label>SOB<input value="WALKIN" readonly class="walkin-fixed walkin-sob"></label>
-      <label>Pansiyon Tip{{ form.board }}</label>
-      <label>Telefon{{ form.phone }}</label>
-      <label>E-posta{{ form.email }}</label>
-    </div>
-    <input type="hidden" name="room" value="{{ room.pk }}">
-    <input type="hidden" name="room_type" value="{{ room.room_type }}">
-    <input type="hidden" name="room_count" value="1">
-    <input type="hidden" name="guest_count" value="1">
-    <input type="hidden" name="children_count" value="0">
-    <input type="hidden" name="check_in" value="{{ business_day|date:'Y-m-d' }}">
-    <div class="walkin-note">Misafir kimlik ve detay formu, mevcut check-in misafir formuyla aynı yapıda sonraki aşamada eklenecek.</div>
-    <footer><a class="button secondary" href="{% url 'rooms' %}">Vazgeç</a><button class="button primary" type="submit">Kaydet</button></footer>
-  </form>
-</section>
+<main class="walkin-desktop">
+  <section class="walkin-window" aria-label="WALK-IN EKRANI">
+    <header class="walkin-titlebar"><span class="walkin-title-mark">✎</span><span>WALK-IN EKRANI</span><span class="walkin-window-controls">—　□　×</span></header>
+    <nav class="walkin-toolbar">
+      <button type="submit" form="walkin-form">▣ Onayla/Kapat</button>
+      <button type="button">♟ Yemek Planı</button>
+      <button type="button">◉ Onayla / Rapor</button>
+      <button type="button">▤ Not</button>
+      <a href="{% url 'rooms' %}">✖ Kapat</a>
+    </nav>
+    <form id="walkin-form" method="post" class="walkin-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="walkin-errors">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="walkin-data-panel">
+        <div class="walkin-left-fields">
+          <label>REZ NO<input value="{{ reservation_number|default:'OTOMATİK' }}" readonly class="walkin-fixed walkin-resno"></label>
+          <label>ODA<input value="{{ room.number }}" readonly class="walkin-fixed walkin-room"></label>
+          <label>Adı Soyadı/Grup{{ form.guest_first_name }}{{ form.guest_last_name }}</label>
+          <label>Checkin<input value="{{ business_day|date:'d.m.Y' }}" readonly class="walkin-fixed walkin-beige"></label>
+          <label>Kaç Gün{{ form.stay_days }}</label>
+          <label>Checkout{{ form.check_out }}</label>
+          <label>Pansiyon Tip{{ form.board }}</label>
+          <label>Ödeme Tip{{ form.payment_type }}</label>
+          <label>Kredi Tip{{ form.credit_type }}</label>
+          <label>Fiyat Statü{{ form.booking_status }}</label>
+        </div>
+        <div class="walkin-right-fields">
+          <label>Acente{{ form.agency }}</label>
+          <label>Fiyat Ad<input value="1" readonly class="walkin-fixed walkin-beige"></label>
+          <label>Fiyat<div class="walkin-price-row">{{ form.price }}{{ form.currency }}<button type="button" class="walkin-rate-button">R</button><button type="button" class="walkin-rate-button">F</button></div></label>
+          <label>Açıklama{{ form.reservation_description }}</label>
+          <label>Çıkış{{ form.check_out_time }}</label>
+          <label>Özel Kod{{ form.agency_reference }}</label>
+          <label>Rezervasyon Grup{{ form.reservation_group }}</label>
+          <label>Uyruk{{ form.origin_country }}</label>
+          <div class="walkin-counts">
+            <label>Yetişkin<input type="number" name="guest_count" min="1" value="{{ form.guest_count.value|default:1 }}"></label>
+            <label>Bebek Adet<input type="number" name="infant_count" min="0" value="0"></label>
+            <label>Yaşlı Adet<input type="number" name="elderly_count" min="0" value="0"></label>
+            <label>Çocuk 1<input type="number" name="children_count" min="0" value="0"></label>
+            <label>Çocuk 2<input type="number" name="child2_count" min="0" value="0"></label>
+            <label>Çocuk 3<input type="number" name="child3_count" min="0" value="0"></label>
+          </div>
+        </div>
+      </div>
+      <div class="walkin-guest-area">
+        <div class="walkin-guest-heading"><span>✎</span><strong>Detay Gir</strong></div>
+        <div class="walkin-guest-fields">
+          <label>Uyruk<select disabled><option>TC</option></select></label>
+          <label>TC Kimlik No<input disabled></label>
+          <label>Kimlik No<input disabled></label>
+          <label>Kimlik Tip<select disabled><option>Pasaport</option></select></label>
+          <label>Ünvan<select disabled><option>Bay</option></select></label>
+          <label>Soyad<input value="{{ form.guest_last_name.value|default:'' }}" disabled></label>
+          <label>Ad<input value="{{ form.guest_first_name.value|default:'' }}" disabled></label>
+          <label>Doğum Tarihi<input disabled></label>
+          <label>Medeni Hal<select disabled><option>Bekar</option></select></label>
+          <label>Cinsiyet<select disabled><option>Erkek</option></select></label>
+          <label>İkamet<input disabled></label>
+          <label>Doğum Yeri<input disabled></label>
+          <label>Nüfus İl<select disabled></select></label>
+          <label>Nüfus İlçe<select disabled></select></label>
+        </div>
+      </div>
+      <input type="hidden" name="room" value="{{ room.pk }}">
+      <input type="hidden" name="room_type" value="{{ room.room_type }}">
+      <input type="hidden" name="room_count" value="1">
+      <input type="hidden" name="children_count" value="0">
+      <input type="hidden" name="check_in" value="{{ business_day|date:'Y-m-d' }}">
+      <input type="hidden" name="check_in_time" value="{{ business_time|time:'H:i' }}">
+      <input type="hidden" name="source" value="walk_in">
+    </form>
+  </section>
+</main>
 {% endblock %}
