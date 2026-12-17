@@ -3700,3 +3700,35 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 .reservation-entry .reservation-room-daily-rate-shortcut[data-daily-rate-open]:hover:not(:disabled) {
   background-color: #ffeb00 !important;
 }
+
+
+/* Multi-room reservation rows: yellow = checked-in/fixed, blue = reserved/editable. */
+.reservation-rooms-panel [data-room-assignment-rows] tr[data-room-stay] > td {
+  border-top: 2px solid #2868b5;
+  border-bottom: 2px solid #2868b5;
+  background: #eaf2ff;
+}
+.reservation-rooms-panel [data-room-assignment-rows] tr[data-room-stay] > td:first-child {
+  border-left: 3px solid #2868b5;
+}
+.reservation-rooms-panel [data-room-assignment-rows] tr[data-room-stay] > td:last-child {
+  border-right: 3px solid #2868b5;
+}
+.reservation-rooms-panel [data-room-assignment-rows] tr[data-room-stay][data-room-status="Check-in"] > td {
+  border-top: 3px solid #f2c500;
+  border-bottom: 3px solid #f2c500;
+  background: #fff8d8;
+}
+.reservation-rooms-panel [data-room-assignment-rows] tr[data-room-stay][data-room-status="Check-in"] > td:first-child {
+  border-left: 3px solid #f2c500;
+}
+.reservation-rooms-panel [data-room-assignment-rows] tr[data-room-stay][data-room-status="Check-in"] > td:last-child {
+  border-right: 3px solid #f2c500;
+}
+/* Daily-rate editing stays available and visually blue in both row states. */
+.reservation-rooms-panel [data-room-assignment-rows] tr[data-room-stay] [data-room-daily-rate-open] {
+  border: 2px solid #2868b5 !important;
+  background: #ffe500 !important;
+  color: #111 !important;
+  font-weight: 700;
+}
