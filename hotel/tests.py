@@ -6512,6 +6512,12 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Grup Check-in")
         self.assertContains(response, reverse("group_check_in"))
 
+    def test_checked_in_room_card_opens_its_own_folio_not_reservation_editor(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        response = self.client.get(reverse("rooms"))
+        folio_url = f"{reverse('room_folio', args=[reservation.pk])}?room={reservation.room.pk}"
+        self.assertContains(response, f'data-folio-url="{folio_url}"')
+
     def test_room_card_marks_only_pending_arrivals_today_with_b(self):
         business_day = current_business_day()
         business_day.date = self.today
