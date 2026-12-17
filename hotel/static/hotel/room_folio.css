@@ -2441,3 +2441,8 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
   color: #174f88 !important;
   -webkit-text-fill-color: #174f88 !important;
 }
+/* Guest card: in-house guest rows are yellow; guests not checked in remain blue. */
+.guest-table tbody tr.guest-stay-in-house:not(.guest-row-active) td { background: #ffe500; color: #111; }
+.guest-table tbody tr.guest-stay-in-house:not(.guest-row-active) td a { color: #111; }
+.guest-table tbody tr.guest-stay-reserved:not(.guest-row-active) td { background: #4781b5; color: #fff; }
+.guest-table tbody tr.guest-stay-reserved:not(.guest-row-active) td a { color: #fff; }
