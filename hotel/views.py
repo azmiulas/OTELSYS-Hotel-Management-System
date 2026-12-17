@@ -3251,20 +3251,56 @@ def active_folios(request):
         "room_plans__room", "additional_room_assignments__room",
     ).order_by("reservation_id", "pk")
     rows = []
+    from .folio_services import master_folio_balance
+    from .models import ReservationFolio
     for reservation in reservations:
-        balance = reservation_balance(reservation)
         assigned_rooms = list(reservation.assigned_rooms)
-        rows.append({
-            "reservation": reservation,
-            "folio_number": f"{reservation.reservation_id}-01",
-            "folio_type": "ODA",
-            "description": f"{reservation.guest_first_name} {reservation.guest_last_name}".strip(),
-            "room_names": ", ".join(room.number for room in assigned_rooms),
-            "check_in": reservation.check_in,
-            "check_out": reservation.check_out,
-            "room_count": len(assigned_rooms) or reservation.room_count,
-            "balance": balance,
-        })
+        plans = list(
+            reservation.room_plans.filter(room_id__isnull=False).select_related("room").order_by("position")
+        )
+        description = f"{reservation.guest_first_name} {reservation.guest_last_name}".strip()
+        if plans:
+            for plan in plans:
+                rows.append({
+                    "reservation": reservation,
+                    "folio_number": (
+                        f"{reservation.reservation_id}-01" if len(plans) == 1
+                        else f"ODA · {plan.room.number}"
+                    ),
+                    "folio_type": "ODA",
+                    "description": description,
+                    "room_names": plan.room.number,
+                    "check_in": plan.effective_check_in,
+                    "check_out": plan.effective_check_out,
+                    "room_count": 1,
+                    "balance": room_plan_balance(plan),
+                })
+        else:
+            rows.append({
+                "reservation": reservation,
+                "folio_number": f"{reservation.reservation_id}-01",
+                "folio_type": "ODA",
+                "description": description,
+                "room_names": ", ".join(room.number for room in assigned_rooms),
+                "check_in": reservation.check_in,
+                "check_out": reservation.check_out,
+                "room_count": len(assigned_rooms) or reservation.room_count,
+                "balance": reservation_balance(reservation),
+            })
+
+        master = reservation.folios.filter(kind=ReservationFolio.Kind.MASTER).first()
+        if master:
+            rows.append({
+                "reservation": reservation,
+                "folio_number": f"{reservation.reservation_id}-02",
+                "folio_type": "MASTER",
+                "description": description,
+                "room_names": ", ".join(room.number for room in assigned_rooms),
+                "check_in": reservation.check_in,
+                "check_out": reservation.check_out,
+                "room_count": len(assigned_rooms) or reservation.room_count,
+                "balance": master_folio_balance(master),
+            })
     desk_folios = [
         {"number": "1-00", "description": _("Peşin Folyo")},
         {"number": "2-00", "description": _("Telefon Folyo")},
