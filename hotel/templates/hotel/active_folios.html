@@ -34,7 +34,7 @@
   };
   filters.forEach((item) => item.addEventListener("change", applyFilters));
   rows.forEach((row) => {
-    const open = () => { if (row.dataset.folioUrl) window.location.href = row.dataset.folioUrl; };
+    const open = () => { if (row.dataset.folioUrl) window.open(row.dataset.folioUrl, "_blank", "noopener"); };
     row.addEventListener("click", open);
     row.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); }
