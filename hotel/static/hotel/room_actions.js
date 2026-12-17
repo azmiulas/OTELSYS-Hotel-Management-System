@@ -1,3 +1,11 @@
+window.addEventListener("message", event => {
+  if (event.data?.type !== "otelsys-walkin-close") return;
+  const dialog = document.querySelector("[data-walkin-popup]");
+  if (!dialog?.open) return;
+  dialog.close();
+  const frame = dialog.querySelector("iframe");
+  if (frame) frame.src = "about:blank";
+});
 const roomMenus = () => document.querySelectorAll(".room-actions");
 const menuPanel = menu => menu?.querySelector(".room-actions-menu");
 function closeRoomMenu(menu) {
@@ -447,14 +455,9 @@ function openWalkInPopup(url) {
     dialog.dataset.walkinPopup = "";
     dialog.innerHTML = `
       <div class="walkin-popup-frame">
-        <button type="button" class="walkin-popup-close" aria-label="Kapat" data-walkin-popup-close>×</button>
         <iframe title="Walk-in ekranı" data-walkin-popup-frame></iframe>
       </div>`;
     document.body.append(dialog);
-    dialog.querySelector("[data-walkin-popup-close]").addEventListener("click", () => {
-      dialog.close();
-      dialog.querySelector("iframe").src = "about:blank";
-    });
     dialog.addEventListener("click", event => {
       if (event.target === dialog) {
         dialog.close();
