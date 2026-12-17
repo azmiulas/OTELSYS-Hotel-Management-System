@@ -54,9 +54,15 @@ def room_plan_balance(room_plan):
         + (manual_postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
         - (payments.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
     )
-    transferred = FolioMovementTransfer.objects.filter(
-        source_room_plan=room_plan,
-    ).aggregate(total=Sum("amount_try"))["total"] or Decimal("0")
+    transfers = FolioMovementTransfer.objects.filter(source_room_plan=room_plan)
+    if reservation.opening_balance_at:
+        from django.db.models import Q
+        transfers = transfers.filter(
+            Q(payment__created_at__gt=reservation.opening_balance_at)
+            | Q(manual_posting__created_at__gt=reservation.opening_balance_at)
+            | Q(audit_posting__audit__completed_at__gt=reservation.opening_balance_at)
+        )
+    transferred = transfers.aggregate(total=Sum("amount_try"))["total"] or Decimal("0")
     return gross_balance - transferred
 
 
