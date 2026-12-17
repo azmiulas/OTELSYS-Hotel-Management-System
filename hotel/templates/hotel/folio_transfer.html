@@ -35,6 +35,7 @@
     {% csrf_token %}
     {% for value in selected_values %}<input type="hidden" name="movement" value="{{ value }}">{% endfor %}
     <input type="hidden" name="target_room" data-target-room>
+    <input type="hidden" name="source_room" value="{{ request.GET.room }}">
     <div class="folio-transfer-table-wrap">
       <table class="folio-transfer-table">
         <thead><tr>
