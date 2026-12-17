@@ -1590,6 +1590,12 @@ def folio_transfer(request, pk):
 
     source_room_value = request.GET.get("room", request.POST.get("source_room", ""))
     source_room_id = int(source_room_value) if source_room_value.isascii() and source_room_value.isdecimal() and len(source_room_value) <= 18 else None
+    if source_room_id is None:
+        source_plan_value = request.GET.get("room_plan", "")
+        if source_plan_value.isascii() and source_plan_value.isdecimal() and len(source_plan_value) <= 18:
+            source_room_id = ReservationRoomPlan.objects.filter(
+                pk=int(source_plan_value), reservation=source_reservation,
+            ).values_list("room_id", flat=True).first()
     destination_rows = []
     active_bookings = Reservation.objects.filter(
         status=Reservation.Status.CHECKED_IN,

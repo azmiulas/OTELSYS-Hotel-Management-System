@@ -38,8 +38,11 @@ transferMenuButton?.addEventListener("click", () => {
   if (!values.length || !transferDialog || !transferFrame) return;
   const transferPath = window.location.pathname.replace(/\/$/, "") + "/transfer/";
   const url = new URL(transferPath, window.location.href);
-  const sourceRoom = new URL(window.location.href).searchParams.get("room");
+  const pageParams = new URL(window.location.href).searchParams;
+  const sourceRoom = pageParams.get("room");
+  const sourceRoomPlan = pageParams.get("room_plan");
   if (sourceRoom) url.searchParams.set("room", sourceRoom);
+  if (sourceRoomPlan) url.searchParams.set("room_plan", sourceRoomPlan);
   url.searchParams.set("modal", "1");
   values.forEach((value) => url.searchParams.append("movement", value));
   transferFrame.src = url.href;
