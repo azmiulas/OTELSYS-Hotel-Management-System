@@ -28,8 +28,8 @@ let storageAvailable = true;
 
 const cancelDialog = document.querySelector("[data-folio-cancel-dialog]");
 const cancelForm = cancelDialog?.querySelector("[data-folio-cancel-form]");
-const cancelMenuButton = movementMenu.querySelector("[data-movement-cancel]");
-const transferMenuButton = movementMenu.querySelector("[data-movement-transfer]");
+const cancelMenuButton = movementMenu?.querySelector?.("[data-movement-cancel]");
+const transferMenuButton = movementMenu?.querySelector?.("[data-movement-transfer]");
 const transferDialog = document.querySelector("[data-folio-transfer-dialog]");
 const transferFrame = transferDialog?.querySelector("[data-folio-transfer-frame]");
 transferMenuButton?.addEventListener("click", () => {
