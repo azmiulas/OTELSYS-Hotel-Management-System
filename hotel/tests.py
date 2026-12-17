@@ -6908,6 +6908,7 @@ class MultiRoomIndependentCheckInTests(TestCase):
             "room_plan_check_in", args=[self.reservation.pk, self.plan_204.pk],
         ))
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["X-Frame-Options"], "SAMEORIGIN")
         self.assertEqual(response.context["plan"].pk, self.plan_204.pk)
         self.assertNotContains(response, "P205-ONLY")
         self.assertContains(response, 'name="form-TOTAL_FORMS"')
