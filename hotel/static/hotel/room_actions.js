@@ -422,6 +422,14 @@ function openRoomOnDoubleClick(card) {
       return;
     }
   }
+  // Empty rooms must use the existing Walk-in form popup, not the
+  // reservation-screen iframe (which caused the misleading fallback).
+  if (card.classList.contains("free") && !room.dataset.reserved && room.dataset.walkInUrl) {
+    if (typeof window.openWalkInPopup === "function") {
+      window.openWalkInPopup(room.dataset.walkInUrl);
+      return;
+    }
+  }
   const reservationUrl = room.dataset.reservationUrl || card.href;
   if (reservationUrl && typeof window.openReservationDialog === "function") {
     const link = document.createElement("a");
