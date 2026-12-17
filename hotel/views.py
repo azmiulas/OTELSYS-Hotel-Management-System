@@ -7022,13 +7022,12 @@ def room_plan_check_in(request, pk, room_plan_id):
                     guest.customer = customer_from_guest(guest)
                 guest.save()
 
-            _initialize_room_statuses(locked_reservation, plans)
+            # Do not initialize sibling room plans during a room-only check-in.
             locked_plan.status = Reservation.Status.CHECKED_IN
             locked_plan.checked_in_on = business_day.date
             locked_plan.checked_out_on = None
             locked_plan.checked_out_at = None
             locked_plan.save(update_fields=["status", "checked_in_on", "checked_out_on", "checked_out_at"])
-            _sync_reservation_status(locked_reservation, plans, business_day)
             _log_reservation_activity(
                 reservation=locked_reservation, user=request.user, room=locked_room,
                 activity_code="ODA CHECKIN",
@@ -7084,7 +7083,6 @@ def room_plan_check_out(request, pk, room_plan_id):
             messages.error(request, _("Oda durumu değişti; check-out yapılamadı."))
         else:
             room = Room.objects.select_for_update().get(pk=plan.room_id)
-            _initialize_room_statuses(reservation, plans)
             plan.status = Reservation.Status.CHECKED_OUT
             plan.checked_out_on = day.date
             plan.checked_out_at = timezone.now()
@@ -7092,7 +7090,6 @@ def room_plan_check_out(request, pk, room_plan_id):
             room.housekeeping_status = Room.HousekeepingStatus.DIRTY
             room.housekeeping_updated_at = timezone.now()
             room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
-            _sync_reservation_status(reservation, plans, day)
             messages.success(request, _("Oda check-out işlemi tamamlandı."))
     return redirect("rooms")
 
