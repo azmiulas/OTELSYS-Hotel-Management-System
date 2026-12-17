@@ -4011,8 +4011,13 @@ def reservation_room_search(request):
 @login_required
 @xframe_options_sameorigin
 def reservation_create(request):
+    # The legacy room-level Walk-in screen is retired pending a full rebuild.
+    # Keep reservation and guest records intact; do not expose the obsolete UI.
+    if "room" in request.GET:
+        messages.info(request, _("Boş oda rezervasyon ekranı yeniden hazırlanıyor."))
+        return redirect("rooms")
     business_day = current_business_day()
-    walk_in = bool(request.GET.get("room"))
+    walk_in = False
     modal = request.GET.get("modal") == "1"
     form_class = ReservationForm if walk_in else ReservationEntryForm
     post_data = request.POST.copy() if request.method == "POST" else None
