@@ -42,7 +42,7 @@ from .help_agent import (
 from .models import (
     CURRENCY_CHOICES, CashVoucher, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
     ReservationAdditionalRoom, ReservationGuestDraft, ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan,
-    Room, RoomDateLock, RoomPayment, RoomTypeRate, ReservationActivityLog, WorkOrder, WorkOrderAttachment,
+    Room, RoomDateLock, RoomPayment, RoomTypeRate, ReservationActivityLog, ReservationFolio, WorkOrder, WorkOrderAttachment,
 )
 from .night_audit import (
     audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
@@ -5592,6 +5592,7 @@ def room_folio(request, pk):
         return JsonResponse({"ok": True})
     payments, postings, manual_postings, movements = folio_movements(reservation)
     selected_plan = None
+    master_selected = request.GET.get("folio") == "master" and reservation.room_count > 1
     shared_folio = request.GET.get("folio") == "shared" and reservation.room_count > 1
     plan_value = request.GET.get("room_plan", "")
     if plan_value:
@@ -5601,7 +5602,7 @@ def room_folio(request, pk):
             reservation.room_plans.select_related("room"), pk=int(plan_value),
         )
         shared_folio = False
-    scope_active = selected_plan is not None or shared_folio
+    scope_active = selected_plan is not None or shared_folio or master_selected
     type_plans = list(reservation.room_type_plans.order_by("position"))
     displayed_price = None
     displayed_currency = None
@@ -5615,7 +5616,7 @@ def room_folio(request, pk):
             selected_type_plan = type_plans[0]
         if selected_type_plan:
             displayed_price, displayed_currency = selected_type_plan.price, selected_type_plan.currency
-    if scope_active:
+    if scope_active and not master_selected:
         plan_id = selected_plan.pk if selected_plan else None
         payments = [payment for payment in payments if payment.room_plan_id == plan_id]
         postings = [posting for posting in postings if posting.room_plan_id == plan_id]
@@ -5624,11 +5625,22 @@ def room_folio(request, pk):
             row for row in movements
             if (row["room_plan"].pk if row["room_plan"] else None) == plan_id
         ]
-    balance = (
-        room_plan_balance(selected_plan) if selected_plan else
-        unassigned_reservation_balance(reservation) if shared_folio else
-        reservation_balance(reservation)
+    master_folio = (
+        reservation.folios.filter(kind=ReservationFolio.Kind.MASTER).first()
+        if master_selected else None
     )
+    if master_selected:
+        from .folio_services import master_folio_balance
+        balance = master_folio_balance(master_folio) if master_folio else Decimal("0.00")
+        # MASTER contains only movements explicitly transferred by staff.
+        # Never display the source room movements as if they belonged to MASTER.
+        payments, postings, manual_postings, movements = [], [], [], []
+    else:
+        balance = (
+            room_plan_balance(selected_plan) if selected_plan else
+            unassigned_reservation_balance(reservation) if shared_folio else
+            reservation_balance(reservation)
+        )
     room_value = request.GET.get("room", "")
     room_id = int(room_value) if room_value.isascii() and room_value.isdecimal() and len(room_value) <= 18 else None
     selected_room = selected_plan.room if selected_plan else None
@@ -5896,6 +5908,15 @@ def room_folio(request, pk):
         "folio_form": folio_form,
         "balance": balance,
         "selected_plan": selected_plan, "shared_folio": shared_folio, "scope_active": scope_active,
+        "master_selected": master_selected,
+        "folio_selector_room_plans": [
+            {"plan": plan, "balance": room_plan_balance(plan), "label": (
+                f"ODA {reservation.reservation_id}-01" if reservation.room_plans.count() == 1
+                else f"ODA {plan.room.number if plan.room_id else plan.position}"
+            )}
+            for plan in reservation.room_plans.select_related("room").order_by("position")
+        ] if reservation.room_count > 1 else [],
+        "master_folio_number": f"{reservation.reservation_id}-02",
         "folio_scope_query": (
             (f"room={selected_room.pk}&" if selected_room else "")
             + (f"room_plan={selected_plan.pk}&" if selected_plan else
