@@ -5564,8 +5564,8 @@ def folio_preview(request, pk):
         "selected_plan": selected_plan,
         "folio_guests": folio_guests,
         "movements": reversed(movements),
-        "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
-        "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
+        "payment_total": payment_total if master_folio_selected else sum((payment.total_try for payment in payments), Decimal("0")),
+        "posting_total": posting_total if master_folio_selected else sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
         "balance": balance,
         "modal": request.GET.get("modal") == "1",
     })
@@ -5593,6 +5593,9 @@ def room_folio(request, pk):
     payments, postings, manual_postings, movements = folio_movements(reservation)
     selected_plan = None
     shared_folio = request.GET.get("folio") == "shared" and reservation.room_count > 1
+    master_folio_selected = request.GET.get("folio") == "master" and reservation.room_count > 1
+    master_folio = None
+    master_transfers = []
     plan_value = request.GET.get("room_plan", "")
     if plan_value:
         if not plan_value.isascii() or not plan_value.isdecimal() or len(plan_value) > 18:
@@ -5601,7 +5604,38 @@ def room_folio(request, pk):
             reservation.room_plans.select_related("room"), pk=int(plan_value),
         )
         shared_folio = False
-    scope_active = selected_plan is not None or shared_folio
+        master_folio_selected = False
+    if master_folio_selected:
+        from .models import ReservationFolio, FolioMovementTransfer
+        from .folio_services import master_folio_balance
+        master_folio, _ = ReservationFolio.objects.get_or_create(
+            reservation=reservation,
+            kind=ReservationFolio.Kind.MASTER,
+            defaults={"room_plan": None},
+        )
+        master_transfers = list(
+            FolioMovementTransfer.objects.filter(master_folio=master_folio)
+            .select_related("payment", "manual_posting", "audit_posting__audit", "source_room_plan__room")
+        )
+        master_movements = []
+        for transfer in master_transfers:
+            if transfer.payment_id:
+                item = transfer.payment
+                master_movements.append({"kind": "payment", "payment": item, "date": item.created_at.date(), "timestamp": item.created_at})
+            elif transfer.manual_posting_id:
+                item = transfer.manual_posting
+                master_movements.append({"kind": "manual", "posting": item, "date": item.created_at.date(), "timestamp": item.created_at})
+            elif transfer.audit_posting_id:
+                item = transfer.audit_posting
+                master_movements.append({"kind": "posting", "posting": item, "date": item.audit.date, "timestamp": item.audit.completed_at})
+        movements = sorted(master_movements, key=lambda row: (row["timestamp"], row["kind"]))
+        payments = []
+        postings = []
+        manual_postings = []
+        balance = master_folio_balance(master_folio)
+        payment_total = sum((-row["payment"].total_try for row in movements if row["kind"] == "payment"), Decimal("0"))
+        posting_total = sum((row["posting"].total_try for row in movements if row["kind"] != "payment"), Decimal("0"))
+    scope_active = selected_plan is not None or shared_folio or master_folio_selected
     type_plans = list(reservation.room_type_plans.order_by("position"))
     displayed_price = None
     displayed_currency = None
@@ -5615,7 +5649,7 @@ def room_folio(request, pk):
             selected_type_plan = type_plans[0]
         if selected_type_plan:
             displayed_price, displayed_currency = selected_type_plan.price, selected_type_plan.currency
-    if scope_active:
+    if scope_active and not master_folio_selected:
         plan_id = selected_plan.pk if selected_plan else None
         payments = [payment for payment in payments if payment.room_plan_id == plan_id]
         postings = [posting for posting in postings if posting.room_plan_id == plan_id]
@@ -5624,11 +5658,12 @@ def room_folio(request, pk):
             row for row in movements
             if (row["room_plan"].pk if row["room_plan"] else None) == plan_id
         ]
-    balance = (
-        room_plan_balance(selected_plan) if selected_plan else
-        unassigned_reservation_balance(reservation) if shared_folio else
-        reservation_balance(reservation)
-    )
+    if not master_folio_selected:
+        balance = (
+            room_plan_balance(selected_plan) if selected_plan else
+            unassigned_reservation_balance(reservation) if shared_folio else
+            reservation_balance(reservation)
+        )
     room_value = request.GET.get("room", "")
     room_id = int(room_value) if room_value.isascii() and room_value.isdecimal() and len(room_value) <= 18 else None
     selected_room = selected_plan.room if selected_plan else None
@@ -5896,6 +5931,7 @@ def room_folio(request, pk):
         "folio_form": folio_form,
         "balance": balance,
         "selected_plan": selected_plan, "shared_folio": shared_folio, "scope_active": scope_active,
+        "master_folio_selected": master_folio_selected, "master_folio": master_folio,
         "folio_scope_query": (
             (f"room={selected_room.pk}&" if selected_room else "")
             + (f"room_plan={selected_plan.pk}&" if selected_plan else
