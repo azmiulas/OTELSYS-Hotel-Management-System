@@ -4132,7 +4132,11 @@ def reservation_create(request):
                         walkin_guest = guest_form.save(commit=False)
                         walkin_guest.reservation = reservation
                         walkin_guest.room = Room.objects.filter(pk=room_id).first()
-                        walkin_guest.customer = customer_from_guest(walkin_guest)
+                        existing_customer_id = request.POST.get("guest_customer_id", "").strip()
+                        if existing_customer_id.isascii() and existing_customer_id.isdecimal():
+                            walkin_guest.customer = get_object_or_404(Customer, pk=existing_customer_id)
+                        else:
+                            walkin_guest.customer = customer_from_guest(walkin_guest)
                         walkin_guest.save()
                     _log_reservation_snapshot(reservation=reservation, user=request.user, created=True)
                     if not walk_in and room_type_rows:
