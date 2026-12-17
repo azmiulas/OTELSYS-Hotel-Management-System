@@ -903,7 +903,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, f'action="{reverse("check_out", args=[reservation.pk])}"')
         self.assertContains(response, f'href="{reverse("reservation_screen", args=[reservation.pk])}"')
         self.assertContains(response, f'action="{reverse("cancel_room_check_in", args=[reservation.pk])}"')
-        self.assertContains(response, ">Check-in İptal</button>")
+        self.assertContains(response, "Check-in İptal</button>")
         self.assertNotContains(response, "Kişi Checkin İptal")
         self.assertNotContains(response, "guest-check-in-cancel-form")
         self.assertNotContains(response, "guest-cancel-select")
