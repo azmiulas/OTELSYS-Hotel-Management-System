@@ -3345,7 +3345,7 @@ def active_folios(request):
                 "url": reverse("room_folio", args=[reservation.pk]),
             })
 
-        master, _ = reservation.folios.get_or_create(
+        master, master_created = reservation.folios.get_or_create(
             kind=ReservationFolio.Kind.MASTER,
             defaults={"room_plan": None},
         )
@@ -5595,7 +5595,7 @@ def room_folio(request, pk):
     payments, postings, manual_postings, movements = folio_movements(reservation)
     selected_plan = None
     shared_folio = request.GET.get("folio") == "shared" and reservation.room_count > 1
-    master_folio_selected = request.GET.get("folio") == "master" and reservation.room_count > 1
+    master_folio_selected = request.GET.get("folio") == "master"
     master_folio = None
     master_transfers = []
     plan_value = request.GET.get("room_plan", "")
