@@ -7561,6 +7561,7 @@ def customer_search(request):
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@_log_view_exceptions
 def group_check_in(request):
     """Select individual reserved room plans and check in only those rooms."""
     if request.method == "POST":
