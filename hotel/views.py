@@ -5564,8 +5564,8 @@ def folio_preview(request, pk):
         "selected_plan": selected_plan,
         "folio_guests": folio_guests,
         "movements": reversed(movements),
-        "payment_total": payment_total if master_folio_selected else sum((payment.total_try for payment in payments), Decimal("0")),
-        "posting_total": posting_total if master_folio_selected else sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
+        "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
+        "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
         "balance": balance,
         "modal": request.GET.get("modal") == "1",
     })
