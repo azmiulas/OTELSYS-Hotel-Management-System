@@ -69,6 +69,12 @@ if (roomPicker && reservationForm) {
       display.textContent = room.number;
       if (display.tagName !== "A") display.hidden = false;
     }
+    // Notify the Customers tab so its room-number column immediately mirrors
+    // the room selected for this position in the Rooms tab.
+    const position = activeCell.closest("[data-position]")?.dataset.position;
+    reservationForm.dispatchEvent(new CustomEvent("room-assignment-updated", {
+      detail: {position, roomId: room.id, roomNumber: room.number},
+    }));
     roomPicker.close();
   };
 
