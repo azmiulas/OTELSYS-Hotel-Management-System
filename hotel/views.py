@@ -392,6 +392,8 @@ def _room_options_context(reservation):
     return {
         **_room_daily_price_rows(reservation),
         "room_option_plans": plans,
+        "all_assignment_rooms": rooms,
+        "room_type_choices": sorted({room.room_type for room in rooms if room.room_type}),
         "room_prices_editable": bool(mapping),
         "room_option_board_choices": sorted(
             {"", "RO", "BB", reservation.board} | {plan.board for plan in plans if plan.board}
@@ -4271,6 +4273,8 @@ def reservation_room_options(request, pk):
         prices = request.POST.getlist("room_price")
         currencies = request.POST.getlist("room_currency")
         assigned_rooms = request.POST.getlist("assigned_room_id")
+        room_types = request.POST.getlist("room_type")
+        guest_counts = request.POST.getlist("room_guest_count")
         daily_rates = request.POST.getlist("room_daily_rates")
         allowed_boards = {"", "RO", "BB", reservation.board} | {
             plan.board for plan in plans if plan.board
@@ -4290,6 +4294,8 @@ def reservation_room_options(request, pk):
                 len(prices) != len(plans) or len(currencies) != len(plans) or not rate_mapping
             ))
             or (assigned_rooms and len(assigned_rooms) != len(plans))
+            or (room_types and len(room_types) != len(plans))
+            or (guest_counts and len(guest_counts) != len(plans))
             or (daily_rates and len(daily_rates) != len(plans))
         ):
             save_message = _("Oda bilgileri geçersiz veya değişmiş; sayfayı yenileyip tekrar deneyin.")
@@ -4299,34 +4305,62 @@ def reservation_room_options(request, pk):
             error = None
             parsed_prices = []
             new_assignments = []
-            if assigned_rooms:
-                selected_ids = [value for value in assigned_rooms if value]
-                if (
-                    any(not value.isascii() or not value.isdecimal() or len(value) > 18 for value in selected_ids)
-                    or len(selected_ids) != len(set(selected_ids))
-                ):
-                    error = _("Her oda satırı için farklı ve geçerli bir oda seçin.")
-                else:
-                    selected = {
-                        str(room.pk): room for room in Room.objects.select_for_update().filter(
-                            pk__in=selected_ids,
-                        ).order_by("pk")
-                    }
-                    for plan, selected_id in zip(plans, assigned_rooms):
-                        if selected_id == str(plan.room_id or ""):
-                            continue
-                        source = rate_mapping.get(plan.pk)
-                        if (
-                            plan.room_id or plan.effective_status != Reservation.Status.RESERVED
-                            or selected_id not in selected
-                            or selected[selected_id].room_type.upper() != (
-                                source.room_type if source else reservation.room_type
-                            ).upper()
-                        ):
-                            error = _("Oda seçimi geçersiz; atanmış odaları oda değişikliği ekranından değiştirin.")
+            selected_ids = [value for value in assigned_rooms if value] if assigned_rooms else []
+            if assigned_rooms and (
+                any(not value.isascii() or not value.isdecimal() or len(value) > 18 for value in selected_ids)
+                or len(selected_ids) != len(set(selected_ids))
+            ):
+                error = _("Her oda satırı için farklı ve geçerli bir oda seçin.")
+            selected = {
+                str(room.pk): room for room in Room.objects.select_for_update().filter(
+                    pk__in=selected_ids,
+                ).order_by("pk")
+            } if assigned_rooms else {}
+            allowed_room_types = {value for value in Room.objects.values_list("room_type", flat=True) if value}
+            parsed_guest_counts = []
+            parsed_room_types = []
+            if not error and (room_types or guest_counts):
+                for index, plan in enumerate(plans):
+                    source = rate_mapping.get(plan.pk)
+                    room_type = room_types[index].strip() if room_types else (source.room_type if source else reservation.room_type)
+                    try:
+                        guest_count = int(guest_counts[index]) if guest_counts else int(plan.planned_guest_count or (source.guest_count if source else 1))
+                    except (TypeError, ValueError):
+                        error = _("Her oda için geçerli kişi sayısı girin.")
+                        break
+                    actual_guests = reservation.guests.filter(room_plan=plan).count()
+                    draft_max = plan.guest_drafts.order_by("-slot_number").values_list("slot_number", flat=True).first() or 0
+                    if (
+                        room_type not in allowed_room_types or guest_count < 1 or guest_count > 99
+                        or guest_count < max(actual_guests, draft_max)
+                    ):
+                        error = _("Oda tipi veya kişi sayısı geçersiz; kayıtlı misafir sayısının altına inemez.")
+                        break
+                    parsed_room_types.append(room_type)
+                    parsed_guest_counts.append(guest_count)
+            if assigned_rooms and not error:
+                for index, (plan, selected_id) in enumerate(zip(plans, assigned_rooms)):
+                    new_type = parsed_room_types[index] if parsed_room_types else (
+                        rate_mapping[plan.pk].room_type if plan.pk in rate_mapping else reservation.room_type
+                    )
+                    if selected_id == str(plan.room_id or ""):
+                        if plan.room_id and plan.room.room_type.upper() != new_type.upper():
+                            error = _("Seçilen oda numarası yeni oda tipiyle uyumlu değil.")
                             break
-                        plan.room = selected[selected_id]
-                        new_assignments.append(plan)
+                        continue
+                    if (
+                        plan.effective_status != Reservation.Status.RESERVED
+                        or selected_id not in selected
+                        or selected[selected_id].room_type.upper() != new_type.upper()
+                        or not room_available_for_stay(
+                            selected[selected_id], plan.effective_check_in, plan.effective_check_out,
+                            ignore_reservation_id=reservation.pk,
+                        )
+                    ):
+                        error = _("Oda numarası değişikliği geçersiz veya seçilen oda müsait değil.")
+                        break
+                    plan.room = selected[selected_id]
+                    new_assignments.append(plan)
             if prices:
                 for plan, raw_price, currency in zip(plans, prices, currencies):
                     if error:
@@ -4403,17 +4437,33 @@ def reservation_room_options(request, pk):
                 save_message = str(error)
                 messages.error(request, error)
             else:
-                for plan, (price, currency, changed) in zip(plans, parsed_prices):
-                    if changed:
-                        # A room-row price edit must never mutate a shared
-                        # room-type rate plan used by a sibling room.
-                        source = _isolate_room_rate_plan(
-                            reservation, plan, plans, rate_mapping,
-                        )
-                        source.price, source.currency = price, currency
-                        source.nightly_rates.all().delete()
-                        source.daily_rate_enabled = False
-                        source.save(update_fields=["price", "currency", "daily_rate_enabled"])
+                for index, plan in enumerate(plans):
+                    price_change = parsed_prices[index] if parsed_prices else None
+                    source = rate_mapping.get(plan.pk)
+                    target_type = parsed_room_types[index] if parsed_room_types else (source.room_type if source else reservation.room_type)
+                    target_guests = parsed_guest_counts[index] if parsed_guest_counts else plan.planned_guest_count
+                    plan_changed = bool(source and (
+                        target_type != source.room_type or target_guests != plan.planned_guest_count
+                    ))
+                    price_changed = bool(price_change and price_change[2])
+                    if plan_changed or price_changed:
+                        # Split shared type/price data before editing this room.
+                        source = _isolate_room_rate_plan(reservation, plan, plans, rate_mapping)
+                    if source:
+                        fields = []
+                        if plan_changed:
+                            source.room_type = target_type
+                            source.guest_count = target_guests
+                            fields.extend(["room_type", "guest_count"])
+                            plan.planned_guest_count = target_guests
+                        if price_changed:
+                            price, currency, _changed = price_change
+                            source.price, source.currency = price, currency
+                            source.nightly_rates.all().delete()
+                            source.daily_rate_enabled = False
+                            fields.extend(["price", "currency", "daily_rate_enabled"])
+                        if fields:
+                            source.save(update_fields=list(dict.fromkeys(fields)))
                 for plan, payload in zip(plans, parsed_daily_rates):
                     if payload is not None:
                         _save_room_daily_rates(reservation, plan, plans, rate_mapping, payload)
@@ -4429,7 +4479,7 @@ def reservation_room_options(request, pk):
                     if date_overrides:
                         plan.check_in, plan.check_out = check_in, check_out
                 ReservationRoomPlan.objects.bulk_update(
-                    plans, ["room", "board", "credit_type", "payment_type", "check_in", "check_out"],
+                    plans, ["room", "board", "credit_type", "payment_type", "check_in", "check_out", "room_type_plan", "planned_guest_count"],
                 )
                 reservation.check_in = min(item[0] for item in dates)
                 reservation.check_out = max(item[1] for item in dates)
