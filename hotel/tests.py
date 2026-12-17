@@ -6881,7 +6881,16 @@ class MultiRoomIndependentCheckInTests(TestCase):
             "room_plan_check_in",
             args=[self.reservation.pk, self.plan_204.pk],
         )
-        self.assertContains(response, f'href="{check_in_url}?modal=1"')
+        sibling_check_in_url = reverse(
+            "room_plan_check_in",
+            args=[self.reservation.pk, self.plan_205.pk],
+        )
+        # Both menu actions and the double-click data URL must target the
+        # selected room's guest form, never the reservation-wide form.
+        self.assertContains(response, f'href="{check_in_url}?modal=1"', count=2)
+        self.assertContains(response, f'data-check-in-url="{check_in_url}?modal=1"')
+        self.assertContains(response, f'href="{sibling_check_in_url}?modal=1"', count=2)
+        self.assertContains(response, f'data-check-in-url="{sibling_check_in_url}?modal=1"')
         self.assertNotContains(
             response,
             f'data-check-in-url="{reverse("check_in", args=[self.reservation.pk])}?modal=1"',
