@@ -4027,6 +4027,10 @@ def reservation_create(request):
         post_data,
         business_date=business_day.date,
     )
+    if walk_in:
+        form.fields["guest_first_name"].required = False
+        form.fields["guest_last_name"].required = False
+        form.fields["price"].required = False
     guest_form = GuestForm(post_data if walk_in and request.method == "POST" else None, prefix="guest") if walk_in else None
     if request.method == "GET" and not walk_in:
         customer_id = request.GET.get("customer", "")
@@ -4091,6 +4095,10 @@ def reservation_create(request):
                 # Serialize reference allocation and same-room availability checks.
                 Room.objects.select_for_update().get(pk=room_id)
             form = form_class(post_data, business_date=business_day.date)
+            if walk_in:
+                form.fields["guest_first_name"].required = False
+                form.fields["guest_last_name"].required = False
+                form.fields["price"].required = False
             guest_form = GuestForm(post_data, prefix="guest") if walk_in else None
             if room_type_error:
                 form.add_error(None, room_type_error)
