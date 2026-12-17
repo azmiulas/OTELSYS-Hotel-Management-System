@@ -6,6 +6,7 @@ on:
       - feature/gfiyat-draft-live-current
       - azmiulas-django-web-migration
       - fix/manual-master-transfer-only
+      - fix/single-room-no-master-transfer
   pull_request:
     branches:
       - azmiulas-django-web-migration
@@ -38,7 +39,7 @@ jobs:
         run: node --test hotel/tests_js/*.test.js
 
   master-folio-focused-tests:
-    if: (github.event_name == 'pull_request' && (github.head_ref == 'feat/auto-master-active-folios' || github.head_ref == 'fix/active-folios-and-transfer-targets')) || (github.event_name == 'push' && github.ref == 'refs/heads/fix/manual-master-transfer-only')
+    if: (github.event_name == 'pull_request' && (github.head_ref == 'feat/auto-master-active-folios' || github.head_ref == 'fix/active-folios-and-transfer-targets' || github.head_ref == 'fix/single-room-no-master-transfer')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/manual-master-transfer-only' || github.ref == 'refs/heads/fix/single-room-no-master-transfer'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,4 +61,6 @@ jobs:
             hotel.tests.MultiRoomIndependentCheckInTests.test_master_is_an_optional_manual_transfer_target_and_preserves_source_movement \
             hotel.tests.MultiRoomIndependentCheckInTests.test_repeating_manual_master_transfer_does_not_duplicate_or_move_source \
             hotel.tests.MultiRoomIndependentCheckInTests.test_manual_master_transfer_remains_available_after_checkout \
+            hotel.tests.MultiRoomIndependentCheckInTests.test_single_room_reservation_does_not_offer_master_transfer \
+            hotel.tests.MultiRoomIndependentCheckInTests.test_active_folios_hides_master_row_for_single_room_reservation \
             --verbosity 2

@@ -6822,7 +6822,7 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertEqual(FolioMovementTransfer.objects.filter(manual_posting=personal_posting).count(), 0)
         self.assertEqual(room_plan_balance(self.plan_204), Decimal("30.00"))
 
-    def test_single_room_reservation_can_transfer_selected_movements_to_master(self):
+    def test_single_room_reservation_does_not_offer_master_transfer(self):
         self.reservation.room_count = 1
         self.reservation.status = Reservation.Status.CHECKED_IN
         self.reservation.save(update_fields=["room_count", "status"])
@@ -6832,35 +6832,35 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.plan_205.room = None
         self.plan_205.save(update_fields=["room"])
         posting = ManualPosting.objects.create(
-            reservation=self.reservation,
-            room_plan=self.plan_204,
-            business_date=self.business_date,
-            created_by=self.user,
-            account=ManualPosting.Account.BREAKFAST,
-            currency="TRY",
-            amount=Decimal("100.00"),
-            exchange_rate=Decimal("1.000000"),
-            discount_percent=Decimal("0.00"),
-            total_currency=Decimal("100.00"),
-            total_try=Decimal("100.00"),
-            description="Tek odalı rezervasyon MASTER aktarımı",
+            reservation=self.reservation, room_plan=self.plan_204,
+            business_date=self.business_date, created_by=self.user,
+            account=ManualPosting.Account.BREAKFAST, currency="TRY",
+            amount=Decimal("100.00"), exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"), total_currency=Decimal("100.00"),
+            total_try=Decimal("100.00"), description="Tek odalı rezervasyon",
         )
-
-        response = self.client.post(reverse("folio_transfer", args=[self.reservation.pk]), {
-            "movement": f"manual-{posting.pk}",
-            "target_room": "master",
+        transfer_url = reverse("folio_transfer", args=[self.reservation.pk])
+        page = self.client.get(transfer_url, {"movement": f"manual-{posting.pk}", "room": self.room_204.pk})
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, "MASTER folyosunu seç")
+        response = self.client.post(transfer_url, {
+            "movement": f"manual-{posting.pk}", "target_room": "master",
             "source_room": str(self.room_204.pk),
         })
-
         self.assertEqual(response.status_code, 302)
         posting.refresh_from_db()
         self.assertEqual(posting.reservation_id, self.reservation.pk)
         self.assertEqual(posting.room_plan_id, self.plan_204.pk)
-        transfer = FolioMovementTransfer.objects.get(manual_posting=posting)
-        self.assertEqual(transfer.source_room_plan_id, self.plan_204.pk)
-        self.assertEqual(transfer.amount_try, Decimal("100.00"))
-        self.assertEqual(transfer.master_folio.kind, ReservationFolio.Kind.MASTER)
+        self.assertFalse(FolioMovementTransfer.objects.filter(manual_posting=posting).exists())
 
+    def test_active_folios_hides_master_row_for_single_room_reservation(self):
+        self.reservation.room_count = 1
+        self.reservation.save(update_fields=["room_count"])
+        self.plan_205.room = None
+        self.plan_205.save(update_fields=["room"])
+        response = self.client.get(reverse("active_folios"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, f"{self.reservation.reservation_id}-02")
     def test_repeating_manual_master_transfer_does_not_duplicate_or_move_source(self):
         self.reservation.status = Reservation.Status.CHECKED_IN
         self.reservation.save(update_fields=["status"])
