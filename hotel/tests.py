@@ -27,7 +27,7 @@ from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate_for_date, get_tcm
 from .models import (
     BusinessDay, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
     ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan, Room, RoomDateLock,
-    RoomPayment, RoomTypeRate,
+    FolioMovementTransfer, ReservationFolio, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
     audit_snapshot, current_business_day, reservation_balance, room_plan_balance,
@@ -6710,14 +6710,15 @@ class MultiRoomIndependentCheckInTests(TestCase):
             check_out=self.business_date + timedelta(days=2),
             price=Decimal("120.00"),
         )
-        self.plan_204 = ReservationRoomPlan.objects.create(
-            reservation=self.reservation, room=self.room_204, position=1,
-            planned_guest_count=1,
-        )
-        self.plan_205 = ReservationRoomPlan.objects.create(
-            reservation=self.reservation, room=self.room_205, position=2,
-            planned_guest_count=1,
-        )
+        # Reservation post_save creates one room plan per requested room.
+        # Reuse those plans instead of inserting duplicate (reservation, room) rows.
+        self.plan_204 = self.reservation.room_plans.get(room=self.room_204)
+        self.plan_205 = self.reservation.room_plans.get(position=2)
+        self.plan_205.room = self.room_205
+        self.plan_205.planned_guest_count = 1
+        self.plan_205.save(update_fields=["room", "planned_guest_count"])
+        self.plan_204.planned_guest_count = 1
+        self.plan_204.save(update_fields=["planned_guest_count"])
 
     def test_checking_in_one_room_does_not_check_in_its_sibling(self):
         response = self.client.post(reverse(
@@ -6752,3 +6753,139 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertEqual(self.plan_205.status, Reservation.Status.CHECKED_IN)
         self.assertEqual(self.plan_204.checked_in_on, self.business_date)
         self.assertEqual(self.plan_205.checked_in_on, self.business_date)
+
+    def test_master_is_an_optional_manual_transfer_target_and_preserves_source_movement(self):
+        self.reservation.status = Reservation.Status.CHECKED_IN
+        self.reservation.save(update_fields=["status"])
+        self.plan_204.status = Reservation.Status.CHECKED_IN
+        self.plan_204.checked_in_on = self.business_date
+        self.plan_204.save(update_fields=["status", "checked_in_on"])
+        posting = ManualPosting.objects.create(
+            reservation=self.reservation,
+            room_plan=self.plan_204,
+            business_date=self.business_date,
+            created_by=self.user,
+            account=ManualPosting.Account.BREAKFAST,
+            currency="TRY",
+            amount=Decimal("100.00"),
+            exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"),
+            total_currency=Decimal("100.00"),
+            total_try=Decimal("100.00"),
+            description="Şirketin karşıladığı kahvaltı",
+        )
+        personal_posting = ManualPosting.objects.create(
+            reservation=self.reservation,
+            room_plan=self.plan_204,
+            business_date=self.business_date,
+            created_by=self.user,
+            account=ManualPosting.Account.RESTAURANT,
+            currency="TRY",
+            amount=Decimal("30.00"),
+            exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"),
+            total_currency=Decimal("30.00"),
+            total_try=Decimal("30.00"),
+            description="Misafirin kendi ödediği kahve",
+        )
+
+        transfer_url = reverse("folio_transfer", args=[self.reservation.pk])
+        page = self.client.get(transfer_url, {
+            "movement": f"manual-{posting.pk}",
+            "room": self.room_204.pk,
+        })
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "MASTER")
+
+        response = self.client.post(transfer_url, {
+            "movement": f"manual-{posting.pk}",
+            "target_room": "master",
+            "source_room": str(self.room_204.pk),
+        })
+
+        self.assertEqual(response.status_code, 302)
+        posting.refresh_from_db()
+        self.assertEqual(posting.reservation_id, self.reservation.pk)
+        self.assertEqual(posting.room_plan_id, self.plan_204.pk)
+        self.assertEqual(FolioMovementTransfer.objects.count(), 1)
+        transfer = FolioMovementTransfer.objects.get()
+        self.assertEqual(transfer.manual_posting_id, posting.pk)
+        self.assertEqual(transfer.source_room_plan_id, self.plan_204.pk)
+        self.assertEqual(transfer.amount_try, Decimal("100.00"))
+        master = ReservationFolio.objects.get(
+            reservation=self.reservation, kind=ReservationFolio.Kind.MASTER,
+        )
+        self.assertEqual(transfer.master_folio_id, master.pk)
+        personal_posting.refresh_from_db()
+        self.assertEqual(personal_posting.reservation_id, self.reservation.pk)
+        self.assertEqual(personal_posting.room_plan_id, self.plan_204.pk)
+        self.assertEqual(FolioMovementTransfer.objects.filter(manual_posting=personal_posting).count(), 0)
+        self.assertEqual(room_plan_balance(self.plan_204), Decimal("30.00"))
+
+    def test_repeating_manual_master_transfer_does_not_duplicate_or_move_source(self):
+        self.reservation.status = Reservation.Status.CHECKED_IN
+        self.reservation.save(update_fields=["status"])
+        self.plan_204.status = Reservation.Status.CHECKED_IN
+        self.plan_204.checked_in_on = self.business_date
+        self.plan_204.save(update_fields=["status", "checked_in_on"])
+        posting = ManualPosting.objects.create(
+            reservation=self.reservation,
+            room_plan=self.plan_204,
+            business_date=self.business_date,
+            created_by=self.user,
+            account=ManualPosting.Account.BREAKFAST,
+            currency="TRY",
+            amount=Decimal("100.00"),
+            exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"),
+            total_currency=Decimal("100.00"),
+            total_try=Decimal("100.00"),
+            description="Şirket hesabı",
+        )
+        transfer_url = reverse("folio_transfer", args=[self.reservation.pk])
+        data = {
+            "movement": f"manual-{posting.pk}",
+            "target_room": "master",
+            "source_room": str(self.room_204.pk),
+        }
+
+        first = self.client.post(transfer_url, data)
+        second = self.client.post(transfer_url, data)
+
+        self.assertEqual(first.status_code, 302)
+        self.assertEqual(second.status_code, 302)
+        posting.refresh_from_db()
+        self.assertEqual(posting.reservation_id, self.reservation.pk)
+        self.assertEqual(posting.room_plan_id, self.plan_204.pk)
+        self.assertEqual(FolioMovementTransfer.objects.filter(manual_posting=posting).count(), 1)
+
+    def test_manual_master_transfer_remains_available_after_checkout(self):
+        self.reservation.status = Reservation.Status.CHECKED_OUT
+        self.reservation.save(update_fields=["status"])
+        self.plan_204.status = Reservation.Status.CHECKED_OUT
+        self.plan_204.checked_in_on = self.business_date
+        self.plan_204.checked_out_on = self.business_date
+        self.plan_204.save(update_fields=["status", "checked_in_on", "checked_out_on"])
+        posting = ManualPosting.objects.create(
+            reservation=self.reservation,
+            room_plan=self.plan_204,
+            business_date=self.business_date,
+            created_by=self.user,
+            account=ManualPosting.Account.BREAKFAST,
+            currency="TRY",
+            amount=Decimal("75.00"),
+            exchange_rate=Decimal("1.000000"),
+            discount_percent=Decimal("0.00"),
+            total_currency=Decimal("75.00"),
+            total_try=Decimal("75.00"),
+            description="Checkout sonrası şirket faturası aktarımı",
+        )
+
+        response = self.client.post(reverse("folio_transfer", args=[self.reservation.pk]), {
+            "movement": f"manual-{posting.pk}",
+            "target_room": "master",
+            "source_room": str(self.room_204.pk),
+        })
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(FolioMovementTransfer.objects.filter(manual_posting=posting).count(), 1)

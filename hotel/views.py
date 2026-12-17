@@ -1571,7 +1571,7 @@ def reservation_search_popup(request):
 def folio_transfer(request, pk):
     source_reservation = get_object_or_404(
         Reservation.objects.select_related("room"),
-        pk=pk, status=Reservation.Status.CHECKED_IN,
+        pk=pk, status__in=[Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
     )
     raw_values = request.POST.getlist("movement") if request.method == "POST" else request.GET.getlist("movement")
     selected = []
@@ -1612,6 +1612,67 @@ def folio_transfer(request, pk):
 
     if request.method == "POST":
         target_value = request.POST.get("target_room", "")
+        if target_value == "master":
+            try:
+                with transaction.atomic():
+                    locked_source = get_object_or_404(
+                        Reservation.objects.select_for_update(),
+                        pk=pk, status__in=[Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
+                    )
+                    payment_ids = [item_id for kind, item_id in selected if kind == "payment"]
+                    manual_ids = [item_id for kind, item_id in selected if kind == "manual"]
+                    posting_ids = [item_id for kind, item_id in selected if kind == "posting"]
+                    payments = list(RoomPayment.objects.select_for_update().filter(
+                        pk__in=payment_ids, reservation=locked_source,
+                    ))
+                    manual_postings = list(ManualPosting.objects.select_for_update().filter(
+                        pk__in=manual_ids, reservation=locked_source,
+                    ))
+                    audit_postings = list(NightAuditPosting.objects.select_for_update().filter(
+                        pk__in=posting_ids, reservation=locked_source,
+                    ))
+                    if (
+                        len(payments) != len(payment_ids)
+                        or len(manual_postings) != len(manual_ids)
+                        or len(audit_postings) != len(posting_ids)
+                    ):
+                        raise ValidationError(_("Seçilen hareketlerden biri artık kaynak folyoda değil. Ekranı yenileyin."))
+                    from .folio_services import transfer_selected_movements_to_master
+                    transfer_selected_movements_to_master(
+                        locked_source, payments, manual_postings, audit_postings, request.user,
+                    )
+                    source_plan = ReservationRoomPlan.objects.select_related("room").get(
+                        pk=next(iter({
+                            item.room_plan_id for item in [*payments, *manual_postings, *audit_postings]
+                        })),
+                    )
+                    _log_reservation_activity(
+                        reservation=locked_source, user=request.user,
+                        activity_code="folio_movement_transfer_to_master",
+                        room=source_plan.room,
+                        old_value=f"{len(selected)} seçili hareket",
+                        new_value=f"{locked_source.reservation_id}-02 / MASTER",
+                        description=_("Seçilen folyo hareketleri kaynak kayıtlar korunarak MASTER hesabına manuel aktarıldı."),
+                    )
+                    messages.success(
+                        request,
+                        _("%(count)s seçili hareket MASTER folyosuna aktarıldı. Kaynak oda hareketleri korundu.")
+                        % {"count": len(selected)},
+                    )
+                    return redirect(
+                        f"{reverse('room_folio', args=[locked_source.pk])}?room_plan={source_plan.pk}"
+                    )
+            except ValidationError as error:
+                messages.error(request, "; ".join(error.messages))
+            except Exception:
+                logger.exception("Manual MASTER folio transfer failed: reservation=%s", pk)
+                messages.error(request, _("MASTER transferi tamamlanamadı. Kaynak hareketler değiştirilmedi."))
+            return redirect(
+                f"{reverse('folio_transfer', args=[pk])}?"
+                + "&".join(f"movement={kind}-{item_id}" for kind, item_id in selected)
+                + (f"&room={source_room_id}" if source_room_id else "")
+            )
+
         target_id = int(target_value) if target_value.isascii() and target_value.isdecimal() and len(target_value) <= 18 else None
         target_row = next((row for row in destination_rows if row["room"].pk == target_id), None)
         if target_row is None:
@@ -1716,6 +1777,10 @@ def folio_transfer(request, pk):
         "source_reservation": source_reservation,
         "selected_rows": selected_rows,
         "destination_rows": destination_rows,
+        "can_transfer_to_master": (
+            source_reservation.room_count > 1
+            or source_reservation.room_plans.filter(room_id__isnull=False).count() > 1
+        ),
         "selected_values": [f"{kind}-{item_id}" for kind, item_id in selected],
     })
 
@@ -2964,12 +3029,6 @@ def room_posting(request, pk):
                             locked.room_plans.select_for_update().select_related("room", "room_type_plan").order_by("position")
                         )
                         target_plan = next((item for item in plans if item.pk == int(checkout_plan_id)), None)
-                        if target_plan and (
-                            locked.room_count > 1
-                            or locked.room_plans.filter(room_id__isnull=False).count() > 1
-                        ):
-                            from .folio_services import transfer_room_plan_to_master
-                            transfer_room_plan_to_master(target_plan, request.user)
                         if target_plan and room_plan_balance(target_plan) == 0:
                             room = Room.objects.select_for_update().get(pk=target_plan.room_id)
                             _initialize_room_statuses(locked, plans)
@@ -6758,9 +6817,6 @@ def room_plan_check_out(request, pk, room_plan_id):
             messages.error(request, _("Oda durumu değişti; check-out yapılamadı."))
         else:
             room = Room.objects.select_for_update().get(pk=plan.room_id)
-            if reservation.room_count > 1 or len([item for item in plans if item.room_id]) > 1:
-                from .folio_services import transfer_room_plan_to_master
-                transfer_room_plan_to_master(plan, request.user)
             _initialize_room_statuses(reservation, plans)
             plan.status = Reservation.Status.CHECKED_OUT
             plan.checked_out_on = day.date

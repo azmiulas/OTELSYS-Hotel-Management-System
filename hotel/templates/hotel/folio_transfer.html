@@ -35,6 +35,7 @@
     {% csrf_token %}
     {% for value in selected_values %}<input type="hidden" name="movement" value="{{ value }}">{% endfor %}
     <input type="hidden" name="target_room" data-target-room>
+    <input type="hidden" name="source_room" value="{{ request.GET.room }}">
     <div class="folio-transfer-table-wrap">
       <table class="folio-transfer-table">
         <thead><tr>
@@ -44,6 +45,14 @@
           <th>{% translate "Misafir" %}</th><th>{% translate "Bakiye" %}</th>
         </tr></thead>
         <tbody>
+        {% if can_transfer_to_master %}
+          <tr data-target-row data-room-number="master">
+            <td><input class="target-radio" type="radio" name="target-choice" value="master" aria-label="{% translate 'MASTER folyosunu seç' %}"></td>
+            <td><strong>MASTER</strong></td><td>{% translate "Ortak şirket / acente hesabı" %}</td>
+            <td>—</td><td>{{ source_reservation.reservation_id }}-02</td>
+            <td>{% translate "Manuel aktarım hedefi" %}</td><td>—</td>
+          </tr>
+        {% endif %}
         {% for row in destination_rows %}
           <tr data-target-row data-room-number="{{ row.room.number|lower }}">
             <td><input class="target-radio" type="radio" name="target-choice" value="{{ row.room.pk }}" aria-label="{{ row.room.number }} numaralı odayı seç"></td>
@@ -51,7 +60,7 @@
             <td>{{ row.reservation.reservation_group|default:"—" }}</td><td>{{ row.reservation_number }}</td>
             <td>{{ row.guest_name }}</td><td>{{ row.balance|floatformat:2 }} TL</td>
           </tr>
-        {% empty %}<tr><td colspan="7">{% translate "Aktif check-in folyosu bulunan oda yok." %}</td></tr>{% endfor %}
+        {% empty %}{% if not can_transfer_to_master %}<tr><td colspan="7">{% translate "Aktif check-in folyosu bulunan oda yok." %}</td></tr>{% endif %}{% endfor %}
         </tbody>
       </table>
     </div>
@@ -72,7 +81,9 @@
   document.querySelectorAll(".target-radio").forEach(radio => {
     radio.addEventListener("change", () => {
       target.value = radio.value;
-      status.textContent = radio.closest("tr").cells[1].textContent.trim() + " numaralı odanın aktif folyosu seçildi.";
+      status.textContent = radio.value === "master"
+        ? "MASTER ortak hesabı seçildi. Yalnızca seçtiğiniz hareketler aktarılacak."
+        : radio.closest("tr").cells[1].textContent.trim() + " numaralı odanın aktif folyosu seçildi.";
     });
   });
   form?.addEventListener("submit", event => {
