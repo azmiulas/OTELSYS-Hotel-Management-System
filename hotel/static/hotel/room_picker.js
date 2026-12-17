@@ -211,24 +211,8 @@ if (roomPicker && reservationForm) {
       button.hidden = false;
     }
   });
-  const customerTable = reservationForm.querySelector('[data-reservation-panel="customers"] .reservation-customer-table');
-  customerTable?.addEventListener("click", (event) => {
-    const cell = event.target.closest("[data-customer-room-picker-cell]");
-    if (!cell || !customerTable.contains(cell)) return;
-    const customerRow = cell.closest("[data-customer-room-position]");
-    const position = customerRow?.dataset.customerRoomPosition;
-    if (!position) return;
-    const roomRow = [...roomRows.querySelectorAll("[data-room-preview], [data-room-stay], [data-room-assignment-row]")]
-      .find((candidate) => candidate.dataset.position === position);
-    const roomCell = roomRow?.querySelector("[data-room-picker-cell]");
-    if (!roomCell) return;
-    const button = cell.querySelector("[data-customer-room-picker-open]");
-    if (event.target === button) {
-      if (!button.disabled) openRoomSearch(roomCell);
-    } else if (button && !button.disabled) {
-      button.hidden = false;
-    }
-  });
+  // Customer rows inherit their room from the room-plan position.
+  // Deliberately do not bind a room picker in the Customers tab.
   for (const field of reservationForm.querySelectorAll("[data-single-room-field], [data-single-room-date]")) {
     const name = field.dataset.singleRoomField || field.dataset.singleRoomDate;
     const source = reservationForm.elements[name];
