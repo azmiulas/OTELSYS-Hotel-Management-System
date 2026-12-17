@@ -64,10 +64,10 @@
         <div class="walkin-guest-heading"><span>✎</span><strong>Detay Gir</strong></div>
         {% if guest_form.errors %}<div class="walkin-errors">{{ guest_form.errors }}</div>{% endif %}
         <div class="walkin-guest-fields">
-          <label>Uyruk{{ guest_form.nationality }}</label>
-          <label>TC Kimlik No{{ guest_form.turkish_identity_number }}</label>
-          <label>Kimlik No{{ guest_form.document_number }}</label>
-          <label>Kimlik Tip{{ guest_form.document_type }}</label>
+          <label data-guest-field="nationality">Uyruk{{ guest_form.nationality }}</label>
+          <label data-guest-field="turkish_identity_number">TC Kimlik No{{ guest_form.turkish_identity_number }}</label>
+          <label data-guest-field="document_number">Kimlik No{{ guest_form.document_number }}</label>
+          <label data-guest-field="document_type">Kimlik Tip{{ guest_form.document_type }}</label>
           <label>Ünvan{{ guest_form.title }}</label>
           <label>Soyad{{ guest_form.last_name }}</label>
           <label>Ad{{ guest_form.first_name }}</label>
@@ -76,8 +76,8 @@
           <label>Cinsiyet{{ guest_form.gender }}</label>
           <label>İkamet{{ guest_form.residence_address }}</label>
           <label>Doğum Yeri{{ guest_form.birthplace }}</label>
-          <label>Nüfus İl{{ guest_form.registry_province }}</label>
-          <label>Nüfus İlçe{{ guest_form.registry_district }}</label>
+          <label data-guest-field="registry_province">Nüfus İl{{ guest_form.registry_province }}</label>
+          <label data-guest-field="registry_district">Nüfus İlçe{{ guest_form.registry_district }}</label>
         </div>
       </div>
       <input type="hidden" name="room" value="{{ room.pk }}">
@@ -87,10 +87,85 @@
       <input type="hidden" name="check_in" value="{{ business_day|date:'Y-m-d' }}">
       <input type="hidden" name="check_in_time" value="{{ business_time|time:'H:i' }}">
       <input type="hidden" name="source" value="walk_in">
+      <input type="hidden" name="guest_customer_id" id="walkin-customer-id" value="">
     </form>
   </section>
 </main>
 <script src="{% static 'hotel/unified_date_picker.js' %}?v=walkin-guest-form-active-20261217" defer></script>
 <script>document.querySelector("[data-walkin-close]")?.addEventListener("click",()=>window.parent.postMessage({type:"otelsys-walkin-close"},"*"));</script>
+
+<script>
+(() => {
+  const form = document.getElementById("walkin-form");
+  if (!form) return;
+  const $ = name => form.querySelector('[name="guest-' + name + '"], [name="' + name + '"]');
+  const nationality = form.querySelector('[name="guest-nationality"]');
+  const tc = form.querySelector('[name="guest-turkish_identity_number"]');
+  const docNo = form.querySelector('[name="guest-document_number"]');
+  const docType = form.querySelector('[name="guest-document_type"]');
+  const customerId = form.querySelector("#walkin-customer-id");
+  const lookupUrl = "{% url 'customer_identity_lookup' %}";
+  const fields = ["first_name","last_name","birth_date","marital_status","gender","residence_address","birthplace","registry_province","registry_district","document_number","document_type","title"];
+  const toggle = () => {
+    const isTR = nationality?.value === "TC";
+    ["turkish_identity_number","registry_province","registry_district"].forEach(name => {
+      const label = form.querySelector('[data-guest-field="' + name + '"]');
+      if (label) label.hidden = !isTR;
+    });
+    const docLabel = form.querySelector('[data-guest-field="document_number"]');
+    if (docLabel) docLabel.hidden = false;
+    if (isTR && docType && !docType.value) docType.value = "Nüfus Hüviyet Cüzdanı";
+  };
+  nationality?.addEventListener("change", toggle);
+  toggle();
+  let lastLookup = "";
+  let lookupTimer;
+  const lookup = async () => {
+    const value = (tc?.value || "").trim();
+    if (nationality?.value !== "TC" || !/^[0-9]{11}$/.test(value) || value === lastLookup) return;
+    lastLookup = value;
+    try {
+      const response = await fetch(lookupUrl + "?tc=" + encodeURIComponent(value), {
+        credentials: "same-origin", headers: {"X-Requested-With":"XMLHttpRequest"}
+      });
+      if (!response.ok) return;
+      const result = await response.json();
+      if (!result.found) { customerId.value = ""; return; }
+      customerId.value = result.customer_id || "";
+      const data = result.values || {};
+      fields.forEach(name => {
+        const input = form.querySelector('[name="guest-' + name + '"]');
+        if (input && data[name] !== undefined && data[name] !== null && data[name] !== "") {
+          input.value = data[name];
+          input.dispatchEvent(new Event("change", {bubbles:true}));
+        }
+      });
+      if (tc && data.turkish_identity_number) tc.value = data.turkish_identity_number;
+    } catch (error) { console.error("Misafir kimlik araması başarısız", error); }
+  };
+  tc?.addEventListener("input", () => {
+    customerId.value = "";
+    lastLookup = "";
+    clearTimeout(lookupTimer);
+    lookupTimer = setTimeout(lookup, 250);
+  });
+  tc?.addEventListener("blur", lookup);
+  docNo?.addEventListener("blur", async () => {
+    if (nationality?.value === "TC" || (docNo.value || "").trim().length < 3) return;
+    const params = new URLSearchParams({document_number:docNo.value.trim(), document_type:docType?.value || "", nationality:nationality?.value || ""});
+    try {
+      const response = await fetch(lookupUrl + "?" + params.toString(), {credentials:"same-origin"});
+      const result = await response.json();
+      if (!result.found) return;
+      customerId.value = result.customer_id || "";
+      const data = result.values || {};
+      fields.forEach(name => {
+        const input = form.querySelector('[name="guest-' + name + '"]');
+        if (input && data[name] !== undefined && data[name] !== null && data[name] !== "") input.value = data[name];
+      });
+    } catch (error) { console.error("Misafir belge araması başarısız", error); }
+  });
+})();
+</script>
 </body>
 </html>
