@@ -6515,8 +6515,6 @@ def night_audit(request):
     return render(request, "hotel/night_audit.html", night_audit_context(day))
 
 
-@login_required
-@require_http_methods(["GET", "POST"])
 def _initialize_room_statuses(reservation, plans):
     for plan in plans:
         if plan.status is None:
