@@ -3,10 +3,11 @@
 {% block title %}{% translate "Posting Transfer Ekranı" %} · OTELSYS{% endblock %}
 {% block extra_head %}
 <style>
-.folio-transfer-screen{padding:12px;background:#b1c6df;min-height:calc(100vh - 150px);color:#172536}
-.folio-transfer-actions{display:flex;gap:8px;margin-bottom:10px}
+.folio-transfer-screen{box-sizing:border-box;padding:12px;background:#b1c6df;min-height:calc(100vh - 150px);color:#172536}
+.folio-transfer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .folio-transfer-actions button,.folio-transfer-actions a{border:1px solid #7e91a8;background:linear-gradient(#fff,#d7e1ed);padding:7px 14px;color:#172536;text-decoration:none;font-weight:600;cursor:pointer}
 .folio-transfer-title{font-weight:700;margin:4px 0 10px}
+.folio-transfer-selected{margin:8px 0;padding:8px;background:#e6edf6;border:1px solid #9aacc4}
 .folio-transfer-table-wrap{max-height:calc(100vh - 260px);overflow:auto;border:1px solid #8499b4;background:#fff}
 .folio-transfer-table{border-collapse:collapse;width:100%;font-size:13px}
 .folio-transfer-table th,.folio-transfer-table td{border:1px solid #a8b7ca;padding:5px 8px;text-align:left;white-space:nowrap}
@@ -16,19 +17,19 @@
 .folio-transfer-table .room-filter{width:90px;max-width:100%;padding:4px;border:1px solid #879ab1}
 .folio-transfer-table .target-radio{width:16px;height:16px}
 .folio-transfer-status{margin-top:9px;font-weight:600}
-.folio-transfer-selected{margin:8px 0;padding:8px;background:#e6edf6;border:1px solid #9aacc4}
-@media(max-width:700px){.folio-transfer-table{font-size:11px}.folio-transfer-table th,.folio-transfer-table td{padding:5px}}
+@media(max-width:760px){.folio-transfer-screen{padding:8px}.folio-transfer-table{font-size:11px}.folio-transfer-table th,.folio-transfer-table td{padding:5px 6px}}
 </style>
 {% endblock %}
 {% block content %}
-<section class="folio-transfer-screen">
+<section class="folio-transfer-screen" data-modal="{% if modal %}1{% else %}0{% endif %}">
   <div class="folio-transfer-actions">
     <button type="submit" form="folio-transfer-form">⇄ {% translate "Transfer Et" %}</button>
-    <a href="{% url 'room_folio' source_reservation.pk %}">✖ {% translate "Kapat" %}</a>
+    <button type="button" disabled>＋ {% translate "Yeni Folyo" %}</button>
+    <button type="button" disabled>▤ {% translate "Folyo Detay" %}</button>
+    {% if modal %}<button type="button" data-transfer-close>✖ {% translate "Kapat" %}</button>{% else %}<a href="{% url 'room_folio' source_reservation.pk %}">✖ {% translate "Kapat" %}</a>{% endif %}
   </div>
   <div class="folio-transfer-title">{% translate "POSTING TRANSFER EKRANI" %} · {{ source_reservation.reservation_id }}</div>
-  <div class="folio-transfer-selected">
-    <strong>{% translate "Seçilen hareketler:" %}</strong>
+  <div class="folio-transfer-selected"><strong>{% translate "Seçilen hareketler:" %}</strong>
     {% for row in selected_rows %}<span>{{ row.label }} · {{ row.amount|floatformat:2 }} TL{% if not forloop.last %}　|　{% endif %}</span>{% endfor %}
   </div>
   <form method="post" id="folio-transfer-form">
@@ -39,28 +40,28 @@
     <div class="folio-transfer-table-wrap">
       <table class="folio-transfer-table">
         <thead><tr>
-          <th>{% translate "Seç" %}</th>
-          <th>{% translate "Oda No" %}<br><input class="room-filter" type="search" placeholder="{% translate 'Oda No' %}" aria-label="{% translate 'Oda numarasına göre filtrele' %}" data-room-filter></th>
-          <th>{% translate "Tip" %}</th><th>{% translate "Grup" %}</th><th>{% translate "Rezervasyon" %}</th>
-          <th>{% translate "Misafir" %}</th><th>{% translate "Bakiye" %}</th>
+          <th>{% translate "Seç" %}</th><th>{% translate "Oda" %}<br><input class="room-filter" type="search" placeholder="{% translate 'Oda' %}" aria-label="{% translate 'Oda numarasına göre filtrele' %}" data-room-filter></th>
+          <th>{% translate "Folyo" %}</th><th>{% translate "Tip" %}</th><th>{% translate "Grup" %}</th>
+          <th>{% translate "Folyo ID" %}</th><th>{% translate "Müşteri" %}</th><th>{% translate "Rezervasyon" %}</th>
+          <th>{% translate "Bakiye" %}</th><th>{% translate "Açıklama" %}</th>
         </tr></thead>
         <tbody>
         {% if can_transfer_to_master %}
           <tr data-target-row data-room-number="master">
             <td><input class="target-radio" type="radio" name="target-choice" value="master" aria-label="{% translate 'MASTER folyosunu seç' %}"></td>
-            <td><strong>MASTER</strong></td><td>{% translate "Ortak şirket / acente hesabı" %}</td>
-            <td>—</td><td>{{ source_reservation.reservation_id }}-02</td>
-            <td>{% translate "Manuel aktarım hedefi" %}</td><td>—</td>
+            <td>—</td><td>{{ source_reservation.reservation_id }}-02</td><td>MASTER</td><td>—</td>
+            <td>{{ master_folio_id|default:"" }}</td><td>{{ source_reservation.guest_name }}</td>
+            <td>{{ source_reservation.reservation_id }}</td><td>0,00</td><td>{% translate "MASTER" %}</td>
           </tr>
         {% endif %}
         {% for row in destination_rows %}
           <tr data-target-row data-room-number="{{ row.room.number|lower }}">
             <td><input class="target-radio" type="radio" name="target-choice" value="{{ row.room.pk }}" aria-label="{{ row.room.number }} numaralı odayı seç"></td>
-            <td><strong>{{ row.room.number }}</strong></td><td>{{ row.room.room_type }}</td>
-            <td>{{ row.reservation.reservation_group|default:"—" }}</td><td>{{ row.reservation_number }}</td>
-            <td>{{ row.guest_name }}</td><td>{{ row.balance|floatformat:2 }} TL</td>
+            <td><strong>{{ row.room.number }}</strong></td><td>{{ row.folio_number }}</td><td>{{ row.folio_type }}</td>
+            <td>{{ row.group }}</td><td>{{ row.folio_id }}</td><td>{{ row.guest_name }}</td>
+            <td>{{ row.reservation_number }}</td><td>{{ row.balance|floatformat:2 }}</td><td title="{{ row.description }}">{{ row.description|default:"" }}</td>
           </tr>
-        {% empty %}{% if not can_transfer_to_master %}<tr><td colspan="7">{% translate "Aktif check-in folyosu bulunan oda yok." %}</td></tr>{% endif %}{% endfor %}
+        {% empty %}{% if not can_transfer_to_master %}<tr><td colspan="10">{% translate "Aktif check-in folyosu bulunan başka oda yok." %}</td></tr>{% endif %}{% endfor %}
         </tbody>
       </table>
     </div>
@@ -87,10 +88,10 @@
     });
   });
   form?.addEventListener("submit", event => {
-    if (!target?.value) {
-      event.preventDefault();
-      status.textContent = "Önce transfer yapılacak oda numarasını seçin.";
-    }
+    if (!target?.value) { event.preventDefault(); status.textContent = "Önce transfer yapılacak hedefi seçin."; }
+  });
+  document.querySelector("[data-transfer-close]")?.addEventListener("click", () => {
+    if (window.parent !== window) window.parent.postMessage("folio-transfer-close", window.location.origin);
   });
 })();
 </script>

@@ -1602,11 +1602,20 @@ def folio_transfer(request, pk):
             if booking.pk == source_reservation.pk and room.pk == source_room_id:
                 continue
             plan = plans_by_room.get(room.pk)
+            room_folio = (
+                plan.folios.filter(kind=ReservationFolio.Kind.ROOM).first()
+                if plan else None
+            )
             destination_rows.append({
                 "room": room, "reservation": booking, "room_plan": plan,
+                "folio_number": f"{booking.reservation_id}-01",
+                "folio_type": "ODA",
+                "folio_id": room_folio.pk if room_folio else "",
+                "group": booking.get_reservation_group_display() or "—",
                 "guest_name": booking.guest_name,
                 "reservation_number": booking.reservation_id,
                 "balance": room_plan_balance(plan) if plan else 0,
+                "description": booking.reservation_description or "",
             })
     destination_rows.sort(key=lambda row: (row["room"].number, row["reservation_number"]))
 
@@ -1659,9 +1668,10 @@ def folio_transfer(request, pk):
                         _("%(count)s seçili hareket MASTER folyosuna aktarıldı. Kaynak oda hareketleri korundu.")
                         % {"count": len(selected)},
                     )
-                    return redirect(
-                        f"{reverse('room_folio', args=[locked_source.pk])}?room_plan={source_plan.pk}"
-                    )
+                    target_url = f"{reverse('room_folio', args=[locked_source.pk])}?room_plan={source_plan.pk}"
+                    if request.GET.get("modal") == "1":
+                        target_url += "&modal=1&transfer_saved=1"
+                    return redirect(target_url)
             except ValidationError as error:
                 messages.error(request, "; ".join(error.messages))
             except Exception:
@@ -1751,7 +1761,10 @@ def folio_transfer(request, pk):
                         description=_("Folyo hareketleri %(source)s numaralı rezervasyondan transfer edildi.") % {"source": locked_source.reservation_id},
                     )
                 messages.success(request, _("%(count)s hareket %(room)s numaralı odanın aktif folyosuna transfer edildi.") % {"count": len(selected), "room": locked_room.number})
-                return redirect(f"{reverse('room_folio', args=[locked_target.pk])}?room={locked_room.pk}")
+                target_url = f"{reverse('room_folio', args=[locked_target.pk])}?room={locked_room.pk}"
+                if request.GET.get("modal") == "1":
+                    target_url += "&modal=1&transfer_saved=1"
+                return redirect(target_url)
         except ValidationError as error:
             messages.error(request, "; ".join(error.messages))
         except Exception:
@@ -1781,6 +1794,8 @@ def folio_transfer(request, pk):
         # single-room and multi-room reservations alike.
         "can_transfer_to_master": True,
         "selected_values": [f"{kind}-{item_id}" for kind, item_id in selected],
+        "modal": request.GET.get("modal") == "1",
+        "master_folio_id": source_reservation.folios.filter(kind=ReservationFolio.Kind.MASTER).values_list("pk", flat=True).first(),
     })
 
 

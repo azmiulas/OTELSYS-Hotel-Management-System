@@ -30,16 +30,37 @@ const cancelDialog = document.querySelector("[data-folio-cancel-dialog]");
 const cancelForm = cancelDialog?.querySelector("[data-folio-cancel-form]");
 const cancelMenuButton = movementMenu.querySelector("[data-movement-cancel]");
 const transferMenuButton = movementMenu.querySelector("[data-movement-transfer]");
+const transferDialog = document.querySelector("[data-folio-transfer-dialog]");
+const transferFrame = transferDialog?.querySelector("[data-folio-transfer-frame]");
 transferMenuButton?.addEventListener("click", () => {
   movementMenu.hidden = true;
   const values = [...movementRows.querySelectorAll(".movement-select:checked")].map((input) => input.value);
-  if (!values.length) return;
+  if (!values.length || !transferDialog || !transferFrame) return;
   const transferPath = window.location.pathname.replace(/\/$/, "") + "/transfer/";
   const url = new URL(transferPath, window.location.href);
   const sourceRoom = new URL(window.location.href).searchParams.get("room");
   if (sourceRoom) url.searchParams.set("room", sourceRoom);
+  url.searchParams.set("modal", "1");
   values.forEach((value) => url.searchParams.append("movement", value));
-  window.location.assign(url.href);
+  transferFrame.src = url.href;
+  transferDialog.showModal();
+});
+transferDialog?.addEventListener("click", event => {
+  if (event.target === transferDialog) transferDialog.close();
+});
+window.addEventListener("message", event => {
+  if (event.origin !== window.location.origin || event.source !== transferFrame?.contentWindow) return;
+  if (event.data === "folio-transfer-close") transferDialog.close();
+  if (event.data === "folio-transfer-saved") { transferDialog.close(); window.location.reload(); }
+});
+transferFrame?.addEventListener("load", () => {
+  try {
+    const url = new URL(transferFrame.contentWindow.location.href);
+    if (url.searchParams.get("transfer_saved") === "1") {
+      transferDialog.close();
+      window.location.reload();
+    }
+  } catch (_) {}
 });
 
 if (cancelDialog && cancelForm && cancelMenuButton) {
