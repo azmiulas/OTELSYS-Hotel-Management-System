@@ -38,7 +38,7 @@ jobs:
         run: node --test hotel/tests_js/*.test.js
 
   master-folio-focused-tests:
-    if: (github.event_name == 'pull_request' && github.head_ref == 'feat/auto-master-active-folios') || (github.event_name == 'push' && github.ref == 'refs/heads/fix/manual-master-transfer-only')
+    if: (github.event_name == 'pull_request' && (github.head_ref == 'feat/auto-master-active-folios' || github.head_ref == 'fix/active-folios-and-transfer-targets')) || (github.event_name == 'push' && github.ref == 'refs/heads/fix/manual-master-transfer-only')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
