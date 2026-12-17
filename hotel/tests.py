@@ -7217,6 +7217,7 @@ class MultiRoomIndependentCheckInTests(TestCase):
         response = self.client.get(reverse("active_folios"))
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, f"{self.reservation.reservation_id}-02")
+        self.assertContains(response, 'window.open(row.dataset.folioUrl, "_blank", "noopener")')
     def test_repeating_manual_master_transfer_does_not_duplicate_or_move_source(self):
         self.reservation.status = Reservation.Status.CHECKED_IN
         self.reservation.save(update_fields=["status"])
