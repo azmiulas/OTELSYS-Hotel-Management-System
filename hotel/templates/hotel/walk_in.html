@@ -1,0 +1,35 @@
+{% extends "hotel/base.html" %}
+{% load i18n %}
+{% block title %}Walk-in · OTELSYS{% endblock %}
+{% block content %}
+<section class="walkin-page">
+  <header class="walkin-heading"><div><p>ÖN BÜRO</p><h1>WALK-IN EKRANI</h1></div><span>Yeni konaklama kaydı</span></header>
+  <form method="post" class="walkin-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="entry-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="walkin-top-grid">
+      <label>REZ NO<input value="OTOMATİK" readonly class="walkin-fixed walkin-resno"></label>
+      <label>ODA<input value="{{ room.number }}" readonly class="walkin-fixed walkin-room"></label>
+      <label>Adı Soyadı{{ form.guest_first_name }}{{ form.guest_last_name }}</label>
+      <label>Acente{{ form.agency }}</label>
+      <label>Check-in Tarih<input value="{{ business_day|date:'d.m.Y' }}" readonly class="walkin-fixed walkin-beige"></label>
+      <label>Check-in Saat<input value="{{ business_time|time:'H:i' }}" readonly class="walkin-fixed walkin-beige"></label>
+      <label>Check-out{{ form.check_out }}</label>
+      <label>Fiyat{{ form.price }}</label>
+      <label>Döviz{{ form.currency }}</label>
+      <label>SOB<input value="WALKIN" readonly class="walkin-fixed walkin-sob"></label>
+      <label>Pansiyon Tip{{ form.board }}</label>
+      <label>Telefon{{ form.phone }}</label>
+      <label>E-posta{{ form.email }}</label>
+    </div>
+    <input type="hidden" name="room" value="{{ room.pk }}">
+    <input type="hidden" name="room_type" value="{{ room.room_type }}">
+    <input type="hidden" name="room_count" value="1">
+    <input type="hidden" name="guest_count" value="1">
+    <input type="hidden" name="children_count" value="0">
+    <input type="hidden" name="check_in" value="{{ business_day|date:'Y-m-d' }}">
+    <div class="walkin-note">Misafir kimlik ve detay formu, mevcut check-in misafir formuyla aynı yapıda sonraki aşamada eklenecek.</div>
+    <footer><a class="button secondary" href="{% url 'rooms' %}">Vazgeç</a><button class="button primary" type="submit">Kaydet</button></footer>
+  </form>
+</section>
+{% endblock %}
