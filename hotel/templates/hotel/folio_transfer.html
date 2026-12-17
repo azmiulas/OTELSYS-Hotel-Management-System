@@ -44,6 +44,14 @@
           <th>{% translate "Misafir" %}</th><th>{% translate "Bakiye" %}</th>
         </tr></thead>
         <tbody>
+        {% if can_transfer_to_master %}
+          <tr data-target-row data-room-number="master">
+            <td><input class="target-radio" type="radio" name="target-choice" value="master" aria-label="{% translate 'MASTER folyosunu seç' %}"></td>
+            <td><strong>MASTER</strong></td><td>{% translate "Ortak şirket / acente hesabı" %}</td>
+            <td>—</td><td>{{ source_reservation.reservation_id }}-02</td>
+            <td>{% translate "Manuel aktarım hedefi" %}</td><td>—</td>
+          </tr>
+        {% endif %}
         {% for row in destination_rows %}
           <tr data-target-row data-room-number="{{ row.room.number|lower }}">
             <td><input class="target-radio" type="radio" name="target-choice" value="{{ row.room.pk }}" aria-label="{{ row.room.number }} numaralı odayı seç"></td>
@@ -72,7 +80,9 @@
   document.querySelectorAll(".target-radio").forEach(radio => {
     radio.addEventListener("change", () => {
       target.value = radio.value;
-      status.textContent = radio.closest("tr").cells[1].textContent.trim() + " numaralı odanın aktif folyosu seçildi.";
+      status.textContent = radio.value === "master"
+        ? "MASTER ortak hesabı seçildi. Yalnızca seçtiğiniz hareketler aktarılacak."
+        : radio.closest("tr").cells[1].textContent.trim() + " numaralı odanın aktif folyosu seçildi.";
     });
   });
   form?.addEventListener("submit", event => {
