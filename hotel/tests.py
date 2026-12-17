@@ -5881,6 +5881,22 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
 
+    def test_guests_dashboard_row_opens_linked_reservation_folio_on_single_click(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        guest = self.create_saved_guest(reservation, first_name="Mina", last_name="Kaya")
+
+        response = self.client.get(reverse("guests_dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'data-detail-url="{reverse("room_folio", args=[reservation.pk])}"',
+        )
+        self.assertNotContains(
+            response,
+            f'data-detail-url="{reverse("folio_guest", args=[reservation.pk, guest.pk])}"',
+        )
+
     def test_check_in_validates_entered_guest_details_and_turkish_identity(self):
         reservation = self.create_reservation()
         url = reverse("check_in", args=[reservation.pk])
