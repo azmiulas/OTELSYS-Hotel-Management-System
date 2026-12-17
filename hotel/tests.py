@@ -418,6 +418,10 @@ class ReservationWorkflowTests(TestCase):
         folio = self.client.get(reverse("room_folio", args=[reservation.pk]))
         self.assertContains(folio, "Oda bakiyeleri")
         self.assertContains(folio, "Ortak / eski hareketler")
+        self.assertContains(folio, f'href="{reverse("room_folio", args=[reservation.pk])}?room_plan={first.pk}"')
+        self.assertContains(folio, f'href="{reverse("room_folio", args=[reservation.pk])}?room_plan={second.pk}"')
+        self.assertContains(folio, "100A")
+        self.assertContains(folio, "100B")
         self.assertEqual(
             [(row["plan"].pk, row["balance"]) for row in folio.context["room_balances"]],
             [(first.pk, Decimal("0")), (second.pk, Decimal("25.00"))],
