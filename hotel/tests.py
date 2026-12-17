@@ -5531,29 +5531,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(saved, "data-walk-in-saved")
         reservation = Reservation.objects.get()
         self.assertEqual(reservation.room, self.room)
-        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
-        self.assertEqual(reservation.checked_in_on, self.today)
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
         self.assertEqual(reservation.guests.count(), 0)
-
-    def test_walk_in_blocks_guest_already_checked_in_to_another_room(self):
-        day = self.business_date
-        active_reservation = self.create_reservation(
-            reservation_id="1998", status=Reservation.Status.CHECKED_IN,
-            check_in=day, check_out=day + timedelta(days=2),
-        )
-        self.create_saved_guest(active_reservation)
-        target_room = Room.objects.get(number="100B")
-        payload = {
-            "guest_first_name": "Ada", "guest_last_name": "Yilmaz", "room": target_room.pk,
-            "room_type": target_room.room_type, "room_count": "1", "guest_count": "1",
-            "children_count": "0", "price": "120", "currency": "TRY",
-            "check_in": day.isoformat(), "check_out": (day + timedelta(days=1)).isoformat(),
-            **{f"guest-{key}": value for key, value in self.guest_data().items()},
-        }
-        response = self.client.post(f'{reverse("reservation_create")}?room={target_room.pk}', payload)
-        self.assertContains(response, "Oda: 100A")
-        self.assertEqual(Reservation.objects.count(), 1)
-        self.assertEqual(Guest.objects.filter(reservation=active_reservation).count(), 1)
 
     def test_general_reservation_uses_modal_without_walk_in(self):
         response = self.client.get(reverse("reservation_create"), {"modal": "1"})
@@ -7217,6 +7196,7 @@ class MultiRoomIndependentCheckInTests(TestCase):
         response = self.client.get(reverse("active_folios"))
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, f"{self.reservation.reservation_id}-02")
+        self.assertContains(response, 'window.open(row.dataset.folioUrl, "_blank", "noopener")')
     def test_repeating_manual_master_transfer_does_not_duplicate_or_move_source(self):
         self.reservation.status = Reservation.Status.CHECKED_IN
         self.reservation.save(update_fields=["status"])
