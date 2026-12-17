@@ -39,7 +39,7 @@ jobs:
         run: node --test hotel/tests_js/*.test.js
 
   master-folio-focused-tests:
-    if: (github.event_name == 'pull_request' && (github.head_ref == 'feat/auto-master-active-folios' || github.head_ref == 'fix/active-folios-and-transfer-targets' || github.head_ref == 'fix/single-room-no-master-transfer')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/manual-master-transfer-only' || github.ref == 'refs/heads/fix/single-room-no-master-transfer'))
+    if: (github.event_name == 'pull_request' && (github.head_ref == 'feat/auto-master-active-folios' || github.head_ref == 'fix/active-folios-and-transfer-targets' || github.head_ref == 'fix/single-room-no-master-transfer' || github.head_ref == 'selective-group-check-in')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/manual-master-transfer-only' || github.ref == 'refs/heads/fix/single-room-no-master-transfer'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -63,4 +63,7 @@ jobs:
             hotel.tests.MultiRoomIndependentCheckInTests.test_manual_master_transfer_remains_available_after_checkout \
             hotel.tests.MultiRoomIndependentCheckInTests.test_single_room_reservation_does_not_offer_master_transfer \
             hotel.tests.MultiRoomIndependentCheckInTests.test_active_folios_hides_master_row_for_single_room_reservation \
+            hotel.tests.ReservationWorkflowTests.test_new_group_check_in_leaves_unselected_205_reserved \
+            hotel.tests.ReservationWorkflowTests.test_group_check_in_of_205_marks_master_reservation_checked_in \
+            hotel.tests.ReservationWorkflowTests.test_group_check_in_blocked_by_dirty_room_does_not_check_in_master \
             --verbosity 2

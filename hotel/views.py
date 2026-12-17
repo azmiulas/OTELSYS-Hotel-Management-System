@@ -6742,8 +6742,6 @@ def night_audit(request):
     return render(request, "hotel/night_audit.html", night_audit_context(day))
 
 
-@login_required
-@require_http_methods(["GET", "POST"])
 def _initialize_room_statuses(reservation, plans):
     for plan in plans:
         if plan.status is None:
@@ -7464,128 +7462,122 @@ def customer_search(request):
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
 def group_check_in(request):
-    selected_ids = (
-        request.POST.getlist("reservation") if request.method == "POST"
-        else request.GET.getlist("reservation")
-    )
-    if not selected_ids and request.method == "GET":
-        reservations = Reservation.objects.filter(
-            status=Reservation.Status.RESERVED, room__isnull=False,
-        ).annotate(
-            additional_room_count=Count("additional_room_assignments", distinct=True),
-        ).filter(
-            room_count__lte=F("additional_room_count") + 1,
-        ).select_related("room").prefetch_related(
-            "additional_room_assignments__room",
-        ).order_by("check_in", "room__number", "pk")
-        return render(request, "hotel/group_check_in_select.html", {"reservations": reservations})
-
-    if (
-        not selected_ids or len(selected_ids) > MAX_GUESTS_PER_CHECK_IN
-        or len(set(selected_ids)) != len(selected_ids)
-        or any(not value.isascii() or not value.isdigit() or len(value) > 18 for value in selected_ids)
-    ):
-        messages.error(request, _("Check-in için geçerli rezervasyonlar seçin."))
-        return redirect("group_check_in")
-
-    reservations = list(
-        Reservation.objects.filter(pk__in=selected_ids)
-        .select_related("room").prefetch_related(
-            "additional_room_assignments__room",
-        ).order_by("room_id", "pk")
-    )
-    if len(reservations) != len(selected_ids) or any(
-        reservation.status != Reservation.Status.RESERVED or _has_individual_stays(reservation)
-        for reservation in reservations
-    ) or any(
-        len(reservation.assigned_rooms) < max(1, reservation.room_count)
-        for reservation in reservations
-    ):
-        messages.error(request, _("Seçilen rezervasyonlardan biri artık check-in için uygun değil."))
-        return redirect("group_check_in")
-    room_ids_by_reservation = {
-        reservation.pk: [room.pk for room in reservation.assigned_rooms]
-        for reservation in reservations
-    }
-    room_ids = [
-        room_id for assigned_ids in room_ids_by_reservation.values() for room_id in assigned_ids
-    ]
-    if len(set(room_ids)) != len(room_ids):
-        messages.error(request, _("Aynı odadan yalnızca bir rezervasyon seçebilirsiniz."))
-        return redirect("group_check_in")
-    if sum(max(1, reservation.guest_count) for reservation in reservations) > MAX_GUESTS_PER_CHECK_IN:
-        messages.error(request, _("Bir grup işleminde en fazla 50 misafir alanı açılabilir."))
-        return redirect("group_check_in")
-
-    groups = [
-        {
-            "reservation": reservation,
-            "formset": guest_formset(
-                reservation, request.POST if request.method == "POST" else None,
-                prefix=f"reservation-{reservation.pk}",
-            ),
-        }
-        for reservation in reservations
-    ]
+    """Select individual reserved room plans and check in only those rooms."""
     if request.method == "POST":
-        form_counts = sum(group["formset"].total_form_count() for group in groups)
-        valid = [group["formset"].is_valid() for group in groups]
-        if form_counts > MAX_GUESTS_PER_CHECK_IN:
-            messages.error(request, _("Bir grup işleminde en fazla 50 misafir alanı açılabilir."))
-        elif all(valid):
-            with transaction.atomic():
-                day = lock_business_day()
-                list(Room.objects.select_for_update().filter(pk__in=room_ids).order_by("pk"))
-                locked = {
-                    reservation.pk: reservation
-                    for reservation in Reservation.objects.select_for_update()
-                    .filter(pk__in=selected_ids).select_related("room")
-                    .prefetch_related("additional_room_assignments__room").order_by("pk")
-                }
-                if len(locked) != len(reservations) or any(
-                    locked[reservation.pk].status != Reservation.Status.RESERVED
-                    or _has_individual_stays(locked[reservation.pk])
-                    or [room.pk for room in locked[reservation.pk].assigned_rooms]
-                    != room_ids_by_reservation[reservation.pk]
-                    for reservation in reservations
-                ):
-                    messages.error(request, _("Bir rezervasyon değişti; lütfen yeniden seçim yapın."))
-                    return redirect("group_check_in")
-                locked_rooms = Room.objects.in_bulk(room_ids)
-                if any(
-                    not room_available_for_stay(
-                        locked_rooms[room_id],
-                        locked[reservation.pk].check_in,
-                        locked[reservation.pk].check_out,
-                        ignore_reservation_id=reservation.pk,
+        selected_ids = request.POST.getlist("room_plan")
+        if (
+            not selected_ids or len(selected_ids) > MAX_GUESTS_PER_CHECK_IN
+            or len(set(selected_ids)) != len(selected_ids)
+            or any(not value.isascii() or not value.isdigit() or len(value) > 18 for value in selected_ids)
+        ):
+            messages.error(request, _("Check-in için en az bir geçerli oda seçin."))
+            return redirect("group_check_in")
+
+        with transaction.atomic():
+            day = lock_business_day()
+            plans = list(
+                ReservationRoomPlan.objects.select_for_update()
+                .filter(pk__in=selected_ids)
+                .select_related("reservation", "room")
+                .order_by("pk")
+            )
+            if len(plans) != len(selected_ids):
+                messages.error(request, _("Seçilen odalardan biri artık mevcut değil."))
+                return redirect("group_check_in")
+
+            reservation_ids = sorted({plan.reservation_id for plan in plans})
+            locked_reservations = {
+                item.pk: item for item in Reservation.objects.select_for_update()
+                .filter(pk__in=reservation_ids).order_by("pk")
+            }
+            room_ids = [plan.room_id for plan in plans]
+            if any(room_id is None for room_id in room_ids) or len(set(room_ids)) != len(room_ids):
+                messages.error(request, _("Seçilen odaların oda atamalarını kontrol edin."))
+                return redirect("group_check_in")
+            locked_rooms = {
+                room.pk: room for room in Room.objects.select_for_update()
+                .filter(pk__in=room_ids).order_by("pk")
+            }
+
+            invalid = False
+            dirty_rooms = []
+            for plan in plans:
+                reservation = locked_reservations.get(plan.reservation_id)
+                room = locked_rooms[plan.room_id]
+                if room.housekeeping_status != Room.HousekeepingStatus.CLEAN:
+                    dirty_rooms.append(room.number)
+                if (
+                    reservation is None
+                    or reservation.status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT)
+                    or reservation.booking_status == Reservation.BookingStatus.CANCELLED
+                    or plan.effective_status != Reservation.Status.RESERVED
+                    or plan.effective_check_in > day.date
+                    or plan.effective_check_out <= day.date
+                    or not room_available_for_stay(
+                        room, plan.effective_check_in,
+                        plan.effective_check_out, ignore_reservation_id=reservation.pk,
                     )
-                    for reservation in reservations
-                    for room_id in room_ids_by_reservation[reservation.pk]
                 ):
-                    messages.error(request, _("Seçilen odalardan en az birinde halen konaklayan misafir var."))
-                    return redirect("group_check_in")
-                for group in groups:
-                    reservation = locked[group["reservation"].pk]
-                    for form in group["formset"]:
-                        if form.cleaned_data:
-                            guest = form.save(commit=False)
-                            guest.reservation = reservation
-                            guest.room = form.cleaned_data.get("stay_room") or reservation.room
-                            guest.customer = customer_from_guest(guest)
-                            guest.save()
-                    reservation.status = Reservation.Status.CHECKED_IN
-                    reservation.checked_in_on = day.date
-                    reservation.save(update_fields=["status", "checked_in_on"])
-                    for checked_room in reservation.assigned_rooms:
-                        _log_reservation_activity(
-                            reservation=reservation, user=request.user, room=checked_room,
-                            activity_code="ODA CHECKIN", description="Toplu oda check-in işlemi",
-                            old_value=Reservation.Status.RESERVED, new_value=Reservation.Status.CHECKED_IN,
-                        )
-            messages.success(request, _("Seçilen odaların check-in işlemleri tamamlandı."))
-            return redirect("rooms")
-    return render(request, "hotel/group_check_in.html", {"groups": groups})
+                    invalid = True
+            if dirty_rooms:
+                room_list = ", ".join(sorted(set(dirty_rooms)))
+                messages.warning(
+                    request,
+                    _("ODALAR CHECK-IN İÇİN HAZIR DEĞİL! Kirli veya hazır olmayan odalar: %(rooms)s. Lütfen odalar hazırlandıktan sonra tekrar deneyin. Hiçbir odaya check-in yapılmadı.")
+                    % {"rooms": room_list},
+                )
+                return redirect("group_check_in")
+            if invalid:
+                messages.error(request, _("Seçilen odalardan en az biri check-in için uygun değil. Hiçbir odaya işlem uygulanmadı."))
+                return redirect("group_check_in")
+
+            plans_by_reservation = {}
+            for plan in plans:
+                plan.status = Reservation.Status.CHECKED_IN
+                plan.checked_in_on = day.date
+                plan.checked_out_on = None
+                plan.checked_out_at = None
+                plan.save(update_fields=["status", "checked_in_on", "checked_out_on", "checked_out_at"])
+                plans_by_reservation.setdefault(plan.reservation_id, []).append(plan)
+                _log_reservation_activity(
+                    reservation=locked_reservations[plan.reservation_id],
+                    user=request.user, room=locked_rooms[plan.room_id],
+                    activity_code="ODA CHECKIN",
+                    description="Seçili odalar için grup check-in",
+                    old_value=Reservation.Status.RESERVED,
+                    new_value=Reservation.Status.CHECKED_IN,
+                )
+
+            for reservation_id in reservation_ids:
+                reservation = locked_reservations[reservation_id]
+                all_plans = list(
+                    ReservationRoomPlan.objects.select_for_update()
+                    .filter(reservation_id=reservation_id).select_related("room").order_by("position")
+                )
+                # Persist each sibling's own pre-check-in state before updating
+                # the reservation aggregate; otherwise NULL siblings inherit the
+                # parent's CHECKED_IN status through effective_status.
+                _initialize_room_statuses(reservation, all_plans)
+                _sync_reservation_status(reservation, all_plans, day)
+
+        messages.success(request, _("Seçtiğiniz odaların check-in işlemi tamamlandı."))
+        return redirect("rooms")
+
+    room_plans = list(
+        ReservationRoomPlan.objects.filter(
+            room__isnull=False, reservation__status=Reservation.Status.RESERVED,
+        ).select_related("reservation", "room").order_by(
+            "effective_check_in" if False else "reservation__check_in", "room__number", "pk"
+        )
+    )
+    eligible_room_plans = [
+        plan for plan in room_plans
+        if plan.effective_status == Reservation.Status.RESERVED
+        and plan.effective_check_in <= current_business_day().date < plan.effective_check_out
+    ]
+    return render(request, "hotel/group_check_in_select.html", {"room_plans": eligible_room_plans})
 
 
 @login_required

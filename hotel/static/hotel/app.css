@@ -374,7 +374,7 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
 @media (max-width: 800px) { .payment-layout { grid-template-columns: 1fr; } .payment-reference { grid-template-columns: 1fr; } }
 .row-status-button { width: 31px; height: 28px; border: 1px solid #dce1ea; border-radius: 5px; background: #fff; color: #596477; cursor: pointer; }
 .row-status-button:hover { border-color: var(--blue); color: var(--blue); background: #f3f6ff; }
-.messages { margin-bottom: 18px; }.message { border-radius: 8px; padding: 12px 14px; background: #e9f7ef; color: #17653d; font-size: 13px; }.message.error { background: #fff0ef; color: #a52727; }
+.messages { margin-bottom: 18px; }.message { border-radius: 8px; padding: 12px 14px; background: #e9f7ef; color: #17653d; font-size: 13px; }.message.error { background: #fff0ef; color: #a52727; } .message.warning { background: #ffe600; color: #111; border: 1px solid #e2c900; font-weight: 800; }
 .login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }.login-card { width: min(100%, 410px); padding: 34px; border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: 0 18px 50px #12203a12; }.login-brand { display: inline-block; margin-bottom: 38px; }.login-card h1 { font-size: 28px; margin-bottom: 9px; }.login-card .field { margin-top: 20px; }.login-submit { width: 100%; margin-top: 24px; }
 @media (max-width: 760px) {
   .workspace-inner { padding: 0 5vw; }

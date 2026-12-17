@@ -3,25 +3,26 @@
 {% block title %}{% translate "Grup Check-in" %} · OTELSYS{% endblock %}
 {% block content %}
 <div class="page-heading">
-  <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Grup Check-in" %}</h1><p class="muted">{% translate "Check-in yapılacak rezervasyonları seçin." %}</p></div>
+  <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Grup Check-in" %}</h1><p class="muted">{% translate "Check-in yapılacak odaları tek tek seçin. Seçmediğiniz odaların durumu değişmez." %}</p></div>
 </div>
-<form method="get" class="form-panel check-in-panel">
+<form method="post" class="form-panel check-in-panel">
+  {% csrf_token %}
   <div class="table-wrap">
     <table>
       <thead><tr><th>{% translate "Seç" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Rezervasyon" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Giriş" %}</th><th>{% translate "Çıkış" %}</th><th>{% translate "Kişi" %}</th></tr></thead>
       <tbody>
-      {% for reservation in reservations %}
+      {% for plan in room_plans %}
         <tr>
-          <td><input type="checkbox" name="reservation" value="{{ reservation.pk }}" aria-label="{% blocktranslate with room=reservation.assigned_room_numbers number=reservation.reservation_id %}Odalar {{ room }}, rezervasyon {{ number }}{% endblocktranslate %}"></td>
-          <td>{{ reservation.assigned_room_numbers }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td>
-          <td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>{{ reservation.guest_count }}</td>
+          <td><input type="checkbox" name="room_plan" value="{{ plan.pk }}" aria-label="{% blocktranslate with room=plan.room.number number=plan.reservation.reservation_id %}{{ room }} numaralı oda, rezervasyon {{ number }}{% endblocktranslate %}"></td>
+          <td>{{ plan.room.number }}</td><td>{{ plan.reservation.reservation_id }}</td><td>{{ plan.reservation.guest_name }}</td>
+          <td>{{ plan.effective_check_in|date:"d.m.Y" }}</td><td>{{ plan.effective_check_out|date:"d.m.Y" }}</td><td>{{ plan.planned_guest_count|default:plan.reservation.guest_count }}</td>
         </tr>
       {% empty %}
-        <tr><td colspan="7" class="empty-state">{% translate "Check-in bekleyen rezervasyon bulunamadı." %}</td></tr>
+        <tr><td colspan="7" class="empty-state">{% translate "Check-in bekleyen oda bulunamadı." %}</td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
-  <div class="form-actions"><a class="button secondary" href="{% url 'rooms' %}">{% translate "İptal" %}</a><button type="submit" class="button primary">{% translate "Misafir bilgilerine devam et" %}</button></div>
+  <div class="form-actions"><a class="button secondary" href="{% url 'rooms' %}">{% translate "İptal" %}</a><button type="submit" class="button primary" {% if not room_plans %}disabled{% endif %}>{% translate "Seçili odalara check-in yap" %}</button></div>
 </form>
 {% endblock %}
