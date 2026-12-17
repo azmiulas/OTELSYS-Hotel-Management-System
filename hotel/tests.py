@@ -6298,6 +6298,44 @@ class ReservationWorkflowTests(TestCase):
         # parent checked-in, while the unselected room remains reserved.
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
 
+    def test_group_check_in_of_205_marks_master_reservation_checked_in(self):
+        reservation, room_204, room_205, plans = self.create_204_205_group_check_in()
+        response = self.client.post(
+            reverse("group_check_in"), {"room_plan": [str(plans[1].pk)]},
+        )
+        self.assertRedirects(response, reverse("rooms"))
+        plans[0].refresh_from_db()
+        plans[1].refresh_from_db()
+        reservation.refresh_from_db()
+        master = reservation.folios.get(kind=ReservationFolio.Kind.MASTER)
+
+        # MASTER check-in is represented by the reservation aggregate status;
+        # the financial folio itself remains open and room 204 stays reserved.
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertTrue(master.is_open)
+        self.assertEqual(plans[0].status, Reservation.Status.RESERVED)
+        self.assertEqual(plans[1].status, Reservation.Status.CHECKED_IN)
+
+    def test_group_check_in_blocked_by_dirty_room_does_not_check_in_master(self):
+        reservation, room_204, room_205, plans = self.create_204_205_group_check_in()
+        room_205.housekeeping_status = Room.HousekeepingStatus.DIRTY
+        room_205.save(update_fields=["housekeeping_status"])
+
+        response = self.client.post(
+            reverse("group_check_in"),
+            {"room_plan": [str(plans[0].pk), str(plans[1].pk)]},
+            follow=True,
+        )
+        self.assertContains(response, "ODALAR CHECK-IN İÇİN HAZIR DEĞİL!")
+        reservation.refresh_from_db()
+        master = reservation.folios.get(kind=ReservationFolio.Kind.MASTER)
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertTrue(master.is_open)
+        for plan in plans:
+            plan.refresh_from_db()
+            self.assertEqual(plan.effective_status, Reservation.Status.RESERVED)
+            self.assertIsNone(plan.checked_in_on)
+
     def test_new_group_check_in_rejects_empty_selection_without_changes(self):
         reservation, room_204, room_205, plans = self.create_204_205_group_check_in()
         response = self.client.post(reverse("group_check_in"), {}, follow=True)
