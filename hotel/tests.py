@@ -6928,10 +6928,14 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertNotRegex(reserved_row, r'name="board"[^>]*disabled')
 
     def test_checking_in_one_room_does_not_check_in_its_sibling(self):
-        response = self.client.post(reverse(
-            "room_plan_check_in",
-            args=[self.reservation.pk, self.plan_204.pk],
-        ))
+        empty_guest_formset = {
+            "form-TOTAL_FORMS": "0", "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "50",
+        }
+        response = self.client.post(
+            reverse("room_plan_check_in", args=[self.reservation.pk, self.plan_204.pk]),
+            empty_guest_formset,
+        )
 
         self.assertEqual(response.status_code, 302)
         self.plan_204.refresh_from_db()
@@ -6944,14 +6948,18 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertEqual(self.reservation.status, Reservation.Status.CHECKED_IN)
 
     def test_sibling_room_can_be_checked_in_later_independently(self):
-        self.client.post(reverse(
-            "room_plan_check_in",
-            args=[self.reservation.pk, self.plan_204.pk],
-        ))
-        response = self.client.post(reverse(
-            "room_plan_check_in",
-            args=[self.reservation.pk, self.plan_205.pk],
-        ))
+        empty_guest_formset = {
+            "form-TOTAL_FORMS": "0", "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "50",
+        }
+        self.client.post(
+            reverse("room_plan_check_in", args=[self.reservation.pk, self.plan_204.pk]),
+            empty_guest_formset,
+        )
+        response = self.client.post(
+            reverse("room_plan_check_in", args=[self.reservation.pk, self.plan_205.pk]),
+            empty_guest_formset,
+        )
 
         self.assertEqual(response.status_code, 302)
         self.plan_204.refresh_from_db()
