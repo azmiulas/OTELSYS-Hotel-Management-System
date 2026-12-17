@@ -153,18 +153,12 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
           };
           const positionCell = addCell();
           const numberCell = addCell();
-          numberCell.classList.add("room-assignment-picker-cell");
-          numberCell.dataset.customerRoomPickerCell = "";
+          numberCell.classList.add("customer-room-number-cell");
           const numberDisplay = document.createElement("span");
           numberDisplay.dataset.customerRoomNumberDisplay = "";
           numberCell.append(numberDisplay);
-          const pickerButton = document.createElement("button");
-          pickerButton.type = "button";
-          pickerButton.hidden = true;
-          pickerButton.textContent = "...";
-          pickerButton.setAttribute("aria-label", table.dataset.roomPickerLabel || "Oda ara");
-          pickerButton.dataset.customerRoomPickerOpen = "";
-          numberCell.append(pickerButton);
+          // Room assignment is managed only in the Rooms tab. The customer
+          // row inherits its room from the corresponding room-plan position.
           addCell().textContent = String(slot);
           const old = initial ? restored.find((item) => item.position === position && item.slot === slot) : null;
           const addInput = (name, label, maxLength) => {
@@ -188,7 +182,7 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
           addCell();
           addInput("vehicle_plate", table.dataset.vehiclePlate, 30);
           for (let index = 0; index < 5; index += 1) addCell();
-          row = {element, positionCell, numberCell, numberDisplay, pickerButton, inputs, slot};
+          row = {element, positionCell, numberCell, numberDisplay, inputs, slot};
           state.set(key, row);
         }
         row.position = position;
@@ -221,6 +215,7 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
     updatePayload();
   };
   form.addEventListener("room-rows-updated", render);
+  form.addEventListener("room-assignment-updated", render);
   form.addEventListener("submit", (event) => {
     updatePayload();
     if (!warning.hidden) {
