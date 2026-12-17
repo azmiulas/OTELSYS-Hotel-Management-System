@@ -6863,12 +6863,15 @@ def room_plan_check_in(request, pk, room_plan_id):
         with transaction.atomic():
             business_day = lock_business_day()
             locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-            locked_plan = get_object_or_404(
-                ReservationRoomPlan.objects.select_for_update().select_related("room"),
-                pk=room_plan_id, reservation=locked_reservation,
+            plans = list(
+                locked_reservation.room_plans.select_for_update()
+                .select_related("room").order_by("position")
             )
+            locked_plan = next((item for item in plans if item.pk == room_plan_id), None)
+            if locked_plan is None or not locked_plan.room_id:
+                messages.error(request, _("Oda planı değişti; check-in yapılamadı."))
+                return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
             locked_room = Room.objects.select_for_update().get(pk=locked_plan.room_id)
-            plans = list(locked_reservation.room_plans.select_for_update().select_related("room").order_by("position"))
             if (
                 locked_plan.effective_status != Reservation.Status.RESERVED
                 or locked_reservation.status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT)
