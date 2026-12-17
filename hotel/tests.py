@@ -6909,6 +6909,23 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertEqual(self.plan_204.status, Reservation.Status.CHECKED_IN)
         self.assertEqual(self.plan_205.status, Reservation.Status.RESERVED)
 
+    def test_room_row_permissions_follow_each_room_plan_status(self):
+        self.plan_204.status = Reservation.Status.CHECKED_IN
+        self.plan_204.checked_in_on = self.business_date
+        self.plan_204.save(update_fields=["status", "checked_in_on"])
+        self.reservation.status = Reservation.Status.CHECKED_IN
+        self.reservation.save(update_fields=["status"])
+        response = self.client.get(reverse("reservation_edit", args=[self.reservation.pk]))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn(f'data-room-status="Check-in" data-position="{self.plan_204.position}"', html)
+        self.assertIn(f'data-room-status="Rezervasyon" data-position="{self.plan_205.position}"', html)
+        checked_in_row = html.split(f'data-room-status="Check-in" data-position="{self.plan_204.position}"', 1)[1].split("</tr>", 1)[0]
+        reserved_row = html.split(f'data-room-status="Rezervasyon" data-position="{self.plan_205.position}"', 1)[1].split("</tr>", 1)[0]
+        self.assertIn('name="check_out"', checked_in_row)
+        self.assertIn('disabled', checked_in_row)
+        self.assertNotIn('disabled', reserved_row)
+
     def test_checking_in_one_room_does_not_check_in_its_sibling(self):
         response = self.client.post(reverse(
             "room_plan_check_in",
