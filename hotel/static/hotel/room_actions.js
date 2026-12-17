@@ -406,8 +406,8 @@ if (roomBlockDialog) {
 }
 
 
-// Double-click is the only gesture that opens a room.
-// Pink (reserved) rooms open check-in; all other rooms open the reservation screen.
+// Double-click opens every room workflow in a separate browser tab.
+// Keep the modal query off check-in URLs so the new tab receives a full page.
 function openRoomOnDoubleClick(card) {
   const room = card?.closest(".room-card-wrap");
   if (!room) return;
@@ -415,19 +415,23 @@ function openRoomOnDoubleClick(card) {
     window.open(card.dataset.roomOpenUrl, "_blank", "noopener");
     return;
   }
-  // Check-in destination is authoritative: do not infer the workflow
-  // from the room card color/class (reserved/occupied can vary by room state).
+
   const checkInUrl = room.dataset.checkInUrl;
-  if (checkInUrl && typeof window.openCheckinPopup === "function") {
-    window.openCheckinPopup(checkInUrl);
+  if (checkInUrl) {
+    const standaloneCheckInUrl = checkInUrl
+      .replace(/([?&])modal=1(&?)/, (match, prefix, suffix) => {
+        if (prefix === "?" && suffix) return "?";
+        if (prefix === "&" && suffix) return "&";
+        return "";
+      })
+      .replace(/[?&]$/, "");
+    window.open(standaloneCheckInUrl, "_blank", "noopener");
     return;
   }
 
-  // Existing occupied reservations remain accessible when no check-in
-  // action is available for that room.
   const reservationUrl = room.dataset.reservationUrl;
   if (reservationUrl && card.classList.contains("occupied")) {
-    window.location.assign(reservationUrl);
+    window.open(reservationUrl, "_blank", "noopener");
   }
 }
 
