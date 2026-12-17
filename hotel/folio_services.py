@@ -23,10 +23,6 @@ def transfer_selected_movements_to_master(
 ):
     """Append selected room movements to MASTER without changing their source rows."""
     locked_reservation = Reservation.objects.select_for_update().get(pk=reservation.pk)
-    assigned_plan_count = locked_reservation.room_plans.filter(room_id__isnull=False).count()
-    if locked_reservation.room_count <= 1 and assigned_plan_count <= 1:
-        raise ValidationError("MASTER yalnızca çok odalı rezervasyonlarda kullanılabilir.")
-
     source_plan_ids = {
         item.room_plan_id
         for item in [*payments, *manual_postings, *audit_postings]
