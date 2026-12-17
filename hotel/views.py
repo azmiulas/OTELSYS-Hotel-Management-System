@@ -7577,7 +7577,7 @@ def group_check_in(request):
         with transaction.atomic():
             day = lock_business_day()
             plans = list(
-                ReservationRoomPlan.objects.select_for_update()
+                ReservationRoomPlan.objects.select_for_update(of=("self",))
                 .filter(pk__in=selected_ids)
                 .select_related("reservation", "room")
                 .order_by("pk")
