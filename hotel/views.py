@@ -42,7 +42,7 @@ from .help_agent import (
 from .models import (
     CURRENCY_CHOICES, CashVoucher, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
     ReservationAdditionalRoom, ReservationGuestDraft, ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan,
-    Room, RoomDateLock, RoomPayment, RoomTypeRate, ReservationActivityLog, ReservationFolio, WorkOrder, WorkOrderAttachment,
+    Room, RoomDateLock, RoomPayment, RoomTypeRate, ReservationActivityLog, WorkOrder, WorkOrderAttachment,
 )
 from .night_audit import (
     audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
@@ -1571,7 +1571,7 @@ def reservation_search_popup(request):
 def folio_transfer(request, pk):
     source_reservation = get_object_or_404(
         Reservation.objects.select_related("room"),
-        pk=pk, status=Reservation.Status.CHECKED_IN,
+        pk=pk, status__in=[Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
     )
     raw_values = request.POST.getlist("movement") if request.method == "POST" else request.GET.getlist("movement")
     selected = []
@@ -1617,7 +1617,7 @@ def folio_transfer(request, pk):
                 with transaction.atomic():
                     locked_source = get_object_or_404(
                         Reservation.objects.select_for_update(),
-                        pk=pk, status=Reservation.Status.CHECKED_IN,
+                        pk=pk, status__in=[Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
                     )
                     payment_ids = [item_id for kind, item_id in selected if kind == "payment"]
                     manual_ids = [item_id for kind, item_id in selected if kind == "manual"]
@@ -1638,7 +1638,7 @@ def folio_transfer(request, pk):
                     ):
                         raise ValidationError(_("Seçilen hareketlerden biri artık kaynak folyoda değil. Ekranı yenileyin."))
                     from .folio_services import transfer_selected_movements_to_master
-                    master = transfer_selected_movements_to_master(
+                    transfer_selected_movements_to_master(
                         locked_source, payments, manual_postings, audit_postings, request.user,
                     )
                     source_plan = ReservationRoomPlan.objects.select_related("room").get(
