@@ -4011,13 +4011,8 @@ def reservation_room_search(request):
 @login_required
 @xframe_options_sameorigin
 def reservation_create(request):
-    # The legacy room-level Walk-in screen is retired pending a full rebuild.
-    # Keep reservation and guest records intact; do not expose the obsolete UI.
-    if "room" in request.GET:
-        messages.info(request, _("Boş oda rezervasyon ekranı yeniden hazırlanıyor."))
-        return redirect("rooms")
     business_day = current_business_day()
-    walk_in = False
+    walk_in = "room" in request.GET
     modal = request.GET.get("modal") == "1"
     form_class = ReservationForm if walk_in else ReservationEntryForm
     post_data = request.POST.copy() if request.method == "POST" else None
@@ -4121,6 +4116,7 @@ def reservation_create(request):
                     reservation = form.save(commit=False)
                     if walk_in:
                         reservation.booking_status = Reservation.BookingStatus.GUARANTEED
+                        reservation.source = "WALKIN"
                     if reservation.booking_status == Reservation.BookingStatus.CANCELLED:
                         reservation.status = Reservation.Status.CANCELLED
                     reservation.exchange_rate = exchange_rate
@@ -4144,6 +4140,11 @@ def reservation_create(request):
                         if modal:
                             return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
                         return redirect("reservation_detail", pk=reservation.pk)
+    if walk_in:
+        return render(request, "hotel/walk_in.html", {
+            "form": form, "room": Room.objects.filter(pk=request.GET.get("room")).first(),
+            "business_day": business_day.date, "business_time": business_day.time,
+        })
     return render(request, "hotel/reservation_form.html", {
         "form": form, "modal": modal, "block_room": block_room, "is_new_reservation": True,
         "new_room_values": _new_room_values(post_data),
