@@ -17,10 +17,10 @@
   data-description-label="{% translate 'Açıklama' %}"
   data-amount-label="{% translate 'Tutar (TL)' %}">
   <header class="invoice-toolbar" aria-label="{% translate 'Fatura işlemleri' %}">
-    <a href="{% url 'room_folio' reservation.pk %}">▣ {% translate "Kapat" %}</a>
+    <a href="{% url 'room_folio' reservation.pk %}{% if is_master_folio %}?folio=master{% endif %}">▣ {% translate "Kapat" %}</a>
     <button type="button" data-invoice-print>▣ {% translate "Taslağı Yazdır" %}</button>
     <button type="button" disabled title="{% translate 'E-posta gönderimi e-Fatura entegrasyonu tamamlandığında açılacak.' %}">✉ {% translate "Kaydet Email" %}</button>
-    <a href="{% url 'room_invoice' reservation.pk %}{% if selected_guest %}?guest={{ selected_guest.pk }}{% endif %}">↻ {% translate "Güncelle" %}</a>
+    <a href="{% url 'room_invoice' reservation.pk %}{% if is_master_folio %}?folio=master{% endif %}{% if selected_guest %}{% if is_master_folio %}&amp;{% else %}?{% endif %}guest={{ selected_guest.pk }}{% endif %}">↻ {% translate "Güncelle" %}</a>
     {% if selected_guest %}<button type="submit" form="invoice-form" name="action" value="save_address">✓ {% translate "Adres Kaydet" %}</button>{% else %}<button type="button" disabled title="{% translate 'Adres kaydetmek için misafir kaydı seçin.' %}">✓ {% translate "Adres Kaydet" %}</button>{% endif %}
     <button type="button" data-invoice-export>▦ {% translate "Excele At" %}</button>
     <button type="button" disabled title="{% translate 'Excel ayarları henüz kullanılamıyor.' %}">▤ {% translate "Excel Ayarları" %}</button>
@@ -29,14 +29,14 @@
   {% if messages %}<div class="invoice-messages">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
   <div class="invoice-workspace">
     <aside class="invoice-editor" aria-label="{% translate 'Fatura bilgileri' %}">
-      <form method="post" id="invoice-form" action="{% url 'room_invoice' reservation.pk %}">
+      <form method="post" id="invoice-form" action="{% url 'room_invoice' reservation.pk %}{% if is_master_folio %}?folio=master{% endif %}">
         {% csrf_token %}
         <div class="invoice-fields">
           {% if form.errors %}<div class="invoice-errors" role="alert">{{ form.errors }}</div>{% endif %}
           <label for="{{ form.invoice_date.id_for_label }}">{{ form.invoice_date.label }}</label>{{ form.invoice_date }}
           <label>{% translate "Fatura No" %}</label><div class="invoice-number">{{ draft_number }} · {% translate "Taslak" %}</div>
-          <label>{% translate "Folyo No" %}</label><output>{{ reservation.reservation_id }}</output>
-          <label>{% translate "Oda No" %}</label><output>{{ reservation.assigned_room_numbers|default:"—" }}</output>
+          <label>{% translate "Folyo No" %}</label><output>{{ folio_number|default:reservation.reservation_id }}</output>
+          <label>{% translate "Oda No" %}</label><output>{% if is_master_folio %}MASTER{% else %}{{ reservation.assigned_room_numbers|default:"—" }}{% endif %}</output>
           <label for="{{ form.agency.id_for_label }}">{{ form.agency.label }}</label><div class="invoice-input-with-action">{{ form.agency }}<button type="button" data-invoice-agency title="{% translate 'Acente bilgisini fatura alıcısına aktar' %}">{% translate "Acente" %}</button></div>
           <label for="{{ form.customer_name.id_for_label }}">{{ form.customer_name.label }}</label><div class="invoice-input-with-action">{{ form.customer_name }}<button type="button" data-invoice-customer title="{% translate 'Misafir bilgisini fatura alıcısına aktar' %}">{% translate "Müşteri" %}</button></div>
           <label for="{{ form.tax_office.id_for_label }}">{{ form.tax_office.label }}</label>{{ form.tax_office }}
@@ -67,8 +67,8 @@
           <div><b>{% translate "Tarih" %}</b><span data-preview-date>{{ form.invoice_date.value|date:"d.m.Y" }}</span></div>
           <div><b>{% translate "Saat" %}</b><span data-preview-time></span></div>
           <div><b>{% translate "Taslak No" %}</b><span>{{ draft_number }}</span></div>
-          <div><b>{% translate "Folyo No" %}</b><span>{{ reservation.reservation_id }}</span></div>
-          <div><b>{% translate "Oda No" %}</b><span>{{ reservation.assigned_room_numbers|default:"—" }}</span></div>
+          <div><b>{% translate "Folyo No" %}</b><span>{{ folio_number|default:reservation.reservation_id }}</span></div>
+          <div><b>{% translate "Oda No" %}</b><span>{% if is_master_folio %}MASTER{% else %}{{ reservation.assigned_room_numbers|default:"—" }}{% endif %}</span></div>
         </div>
         <section class="invoice-recipient">
           <h1 data-preview-customer>{{ form.customer_name.value }}</h1>
