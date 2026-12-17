@@ -3732,3 +3732,35 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   color: #111 !important;
   font-weight: 700;
 }
+
+
+/* Reference palette: outline only; preserve the reservation module's existing cell fills. */
+.reservation-rooms-panel tbody[data-room-assignment-rows] tr[data-room-stay] > td {
+  border-top: 2px solid #2868b5 !important;
+  border-bottom: 2px solid #2868b5 !important;
+  background: inherit !important;
+}
+.reservation-rooms-panel tbody[data-room-assignment-rows] tr[data-room-stay] > td:first-child {
+  border-left: 3px solid #2868b5 !important;
+}
+.reservation-rooms-panel tbody[data-room-assignment-rows] tr[data-room-stay] > td:last-child {
+  border-right: 3px solid #2868b5 !important;
+}
+.reservation-rooms-panel tbody[data-room-assignment-rows] tr[data-room-stay][data-room-status="Check-in"] > td {
+  border-top: 3px solid #f2c500 !important;
+  border-bottom: 3px solid #f2c500 !important;
+  background: inherit !important;
+}
+.reservation-rooms-panel tbody[data-room-assignment-rows] tr[data-room-stay][data-room-status="Check-in"] > td:first-child {
+  border-left: 3px solid #f2c500 !important;
+}
+.reservation-rooms-panel tbody[data-room-assignment-rows] tr[data-room-stay][data-room-status="Check-in"] > td:last-child {
+  border-right: 3px solid #f2c500 !important;
+}
+.reservation-rooms-panel tbody[data-room-assignment-rows] tr[data-room-stay] button[data-room-daily-rate-open],
+.reservation-rooms-panel tbody[data-room-assignment-rows] tr[data-room-stay] [data-room-daily-rate-open]:not(input) {
+  border: 2px solid #2868b5 !important;
+  background: #ffe500 !important;
+  color: #111 !important;
+  font-weight: 700;
+}
