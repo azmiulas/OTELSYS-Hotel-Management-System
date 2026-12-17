@@ -5818,7 +5818,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
         self.assertEqual(reservation.guests.count(), 2)
 
-    def test_room_check_in_cancellation_rejects_old_unknown_or_paid_stays(self):
+    def test_room_check_in_cancellation_rejects_old_or_unknown_stays(self):
         day = self.business_date
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, guest_count=2,
@@ -5826,17 +5826,13 @@ class ReservationWorkflowTests(TestCase):
         )
         self.create_saved_guest(reservation, first_name="Deniz")
         self.create_saved_guest(reservation, first_name="Mina")
-        cases = [
-            (day - timedelta(days=1), False, "yalnızca giriş yapılan gün"),
-            (None, False, "Check-in işlem tarihi bilinmediği"),
-            (day, True, "Ödemesi bulunan rezervasyonun"),
-        ]
-        for check_in_date, paid, reason in cases:
-            with self.subTest(check_in_date=check_in_date, paid=paid):
+        for check_in_date, reason in [
+            (day - timedelta(days=1), "yalnızca giriş yapılan gün"),
+            (None, "Check-in işlem tarihi bilinmediği"),
+        ]:
+            with self.subTest(check_in_date=check_in_date):
                 reservation.checked_in_on = check_in_date
                 reservation.save(update_fields=["checked_in_on"])
-                if paid:
-                    self.create_payment(reservation)
                 folio = self.client.get(reverse("room_folio", args=[reservation.pk]))
                 self.assertContains(folio, reason, count=1)
                 self.assertContains(self.client.get(reverse("rooms")), reason)
@@ -5847,6 +5843,76 @@ class ReservationWorkflowTests(TestCase):
                 reservation.refresh_from_db()
                 self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
                 self.assertEqual(reservation.guests.count(), 2)
+
+    def test_room_plan_check_in_cancel_preserves_sibling_and_master_financial_movements(self):
+        reservation, room_204, room_205, plans = self.create_204_205_group_check_in()
+        day = self.business_date
+        reservation.status = Reservation.Status.CHECKED_IN
+        reservation.checked_in_on = day
+        reservation.save(update_fields=["status", "checked_in_on"])
+        for plan in plans:
+            plan.status = Reservation.Status.CHECKED_IN
+            plan.checked_in_on = day
+            plan.save(update_fields=["status", "checked_in_on"])
+
+        guest_204 = self.create_saved_guest(reservation, first_name="Guest204")
+        guest_204.room = room_204
+        guest_204.room_plan = plans[0]
+        guest_204.save(update_fields=["room", "room_plan"])
+        guest_205 = self.create_saved_guest(reservation, first_name="Guest205")
+        guest_205.room = room_205
+        guest_205.room_plan = plans[1]
+        guest_205.save(update_fields=["room", "room_plan"])
+
+        master = ReservationFolio.objects.create(
+            reservation=reservation, kind=ReservationFolio.Kind.MASTER,
+        )
+        payment = self.create_payment(reservation, amount="425.00")
+        transfer = FolioMovementTransfer.objects.create(
+            master_folio=master, source_room_plan=plans[0], payment=payment,
+            amount_try="-425.00", created_by=self.user,
+        )
+        before_transfer = (
+            transfer.pk, transfer.amount_try, transfer.payment_id,
+            transfer.source_room_plan_id, transfer.master_folio_id,
+        )
+
+        response = self.client.post(
+            reverse("cancel_room_plan_check_in", args=[reservation.pk, plans[0].pk]),
+        )
+        self.assertRedirects(response, reverse("rooms"))
+
+        plans[0].refresh_from_db()
+        plans[1].refresh_from_db()
+        reservation.refresh_from_db()
+        self.assertEqual(plans[0].status, Reservation.Status.RESERVED)
+        self.assertIsNone(plans[0].checked_in_on)
+        self.assertEqual(plans[1].status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(plans[1].checked_in_on, day)
+        self.assertFalse(reservation.guests.filter(pk=guest_204.pk).exists())
+        self.assertTrue(reservation.guests.filter(pk=guest_205.pk).exists())
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+
+        payment.refresh_from_db()
+        transfer.refresh_from_db()
+        self.assertEqual(reservation.payments.count(), 1)
+        self.assertEqual(payment.total_try, Decimal("425.00"))
+        self.assertEqual(
+            (transfer.pk, transfer.amount_try, transfer.payment_id,
+             transfer.source_room_plan_id, transfer.master_folio_id),
+            before_transfer,
+        )
+        self.assertTrue(master.is_open)
+
+        rooms_page = self.client.get(reverse("rooms"))
+        self.assertContains(
+            rooms_page,
+            reverse("cancel_room_plan_check_in", args=[reservation.pk, plans[1].pk]),
+        )
+        self.assertNotContains(
+            rooms_page,
+            reverse("cancel_room_plan_check_in", args=[reservation.pk, plans[0].pk]),
+        )
 
     def test_check_in_records_business_day_not_planned_arrival(self):
         reservation = self.create_reservation(check_in=self.today + timedelta(days=2))
