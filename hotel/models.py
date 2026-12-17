@@ -276,7 +276,17 @@ class ReservationRoomPlan(models.Model):
 
     @property
     def effective_status(self):
-        return self.status or self.reservation.status
+        if self.status is not None:
+            return self.status
+        # Once any room in a multi-room reservation has an explicit individual
+        # status, an unset sibling is still waiting; it must not inherit the
+        # parent reservation's aggregate CHECKED_IN status.
+        if (
+            self.reservation.room_count > 1
+            and self.reservation.room_plans.exclude(pk=self.pk).filter(status__isnull=False).exists()
+        ):
+            return Reservation.Status.RESERVED
+        return self.reservation.status
 
     @property
     def effective_board(self):
