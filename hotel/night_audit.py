@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_noop
 
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate_for_date
-from .models import BusinessDay, Reservation
+from .models import BusinessDay, FolioMovementTransfer, Reservation
 
 
 def current_business_day():
@@ -49,11 +49,15 @@ def room_plan_balance(room_plan):
         payments = payments.filter(created_at__gt=reservation.opening_balance_at)
         postings = postings.filter(audit__completed_at__gt=reservation.opening_balance_at)
         manual_postings = manual_postings.filter(created_at__gt=reservation.opening_balance_at)
-    return (
+    gross_balance = (
         (postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
         + (manual_postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
         - (payments.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
     )
+    transferred = FolioMovementTransfer.objects.filter(
+        source_room_plan=room_plan,
+    ).aggregate(total=Sum("amount_try"))["total"] or Decimal("0")
+    return gross_balance - transferred
 
 
 def unassigned_reservation_balance(reservation):
