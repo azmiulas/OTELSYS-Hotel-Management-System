@@ -1,1 +1,64 @@
-.active-folios-page{max-width:none;margin:0;padding:0;background:#b3c9df;min-height:calc(100vh - 120px)}.active-folios-view .page{max-width:none}.active-folios-shell{min-height:calc(100vh - 120px);display:flex;flex-direction:column;background:#b3c9df;color:#182331;font:13px Arial,sans-serif}.active-folios-heading{padding:10px 14px 8px;background:#f1dfb5;border-bottom:1px solid #b5a47e;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.active-folios-heading h1{font-size:17px;margin:0 0 4px}.active-folios-heading p{margin:0;color:#4d5661}.active-folios-actions{display:flex;gap:5px;flex-wrap:wrap}.active-folios-actions button,.active-folios-actions a{border:1px solid #9ba9b8;border-radius:3px;background:linear-gradient(#fff,#d9e0e9);padding:7px 10px;color:#253448;text-decoration:none;font-weight:600;font-size:12px}.active-folios-actions button:disabled{opacity:.62}.active-folios-filters{display:flex;gap:28px;align-items:center;flex-wrap:wrap;padding:9px 16px;background:#f5e5c2;border-bottom:1px solid #b5a47e}.active-folios-filters label{display:flex;align-items:center;gap:6px;font-weight:600}.active-folios-filters input{accent-color:#244e8b}.active-folios-table-wrap{overflow:auto;flex:1;background:#b3c9df}.active-folios-table{border-collapse:collapse;width:100%;min-width:1320px;background:#b3c9df;font-size:12px;white-space:nowrap}.active-folios-table th{position:sticky;top:0;background:#e7edf5;color:#1e2937;text-align:left;padding:5px 7px;border:1px solid #8d9bad;font-weight:700}.active-folios-table td{padding:5px 7px;border:1px solid #91a4b9;height:25px}.active-folios-table .desk-folio-row{background:#ffd51a}.active-folios-table tbody tr:nth-child(even){background:#c5d7e9}.active-folios-table .desk-folio-row{background:#ffd51a}.active-folios-table .money{text-align:right;font-variant-numeric:tabular-nums}.active-folios-empty{text-align:center;color:#536477}.active-folios-empty td{padding:22px}.active-folios-status{display:flex;justify-content:flex-end;gap:24px;padding:7px 14px;background:#d9d5e5;border:1px solid #8d8ba1}.active-folios-status strong{min-width:90px;text-align:right;background:#fff;border:1px solid #aab2bf;padding:2px 6px}@media(max-width:760px){.active-folios-heading{align-items:flex-start}.active-folios-actions{width:100%}.active-folios-actions button,.active-folios-actions a{flex:1 1 auto}.active-folios-filters{gap:12px}.active-folios-shell{min-height:calc(100dvh - 60px)}}
+.active-folios-view .page{max-width:none;width:100%;margin:0;padding:0;background:#f3f6fa;min-height:calc(100vh - 118px)}
+.active-folios-shell{min-height:calc(100vh - 118px);display:flex;flex-direction:column;gap:14px;padding:20px;background:#f3f6fa;color:#1d2b3d;font:14px Inter,Arial,sans-serif}
+.active-folios-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 20px;background:#fff;border:1px solid #e1e8f0;border-radius:16px;box-shadow:0 5px 18px rgba(28,48,74,.05)}
+.active-folios-heading h1{font-size:22px;letter-spacing:-.4px;margin:0 0 5px;color:#172b45}
+.active-folios-heading p{margin:0;color:#708096;font-size:13px}
+.active-folios-actions{display:flex;gap:8px;flex-wrap:wrap}
+.active-folios-actions button,.active-folios-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 12px;border:1px solid #d8e1eb;border-radius:9px;background:#f8fafc;color:#33465d;text-decoration:none;font-weight:650;font-size:12px;white-space:nowrap}
+.active-folios-actions a{background:#eaf1f8;border-color:#cbd9e8}
+.active-folios-actions button:disabled{opacity:.65;cursor:not-allowed}
+.active-folios-filters{display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding:13px 17px;background:#fff;border:1px solid #e1e8f0;border-radius:12px}
+.active-folios-filters label{display:flex;align-items:center;gap:7px;color:#40536a;font-weight:600;font-size:13px}
+.active-folios-filters input{width:16px;height:16px;accent-color:#315f91}
+.active-folios-table-wrap{overflow:auto;flex:1;min-height:220px;background:#fff;border:1px solid #e1e8f0;border-radius:14px;box-shadow:0 4px 16px rgba(28,48,74,.04)}
+.active-folios-table{border-collapse:separate;border-spacing:0;width:100%;min-width:1320px;font-size:12px;white-space:nowrap}
+.active-folios-table th{position:sticky;top:0;z-index:1;background:#edf3f8;color:#43566d;text-align:left;padding:12px 10px;border-bottom:1px solid #dbe4ed;font-weight:750}
+.active-folios-table td{padding:11px 10px;border-bottom:1px solid #edf1f5;color:#34465c;height:38px}
+.active-folios-table tbody tr:hover{background:#f4f8fc}
+.active-folios-table .desk-folio-row,.active-folios-table tbody tr.desk-folio-row:hover{background:#fff4cf}
+.active-folios-table .money{text-align:right;font-variant-numeric:tabular-nums}
+.active-folios-empty{text-align:center;color:#75869a}
+.active-folios-empty td{padding:32px}
+.active-folios-status{display:flex;justify-content:flex-end;align-items:center;gap:24px;padding:10px 16px;background:#fff;border:1px solid #e1e8f0;border-radius:10px;color:#64758a}
+.active-folios-status strong{min-width:110px;text-align:right;background:#f5f8fb;border:1px solid #dce5ee;border-radius:7px;padding:7px 10px;color:#20364f;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.active-folios-shell{padding:14px;gap:12px}.active-folios-heading{padding:16px}.active-folios-actions{width:100%}.active-folios-actions button,.active-folios-actions a{flex:1 1 130px}}
+@media(max-width:680px){
+.active-folios-shell{min-height:100dvh;padding:10px;background:#f2f5f9;gap:10px}
+.active-folios-heading{padding:15px;border-radius:13px}
+.active-folios-heading h1{font-size:20px}
+.active-folios-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.active-folios-actions button,.active-folios-actions a{min-width:0;min-height:40px;padding:7px 8px;font-size:11px}
+.active-folios-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:13px;border-radius:12px}
+.active-folios-filters label{font-size:12px}
+.active-folios-table-wrap{overflow:visible;background:transparent;border:0;box-shadow:none}
+.active-folios-table{display:block;min-width:0;width:100%;white-space:normal}
+.active-folios-table thead{display:none}
+.active-folios-table tbody{display:grid;gap:10px}
+.active-folios-table tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:0;background:#fff;border:1px solid #e0e7ef;border-radius:12px;overflow:hidden;box-shadow:0 3px 12px rgba(28,48,74,.045)}
+.active-folios-table tbody tr:hover{background:#fff}
+.active-folios-table tbody tr.desk-folio-row{background:#fff8e4}
+.active-folios-table td{display:flex;flex-direction:column;gap:4px;min-width:0;height:auto;padding:10px 11px;border-bottom:1px solid #edf1f5;overflow-wrap:anywhere;font-size:12px}
+.active-folios-table td::before{color:#8291a3;font-size:10px;font-weight:700;letter-spacing:.02em}
+.active-folios-table td:nth-child(1)::before{content:"Rezervasyon No"}
+.active-folios-table td:nth-child(2)::before{content:"Folyo"}
+.active-folios-table td:nth-child(3)::before{content:"Folyo Tipi"}
+.active-folios-table td:nth-child(4)::before{content:"Ödeme Tipi"}
+.active-folios-table td:nth-child(5)::before{content:"Folyo Açıklama"}
+.active-folios-table td:nth-child(6)::before{content:"Ünvan"}
+.active-folios-table td:nth-child(7)::before{content:"Grup"}
+.active-folios-table td:nth-child(8)::before{content:"Giriş Tarihi"}
+.active-folios-table td:nth-child(9)::before{content:"Çıkış Tarihi"}
+.active-folios-table td:nth-child(10)::before{content:"Toplam Oda"}
+.active-folios-table td:nth-child(11)::before{content:"Bakiye"}
+.active-folios-table td:nth-child(12)::before{content:"Oda"}
+.active-folios-table td:nth-child(13)::before{content:"Toplam Posting"}
+.active-folios-table td:nth-child(14)::before{content:"Toplam Ödeme"}
+.active-folios-table td:nth-child(15)::before{content:"Ticari Ünvan"}
+.active-folios-table td:nth-child(16)::before{content:"Kayıt Tarihi"}
+.active-folios-table td:nth-child(5),.active-folios-table td:nth-child(6){grid-column:span 2}
+.active-folios-table td:nth-child(11){font-weight:750;color:#203e60}
+.active-folios-table .active-folios-empty{display:block}
+.active-folios-table .active-folios-empty td{display:block;text-align:center;padding:24px}
+.active-folios-table .active-folios-empty td::before{content:none}
+.active-folios-status{border-radius:10px;padding:10px 12px}
+}
