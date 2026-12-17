@@ -7798,7 +7798,7 @@ def cancel_room_plan_check_in(request, pk, room_plan_id):
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         plans = list(
-            reservation.room_plans.select_for_update().select_related("room").order_by("position")
+            reservation.room_plans.select_for_update(of=("self",)).select_related("room").order_by("position")
         )
         plan = next((item for item in plans if item.pk == room_plan_id), None)
         if plan is None or not plan.room_id:
