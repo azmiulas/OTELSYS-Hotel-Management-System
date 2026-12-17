@@ -4252,7 +4252,7 @@ def reservation_room_options(request, pk):
         Room.objects.select_for_update().order_by("pk").first()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         plans = list(
-            reservation.room_plans.select_for_update().select_related("room").order_by("position")
+            reservation.room_plans.select_for_update(of=("self",)).select_related("room").order_by("position")
         )
         type_plans = list(reservation.room_type_plans.select_for_update().order_by("position"))
         rate_mapping = _room_rate_mapping(plans, type_plans)
