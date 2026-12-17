@@ -3236,6 +3236,44 @@ def _room_report_location(room):
 
 @login_required
 @require_GET
+def active_folios(request):
+    """Show the current business day's desk folios and active reservation folios."""
+    business_day = current_business_day()
+    reservations = Reservation.objects.filter(
+        check_in__lte=business_day.date,
+        check_out__gte=business_day.date,
+        status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
+    ).select_related("room").prefetch_related(
+        "room_plans__room", "additional_room_assignments__room",
+    ).order_by("reservation_id", "pk")
+    rows = []
+    for reservation in reservations:
+        balance = reservation_balance(reservation)
+        assigned_rooms = list(reservation.assigned_rooms)
+        rows.append({
+            "reservation": reservation,
+            "folio_number": f"{reservation.reservation_id}-01",
+            "folio_type": "ODA",
+            "description": f"{reservation.guest_first_name} {reservation.guest_last_name}".strip(),
+            "room_names": ", ".join(room.number for room in assigned_rooms),
+            "check_in": reservation.check_in,
+            "check_out": reservation.check_out,
+            "room_count": len(assigned_rooms) or reservation.room_count,
+            "balance": balance,
+        })
+    desk_folios = [
+        {"number": "1-00", "description": _("Peşin Folyo")},
+        {"number": "2-00", "description": _("Telefon Folyo")},
+    ]
+    return render(request, "hotel/active_folios.html", {
+        "business_day": business_day,
+        "desk_folios": desk_folios,
+        "folio_rows": rows,
+    })
+
+
+@login_required
+@require_GET
 def reports(request):
     business_date = current_business_day().date
     rooms = list(
