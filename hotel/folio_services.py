@@ -35,27 +35,37 @@ def transfer_room_plan_to_master(room_plan, user):
     )
 
     transfers = []
-    for payment in RoomPayment.objects.select_for_update().filter(
+    payments = RoomPayment.objects.select_for_update().filter(
         reservation=reservation, room_plan=plan,
-    ).order_by("pk"):
+    )
+    manual_postings = ManualPosting.objects.select_for_update().filter(
+        reservation=reservation, room_plan=plan,
+    )
+    audit_postings = NightAuditPosting.objects.select_for_update().filter(
+        reservation=reservation, room_plan=plan,
+    )
+    if reservation.opening_balance_at:
+        payments = payments.filter(created_at__gt=reservation.opening_balance_at)
+        manual_postings = manual_postings.filter(created_at__gt=reservation.opening_balance_at)
+        audit_postings = audit_postings.filter(
+            audit__completed_at__gt=reservation.opening_balance_at,
+        )
+
+    for payment in payments.order_by("pk"):
         if not FolioMovementTransfer.objects.filter(payment=payment).exists():
             transfers.append(FolioMovementTransfer(
                 master_folio=master, source_room_plan=plan, payment=payment,
                 amount_try=-payment.total_try, created_by=user,
             ))
 
-    for posting in ManualPosting.objects.select_for_update().filter(
-        reservation=reservation, room_plan=plan,
-    ).order_by("pk"):
+    for posting in manual_postings.order_by("pk"):
         if not FolioMovementTransfer.objects.filter(manual_posting=posting).exists():
             transfers.append(FolioMovementTransfer(
                 master_folio=master, source_room_plan=plan, manual_posting=posting,
                 amount_try=posting.total_try, created_by=user,
             ))
 
-    for posting in NightAuditPosting.objects.select_for_update().filter(
-        reservation=reservation, room_plan=plan,
-    ).order_by("pk"):
+    for posting in audit_postings.order_by("pk"):
         if not FolioMovementTransfer.objects.filter(audit_posting=posting).exists():
             transfers.append(FolioMovementTransfer(
                 master_folio=master, source_room_plan=plan, audit_posting=posting,
