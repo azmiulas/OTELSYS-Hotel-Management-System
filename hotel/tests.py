@@ -5818,7 +5818,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
         self.assertEqual(reservation.guests.count(), 2)
 
-    def test_room_check_in_cancellation_rejects_old_or_unknown_stays(self):
+    def test_room_check_in_cancellation_rejects_old_unknown_or_paid_single_room_stays(self):
         day = self.business_date
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, guest_count=2,
@@ -5826,13 +5826,17 @@ class ReservationWorkflowTests(TestCase):
         )
         self.create_saved_guest(reservation, first_name="Deniz")
         self.create_saved_guest(reservation, first_name="Mina")
-        for check_in_date, reason in [
-            (day - timedelta(days=1), "yalnızca giriş yapılan gün"),
-            (None, "Check-in işlem tarihi bilinmediği"),
-        ]:
-            with self.subTest(check_in_date=check_in_date):
+        cases = [
+            (day - timedelta(days=1), False, "yalnızca giriş yapılan gün"),
+            (None, False, "Check-in işlem tarihi bilinmediği"),
+            (day, True, "Ödemesi bulunan rezervasyonun"),
+        ]
+        for check_in_date, paid, reason in cases:
+            with self.subTest(check_in_date=check_in_date, paid=paid):
                 reservation.checked_in_on = check_in_date
                 reservation.save(update_fields=["checked_in_on"])
+                if paid:
+                    self.create_payment(reservation)
                 folio = self.client.get(reverse("room_folio", args=[reservation.pk]))
                 self.assertContains(folio, reason, count=1)
                 self.assertContains(self.client.get(reverse("rooms")), reason)
