@@ -43,7 +43,9 @@ from .models import (
     CURRENCY_CHOICES, CashVoucher, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
     ReservationAdditionalRoom, ReservationGuestDraft, ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan,
     Room, RoomDateLock, RoomPayment, RoomTypeRate, ReservationActivityLog, WorkOrder, WorkOrderAttachment,
+    ReservationFolio, FolioMovementTransfer,
 )
+from .folio_services import master_folio_balance
 from .night_audit import (
     audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
     reservation_balance, room_plan_balance, unassigned_reservation_balance,
@@ -5592,6 +5594,41 @@ def room_folio(request, pk):
         return JsonResponse({"ok": True})
     payments, postings, manual_postings, movements = folio_movements(reservation)
     selected_plan = None
+    master_folio = None
+    master_scope = request.GET.get("folio") == "master"
+    if master_scope:
+        if reservation.room_count <= 1:
+            raise Http404
+        master_folio = get_object_or_404(
+            ReservationFolio, reservation=reservation, kind=ReservationFolio.Kind.MASTER,
+        )
+        transfers = master_folio.transfers.select_related(
+            "payment", "manual_posting", "audit_posting__audit", "source_room_plan__room",
+        ).order_by("created_at", "pk")
+        payments, postings, manual_postings, movements = [], [], [], []
+        for transfer in transfers:
+            if transfer.payment_id:
+                payments.append(transfer.payment)
+                movements.append({
+                    "kind": "payment", "date": transfer.payment.business_date,
+                    "timestamp": transfer.payment.created_at, "payment": transfer.payment,
+                    "room_plan": transfer.source_room_plan,
+                })
+            elif transfer.manual_posting_id:
+                manual_postings.append(transfer.manual_posting)
+                movements.append({
+                    "kind": "manual", "date": transfer.manual_posting.business_date,
+                    "timestamp": transfer.manual_posting.created_at,
+                    "posting": transfer.manual_posting, "room_plan": transfer.source_room_plan,
+                })
+            elif transfer.audit_posting_id:
+                postings.append(transfer.audit_posting)
+                movements.append({
+                    "kind": "posting", "date": transfer.audit_posting.audit.date,
+                    "timestamp": transfer.audit_posting.audit.completed_at,
+                    "posting": transfer.audit_posting, "room_plan": transfer.source_room_plan,
+                })
+        movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
     shared_folio = request.GET.get("folio") == "shared" and reservation.room_count > 1
     plan_value = request.GET.get("room_plan", "")
     if plan_value:
@@ -5601,7 +5638,7 @@ def room_folio(request, pk):
             reservation.room_plans.select_related("room"), pk=int(plan_value),
         )
         shared_folio = False
-    scope_active = selected_plan is not None or shared_folio
+    scope_active = selected_plan is not None or shared_folio or master_scope
     type_plans = list(reservation.room_type_plans.order_by("position"))
     displayed_price = None
     displayed_currency = None
@@ -5625,6 +5662,7 @@ def room_folio(request, pk):
             if (row["room_plan"].pk if row["room_plan"] else None) == plan_id
         ]
     balance = (
+        master_folio_balance(master_folio) if master_folio else
         room_plan_balance(selected_plan) if selected_plan else
         unassigned_reservation_balance(reservation) if shared_folio else
         reservation_balance(reservation)
@@ -5895,7 +5933,24 @@ def room_folio(request, pk):
         "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
         "folio_form": folio_form,
         "balance": balance,
-        "selected_plan": selected_plan, "shared_folio": shared_folio, "scope_active": scope_active,
+        "selected_plan": selected_plan, "shared_folio": shared_folio, "master_folio": master_folio,
+        "master_scope": master_scope, "scope_active": scope_active,
+        "folio_choices": [
+            *[{
+                "number": f"{reservation.reservation_id}-{plan.position:02d}",
+                "type": "ODA", "customer": reservation.guest_name,
+                "url": reverse("room_folio", args=[reservation.pk]) + f"?room_plan={plan.pk}",
+                "selected": bool(selected_plan and selected_plan.pk == plan.pk),
+            } for plan in reservation.room_plans.select_related("room").order_by("position")],
+            *([{
+                "number": f"{reservation.reservation_id}-02", "type": "MASTER",
+                "customer": reservation.guest_name,
+                "url": reverse("room_folio", args=[reservation.pk]) + "?folio=master",
+                "selected": master_scope,
+            }] if reservation.room_count > 1 and ReservationFolio.objects.filter(
+                reservation=reservation, kind=ReservationFolio.Kind.MASTER,
+            ).exists() else []),
+        ],
         "folio_scope_query": (
             (f"room={selected_room.pk}&" if selected_room else "")
             + (f"room_plan={selected_plan.pk}&" if selected_plan else
