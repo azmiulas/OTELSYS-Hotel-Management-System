@@ -5584,6 +5584,39 @@ def registration_card(request, pk, room_id=None):
     return response
 
 
+def master_folio_movements(reservation):
+    """Return the MASTER folio and only movements explicitly transferred to it."""
+    from .models import ReservationFolio, FolioMovementTransfer
+    from .folio_services import master_folio_balance
+
+    master_folio, _created = ReservationFolio.objects.get_or_create(
+        reservation=reservation,
+        kind=ReservationFolio.Kind.MASTER,
+        defaults={"room_plan": None, "agency": reservation.agency},
+    )
+    transfers = list(
+        FolioMovementTransfer.objects.filter(master_folio=master_folio)
+        .select_related("payment__created_by", "manual_posting__created_by",
+                        "audit_posting__audit__completed_by", "source_room_plan__room")
+    )
+    movements = []
+    for transfer in transfers:
+        if transfer.payment_id:
+            item = transfer.payment
+            movements.append({"kind": "payment", "payment": item,
+                              "date": item.created_at.date(), "timestamp": item.created_at})
+        elif transfer.manual_posting_id:
+            item = transfer.manual_posting
+            movements.append({"kind": "manual", "posting": item,
+                              "date": item.created_at.date(), "timestamp": item.created_at})
+        elif transfer.audit_posting_id:
+            item = transfer.audit_posting
+            movements.append({"kind": "posting", "posting": item,
+                              "date": item.audit.date, "timestamp": item.audit.completed_at})
+    movements.sort(key=lambda row: (row["timestamp"], row["kind"]))
+    return master_folio, movements, master_folio_balance(master_folio)
+
+
 @login_required
 @xframe_options_sameorigin
 @require_GET
@@ -5594,7 +5627,15 @@ def folio_preview(request, pk):
             "manual_postings__created_by", "additional_room_assignments__room",
         ), pk=pk,
     )
-    payments, postings, manual_postings, movements = folio_movements(reservation)
+    is_master_folio = request.GET.get("folio") == "master" and reservation.room_count > 1
+    if is_master_folio:
+        _master_folio, movements, balance = master_folio_movements(reservation)
+        payments = [row["payment"] for row in movements if row["kind"] == "payment"]
+        postings = [row["posting"] for row in movements if row["kind"] == "posting"]
+        manual_postings = [row["posting"] for row in movements if row["kind"] == "manual"]
+        folio_guests = reservation.guests.all()
+    else:
+        payments, postings, manual_postings, movements = folio_movements(reservation)
     selected_plan = None
     plan_value = request.GET.get("room_plan", "")
     if plan_value:
@@ -5607,12 +5648,14 @@ def folio_preview(request, pk):
         movements = [row for row in movements if row["room_plan"] and row["room_plan"].pk == selected_plan.pk]
         balance = room_plan_balance(selected_plan)
         folio_guests = reservation.guests.filter(room_plan=selected_plan).select_related("customer")
-    else:
+    elif not is_master_folio:
         balance = reservation_balance(reservation)
         folio_guests = reservation.guests.all()
     return render(request, "hotel/folio_preview.html", {
         "reservation": reservation,
         "selected_plan": selected_plan,
+        "is_master_folio": is_master_folio,
+        "folio_number": f"{reservation.reservation_id}-02" if is_master_folio else f"{reservation.reservation_id}-01",
         "folio_guests": folio_guests,
         "movements": reversed(movements),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
@@ -5657,33 +5700,14 @@ def room_folio(request, pk):
         shared_folio = False
         master_folio_selected = False
     if master_folio_selected:
-        from .models import ReservationFolio, FolioMovementTransfer
         from .folio_services import master_folio_balance
-        master_folio, _created = ReservationFolio.objects.get_or_create(
-            reservation=reservation,
-            kind=ReservationFolio.Kind.MASTER,
-            defaults={"room_plan": None, "agency": reservation.agency},
-        )
-        master_transfers = list(
-            FolioMovementTransfer.objects.filter(master_folio=master_folio)
-            .select_related("payment", "manual_posting", "audit_posting__audit", "source_room_plan__room")
-        )
-        master_movements = []
-        for transfer in master_transfers:
-            if transfer.payment_id:
-                item = transfer.payment
-                master_movements.append({"kind": "payment", "payment": item, "date": item.created_at.date(), "timestamp": item.created_at})
-            elif transfer.manual_posting_id:
-                item = transfer.manual_posting
-                master_movements.append({"kind": "manual", "posting": item, "date": item.created_at.date(), "timestamp": item.created_at})
-            elif transfer.audit_posting_id:
-                item = transfer.audit_posting
-                master_movements.append({"kind": "posting", "posting": item, "date": item.audit.date, "timestamp": item.audit.completed_at})
-        movements = sorted(master_movements, key=lambda row: (row["timestamp"], row["kind"]))
+        master_folio, movements, balance = master_folio_movements(reservation)
+        master_transfers = list(master_folio.transfers.select_related(
+            "payment", "manual_posting", "audit_posting__audit", "source_room_plan__room",
+        )) if hasattr(master_folio, "transfers") else []
         payments = []
         postings = []
         manual_postings = []
-        balance = master_folio_balance(master_folio)
         payment_total = sum((-row["payment"].total_try for row in movements if row["kind"] == "payment"), Decimal("0"))
         posting_total = sum((row["posting"].total_try for row in movements if row["kind"] != "payment"), Decimal("0"))
     scope_active = selected_plan is not None or shared_folio or master_folio_selected
@@ -6067,7 +6091,14 @@ def room_invoice(request, pk):
         pk=pk,
     )
     guests = list(reservation.guests.all())
-    invoice_payments, audit_postings, manual_postings, movements = folio_movements(reservation)
+    is_master_folio = request.GET.get("folio") == "master" and reservation.room_count > 1
+    if is_master_folio:
+        _master_folio, movements, _master_balance = master_folio_movements(reservation)
+        invoice_payments = [row["payment"] for row in movements if row["kind"] == "payment"]
+        audit_postings = [row["posting"] for row in movements if row["kind"] == "posting"]
+        manual_postings = [row["posting"] for row in movements if row["kind"] == "manual"]
+    else:
+        invoice_payments, audit_postings, manual_postings, movements = folio_movements(reservation)
     guest_id = request.POST.get("bill_to_guest") if request.method == "POST" else request.GET.get("guest", "")
     selected_guest = next((guest for guest in guests if str(guest.pk) == str(guest_id)), None)
     if guest_id and selected_guest is None:
@@ -6128,7 +6159,7 @@ def room_invoice(request, pk):
                         guest.customer = customer
                         guest.save(update_fields=["customer"])
                 messages.success(request, _("Fatura adresi misafir müşteri kartına kaydedildi."))
-                return redirect(f"{reverse('room_invoice', args=[pk])}?guest={guest.pk}")
+                return redirect(f"{reverse('room_invoice', args=[pk])}?{'folio=master&' if is_master_folio else ''}guest={guest.pk}")
 
     invoice_items = []
     for row in reversed(movements):
@@ -6160,6 +6191,8 @@ def room_invoice(request, pk):
         "reservation": reservation,
         "form": form,
         "selected_guest": selected_guest,
+        "is_master_folio": is_master_folio,
+        "folio_number": f"{reservation.reservation_id}-02" if is_master_folio else f"{reservation.reservation_id}-01",
         "invoice_items": invoice_items,
         "payments": payment_rows,
         "invoice_total": sum((Decimal(item["amount"]) for item in invoice_items), Decimal("0")),
