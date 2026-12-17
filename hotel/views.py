@@ -4144,7 +4144,7 @@ def reservation_create(request):
                         if modal:
                             return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
                         return redirect("reservation_detail", pk=reservation.pk)
-    return render(request, "hotel/walk_in.html" if walk_in else "hotel/reservation_form.html", {
+    return render(request, "hotel/reservation_form.html", {
         "form": form, "modal": modal, "block_room": block_room, "is_new_reservation": True,
         "new_room_values": _new_room_values(post_data),
         "new_guest_draft_values": _new_guest_drafts(post_data)[0],
