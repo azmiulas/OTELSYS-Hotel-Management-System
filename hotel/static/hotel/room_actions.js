@@ -482,7 +482,7 @@ function selectReservationRooms(room) {
   if (!cards.length) return;
   // Keep the clicked room as the active operational context, while extending
   // the existing gray selection to every room in the same reservation.
-  selectRoom(cards[0]);
+  selectRoom(room.querySelector(".room-card") || cards[0]);
   cards.forEach(card => card.classList.add("is-selected"));
   roomSelectionStatus.textContent = (roomSelectionStatus.dataset.groupMessage || "Rezervasyondaki {number} oda seçildi.")
     .replace("{number}", String(cards.length));
