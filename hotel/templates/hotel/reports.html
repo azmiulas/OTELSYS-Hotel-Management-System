@@ -173,36 +173,57 @@
           <button type="button" onclick="window.print()">{% translate "Yazdır" %}</button>
           <a href="{% url 'reports' %}">{% translate "Kapat" %}</a>
         </nav>
-        <article class="report-paper">
-          <header class="report-paper-heading"><div><strong>OTELSYS</strong><h2>{% translate "Housekeeping Raporu" %}</h2></div><p>{% translate "Tarih" %}: {{ report_date|date:"d.m.Y" }}</p></header>
-          <div class="report-summary">
-            <span>{% translate "Toplam Oda" %} <strong>{{ room_count }}</strong></span>
-            <span>{% translate "Dolu" %} <strong>{{ occupied_count }}</strong></span>
-            <span>{% translate "Boş" %} <strong>{{ vacant_count }}</strong></span>
-          </div>
-          <div class="report-table-wrap">
-            <table class="report-table">
+        <article class="report-paper aston-housekeeping-paper">
+          <header class="aston-report-heading">
+            <strong class="aston-hotel-name">Aston Hotel</strong>
+            <h2>Housekeeping Raporu</h2>
+            <div class="aston-report-meta">
+              <span><b>Tarih</b>{{ report_date|date:"d.m.Y" }}</span>
+              <span><b>Saat</b>{{ report_generated_at|date:"H:i" }}</span>
+              <span><b>Kullanıcı</b>{{ request.user.get_username }}</span>
+            </div>
+          </header>
+          <div class="aston-main-table-wrap">
+            <table class="aston-main-table">
               <thead><tr>
-                <th>{% translate "Oda" %}</th><th>{% translate "Oda Tipi" %}</th><th>{% translate "Blok" %}</th><th>{% translate "Kat" %}</th>
-                <th>{% translate "Oda Durum" %}</th><th>{% translate "Dolu/Boş" %}</th><th>{% translate "Rezervasyon No" %}</th>
-                <th>{% translate "Misafir" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Uyruk" %}</th>
-                <th>Check-in</th><th>Checkout</th><th>{% translate "Acente" %}</th>
+                <th>Oda</th><th>Rezno</th><th>Checkin</th><th>Ch.out</th><th>Saat</th>
+                <th>K</th><th>7-12</th><th>0-6</th><th>Müşteri</th><th>Uyruk</th>
+                <th>Acente</th><th>Grup</th><th>Durum</th>
               </tr></thead>
               <tbody>
-              {% for row in report_rows %}
+                {% for row in report_rows %}
                 <tr>
-                  <td><strong>{{ row.room.number }}</strong></td><td>{{ row.room.room_type }}</td><td>{{ row.block }}</td><td>{{ row.floor }}</td>
-                  <td><span class="report-status {{ row.room.housekeeping_status }}">{{ row.room.get_housekeeping_status_display }}</span></td>
-                  <td>{% if row.occupied %}{% translate "Dolu" %}{% else %}{% translate "Boş" %}{% endif %}</td>
-                  <td>{{ row.reservation.reservation_id|default:"—" }}</td><td>{{ row.guest_names }}</td>
-                  <td>{{ row.reservation.guest_count|default:"0" }}</td><td>{{ row.nationality }}</td>
-                  <td>{{ row.reservation.check_in|date:"d.m.Y"|default:"—" }}</td><td>{{ row.reservation.check_out|date:"d.m.Y"|default:"—" }}</td>
-                  <td>{{ row.reservation.agency|default:"—" }}</td>
+                  <td>{{ row.room.number }} {{ row.room.room_type|slice:":7" }}</td>
+                  <td>{{ row.reservation.reservation_id|default:"" }}</td>
+                  <td>{% if row.reservation %}{{ row.reservation.check_in|date:"d.m.Y" }}{% endif %}</td>
+                  <td>{% if row.reservation %}{{ row.reservation.check_out|date:"d.m.Y" }}{% endif %}</td>
+                  <td>{% if row.check_in_time %}{{ row.check_in_time|time:"H:i" }}{% endif %}</td>
+                  <td>{{ row.adults|default:0 }}</td><td>{{ row.age_7_12|default:0 }}</td><td>{{ row.age_0_6|default:0 }}</td>
+                  <td>{{ row.guest_names }}</td><td>{{ row.nationality }}</td>
+                  <td>{{ row.reservation.agency|default:"" }}</td><td>{{ row.group }}</td>
+                  <td>{% if row.occupied %}{{ row.room.get_housekeeping_status_display }}Dolu{% else %}{{ row.room.get_housekeeping_status_display }}Boş{% endif %}</td>
                 </tr>
-              {% empty %}<tr><td class="empty-state" colspan="13">{% translate "Seçilen filtrelerle eşleşen oda bulunamadı." %}</td></tr>{% endfor %}
+                {% empty %}<tr><td colspan="13" class="aston-empty">Kayıt bulunamadı.</td></tr>{% endfor %}
               </tbody>
             </table>
           </div>
+          <section class="aston-maintenance">
+            <table class="aston-maintenance-table">
+              <thead><tr><th>Oda</th><th>Durum</th><th>Açıklama</th><th>Tip</th><th>Öncelik</th><th>Başlama</th><th>Bitiş</th></tr></thead>
+              <tbody>
+                {% for item in maintenance_rows %}
+                <tr><td>{{ item.room.number }}</td><td>{{ item.service_status }}</td><td>{{ item.description }}</td><td>{{ item.work_type }}</td><td>{{ item.priority }}</td><td>{{ item.start_date|date:"d.m.Y" }}</td><td>{{ item.end_date|date:"d.m.Y" }}</td></tr>
+                {% empty %}<tr class="aston-maintenance-empty"><td colspan="7"></td></tr>{% endfor %}
+              </tbody>
+            </table>
+          </section>
+          <section class="aston-report-totals">
+            <div class="aston-total-labels"><span></span><b>Dolu</b><b>Boş</b></div>
+            <div class="aston-total-row"><b>Toplam Oda</b><strong>{{ room_count }}</strong><strong>{{ vacant_count }}</strong></div>
+            <div class="aston-total-row"><b>Toplam Kişi</b><strong>{{ people_count }}</strong></div>
+            <div class="aston-total-row"><b>Toplam Bakım</b><strong>{{ maintenance_rows|length }}</strong></div>
+          </section>
+          <footer class="aston-report-footer"><span>{{ report_date|date:"d F Y l" }}</span><span>Page 1 of 1</span></footer>
         </article>
       {% else %}
         <div class="report-empty-state" aria-hidden="true"></div>
