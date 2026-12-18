@@ -666,17 +666,13 @@ document.addEventListener("click", event => {
   const now = Date.now();
   const isTouch = lastRoomPointerType === "touch" || now - lastTouchPointerAt <= 900;
   if (isTouch) {
-    if (lastTouchCard === card && now - lastTouchTime <= 500) {
-      clearTimeout(touchTapTimer);
-      lastTouchCard = null;
-      openRoomOnDoubleClick(card);
-    } else {
-      clearTimeout(touchTapTimer);
-      lastTouchCard = card;
-      lastTouchTime = now;
-      animateRoomFile(card);
-      touchTapTimer = setTimeout(() => { lastTouchCard = null; }, 500);
-    }
+    // Mobile: one tap opens the room workflow and its reservation info together.
+    // Keep the desktop click/double-click behavior below unchanged.
+    clearTimeout(touchTapTimer);
+    lastTouchCard = null;
+    animateRoomFile(card);
+    showRoomInfo(room);
+    openRoomOnDoubleClick(card);
     return;
   }
 
