@@ -16,7 +16,6 @@
     const vacant = !occupied && data.reserved !== "1" && data.arrival !== "1";
     switch (filter) {
       case "all": return true;
-      case "dirty": return data.status === "dirty";
       case "occupied": case "staying": case "guests": return occupied;
       case "vacant": return vacant;
       case "blocked": return data.arrival === "1";
@@ -56,13 +55,6 @@
         : cards.filter((card) => matches(card, key)).length;
     });
   };
-  panel.classList.add("is-open");
-  toggle.setAttribute("aria-expanded", "true");
-  const darkModeToggle = document.querySelector("[data-room-dark-mode]");
-  darkModeToggle?.addEventListener("click", () => {
-    const enabled = document.body.classList.toggle("rooms-mobile-dark");
-    darkModeToggle.setAttribute("aria-pressed", String(enabled));
-  });
   const closePanel = () => {
     panel.classList.remove("is-open");
     toggle.setAttribute("aria-expanded", "false");
@@ -85,7 +77,10 @@
     const filter = button.dataset.filter;
     selected = filter === selected ? "all" : filter;
     applyFilter();
-
+    if (window.matchMedia("(max-width: 760px)").matches) {
+      closePanel();
+      toggle.focus();
+    }
   }));
   search.addEventListener("input", applyFilter);
   const statistics = document.querySelector("[data-room-statistics]");
