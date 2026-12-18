@@ -235,13 +235,36 @@ document.addEventListener("DOMContentLoaded", () => {
   const groups = [...catalog.querySelectorAll(".report-group")];
   const links = groups.map(group => [...group.querySelectorAll(".report-catalog-link")]);
   const empty = catalog.querySelector(".report-search-empty");
+
+  const normalize = value => value
+    .toLocaleLowerCase("tr")
+    .replace(/ı/g, "i")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const words = value => normalize(value).match(/[\p{L}\p{N}]+/gu) || [];
+
   search.addEventListener("input", () => {
-    const query = search.value.trim().toLocaleLowerCase("tr");
+    const rawQuery = search.value.trim();
+    const prefixMode = rawQuery.startsWith("*");
+    const query = prefixMode ? rawQuery.slice(1).trim() : rawQuery;
+    const queryWords = words(query);
     let total = 0;
+
     groups.forEach((group, index) => {
       let visible = 0;
       links[index].forEach(link => {
-        const match = !query || link.textContent.trim().toLocaleLowerCase("tr").includes(query);
+        const title = link.textContent.trim();
+        let match = true;
+        if (query) {
+          if (prefixMode) {
+            const titleWords = words(title);
+            match = queryWords.length > 0 && queryWords.every(term =>
+              titleWords.some(word => word.startsWith(term))
+            );
+          } else {
+            match = normalize(title).includes(normalize(query));
+          }
+        }
         link.hidden = !match;
         if (match) visible++;
       });
