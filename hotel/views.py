@@ -6279,15 +6279,15 @@ def room_invoice(request, pk):
     invoice_plan_id = request.GET.get("room_plan", "")
     if is_master_folio:
         invoice_folio = reservation.folios.filter(kind="master").first()
-    elif invoice_plan_id.isascii() and invoice_plan_id.isdecimal():
-        invoice_folio = reservation.folios.filter(kind="room", room_plan_id=int(invoice_plan_id)).first()
-    else:
-        invoice_folio = reservation.folios.filter(kind="room").select_related("room_plan").first()
         _master_folio, movements, _master_balance = master_folio_movements(reservation)
         invoice_payments = [row["payment"] for row in movements if row["kind"] == "payment"]
         audit_postings = [row["posting"] for row in movements if row["kind"] == "posting"]
         manual_postings = [row["posting"] for row in movements if row["kind"] == "manual"]
     else:
+        if invoice_plan_id.isascii() and invoice_plan_id.isdecimal():
+            invoice_folio = reservation.folios.filter(kind="room", room_plan_id=int(invoice_plan_id)).first()
+        else:
+            invoice_folio = reservation.folios.filter(kind="room").select_related("room_plan").first()
         invoice_payments, audit_postings, manual_postings, movements = folio_movements(reservation)
     guest_id = request.POST.get("bill_to_guest") if request.method == "POST" else request.GET.get("guest", "")
     selected_guest = next((guest for guest in guests if str(guest.pk) == str(guest_id)), None)
