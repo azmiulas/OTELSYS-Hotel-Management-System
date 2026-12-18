@@ -296,7 +296,8 @@ class NightAuditPosting(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["audit", "reservation"], name="one_posting_per_audit_reservation"),
+            models.UniqueConstraint(fields=["audit", "reservation"], condition=models.Q(room_plan__isnull=True), name="one_legacy_posting_per_audit_reservation"),
+            models.UniqueConstraint(fields=["audit", "room_plan"], condition=models.Q(room_plan__isnull=False), name="one_posting_per_audit_room_plan"),
             models.CheckConstraint(
                 condition=models.Q(amount__gt=0, exchange_rate__gt=0, total_try__gt=0),
                 name="audit_posting_positive_values",
