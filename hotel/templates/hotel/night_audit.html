@@ -60,7 +60,7 @@
       <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Rezervasyon" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Durum" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
       <tbody>{% for row in missing_rows %}{% with reservation=row.reservation %}
       <tr>
-        <td>{% if reservation.room %}{{ reservation.room.number }}{% else %}{% translate "Atanmamış" %}{% endif %}</td><td>{{ reservation.reservation_id }}</td>
+        <td>{% if row.room %}{{ row.room.number }}{% else %}{% translate "Atanmamış" %}{% endif %}</td><td>{{ reservation.reservation_id }}</td>
         <td>{{ reservation.guest_name }}</td><td>{{ row.reason }}</td>
         <td class="audit-actions">
           {% if reservation.status == "Rezervasyon" %}
@@ -83,7 +83,7 @@
     <div class="table-wrap"><table class="audit-table">
       <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Rezervasyon" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Çıkış" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
       <tbody>{% for row in departure_rows %}{% with reservation=row.reservation %}
-      <tr><td>{{ reservation.room.number }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
+      <tr><td>{{ row.room.number }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td>
       <td><form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">
         {{ row.form.check_out }}<button class="button secondary" name="action" value="extend_stay">{% translate "Çıkışı uzat" %}</button>
         <a class="button primary" target="_blank" rel="noopener" href="{% url 'reservation_detail' reservation.pk %}">Check-out</a>
@@ -99,9 +99,9 @@
     <div class="table-wrap"><table class="audit-table">
       <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Rezervasyon" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Eksik bilgi" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
       <tbody>{% for row in problem_rows %}{% with reservation=row.reservation %}
-      <tr><td>{% if reservation.room %}{{ reservation.room.number }}{% else %}{% translate "Atanmamış" %}{% endif %}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ row.problem_label }}</td><td>
+      <tr><td>{% if row.room %}{{ row.room.number }}{% else %}{% translate "Atanmamış" %}{% endif %}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ row.problem_label }}</td><td>
         {% if row.problem == "Gecelik oda fiyatı girilmemiş." %}
-        <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.form.price }}<button class="button secondary" name="action" value="set_audit_price">{% translate "Fiyatı kaydet" %}</button></form>
+        <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{% if row.room_plan %}<input type="hidden" name="room_plan" value="{{ row.room_plan.pk }}">{% endif %}{{ row.form.price }}<button class="button secondary" name="action" value="set_audit_price">{% translate "Fiyatı kaydet" %}</button></form>
         {% elif row.problem == "Başlangıç bakiyesi girilmemiş." %}
         <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.form.balance }}<small>{{ row.form.balance.help_text }}</small><button class="button secondary" name="action" value="set_opening_balance">{% translate "Bakiyeyi kaydet" %}</button></form>
         {% else %}<span class="muted">{% translate "Yukarıdaki kur sabitleme işlemini kullanın." %}</span>{% endif %}
