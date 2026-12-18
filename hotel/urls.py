@@ -19,6 +19,7 @@ urlpatterns = [
     path("folios/active/", views.active_folios, name="active_folios"),
     path("folios/desk/create/", views.desk_folio_create, name="desk_folio_create"),
     path("folios/desk/<int:folio_id>/", views.desk_folio_detail, name="desk_folio_detail"),
+    path("folios/desk/<int:folio_id>/edit/", views.desk_folio_edit, name="desk_folio_edit"),
     path("exchange-rates/tcmb/", views.tcmb_rates, name="tcmb_rates"),
     path("internal/tcmb/refresh/", views.internal_tcmb_refresh, name="internal_tcmb_refresh"),
     path("reservations/", views.reservation_list, name="reservation_list"),
