@@ -417,6 +417,8 @@ def room_payment(request, pk=None, room_plan_id=None):
         "reservation": reservation, "form": form, "modal": modal,
         "balance": reservation_balance(reservation, room_plan=plan),
         "payments": (plan.payments if plan else reservation.payments).select_related("created_by")[:12],
+        "room_plan": plan,
+        "folio_record": RoomFolio.objects.filter(room_plan=plan).first() if plan else None,
     })
 
 
@@ -627,7 +629,7 @@ def reservation_create(request):
                 MasterFolio.objects.get_or_create(
                     reservation=reservation,
                     defaults={
-                        "folio_number": f"{reservation.reservation_id}-02",
+                        "folio_number": generate_folio_number(),
                         "agency": reservation.agency,
                         "price": Decimal("0"),
                         "currency": reservation.currency,
@@ -907,6 +909,7 @@ def night_audit_context(day, *, stage="check", signature=None):
             ),
             "rate_date": reservation.exchange_rate_date,
             "room_label": posting["room"].number,
+            "folio_record": RoomFolio.objects.filter(room_plan=posting["room_plan"]).first() if posting["room_plan"] else None,
             "price_field": f"price_{posting['room_plan'].pk if posting['room_plan'] else reservation.pk}",
         })
     missing_rows = []
