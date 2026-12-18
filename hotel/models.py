@@ -336,6 +336,38 @@ class ReservationRoomPlan(models.Model):
         return self.status == self.Status.CANCELLED
 
  
+
+def generate_folio_number():
+    import secrets
+    return str(secrets.randbelow(90000) + 10000)
+
+
+class RoomFolio(models.Model):
+    """A permanent, independently numbered folio for one reservation room plan."""
+    room_plan = models.OneToOneField(
+        ReservationRoomPlan, on_delete=models.PROTECT, related_name="folio",
+    )
+    folio_number = models.CharField(max_length=5, unique=True, default=generate_folio_number)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["folio_number"]
+
+    def save(self, *args, **kwargs):
+        if not self.folio_number:
+            for _ in range(100):
+                candidate = generate_folio_number()
+                if not RoomFolio.objects.filter(folio_number=candidate).exists():
+                    self.folio_number = candidate
+                    break
+            else:
+                raise RuntimeError("Unique folio number could not be allocated.")
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.folio_number
+
+
 class MasterFolio(models.Model):
     """Independent reservation-level MASTER account; never auto-populated from legacy room records."""
     class Status(models.TextChoices):
