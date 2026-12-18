@@ -61,6 +61,16 @@
   </section>
   {% endif %}
   <nav class="folio-toolbar" aria-label="{% translate 'Folyo işlemleri' %}">
+    {% if master_folio_selected %}
+    <button type="button" disabled><span>▣</span> Posting</button>
+    <button type="button" disabled><span>▤</span> {% translate "Ödeme" %}</button>
+    <button type="button" disabled><span>▣</span> Checkout</button>
+    <button type="button" disabled><span>▣</span> {% translate "Folyo İşlem" %}</button>
+    <a href="{% url 'folio_preview' reservation.pk %}?folio=master"><span>▤</span> {% translate "Folyo" %}</a>
+    <a href="{% url 'room_invoice' reservation.pk %}?folio=master"><span>▤</span> {% translate "Fatura" %}</a>
+    <a href="{% url 'rooms' %}"{% if modal %} data-folio-close{% endif %}><span>×</span> {% translate "Kapat" %}</a>
+    {% else %}
+
     <a data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' reservation.pk %}{% if selected_plan and selected_plan.room_id %}?room={{ selected_plan.room_id }}{% endif %}"><span>▣</span> Posting</a>
     {% if reservation.status != "Iptal" %}<a data-payment-modal href="{% url 'room_payment' reservation.pk %}{% if selected_plan.room_id %}?room={{ selected_plan.room_id }}{% endif %}"><span>▤</span> {% translate "Ödeme al" %}</a>{% else %}<button type="button" disabled>{% translate "▤ Ödeme" %}</button>{% endif %}
     {% if selected_plan and selected_plan.room_id and selected_plan.effective_status == "Check-in" %}<a href="{% url 'room_plan_check_out' reservation.pk selected_plan.pk %}"><span>▣</span> Checkout</a>
@@ -110,6 +120,8 @@
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>⇄</span> {% translate "Bağla" %}</button>
     {% if reservation.room_count == 1 %}<a target="_blank" rel="noopener" href="{% url 'registration_card' reservation.pk %}"><span>▤</span> Reg.Kart</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için henüz kullanılamıyor' %}"><span>▤</span> Reg.Kart</button>{% endif %}
     <a href="{% url 'rooms' %}"{% if modal %} data-folio-close{% endif %}><span>×</span> {% translate "Kapat" %}</a>
+  
+    {% endif %}
   </nav>
   <div class="folio-top">
     <section class="folio-guests" data-section-title="Misafirler ({{ guest_page.paginator.count }})" aria-label="{% translate 'Misafirler' %}">
