@@ -4,16 +4,26 @@ document.addEventListener("DOMContentLoaded", () => {
     rows.forEach((item) => item.classList.toggle("is-selected", item === row));
   };
 
+  const openReservation = (row) => {
+    const url = row.dataset.reservationUrl;
+    if (!url) return;
+    const reservationWindow = window.open(
+      new URL(url, window.location.href).href,
+      "_blank",
+      "popup=yes,width=1500,height=900,resizable=yes,scrollbars=yes"
+    );
+    reservationWindow?.focus();
+  };
+
   rows.forEach((row, index) => {
     if (index === 0) selectRow(row);
     row.addEventListener("click", () => selectRow(row));
-    row.addEventListener("dblclick", () => {
-      const url = row.dataset.reservationUrl;
-      if (!url) return;
-      if (window.parent !== window) {
-        window.parent.postMessage({ type: "otelsys-open-reservation", url }, window.location.origin);
-      } else {
-        window.location.assign(url);
+    row.addEventListener("dblclick", () => openReservation(row));
+    row.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        selectRow(row);
+        openReservation(row);
       }
     });
   });
@@ -23,7 +33,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (window.parent !== window) {
       window.parent.postMessage({ type: "otelsys-close-daily-list" }, window.location.origin);
     } else {
-      window.history.back();
+      window.close();
+      if (!window.closed) window.history.back();
     }
   });
 });

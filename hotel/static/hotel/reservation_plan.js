@@ -42,13 +42,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.addEventListener("message", event => {
     if (event.origin !== window.location.origin || event.source !== dayFrame?.contentWindow) return;
-    if (event.data?.type === "otelsys-open-reservation" && event.data.url) {
+    if (event.data?.type === "otelsys-close-daily-list" || event.data === "reservation-close") {
       dayDialog.close();
-      const link = document.createElement("a");
-      link.href = event.data.url;
-      window.openReservationDialog?.(link);
     }
-    if (event.data?.type === "otelsys-close-daily-list") dayDialog.close();
   });
 
   dayDialog?.addEventListener("close", () => {
