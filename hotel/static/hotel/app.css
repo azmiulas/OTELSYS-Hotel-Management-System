@@ -506,3 +506,171 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
 .cash-filters .field input[type="date"] { min-width: 170px; min-height: 38px; }
 .cash-filters button[type="submit"] { min-height: 38px; min-width: 104px; font-weight: 700; }
 .cash-selected-date { margin-left: auto; padding: 5px 10px; border: 1px solid #cbd9e8; border-radius: 6px; background: #edf4fb; color: #244d75; font-size: 12px; white-space: nowrap; }
+
+
+/* Shared three-row workspace navigation: compact orange hover treatment.
+   Kept separate from room dashboard content and room-plan implementation. */
+.workspace-inner { padding: 0 18px; }
+.workspace-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0;
+}
+.workspace-primary-row,
+.workspace-module-row,
+.workspace-operation-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 3px;
+}
+.workspace-primary-row {
+  min-height: 39px;
+  justify-content: space-between;
+  border-bottom: 1px solid #e4e9f0;
+}
+.workspace-module-row {
+  min-height: 37px;
+  justify-content: space-between;
+  gap: 2px;
+  border-bottom: 1px solid #e4e9f0;
+}
+.workspace-operation-row {
+  min-height: 23px;
+  justify-content: flex-start;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+}
+.workspace-primary-row > button,
+.workspace-primary-row > a,
+.workspace-primary-row > details > summary {
+  min-height: 31px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 5px;
+  color: #24344d;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.workspace-module-row > .workspace-tab {
+  flex: 1 1 0;
+  min-height: 31px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 5px;
+  color: #263750;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 650;
+}
+.workspace-operation-row > .workspace-operation {
+  min-height: 21px;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 3px;
+  color: #34445c;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 550;
+  line-height: 1.1;
+}
+.workspace-primary-row > button:hover,
+.workspace-primary-row > a:hover,
+.workspace-primary-row > details > summary:hover,
+.workspace-module-row > .workspace-tab:hover,
+.workspace-operation-row > .workspace-operation:hover,
+.workspace-operation-row > a:hover {
+  color: #fff;
+  background: #ff8a00;
+}
+.workspace-primary-row > button:disabled:hover,
+.workspace-operation-row > button:disabled:hover {
+  color: #fff;
+  background: #ff8a00;
+  cursor: default;
+}
+.workspace-primary-row [aria-current="page"],
+.workspace-module-row > .workspace-tab[aria-current="page"] {
+  color: #fff;
+  background: #f58220;
+  font-weight: 750;
+}
+.workspace-module-row > .workspace-tab[aria-current="page"]:hover {
+  color: #fff;
+  background: #e87512;
+}
+.workspace-primary-row > details[open] { position: relative; z-index: 30; }
+.workspace-primary-row .workspace-submenu-options { top: 100%; }
+.workspace-operation-row .workspace-operation:disabled { opacity: 1; }
+.workspace-navigation .workspace-note { display: none; }
+
+@media (max-width: 760px) {
+  .workspace-inner { padding: 0 7px; }
+  .workspace-flow { overflow: hidden; }
+  .workspace-primary-row,
+  .workspace-module-row,
+  .workspace-operation-row {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: visible;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    scrollbar-width: thin;
+  }
+  .workspace-primary-row > *,
+  .workspace-module-row > *,
+  .workspace-operation-row > * { flex: 0 0 auto; }
+  .workspace-primary-row > button,
+  .workspace-primary-row > a,
+  .workspace-primary-row > details > summary { min-height: 30px; padding: 4px 7px; font-size: 11px; }
+  .workspace-module-row > .workspace-tab { min-height: 29px; padding: 4px 8px; font-size: 11px; }
+  .workspace-operation-row > .workspace-operation { min-height: 20px; padding: 2px 6px; font-size: 9px; }
+}
+
+/* The room page keeps its existing room dashboard; only its shared header rows use this layout. */
+.rooms-view .workspace-inner { padding: 0 18px; }
+.rooms-view .workspace-flow { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
+.rooms-view .workspace-primary-row,
+.rooms-view .workspace-module-row,
+.rooms-view .workspace-operation-row { display: flex; align-items: center; min-width: 0; }
+.rooms-view .workspace-primary-row { min-height: 39px; justify-content: space-between; gap: 3px; border-bottom: 1px solid #e4e9f0; }
+.rooms-view .workspace-module-row { min-height: 37px; justify-content: space-between; gap: 2px; border-bottom: 1px solid #e4e9f0; }
+.rooms-view .workspace-operation-row { min-height: 23px; justify-content: flex-start; gap: 1px; margin: 0; padding: 0; }
+.rooms-view .workspace-primary-row > button,
+.rooms-view .workspace-primary-row > a,
+.rooms-view .workspace-primary-row > details > summary { min-height: 31px; padding: 5px 9px; border: 0; border-radius: 5px; color: #24344d; background: transparent; font-size: 12px; font-weight: 650; }
+.rooms-view .workspace-module-row > .workspace-tab { flex: 1 1 0; min-height: 31px; padding: 5px 9px; border: 0; border-radius: 5px; color: #263750; background: transparent; font-size: 12px; font-weight: 650; }
+.rooms-view .workspace-operation-row > .workspace-operation { min-height: 21px; padding: 2px 7px; border: 0; border-radius: 3px; color: #34445c; background: transparent; font-size: 10px; font-weight: 550; line-height: 1.1; }
+.rooms-view .workspace-primary-row > button:hover,
+.rooms-view .workspace-primary-row > a:hover,
+.rooms-view .workspace-primary-row > details > summary:hover,
+.rooms-view .workspace-module-row > .workspace-tab:hover,
+.rooms-view .workspace-operation-row > .workspace-operation:hover,
+.rooms-view .workspace-operation-row > a:hover,
+.rooms-view .workspace-primary-row > button:disabled:hover,
+.rooms-view .workspace-operation-row > button:disabled:hover { color: #fff; background: #ff8a00; }
+.rooms-view .workspace-primary-row [aria-current="page"],
+.rooms-view .workspace-module-row > .workspace-tab[aria-current="page"] { color: #fff; background: #f58220; }
+.rooms-view .workspace-primary-row > details[open] { position: relative; z-index: 30; }
+.rooms-view .workspace-primary-row .workspace-submenu-options { top: 100%; }
+.rooms-view .workspace-navigation .workspace-note { display: none; }
+@media (max-width: 760px) {
+  .rooms-view .workspace-inner { padding: 0 7px; }
+  .rooms-view .workspace-primary-row,
+  .rooms-view .workspace-module-row,
+  .rooms-view .workspace-operation-row { width: 100%; overflow-x: auto; overflow-y: visible; justify-content: flex-start; flex-wrap: nowrap; scrollbar-width: thin; }
+  .rooms-view .workspace-primary-row > *,
+  .rooms-view .workspace-module-row > *,
+  .rooms-view .workspace-operation-row > * { flex: 0 0 auto; }
+  .rooms-view .workspace-primary-row > button,
+  .rooms-view .workspace-primary-row > a,
+  .rooms-view .workspace-primary-row > details > summary { min-height: 30px; padding: 4px 7px; font-size: 11px; }
+  .rooms-view .workspace-module-row > .workspace-tab { min-height: 29px; padding: 4px 8px; font-size: 11px; }
+  .rooms-view .workspace-operation-row > .workspace-operation { min-height: 20px; padding: 2px 6px; font-size: 9px; }
+}
