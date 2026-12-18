@@ -6,7 +6,7 @@ def populate_room_blocks(apps, schema_editor):
     alias = schema_editor.connection.alias
     for room in Room.objects.using(alias).all().iterator():
         suffix = room.number[-1].upper() if room.number and room.number[-1].isalpha() else ""
-        room.block = suffix or "A"
+        room.block = suffix
         room.save(update_fields=["block"])
 
 
