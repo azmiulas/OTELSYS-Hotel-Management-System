@@ -4993,6 +4993,60 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(self.client.post(url, {"status": "clean"}).status_code, 302)
         self.assertEqual(self.client.get(reverse("housekeeping_statuses")).status_code, 302)
 
+    def test_checkout_balance_marker_only_shows_for_positive_balance_on_departing_rooms(self):
+        day = self.business_date
+        positive_room = self.room
+        zero_room = Room.objects.get(number="100B")
+        negative_room = Room.objects.get(number="100C")
+
+        positive = self.create_reservation(
+            reservation_id="balance-positive", room=positive_room,
+            check_in=day - timedelta(days=1), check_out=day,
+            checked_in_on=day - timedelta(days=1),
+            status=Reservation.Status.CHECKED_IN,
+        )
+        zero = self.create_reservation(
+            reservation_id="balance-zero", room=zero_room,
+            check_in=day - timedelta(days=1), check_out=day,
+            checked_in_on=day - timedelta(days=1),
+            status=Reservation.Status.CHECKED_IN,
+        )
+        negative = self.create_reservation(
+            reservation_id="balance-negative", room=negative_room,
+            check_in=day - timedelta(days=1), check_out=day,
+            checked_in_on=day - timedelta(days=1),
+            status=Reservation.Status.CHECKED_IN,
+        )
+
+        ManualPosting.objects.create(
+            reservation=positive, room_plan=positive.room_plans.get(),
+            business_date=day, created_by=self.user,
+            account=ManualPosting.Account.MINIBAR, currency="TRY",
+            amount="125.00", exchange_rate="1",
+            total_currency="125.00", total_try="125.00",
+        )
+        self.create_payment(negative, "125.00")
+
+        response = self.client.get(reverse("rooms"))
+        cards = {item["room"].pk: item for item in response.context["room_cards"]}
+
+        self.assertTrue(cards[positive_room.pk]["departing"])
+        self.assertEqual(cards[positive_room.pk]["checkout_balance"], Decimal("125.00"))
+        self.assertTrue(cards[positive_room.pk]["has_positive_checkout_balance"])
+        self.assertEqual(cards[zero_room.pk]["checkout_balance"], Decimal("0"))
+        self.assertFalse(cards[zero_room.pk]["has_positive_checkout_balance"])
+        self.assertEqual(cards[negative_room.pk]["checkout_balance"], Decimal("-125.00"))
+        self.assertFalse(cards[negative_room.pk]["has_positive_checkout_balance"])
+
+        self.assertContains(response, 'class="room-balance-marker"')
+        html = response.content.decode()
+        positive_card = next(card for card in html.split('<div class="room-card-wrap"') if f'data-room-id="{positive_room.pk}"' in card)
+        zero_card = next(card for card in html.split('<div class="room-card-wrap"') if f'data-room-id="{zero_room.pk}"' in card)
+        negative_card = next(card for card in html.split('<div class="room-card-wrap"') if f'data-room-id="{negative_room.pk}"' in card)
+        self.assertIn("room-balance-marker", positive_card)
+        self.assertNotIn("room-balance-marker", zero_card)
+        self.assertNotIn("room-balance-marker", negative_card)
+
     def test_room_dashboard_sync_returns_fresh_dashboard_and_requires_login(self):
         response = self.client.get(reverse("room_dashboard_sync"))
         self.assertEqual(response.status_code, 200)
