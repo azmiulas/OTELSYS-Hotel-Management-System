@@ -159,7 +159,6 @@
     {% endif %}
       </div>
     </nav>
-    <p class="workspace-note">{% translate "Soluk görünen menüler henüz kullanıma açık değil." %}</p>
     {% include "hotel/language_switch.html" with switch_class="drawer-language" %}
     <div class="drawer-account"><span>{{ request.user.get_username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış yap" %}</button></form></div>
     </div>
