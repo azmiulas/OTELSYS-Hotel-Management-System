@@ -4,7 +4,7 @@
 {% block content %}
 <section style="max-width:1200px;margin:24px auto;padding:20px;background:#fff;border:1px solid #d8e0e8;border-radius:12px">
   <header style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
-    <div><h1 style="margin:0 0 6px">{{ folio.description }}</h1><p style="margin:0;color:#667085">Folyo {{ folio.number }} · İş günü {{ folio.business_date|date:"d.m.Y" }}</p></div>
+    <div><h1 style="margin:0 0 6px">{{ folio.description }}</h1><p style="margin:0;color:#667085">Folyo {{ folio.number }} · İş günü {{ folio.business_date|date:"d.m.Y" }} · Açılış {{ folio.opening_date|date:"d.m.Y"|default:"—" }} · Kapanış {{ folio.closing_date|date:"d.m.Y"|default:"—" }}</p><p style="margin:6px 0 0;color:#667085">Acente: {{ folio.agency|default:"—" }} · Müşteri: {{ folio.customer|default:"—" }} · {{ folio.get_branch_display|default:folio.branch|default:"—" }} · {{ folio.currency }}</p>{% if folio.notes %}<p>{{ folio.notes }}</p>{% endif %}</div>
     <a href="{% url 'active_folios' %}">← {% translate "Aktif Folyolar" %}</a>
   </header>
   {% if messages %}<div style="margin:16px 0">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
