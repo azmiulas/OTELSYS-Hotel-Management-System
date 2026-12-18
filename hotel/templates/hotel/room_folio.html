@@ -15,15 +15,11 @@
     <a target="_blank" rel="noopener" href="{% url 'room_folio_print' reservation.pk %}"><span>▤</span> {% translate "Folyo Görüntüle" %}</a>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> {% translate "Fatura" %}</button>
     <details class="folio-cancel-menu">
-      <summary><span>■</span> {% translate "İptal" %}</summary>
+      <summary class="folio-checkin-cancel"><span>■</span> {% translate "Checkin İptal" %}</summary>
       <div class="folio-cancel-options">
         {% if not check_in_cancel_error %}
-        <form method="post" action="{% url 'cancel_room_check_in' reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<button type="submit">{% translate "Oda Checkin İptal" %}</button></form>
-        {% else %}<button type="button" disabled title="{{ check_in_cancel_error }}">{% translate "Oda Checkin İptal" %}</button>{% endif %}
-        {% if reservation.status == "Check-in" and guest_record_count > 1 %}
-        <form id="guest-check-in-cancel-form" method="post" action="{% url 'cancel_guest_check_in' reservation.pk %}">{% csrf_token %}</form>
-        <button type="submit" form="guest-check-in-cancel-form" data-confirm="{% translate 'Seçilen misafirin check-in kaydı iptal edilsin mi?' %}" onclick="return confirm(this.dataset.confirm)">{% translate "Kişi Checkin İptal" %}</button>
-        {% else %}<button type="button" disabled title="{% translate 'En az iki kayıtlı misafir gerekir' %}">{% translate "Kişi Checkin İptal" %}</button>{% endif %}
+        <form method="post" action="{% url 'cancel_room_check_in' reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<button type="submit">{% translate "Check-in İptal" %}</button></form>
+        {% else %}<button type="button" disabled title="{{ check_in_cancel_error }}">{% translate "Check-in İptal" %}</button>{% endif %}
       </div>
     </details>
     {% if reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}"><span>♙</span> {% translate "Misafir ekle" %}</a>{% else %}<button type="button" disabled>{% translate "♙ Misafir" %}</button>{% endif %}
@@ -37,7 +33,7 @@
       <table class="folio-table guest-table">
         <thead><tr><th>{% translate "Ad" %}</th><th>{% translate "Soyad" %}</th><th>Checkin</th><th>Checkout</th><th>{% translate "Bakiye" %}</th><th>{% translate "Vücut Isısı" %}</th></tr></thead>
         <tbody>
-          {% for guest in guest_rows %}<tr><td>{% if reservation.status == "Check-in" and guest_record_count > 1 and guest.pk %}<input class="guest-cancel-select" type="radio" name="guest_id" value="{{ guest.pk }}" form="guest-check-in-cancel-form" required aria-label="{% blocktranslate with first=guest.first_name last=guest.last_name %}Check-in iptali için {{ first }} {{ last }} kişisini seç{% endblocktranslate %}">{% endif %}{% if reservation.status == "Check-in" and guest.pk %}<input class="guest-transfer-select" type="radio" name="guest_id" value="{{ guest.pk }}" form="guest-transfer-form" required aria-label="{% blocktranslate with first=guest.first_name last=guest.last_name %}Transfer için {{ first }} {{ last }} kişisini seç{% endblocktranslate %}">{% endif %}{{ guest.first_name }}</td><td>{{ guest.last_name }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>—</td><td>—</td></tr>
+          {% for guest in guest_rows %}<tr><td>{% if reservation.status == "Check-in" and guest.pk %}<input class="guest-transfer-select" type="radio" name="guest_id" value="{{ guest.pk }}" form="guest-transfer-form" required aria-label="{% blocktranslate with first=guest.first_name last=guest.last_name %}Transfer için {{ first }} {{ last }} kişisini seç{% endblocktranslate %}">{% endif %}{{ guest.first_name }}</td><td>{{ guest.last_name }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>—</td><td>—</td></tr>
           {% endfor %}
         </tbody>
       </table>

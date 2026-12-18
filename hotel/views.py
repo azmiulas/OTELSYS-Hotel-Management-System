@@ -1399,34 +1399,6 @@ def transfer_single_guest(request, pk):
     return redirect("room_folio", pk=pk)
 
 
-@login_required
-@require_POST
-def cancel_guest_check_in(request, pk):
-    with transaction.atomic():
-        lock_business_day()
-        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-        if reservation.status != Reservation.Status.CHECKED_IN:
-            messages.error(request, _("Kişi check-in iptali yalnızca check-in yapılmış rezervasyonda kullanılabilir."))
-        elif reservation.guests.count() <= 1:
-            messages.error(request, _("Kişi check-in iptali için odada en az iki kayıtlı misafir olmalıdır."))
-        else:
-            guest_id = request.POST.get("guest_id", "")
-            if not guest_id.isascii() or not guest_id.isdigit() or len(guest_id) > 18:
-                messages.error(request, _("Check-in iptali için listeden bir misafir seçin."))
-            else:
-                guest = Guest.objects.filter(pk=guest_id, reservation=reservation).first()
-                if guest is None:
-                    messages.error(request, _("Check-in iptali için listeden bir misafir seçin."))
-                else:
-                    guest.delete()
-                    messages.success(
-                        request,
-                        _("%(first_name)s %(last_name)s misafirinin check-in kaydı kaldırıldı.") % {
-                            "first_name": guest.first_name, "last_name": guest.last_name,
-                        },
-                    )
-    return redirect("room_folio", pk=pk)
-
 
 @login_required
 def check_out(request, pk):
