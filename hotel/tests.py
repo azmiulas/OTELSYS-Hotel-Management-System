@@ -5875,65 +5875,8 @@ class ReservationWorkflowTests(TestCase):
             2,
         )
         folio = self.client.get(reverse("room_folio", args=[reservation.pk]))
-        self.assertContains(folio, "Oda Checkin İptal")
-        self.assertContains(folio, "Kişi Checkin İptal")
-
-    def test_person_check_in_cancel_removes_only_selected_guest(self):
-        reservation = self.create_reservation(
-            status=Reservation.Status.CHECKED_IN, guest_count=2,
-            checked_in_on=self.business_date,
-        )
-        leaving_guest = self.create_saved_guest(reservation, first_name="Deniz")
-        staying_guest = self.create_saved_guest(reservation, first_name="Mina")
-        folio_url = reverse("room_folio", args=[reservation.pk])
-        page = self.client.get(folio_url)
-        self.assertContains(page, f'name="guest_id" value="{leaving_guest.pk}"')
-        self.assertContains(page, "Kişi Checkin İptal")
-
-        response = self.client.post(
-            reverse("cancel_guest_check_in", args=[reservation.pk]),
-            {"guest_id": leaving_guest.pk},
-        )
-
-        self.assertRedirects(response, folio_url)
-        reservation.refresh_from_db()
-        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
-        self.assertEqual(reservation.guest_count, 2)
-        self.assertFalse(reservation.guests.filter(pk=leaving_guest.pk).exists())
-        self.assertTrue(reservation.guests.filter(pk=staying_guest.pk).exists())
-        self.assertContains(
-            self.client.get(reverse("rooms")),
-            f'class="room-card occupied dirty"\n       href="{folio_url}"',
-        )
-        updated_folio = self.client.get(folio_url)
-        self.assertNotContains(updated_folio, "Deniz")
-        self.assertContains(updated_folio, "Mina")
-        self.assertContains(
-            updated_folio,
-            'disabled title="En az iki kayıtlı misafir gerekir">Kişi Checkin İptal',
-        )
-
-    def test_person_check_in_cancel_rejects_last_guest_and_invalid_selection(self):
-        reservation = self.create_reservation(
-            status=Reservation.Status.CHECKED_IN,
-            checked_in_on=self.business_date,
-        )
-        guest = self.create_saved_guest(reservation)
-        url = reverse("cancel_guest_check_in", args=[reservation.pk])
-
-        response = self.client.post(url, {"guest_id": guest.pk})
-
-        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
-        self.assertTrue(reservation.guests.filter(pk=guest.pk).exists())
-        reservation.guest_count = 2
-        reservation.save(update_fields=["guest_count"])
-        self.create_saved_guest(reservation, first_name="Mina")
-        response = self.client.post(url, {"guest_id": "999999"})
-        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
-        self.assertEqual(reservation.guests.count(), 2)
-        response = self.client.post(url, {"guest_id": "not-an-id"})
-        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
-        self.assertEqual(reservation.guests.count(), 2)
+        self.assertContains(folio, "Check-in İptal")
+        self.assertNotContains(folio, "Kişi Checkin İptal")
 
     def test_room_check_in_cancellation_rejects_old_unknown_or_paid_single_room_stays(self):
         day = self.business_date
