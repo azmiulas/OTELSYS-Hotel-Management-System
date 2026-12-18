@@ -5878,6 +5878,19 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(folio, "Check-in İptal")
         self.assertNotContains(folio, "Kişi Checkin İptal")
 
+    def test_folio_checkin_cancel_is_a_single_direct_button(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            guest_count=1,
+            checked_in_on=self.business_date,
+        )
+        response = self.client.get(reverse("room_folio", args=[reservation.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="folio-checkin-cancel"')
+        self.assertNotContains(response, 'summary class="folio-checkin-cancel"')
+        self.assertContains(response, 'type="submit">');
+
+
     def test_room_check_in_cancellation_rejects_old_unknown_or_paid_single_room_stays(self):
         day = self.business_date
         reservation = self.create_reservation(
