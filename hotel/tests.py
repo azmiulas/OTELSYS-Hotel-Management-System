@@ -23,8 +23,8 @@ from .forms import (
 from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
 from .models import (
-    BusinessDay, Guest, NightAudit, NightAuditPosting, Reservation, ReservationNightlyRate, ReservationRoomPlan,
-    Room, RoomPayment, RoomTypeRate,
+    BusinessDay, Guest, MasterFolio, MasterFolioMovement, NightAudit, NightAuditPosting,
+    Reservation, ReservationNightlyRate, ReservationRoomPlan, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import current_business_day, reservation_balance
 from .help_agent import confirm_pending_action, process_message
@@ -2844,6 +2844,51 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(second.room_id, room_205.pk)
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
         self.assertEqual(reservation.room_id, self.room.pk)
+
+
+    def test_cancelled_room_plan_rejects_server_side_edits(self):
+        reservation = self.create_reservation(room_count=2)
+        plan = ReservationRoomPlan.objects.create(
+            reservation=reservation, room=self.room, room_type=reservation.room_type,
+            room_order=1, guest_count=1, price=Decimal("125.00"),
+            status=ReservationRoomPlan.Status.CANCELLED,
+        )
+        response = self.client.post(reverse("room_plan_update", args=[plan.pk]), {
+            "room_type": "SUITE", "guest_count": "3", "children_count": "1",
+            "price": "999.00", "currency": "EUR", "room": "",
+        })
+        self.assertEqual(response.status_code, 409)
+        plan.refresh_from_db()
+        self.assertEqual(plan.room_type, reservation.room_type)
+        self.assertEqual(plan.guest_count, 1)
+        self.assertEqual(plan.price, Decimal("125.00"))
+
+    def test_cancelled_room_plan_rejects_room_payment_endpoint(self):
+        reservation = self.create_reservation()
+        plan = ReservationRoomPlan.objects.create(
+            reservation=reservation, room=self.room, room_type=reservation.room_type,
+            room_order=1, status=ReservationRoomPlan.Status.CANCELLED,
+        )
+        response = self.client.get(reverse("room_plan_payment", args=[plan.pk]))
+        self.assertEqual(response.status_code, 409)
+
+    def test_master_folio_movements_are_separate_from_legacy_room_ledgers(self):
+        reservation = self.create_reservation()
+        folio = MasterFolio.objects.create(
+            reservation=reservation, folio_number=f"{reservation.reservation_id}-02",
+            agency=reservation.agency, price=Decimal("0"), currency=reservation.currency,
+        )
+        movement = MasterFolioMovement.objects.create(
+            folio=folio, business_date=self.business_date,
+            kind=MasterFolioMovement.Kind.TRANSFER_IN,
+            description="Manual agency transfer", currency="TRY",
+            amount=Decimal("50.00"), exchange_rate=Decimal("1"),
+            total_try=Decimal("50.00"), created_by=self.user,
+        )
+        self.assertEqual(folio.movements.get(pk=movement.pk).total_try, Decimal("50.00"))
+        self.assertEqual(reservation.payments.count(), 0)
+        self.assertEqual(reservation.audit_postings.count(), 0)
+        self.assertEqual(folio.price, Decimal("0"))
 
 
 class BootstrapAdminCommandTests(TestCase):

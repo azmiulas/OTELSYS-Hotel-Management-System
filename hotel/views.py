@@ -30,7 +30,9 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    CURRENCY_CHOICES, FolioChangeLog, Guest, NightAudit, NightAuditPosting, Reservation, ReservationRoomPlan,
+    RoomFolio, generate_folio_number,
+    CURRENCY_CHOICES, FolioChangeLog, Guest, MasterFolio, MasterFolioMovement,
+    NightAudit, NightAuditPosting, Reservation, ReservationRoomPlan,
     ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
@@ -219,6 +221,10 @@ def rooms_dashboard(request):
         }
         for room in rooms
     ]
+    for item in room_cards:
+        reservation = item["reservation"]
+        item["room_plan"] = (reservation.room_plans.select_related("room", "folio").filter(room=item["room"], status__in=[ReservationRoomPlan.Status.RESERVED, ReservationRoomPlan.Status.CHECKED_IN]).first() if reservation else None)
+        item["folio"] = item["room_plan"].folio if item["room_plan"] else None
     counts = defaultdict(int)
     for item in room_cards:
         reservation = item["reservation"]
@@ -321,9 +327,17 @@ def cash_dashboard(request):
 
 @login_required
 @xframe_options_sameorigin
-def room_payment(request, pk):
+def room_payment(request, pk=None, room_plan_id=None):
     modal = request.GET.get("modal") == "1"
-    reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    plan = None
+    if room_plan_id is not None:
+        plan = get_object_or_404(ReservationRoomPlan.objects.select_related("reservation", "room"), pk=room_plan_id)
+        reservation = plan.reservation
+        pk = reservation.pk
+        if plan.status == ReservationRoomPlan.Status.CANCELLED:
+            return render(request, "hotel/payment_result.html", {"reservation": reservation, "error": _("İptal edilmiş oda planına ödeme eklenemez.")}, status=409)
+    else:
+        reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
     if reservation.status == Reservation.Status.CANCELLED:
         if modal:
             return render(request, "hotel/payment_result.html", {
@@ -346,7 +360,7 @@ def room_payment(request, pk):
     form = RoomPaymentForm(
         request.POST if request.method == "POST" else None,
         initial={
-            "currency": reservation.currency,
+            "currency": plan.currency if plan else reservation.currency,
             "exchange_rate": exchange_rate,
         },
     )
@@ -365,6 +379,11 @@ def room_payment(request, pk):
             locked_reservation = get_object_or_404(
                 Reservation.objects.select_for_update(), pk=pk
             )
+            locked_plan = None
+            if room_plan_id is not None:
+                locked_plan = get_object_or_404(ReservationRoomPlan.objects.select_for_update(), pk=room_plan_id)
+                if locked_plan.status == ReservationRoomPlan.Status.CANCELLED:
+                    return render(request, "hotel/payment_result.html", {"reservation": locked_reservation, "error": _("İptal edilmiş oda planına ödeme eklenemez.")}, status=409)
             if locked_reservation.status == Reservation.Status.CANCELLED:
                 if modal:
                     return render(request, "hotel/payment_result.html", {
@@ -374,6 +393,7 @@ def room_payment(request, pk):
                 return redirect("reservation_detail", pk=pk)
             payment = RoomPayment.objects.create(
                 reservation=locked_reservation,
+                room_plan=locked_plan,
                 business_date=business_day.date,
                 created_by=request.user,
                 document_number=cleaned["document_number"],
@@ -394,12 +414,15 @@ def room_payment(request, pk):
             },
         )
         if modal:
-            return redirect(f"{reverse('room_payment', args=[reservation.pk])}?modal=1&saved=1")
+            target_url = reverse("room_plan_payment", args=[room_plan_id]) if room_plan_id is not None else reverse("room_payment", args=[reservation.pk])
+            return redirect(f"{target_url}?modal=1&saved=1")
         return redirect("reservation_detail", pk=reservation.pk)
     return render(request, "hotel/room_payment.html", {
         "reservation": reservation, "form": form, "modal": modal,
-        "balance": reservation_balance(reservation),
-        "payments": reservation.payments.select_related("created_by")[:12],
+        "balance": reservation_balance(reservation, room_plan=plan),
+        "payments": (plan.payments if plan else reservation.payments).select_related("created_by")[:12],
+        "room_plan": plan,
+        "folio_record": RoomFolio.objects.filter(room_plan=plan).first() if plan else None,
     })
 
 
@@ -607,6 +630,15 @@ def reservation_create(request):
                 numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
                 reservation.reservation_id = str(max([999, *numeric_ids]) + 1)
                 reservation.save()
+                MasterFolio.objects.get_or_create(
+                    reservation=reservation,
+                    defaults={
+                        "folio_number": generate_folio_number(),
+                        "agency": reservation.agency,
+                        "price": Decimal("0"),
+                        "currency": reservation.currency,
+                    },
+                )
                 room_total = max(1, reservation.room_count or 1)
                 base_guests, extra_guests = divmod(reservation.guest_count or 1, room_total)
                 base_children, extra_children = divmod(reservation.children_count or 0, room_total)
@@ -707,6 +739,8 @@ def reservation_detail(request, pk):
     return render(request, "hotel/reservation_detail.html", {
         "reservation": reservation,
         "room_plans": reservation.room_plans.select_related("room").all(),
+        "available_rooms": Room.objects.order_by("number"),
+        "currency_choices": CURRENCY_CHOICES,
         "has_prepayment": reservation.payments.filter(total_try__gt=0).exists(),
         "balance": reservation_balance(reservation),
         "missing_guests": max(0, reservation.guest_count - reservation.guests.count()),
@@ -714,15 +748,24 @@ def reservation_detail(request, pk):
 
 
 @login_required
-def room_folio(request, pk):
+def room_folio(request, pk=None, room_plan_id=None):
+    plan = None
+    if room_plan_id is not None:
+        plan = get_object_or_404(ReservationRoomPlan.objects.select_related("reservation", "room"), pk=room_plan_id)
+        pk = plan.reservation_id
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
             "guests", "payments__created_by", "audit_postings__audit",
             "folio_change_logs__changed_by",
         ), pk=pk,
     )
-    payments = list(reservation.payments.all())
-    postings = list(reservation.audit_postings.all())
+    room_folio_record = RoomFolio.objects.filter(room_plan=plan).first() if plan else None
+    payments_qs = reservation.payments.all()
+    postings_qs = reservation.audit_postings.all()
+    if plan is not None:
+        payments_qs = payments_qs.filter(room_plan=plan)
+        postings_qs = postings_qs.filter(room_plan=plan)
+    payments, postings = list(payments_qs), list(postings_qs)
     movements = [
         {"kind": "payment", "date": p.business_date, "timestamp": p.created_at, "payment": p}
         for p in payments
@@ -733,22 +776,23 @@ def room_folio(request, pk):
     movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
     business_date = current_business_day().date
     folio_form = None
-    if reservation.status in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
+    if plan is None and reservation.status in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
         folio_form = FolioSaveForm(reservation=reservation, business_date=business_date,
                                    initial={"check_out": reservation.check_out, "room": reservation.room_id})
     saved_guests = list(reservation.guests.all())
     guest_rows = list(saved_guests)
     if reservation.status == Reservation.Status.RESERVED and not saved_guests:
         guest_rows.append({"pk": None, "first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name})
-    guest_rows.extend({"pk": None, "first_name": "", "last_name": ""} for _ in range(max(0, reservation.guest_count - len(guest_rows))))
+    guest_rows.extend({"pk": None, "first_name": "", "last_name": ""} for _ in range(max(0, (plan.guest_count if plan else reservation.guest_count) - len(guest_rows))))
     return render(request, "hotel/room_folio.html", {
-        "reservation": reservation,
+        "reservation": reservation, "room_plan": plan, "folio_record": room_folio_record,
+        "folio_room": plan.room if plan else reservation.room,
+        "folio_price": plan.price if plan else reservation.price,
+        "folio_currency": plan.currency if plan else reservation.currency,
         "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
-        "folio_form": folio_form,
-        "folio_logs": reservation.folio_change_logs.all()[:30],
-        "balance": reservation_balance(reservation),
-        "has_prepayment": bool(payments),
-        "guest_rows": guest_rows,
+        "folio_form": folio_form, "folio_logs": reservation.folio_change_logs.all()[:30],
+        "balance": reservation_balance(reservation, room_plan=plan),
+        "has_prepayment": bool(payments), "guest_rows": guest_rows,
         "guest_record_count": len(saved_guests),
         "transfer_targets": Reservation.objects.filter(status=Reservation.Status.CHECKED_IN, room__isnull=False).exclude(pk=reservation.pk).select_related("room").order_by("room__number"),
         "guest_page": Paginator(saved_guests, 3).get_page(request.GET.get("guests")),
@@ -759,72 +803,129 @@ def room_folio(request, pk):
 
 
 @login_required
-def room_folio_print(request, pk):
+@require_POST
+def transfer_folio_postings(request, room_plan_id):
+    """Move selected night-audit postings to the room plan identified by its folio number."""
+    source_plan = get_object_or_404(
+        ReservationRoomPlan.objects.select_related("reservation", "room"),
+        pk=room_plan_id,
+    )
+    raw_ids = request.POST.getlist("posting_ids")
+    target_number = request.POST.get("target_folio_number", "").strip()
+    if not raw_ids or len(raw_ids) > 50 or any(not value.isascii() or not value.isdigit() for value in raw_ids):
+        messages.error(request, _("Transfer için posting seçimi geçersiz."))
+        return redirect("room_plan_folio", room_plan_id=room_plan_id)
+    if len(target_number) != 5 or not target_number.isdigit():
+        messages.error(request, _("Hedef Folyo No 5 haneli olmalıdır."))
+        return redirect("room_plan_folio", room_plan_id=room_plan_id)
+
+    with transaction.atomic():
+        lock_business_day()
+        source_plan = get_object_or_404(
+            ReservationRoomPlan.objects.select_for_update().select_related("reservation", "room"),
+            pk=room_plan_id,
+        )
+        source_folio = RoomFolio.objects.select_for_update().filter(room_plan=source_plan).first()
+        target_folio = RoomFolio.objects.select_for_update().select_related(
+            "room_plan__reservation", "room_plan__room"
+        ).filter(folio_number=target_number).first()
+        if source_folio is None or target_folio is None:
+            messages.error(request, _("Kaynak veya hedef folyo bulunamadı."))
+            return redirect("room_plan_folio", room_plan_id=room_plan_id)
+        target_plan = target_folio.room_plan
+        if target_plan.pk == source_plan.pk:
+            messages.error(request, _("Kaynak ve hedef folyo aynı olamaz."))
+            return redirect("room_plan_folio", room_plan_id=room_plan_id)
+        if target_plan.status not in (ReservationRoomPlan.Status.RESERVED, ReservationRoomPlan.Status.CHECKED_IN):
+            messages.error(request, _("Posting yalnızca aktif bir oda folyosuna aktarılabilir."))
+            return redirect("room_plan_folio", room_plan_id=room_plan_id)
+
+        postings = list(NightAuditPosting.objects.select_for_update().select_related("audit").filter(
+            pk__in=[int(value) for value in raw_ids],
+            room_plan=source_plan,
+            reservation=source_plan.reservation,
+        ).order_by("pk"))
+        if len(postings) != len(set(raw_ids)):
+            messages.error(request, _("Seçilen postinglerden biri bu kaynak folyo içinde bulunamadı."))
+            return redirect("room_plan_folio", room_plan_id=room_plan_id)
+        if any(NightAuditPosting.objects.filter(audit=posting.audit, room_plan=target_plan).exclude(pk=posting.pk).exists() for posting in postings):
+            messages.error(request, _("Hedef odada aynı gece denetimine ait posting zaten var. Çift kayıt oluşturulmadı."))
+            return redirect("room_plan_folio", room_plan_id=room_plan_id)
+
+        for posting in postings:
+            old_room = posting.room_number
+            old_reservation = posting.reservation_id
+            posting.room_plan = target_plan
+            posting.reservation = target_plan.reservation
+            posting.room_number = target_plan.room.number if target_plan.room else ""
+            posting.save(update_fields=["room_plan", "reservation", "room_number"])
+            FolioChangeLog.objects.create(
+                reservation=source_plan.reservation,
+                changed_by=request.user,
+                field_name="posting_transfer",
+                old_value=f"Posting {posting.pk} · Folyo {source_folio.folio_number} · Oda {old_room}",
+                new_value=f"Posting {posting.pk} · Folyo {target_folio.folio_number} · Oda {posting.room_number} · Rez {target_plan.reservation_id}",
+            )
+            if target_plan.reservation_id != old_reservation:
+                FolioChangeLog.objects.create(
+                    reservation=target_plan.reservation,
+                    changed_by=request.user,
+                    field_name="posting_transfer_in",
+                    old_value=f"Posting {posting.pk} · Folyo {source_folio.folio_number}",
+                    new_value=f"Posting {posting.pk} · Folyo {target_folio.folio_number}",
+                )
+    messages.success(request, _("%(count)s posting Folyo %(folio)s numaralı hedef folyoya aktarıldı.") % {
+        "count": len(postings), "folio": target_number,
+    })
+    return redirect("room_plan_folio", room_plan_id=room_plan_id)
+
+
+@login_required
+def room_folio_print(request, pk=None, room_plan_id=None):
+    plan = None
+    if room_plan_id is not None:
+        plan = get_object_or_404(ReservationRoomPlan.objects.select_related("reservation", "room"), pk=room_plan_id)
+        pk = plan.reservation_id
     reservation = get_object_or_404(
-        Reservation.objects.select_related("room").prefetch_related("guests"),
-        pk=pk,
+        Reservation.objects.select_related("room").prefetch_related("guests"), pk=pk,
     )
-    payments = list(reservation.payments.select_related("created_by"))
-    postings = list(
-        reservation.audit_postings.select_related("audit__completed_by")
-    )
+    room_folio_record = RoomFolio.objects.filter(room_plan=plan).first() if plan else None
+    payments_qs = reservation.payments.select_related("created_by")
+    postings_qs = reservation.audit_postings.select_related("audit__completed_by")
+    if plan is not None:
+        payments_qs = payments_qs.filter(room_plan=plan)
+        postings_qs = postings_qs.filter(room_plan=plan)
+    payments, postings = list(payments_qs), list(postings_qs)
     rows = [
-        {
-            "kind": "payment",
-            "date": payment.business_date,
-            "time": payment.created_at,
-            "account": payment.get_method_display(),
-            "document": payment.document_number,
-            "description": payment.description or payment.get_method_display(),
-            "debit": Decimal("0"),
-            "credit": payment.total_try,
-            "currency": payment.currency,
-            "foreign_amount": payment.total_currency,
-            "user": payment.created_by.get_username(),
-        }
-        for payment in payments
+        {"kind": "payment", "date": p.business_date, "time": p.created_at,
+         "account": p.get_method_display(), "document": p.document_number,
+         "description": p.description or p.get_method_display(),
+         "debit": Decimal("0"), "credit": p.total_try, "currency": p.currency,
+         "foreign_amount": p.total_currency, "user": p.created_by.get_username()}
+        for p in payments
     ]
     rows.extend(
-        {
-            "kind": "posting",
-            "date": posting.audit.date,
-            "time": posting.audit.completed_at,
-            "account": _("001 Konaklama Bedeli"),
-            "document": "",
-            "description": f"{posting.room_number} · {posting.guest_name}",
-            "debit": posting.total_try,
-            "credit": Decimal("0"),
-            "currency": posting.currency,
-            "foreign_amount": posting.amount,
-            "user": posting.audit.completed_by.get_username(),
-        }
-        for posting in postings
+        {"kind": "posting", "date": p.audit.date, "time": p.audit.completed_at,
+         "account": _("001 Konaklama Bedeli"), "document": "",
+         "description": f"{p.room_number} · {p.guest_name}",
+         "debit": p.total_try, "credit": Decimal("0"), "currency": p.currency,
+         "foreign_amount": p.amount, "user": p.audit.completed_by.get_username()}
+        for p in postings
     )
     rows.sort(key=lambda row: (row["date"], row["time"], row["kind"]))
-    running_balance = Decimal("0")
-    debit_total = Decimal("0")
-    credit_total = Decimal("0")
+    running_balance = debit_total = credit_total = Decimal("0")
     currency_totals = defaultdict(lambda: Decimal("0"))
     for row in rows:
         debit_total += row["debit"]
         credit_total += row["credit"]
         running_balance += row["debit"] - row["credit"]
         row["balance"] = running_balance
-        currency_totals[row["currency"]] += (
-            row["foreign_amount"] if row["kind"] == "payment"
-            else -row["foreign_amount"]
-        )
+        currency_totals[row["currency"]] += row["foreign_amount"] if row["kind"] == "payment" else -row["foreign_amount"]
     return render(request, "hotel/room_folio_print.html", {
-        "reservation": reservation,
-        "guests": reservation.guests.all(),
-        "movements": rows,
-        "debit_total": debit_total,
-        "credit_total": credit_total,
+        "reservation": reservation, "room_plan": plan, "folio_record": room_folio_record, "guests": reservation.guests.all(),
+        "movements": rows, "debit_total": debit_total, "credit_total": credit_total,
         "balance": running_balance,
-        "currency_totals": [
-            {"currency": currency, "amount": amount}
-            for currency, amount in sorted(currency_totals.items())
-        ],
+        "currency_totals": [{"currency": c, "amount": a} for c, a in sorted(currency_totals.items())],
     })
 
 
@@ -889,43 +990,53 @@ def night_audit_context(day, *, stage="check", signature=None):
                 posting["balance"] + posting["total"] if posting["balance"] is not None else None
             ),
             "rate_date": reservation.exchange_rate_date,
+            "room_label": posting["room"].number,
+            "folio_record": RoomFolio.objects.filter(room_plan=posting["room_plan"]).first() if posting["room_plan"] else None,
+            "price_field": f"price_{posting['room_plan'].pk if posting['room_plan'] else reservation.pk}",
         })
     missing_rows = []
-    for reservation, reason in snapshot["missing"]:
+    for item, reason in snapshot["missing"]:
+        reservation = item.reservation if isinstance(item, ReservationRoomPlan) else item
         missing_rows.append({
             "reservation": reservation,
+            "room": item.room if isinstance(item, ReservationRoomPlan) else item.room,
+            "room_plan": item if isinstance(item, ReservationRoomPlan) else None,
             "reason": _(reason),
         })
-    departure_rows = [
-        {
+    departure_rows = []
+    for item in snapshot["departures"]:
+        plan = item if isinstance(item, ReservationRoomPlan) else None
+        reservation = plan.reservation if plan else item
+        departure_rows.append({
             "reservation": reservation,
+            "room": plan.room if plan else reservation.room,
+            "room_plan": plan,
             "form": AuditReservationForm(
                 reservation=reservation,
                 initial={"check_out": reservation.check_out + timedelta(days=1)},
                 prefix=f"stay-{reservation.pk}",
             ),
-        }
-        for reservation in snapshot["departures"]
-    ]
+        })
     problem_rows = []
-    for reservation, problem in snapshot["problems"]:
+    for item, problem in snapshot["problems"]:
+        plan = item if isinstance(item, ReservationRoomPlan) else None
+        reservation = plan.reservation if plan else item
         form = None
-        if problem == "Başlangıç bakiyesi girilmemiş.":
+        if problem == "Başlangıç bakiyesi girilmemiş." and plan is None:
             form = OpeningBalanceForm(prefix=f"balance-{reservation.pk}")
         elif problem == "Gecelik oda fiyatı girilmemiş.":
-            form = NightAuditPriceForm(
-                initial={
-                    "price": next(
-                        (
-                            rate.amount for rate in reservation.nightly_rates.all()
-                            if rate.service_date == day.date
-                        ),
-                        reservation.price,
-                    )
-                },
-                prefix=f"price-{reservation.pk}",
+            initial_price = plan.price if plan else next(
+                (rate.amount for rate in reservation.nightly_rates.all() if rate.service_date == day.date),
+                reservation.price,
             )
-        problem_rows.append({"reservation": reservation, "problem": problem, "problem_label": _(problem), "form": form})
+            form = NightAuditPriceForm(
+                initial={"price": initial_price},
+                prefix=f"price-{plan.pk if plan else reservation.pk}",
+            )
+        problem_rows.append({
+            "reservation": reservation, "room": plan.room if plan else reservation.room,
+            "room_plan": plan, "problem": problem, "problem_label": _(problem), "form": form,
+        })
     return {
         "day": day,
         "snapshot": snapshot,
@@ -1025,14 +1136,34 @@ def night_audit(request):
                     return redirect("night_audit")
 
                 if action == "set_audit_price":
-                    reservation = get_object_or_404(
-                        Reservation.objects.select_for_update(), pk=request.POST.get("reservation")
-                    )
-                    form = NightAuditPriceForm(request.POST, prefix=f"price-{reservation.pk}")
-                    if not form.is_valid() or not reservation_has_audit_problem(
-                        day, reservation, "Gecelik oda fiyatı girilmemiş."
-                    ):
+                    plan_id = request.POST.get("room_plan")
+                    if plan_id:
+                        plan = get_object_or_404(
+                            ReservationRoomPlan.objects.select_for_update().select_related("reservation"),
+                            pk=plan_id,
+                        )
+                        reservation = plan.reservation
+                        prefix = f"price-{plan.pk}"
+                        has_problem = any(
+                            candidate.pk == plan.pk and problem == "Gecelik oda fiyatı girilmemiş."
+                            for candidate, problem in audit_snapshot(day)["problems"]
+                        )
+                    else:
+                        plan = None
+                        reservation = get_object_or_404(
+                            Reservation.objects.select_for_update(), pk=request.POST.get("reservation")
+                        )
+                        prefix = f"price-{reservation.pk}"
+                        has_problem = reservation_has_audit_problem(
+                            day, reservation, "Gecelik oda fiyatı girilmemiş."
+                        )
+                    form = NightAuditPriceForm(request.POST, prefix=prefix)
+                    if not form.is_valid() or not has_problem:
                         messages.error(request, _("Geçerli oda fiyatını girin."))
+                    elif plan:
+                        plan.price = form.cleaned_data["price"]
+                        plan.save(update_fields=["price"])
+                        messages.success(request, _("Oda planının gecelik fiyatı kaydedildi."))
                     else:
                         reservation.price = form.cleaned_data["price"]
                         reservation.save(update_fields=["price"])
@@ -1123,7 +1254,8 @@ def night_audit(request):
 
                     prices = {}
                     for row in snapshot["postings"]:
-                        raw_price = request.POST.get(f"price_{row['reservation'].pk}", "")
+                        row_key = row["room_plan"].pk if row["room_plan"] else row["reservation"].pk
+                        raw_price = request.POST.get(f"price_{row_key}", "")
                         try:
                             price = Decimal(raw_price)
                         except InvalidOperation:
@@ -1139,28 +1271,35 @@ def night_audit(request):
                         ) >= Decimal("1000000000000"):
                             messages.error(request, _("Hesaplanan TL tutarı izin verilen üst sınırı aşıyor."))
                             return redirect("night_audit")
-                        prices[row["reservation"].pk] = price
+                        prices[row_key] = price
 
                     audit = NightAudit.objects.create(date=day.date, completed_by=request.user)
                     for row in snapshot["postings"]:
                         reservation = row["reservation"]
-                        price = prices[reservation.pk]
+                        plan = row["room_plan"]
+                        row_key = plan.pk if plan else reservation.pk
+                        price = prices[row_key]
                         total = (price * row["rate"]).quantize(
                             Decimal("0.01"), rounding=ROUND_HALF_UP
                         )
                         if total <= 0:
                             raise ValueError(_("Gün sonu TL tutarı sıfır olamaz."))
-                        reservation.price = price
-                        reservation.save(update_fields=["price"])
-                        ReservationNightlyRate.objects.filter(
-                            reservation=reservation, service_date=day.date,
-                        ).update(amount=price)
+                        if plan is None:
+                            reservation.price = price
+                            reservation.save(update_fields=["price"])
+                            ReservationNightlyRate.objects.filter(
+                                reservation=reservation, service_date=day.date,
+                            ).update(amount=price)
+                        else:
+                            plan.price = price
+                            plan.save(update_fields=["price"])
                         NightAuditPosting.objects.create(
                             audit=audit,
                             reservation=reservation,
-                            room_number=reservation.room.number,
+                            room_plan=plan,
+                            room_number=row["room"].number,
                             guest_name=reservation.guest_name,
-                            currency=reservation.currency,
+                            currency=row["currency"],
                             amount=price,
                             exchange_rate=row["rate"],
                             exchange_rate_date=reservation.exchange_rate_date,
@@ -1443,50 +1582,224 @@ def check_out(request, pk):
 @login_required
 @require_POST
 def room_transfer(request, pk):
-    """Move the active reservation from one room card to another."""
+    """Transfer the selected room plan/folio to another room and keep its identity."""
     target_id = request.POST.get("target_room_id", "")
+    plan_id = request.POST.get("room_plan_id", "")
+    folio_number = request.POST.get("folio_number", "")
     if not target_id.isascii() or not target_id.isdigit() or len(target_id) > 18:
         return JsonResponse({"success": False, "error": _("Hedef oda seçimi geçersiz.")}, status=400)
+    if plan_id and (not plan_id.isascii() or not plan_id.isdigit() or len(plan_id) > 18):
+        return JsonResponse({"success": False, "error": _("Oda planı seçimi geçersiz.")}, status=400)
 
     with transaction.atomic():
-        reservation = get_object_or_404(
-            Reservation.objects.select_for_update().select_related("room"), pk=pk
-        )
-        if reservation.room_id is None or reservation.status not in (
-            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN
-        ):
-            return JsonResponse(
-                {"success": False, "error": _("Yalnızca aktif rezervasyonlar başka odaya taşınabilir.")},
-                status=400,
-            )
-        source = Room.objects.select_for_update().get(pk=reservation.room_id)
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         target = Room.objects.select_for_update().filter(pk=int(target_id)).first()
         if target is None:
             return JsonResponse({"success": False, "error": _("Hedef oda bulunamadı.")}, status=404)
+
+        if plan_id:
+            plan = get_object_or_404(
+                ReservationRoomPlan.objects.select_for_update().select_related("room", "reservation"),
+                pk=int(plan_id), reservation=reservation,
+            )
+            folio = RoomFolio.objects.select_for_update().filter(room_plan=plan).first()
+            if folio is None or folio.folio_number != folio_number:
+                return JsonResponse({"success": False, "error": _("Seçilen folyo numarası bu oda planına ait değil.")}, status=409)
+            if plan.status not in (ReservationRoomPlan.Status.RESERVED, ReservationRoomPlan.Status.CHECKED_IN):
+                return JsonResponse({"success": False, "error": _("Yalnızca aktif oda planları transfer edilebilir.")}, status=400)
+            source = Room.objects.select_for_update().filter(pk=plan.room_id).first()
+            if source is None:
+                return JsonResponse({"success": False, "error": _("Kaynak oda bulunamadı.")}, status=400)
+            if target.pk == source.pk:
+                return JsonResponse({"success": False, "error": _("Kaynak ve hedef oda aynı.")}, status=400)
+            conflict = ReservationRoomPlan.objects.select_for_update().filter(
+                room=target,
+                reservation__check_in__lt=reservation.check_out,
+                reservation__check_out__gt=reservation.check_in,
+            ).exclude(pk=plan.pk).exclude(
+                status__in=[ReservationRoomPlan.Status.CANCELLED, ReservationRoomPlan.Status.CHECKED_OUT]
+            ).exists()
+            if conflict:
+                return JsonResponse({"success": False, "error": _("Hedef oda, rezervasyon tarihleri için dolu.")}, status=409)
+
+            old_room = source.number
+            new_room = target.number
+            plan.room = target
+            plan.save(update_fields=["room"])
+            FolioChangeLog.objects.create(
+                reservation=reservation, changed_by=request.user,
+                field_name="room_transfer",
+                old_value=f"{old_room} | Folyo {folio.folio_number} | ID {folio.pk}",
+                new_value=f"{new_room} | Folyo {folio.folio_number} | ID {folio.pk}",
+            )
+            if plan.status == ReservationRoomPlan.Status.CHECKED_IN:
+                source.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                source.housekeeping_updated_at = timezone.now()
+                source.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+            return JsonResponse({
+                "success": True, "source_room": old_room, "target_room": new_room,
+                "room_plan_id": plan.pk, "folio_number": folio.folio_number, "folio_id": folio.pk,
+                "message": _("Oda transfer edildi. Folyo numarası ve ID değişmeden korundu."),
+            })
+
+        if reservation.room_id is None or reservation.status not in (
+            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN
+        ):
+            return JsonResponse({"success": False, "error": _("Yalnızca aktif rezervasyonlar başka odaya taşınabilir.")}, status=400)
+        source = Room.objects.select_for_update().get(pk=reservation.room_id)
         if target.pk == source.pk:
             return JsonResponse({"success": False, "error": _("Kaynak ve hedef oda aynı.")}, status=400)
-
-        if not room_available_for_stay(
-            target, reservation.check_in, reservation.check_out,
-            ignore_reservation_id=reservation.pk,
-        ):
-            return JsonResponse(
-                {"success": False, "error": _("Hedef oda, rezervasyonun tüm konaklama tarihleri için müsait değil.")},
-                status=409,
-            )
-
+        if not room_available_for_stay(target, reservation.check_in, reservation.check_out, ignore_reservation_id=reservation.pk):
+            return JsonResponse({"success": False, "error": _("Hedef oda, rezervasyonun tüm konaklama tarihleri için müsait değil.")}, status=409)
+        old_room, new_room = source.number, target.number
         reservation.room = target
         reservation.save(update_fields=["room"])
+        FolioChangeLog.objects.create(
+            reservation=reservation, changed_by=request.user,
+            field_name="room_transfer", old_value=old_room, new_value=new_room,
+        )
         if reservation.status == Reservation.Status.CHECKED_IN:
             source.housekeeping_status = Room.HousekeepingStatus.DIRTY
             source.housekeeping_updated_at = timezone.now()
             source.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+    return JsonResponse({"success": True, "source_room": old_room, "target_room": new_room, "message": _("Oda transferi tamamlandı.")})
 
+
+
+@login_required
+def master_folio(request, pk):
+    reservation = get_object_or_404(Reservation, pk=pk)
+    folio, _ = MasterFolio.objects.get_or_create(
+        reservation=reservation,
+        defaults={
+            "folio_number": f"{reservation.reservation_id}-02",
+            "agency": reservation.agency,
+            "price": Decimal("0"),
+            "currency": reservation.currency,
+        },
+    )
+    if request.method == "POST":
+        with transaction.atomic():
+            folio = MasterFolio.objects.select_for_update().get(pk=folio.pk)
+            action = request.POST.get("action", "")
+            if action in ("close", "invoice"):
+                if folio.movements.exists():
+                    messages.error(request, _("Hareket bulunan MASTER folyo kapatılamaz veya faturalanamaz."))
+                elif folio.status != MasterFolio.Status.OPEN:
+                    messages.error(request, _("MASTER folyo zaten kapalı."))
+                else:
+                    folio.status = MasterFolio.Status.INVOICED if action == "invoice" else MasterFolio.Status.CLOSED
+                    folio.closed_at = timezone.now()
+                    if action == "invoice":
+                        folio.invoiced_at = timezone.now()
+                    folio.save(update_fields=["status", "closed_at", "invoiced_at"])
+                    messages.success(request, _("Boş MASTER folyo işlemi tamamlandı."))
+            elif action == "add_movement":
+                if folio.status != MasterFolio.Status.OPEN:
+                    messages.error(request, _("Kapalı MASTER folyoya hareket eklenemez."))
+                else:
+                    try:
+                        amount = Decimal(request.POST.get("amount", ""))
+                        rate = Decimal(request.POST.get("exchange_rate", "1"))
+                        currency = request.POST.get("currency", folio.currency)
+                        kind = request.POST.get("kind", "")
+                        business_date = date.fromisoformat(request.POST.get("business_date", ""))
+                    except (InvalidOperation, TypeError, ValueError):
+                        messages.error(request, _("Hareket bilgileri geçersiz."))
+                    else:
+                        if amount <= 0 or rate <= 0 or currency not in dict(CURRENCY_CHOICES) or kind not in MasterFolioMovement.Kind.values:
+                            messages.error(request, _("Hareket tutarı, kur, döviz veya işlem türü geçersiz."))
+                        else:
+                            total_try = (amount * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                            MasterFolioMovement.objects.create(
+                                folio=folio, business_date=business_date, kind=kind,
+                                description=request.POST.get("description", "")[:500],
+                                currency=currency, amount=amount, exchange_rate=rate,
+                                total_try=total_try, reference=request.POST.get("reference", "")[:100],
+                                created_by=request.user,
+                            )
+                            messages.success(request, _("MASTER hareketi kaydedildi."))
+            else:
+                messages.error(request, _("Geçersiz MASTER folyo işlemi."))
+        return redirect("master_folio", pk=reservation.pk)
+    movements = folio.movements.select_related("created_by").all()
+    return render(request, "hotel/master_folio.html", {
+        "reservation": reservation, "folio": folio, "movements": movements,
+        "movement_total": sum((m.total_try for m in movements), Decimal("0")),
+        "currency_choices": CURRENCY_CHOICES,
+        "movement_kinds": MasterFolioMovement.Kind.choices,
+        "business_date": current_business_day().date,
+    })
+
+
+@login_required
+@require_POST
+def room_plan_update(request, room_plan_id):
+    """Update only one room allocation; cancelled plans are immutable server-side."""
+    with transaction.atomic():
+        plan = get_object_or_404(
+            ReservationRoomPlan.objects.select_for_update().select_related("reservation"),
+            pk=room_plan_id,
+        )
+        if plan.status == ReservationRoomPlan.Status.CANCELLED:
+            return JsonResponse({"error": _("İptal edilmiş oda planı değiştirilemez.")}, status=409)
+        if plan.status != ReservationRoomPlan.Status.RESERVED:
+            return JsonResponse({"error": _("Yalnızca rezervasyon durumundaki oda planı düzenlenebilir.")}, status=409)
+
+        allowed = {"room_type", "guest_count", "children_count", "price", "currency", "room"}
+        submitted = set(request.POST.keys()) - {"csrfmiddlewaretoken"}
+        if not submitted or not submitted.issubset(allowed):
+            return JsonResponse({"error": _("Geçersiz oda planı alanı.")}, status=400)
+
+        if "room_type" in request.POST:
+            plan.room_type = request.POST["room_type"].strip()
+        if "guest_count" in request.POST:
+            try:
+                plan.guest_count = int(request.POST["guest_count"])
+            except (TypeError, ValueError):
+                return JsonResponse({"error": _("Kişi sayısı geçersiz.")}, status=400)
+            if plan.guest_count < 1:
+                return JsonResponse({"error": _("Kişi sayısı en az 1 olmalıdır.")}, status=400)
+        if "children_count" in request.POST:
+            try:
+                plan.children_count = int(request.POST["children_count"])
+            except (TypeError, ValueError):
+                return JsonResponse({"error": _("Çocuk sayısı geçersiz.")}, status=400)
+            if plan.children_count < 0:
+                return JsonResponse({"error": _("Çocuk sayısı negatif olamaz.")}, status=400)
+        if "price" in request.POST:
+            try:
+                plan.price = Decimal(request.POST["price"])
+            except (InvalidOperation, TypeError, ValueError):
+                return JsonResponse({"error": _("Fiyat geçersiz.")}, status=400)
+            if plan.price < 0:
+                return JsonResponse({"error": _("Fiyat negatif olamaz.")}, status=400)
+        if "currency" in request.POST:
+            currency = request.POST["currency"]
+            if currency not in dict(CURRENCY_CHOICES):
+                return JsonResponse({"error": _("Para birimi geçersiz.")}, status=400)
+            plan.currency = currency
+        if "room" in request.POST:
+            room_value = request.POST["room"].strip()
+            target = None
+            if room_value:
+                target = get_object_or_404(Room.objects.select_for_update(), pk=room_value)
+                conflict = ReservationRoomPlan.objects.select_for_update().filter(
+                    room=target,
+                    reservation__check_in__lt=plan.reservation.check_out,
+                    reservation__check_out__gt=plan.reservation.check_in,
+                ).exclude(pk=plan.pk).exclude(
+                    status__in=[ReservationRoomPlan.Status.CANCELLED, ReservationRoomPlan.Status.CHECKED_OUT]
+                ).exists()
+                if conflict:
+                    return JsonResponse({"error": _("Seçilen oda bu tarihlerde dolu.")}, status=409)
+            plan.room = target
+        plan.save(update_fields=["room_type", "guest_count", "children_count", "price", "currency", "room"])
     return JsonResponse({
-        "success": True,
-        "source_room": source.number,
-        "target_room": target.number,
-        "message": _("Oda transferi tamamlandı."),
+        "room_plan_id": plan.pk, "room": plan.room.number if plan.room_id else None,
+        "room_type": plan.room_type, "guest_count": plan.guest_count,
+        "children_count": plan.children_count, "price": str(plan.price),
+        "currency": plan.currency, "status": plan.status,
     })
 
 

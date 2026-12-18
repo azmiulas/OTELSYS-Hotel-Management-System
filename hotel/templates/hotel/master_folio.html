@@ -1,0 +1,67 @@
+{% extends "hotel/base.html" %}
+{% load i18n %}
+{% block title %}MASTER Folyo · {{ folio.folio_number }} · OTELSYS{% endblock %}
+{% block extra_head %}
+<style>
+  body:has(.master-folio-toolbar) .workspace-operation { display: none !important; }
+  .master-folio-toolbar { display:flex; flex-wrap:wrap; align-items:stretch; gap:4px; padding:6px 8px; border-bottom:1px solid #8195b4; background:#a9bfdf; }
+  .master-folio-toolbar a, .master-folio-toolbar button { display:inline-flex; align-items:center; min-height:30px; padding:3px 9px; border:1px solid #8aa0bf; border-radius:3px; background:linear-gradient(#e9f1fb,#b0c7e4); color:#111; font:bold 11px Arial,sans-serif; text-decoration:none; cursor:pointer; }
+  .master-folio-toolbar button:disabled { opacity:.55; cursor:not-allowed; }
+  .master-folio-toolbar a:hover, .master-folio-toolbar button:not(:disabled):hover { background:#fff1c8; }
+</style>
+{% endblock %}
+{% block content %}
+<nav class="master-folio-toolbar" aria-label="MASTER folyo işlemleri">
+  <button type="button" disabled>Posting</button>
+  <button type="button" disabled>Ödeme</button>
+  <button type="button" disabled>Checkout</button>
+  <button type="button" disabled>Folyo İşlem</button>
+  <a href="{% url 'room_folio' reservation.pk %}">Folyo</a>
+  {% if folio.status == "open" and not movements %}
+  <form method="post" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="invoice"><button type="submit">Fatura</button></form>
+  {% else %}<button type="button" disabled title="Hareket bulunan veya kapalı MASTER folyoda kullanılamaz">Fatura</button>{% endif %}
+  <a href="{% url 'rooms' %}">Kapat</a>
+</nav>
+<section class="page-heading">
+  <div><p class="eyebrow">MASTER FOLYO · {{ folio.folio_number }}</p><h1>{{ reservation.guest_name }}</h1><p class="muted">Rezervasyon #{{ reservation.reservation_id }} · {{ reservation.agency|default:"Acente yok" }}</p></div>
+  <span class="status large">{{ folio.get_status_display }}</span>
+</section>
+<section class="detail-grid">
+  <article class="detail-panel"><h2>MASTER hesap bilgileri</h2><dl>
+    <dt>Folyo No</dt><dd>{{ folio.folio_number }}</dd>
+    <dt>Folyo ID</dt><dd>{{ folio.pk }}</dd>
+    <dt>Acente</dt><dd>{{ folio.agency|default:"—" }}</dd>
+    <dt>Fiyat</dt><dd>{{ folio.price|floatformat:2 }} {{ folio.currency }}</dd>
+    <dt>Durum</dt><dd>{{ folio.get_status_display }}</dd>
+    <dt>MASTER hareket toplamı</dt><dd>{{ movement_total|floatformat:2 }} TL</dd>
+  </dl></article>
+  <article class="detail-panel">
+    <h2>Manuel MASTER hareketi</h2>
+    {% if folio.status == "open" %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="add_movement">
+      <p><label>İş günü <input type="date" name="business_date" value="{{ business_date|date:'Y-m-d' }}" required></label></p>
+      <p><label>İşlem türü <select name="kind" required>{% for value,label in movement_kinds %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label></p>
+      <p><label>Tutar <input type="number" name="amount" min="0.01" step="0.01" required></label></p>
+      <p><label>Döviz <select name="currency">{% for value,label in currency_choices %}<option value="{{ value }}" {% if value == folio.currency %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label></p>
+      <p><label>Kur <input type="number" name="exchange_rate" min="0.000001" step="0.000001" value="1" required></label></p>
+      <p><label>Belge / Referans <input name="reference" maxlength="100"></label></p>
+      <p><label>Açıklama <textarea name="description" maxlength="500"></textarea></label></p>
+      <button class="button primary" type="submit">MASTER hareketini kaydet</button>
+    </form>
+    {% else %}<p>Kapalı MASTER folyoya hareket eklenemez.</p>{% endif %}
+  </article>
+</section>
+<section class="detail-panel guest-list"><h2>MASTER hareketleri</h2>
+  <div class="table-wrap"><table><thead><tr><th>İş günü</th><th>Tür</th><th>Açıklama</th><th>Tutar</th><th>TL</th><th>Kullanıcı</th></tr></thead><tbody>
+  {% for movement in movements %}<tr><td>{{ movement.business_date|date:"d.m.Y" }}</td><td>{{ movement.get_kind_display }}</td><td>{{ movement.description|default:movement.reference|default:"—" }}</td><td>{{ movement.amount|floatformat:2 }} {{ movement.currency }}</td><td>{{ movement.total_try|floatformat:2 }} TL</td><td>{{ movement.created_by.get_username }}</td></tr>
+  {% empty %}<tr><td colspan="6">MASTER folyoda henüz hareket yok.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% if folio.status == "open" %}
+<div class="form-actions detail-actions">
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="close"><button class="button secondary" type="submit">Boş MASTER folyoyu kapat</button></form>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="invoice"><button class="button primary" type="submit">Boş MASTER folyoyu faturalandır</button></form>
+</div>
+{% endif %}
+<div class="form-actions detail-actions"><a class="button secondary" href="{% url 'room_folio' reservation.pk %}">Rezervasyona dön</a></div>
+{% endblock %}

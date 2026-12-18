@@ -36,13 +36,33 @@
 <section class="detail-panel guest-list">
   <h2>{% translate "Oda bazlı rezervasyonlar" %}</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Oda tipi" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Durum" %}</th><th></th></tr></thead>
+    <thead><tr><th>{% translate "Oda" %}</th><th>Folyo No / ID</th><th>{% translate "Oda tipi" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Durum" %}</th><th></th></tr></thead>
     <tbody>{% for plan in room_plans %}
       <tr{% if plan.is_cancelled %} style="background:#c62828;color:#fff"{% endif %}>
         <td>{% if plan.room %}{{ plan.room.number }}{% else %}—{% endif %} · {{ plan.room_order }}</td>
-        <td>{{ plan.room_type }}</td><td>{{ plan.guest_count }}</td><td>{{ plan.price }} {{ plan.currency }}</td>
+        <td>{{ plan.folio.folio_number }} / {{ plan.folio.pk }}</td>
+        <td colspan="2">
+          {% if plan.status == "reserved" %}
+          <form method="post" action="{% url 'room_plan_update' plan.pk %}" class="room-plan-edit-form">{% csrf_token %}
+            <label>Oda tipi <input name="room_type" value="{{ plan.room_type }}" required></label>
+            <label>Kişi <input name="guest_count" type="number" min="1" value="{{ plan.guest_count }}" required></label>
+            <label>Çocuk <input name="children_count" type="number" min="0" value="{{ plan.children_count }}" required></label>
+            <label>Fiyat <input name="price" type="number" min="0" step="0.01" value="{{ plan.price }}" required></label>
+            <label>Döviz <select name="currency">{% for code,label in currency_choices %}<option value="{{ code }}" {% if code == plan.currency %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            <label>Oda <select name="room"><option value="">Atanmamış</option>{% for room in available_rooms %}<option value="{{ room.pk }}" {% if room.pk == plan.room_id %}selected{% endif %}>{{ room.number }}</option>{% endfor %}</select></label>
+            <button class="button secondary" type="submit">Kaydet</button>
+          </form>
+          {% else %}{{ plan.room_type }} · {{ plan.guest_count }} kişi · {{ plan.price }} {{ plan.currency }}{% endif %}
+        </td>
         <td>{% if plan.is_cancelled %}{% translate "İptal" %}{% else %}{{ plan.get_status_display }}{% endif %}</td>
-        <td>{% if plan.status == "reserved" %}<form method="post" action="{% url 'cancel_reservation_room' plan.pk %}" onsubmit="return confirm('Seçilen oda rezervasyonu iptal edilsin mi?')">{% csrf_token %}<input type="hidden" name="next" value="{% url 'reservation_detail' reservation.pk %}"><button class="button danger" type="submit">{% translate "Oda rezervasyonunu iptal et" %}</button></form>{% elif plan.is_cancelled %}—{% else %}—{% endif %}</td>
+        <td>
+          {% if plan.status == "reserved" %}
+            <a class="button secondary" href="{% url 'room_plan_folio' plan.pk %}">Folyo</a>
+            <a class="button secondary" href="{% url 'room_plan_payment' plan.pk %}">Ödeme</a>
+            <form method="post" action="{% url 'cancel_reservation_room' plan.pk %}" onsubmit="return confirm('Seçilen oda rezervasyonu iptal edilsin mi?')">{% csrf_token %}<input type="hidden" name="next" value="{% url 'reservation_detail' reservation.pk %}"><button class="button danger" type="submit">{% translate "İptal et" %}</button></form>
+          {% elif plan.status == "checked_in" %}<a class="button secondary" href="{% url 'room_plan_folio' plan.pk %}">Folyo</a> <a class="button secondary" href="{% url 'room_plan_payment' plan.pk %}">Ödeme</a>
+          {% elif plan.is_cancelled %}—{% else %}—{% endif %}
+        </td>
       </tr>
     {% empty %}<tr><td colspan="6">{% translate "Oda planı bulunamadı." %}</td></tr>{% endfor %}</tbody>
   </table></div>
@@ -71,6 +91,7 @@
 <div class="form-actions detail-actions">
   <a class="button secondary" target="_blank" rel="noopener" href="{% url 'reservation_list' %}">{% translate "Rezervasyon listesi" %}</a>
   {% if reservation.status != "Iptal" %}<a class="button secondary" data-payment-modal href="{% url 'room_payment' reservation.pk %}">{% translate "Ödeme al" %}</a>{% endif %}
+  <a class="button secondary" href="{% url 'master_folio' reservation.pk %}">MASTER Folyo</a>
   {% if reservation.status == "Rezervasyon" %}
     {% if reservation.room %}<a class="button primary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">{% translate "Check-in yap" %}</a>{% else %}<a class="button primary" target="_blank" rel="noopener" href="{% url 'help_assistant' %}">{% translate "Yardım’dan müsait oda bulup ata" %}</a>{% endif %}
   {% elif reservation.status == "Check-in" %}

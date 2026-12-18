@@ -219,12 +219,13 @@ document.addEventListener("keydown", (event) => {
     const sourceNumber = dragged.dataset.roomNumber;
     const targetNumber = target.dataset.roomNumber;
     const reservationId = dragged.dataset.reservationId;
-    if (!window.confirm("Oda " + sourceNumber + " → Oda " + targetNumber + " transfer edilecek. Onaylıyor musunuz?")) return;
+    const folioLabel = dragged.dataset.folioNumber ? " · Folyo No: " + dragged.dataset.folioNumber + " · Folyo ID: " + (dragged.dataset.roomPlanId || "") : "";
+    if (!window.confirm("Oda " + sourceNumber + " → Oda " + targetNumber + " transfer edilecek." + folioLabel + ". Onaylıyor musunuz?")) return;
 
     const csrf = dragged.querySelector('input[name="csrfmiddlewaretoken"]')?.value
       || document.querySelector('input[name="csrfmiddlewaretoken"]')?.value
       || "";
-    const body = new URLSearchParams({ target_room_id: target.dataset.roomId });
+    const body = new URLSearchParams({ target_room_id: target.dataset.roomId, room_plan_id: dragged.dataset.roomPlanId || "", folio_number: dragged.dataset.folioNumber || "" });
     try {
       const response = await fetch(dragged.dataset.transferUrl, {
         method: "POST",
