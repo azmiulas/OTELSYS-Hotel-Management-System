@@ -6,7 +6,7 @@
   <header class="active-folios-heading">
     <div><h1>{% translate "Aktif Folyolar" %}</h1><p>{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }}</p></div>
     <div class="active-folios-actions">
-      <button type="button" disabled>＋ {% translate "Yeni Desk Folyo Aç" %}</button><button type="button" disabled>{% translate "Peşin Öde" %}</button><button type="button" disabled>{% translate "Kredi ile Öde" %}</button><button type="button" disabled>{% translate "Checkout" %}</button><button type="button" disabled>{% translate "Folyo Detay" %}</button><button type="button" disabled>{% translate "Folyo Raporu" %}</button><button type="button" disabled>{% translate "Not" %}</button><a href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
+      <button type="button" id="openDeskFolioDialog">＋ {% translate "Yeni Desk Folyo Aç" %}</button><button type="button" disabled>{% translate "Peşin Öde" %}</button><button type="button" disabled>{% translate "Kredi ile Öde" %}</button><button type="button" disabled>{% translate "Checkout" %}</button><button type="button" disabled>{% translate "Folyo Detay" %}</button><button type="button" disabled>{% translate "Folyo Raporu" %}</button><button type="button" disabled>{% translate "Not" %}</button><a href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
     </div>
   </header>
   <div class="active-folios-filters">
@@ -20,7 +20,65 @@
     </tbody></table></div>
   <footer class="active-folios-status"><span>{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }}</span><strong>0,00</strong></footer>
 </section>
+<div id="deskFolioDialog" class="desk-folio-modal" aria-hidden="true">
+  <div class="desk-folio-backdrop" data-close-desk-folio></div>
+  <section class="desk-folio-dialog" role="dialog" aria-modal="true" aria-labelledby="deskFolioDialogTitle">
+    <header class="desk-folio-dialog-title"><span id="deskFolioDialogTitle">DESK FOLYO EKRANI</span><button type="button" class="desk-folio-x" data-close-desk-folio aria-label="Kapat">×</button></header>
+    <div class="desk-folio-toolbar">
+      <button type="button" id="resetDeskFolio">＋ Yeni</button>
+      <button type="submit" form="deskFolioForm">💾 Kaydet</button>
+      <button type="button" disabled>⊗ Sil</button>
+      <button type="reset" form="deskFolioForm">↶ Vazgeç</button>
+      <button type="button" disabled>◷ Log</button>
+      <button type="button" disabled>▤ Not</button>
+      <button type="button" id="resetDeskFolioFields">⟳ Yenile</button>
+      <button type="button" data-close-desk-folio>✕ Kapat</button>
+    </div>
+    <form id="deskFolioForm" method="post" action="{% url 'desk_folio_create' %}" class="desk-folio-form">
+      {% csrf_token %}
+      <div class="desk-folio-fields">
+        <label>Açılış<input type="date" name="opening_date" value="{{ business_day.date|date:'Y-m-d' }}" required></label>
+        <label>Kapanış<input type="date" name="closing_date" value="{{ business_day.date|date:'Y-m-d' }}" required></label>
+        <label>Acente<input name="agency" list="deskAgencyOptions" autocomplete="off"><datalist id="deskAgencyOptions">{% for row in folio_rows %}{% if row.reservation.agency %}<option value="{{ row.reservation.agency }}">{% endif %}{% endfor %}</datalist></label>
+        <label>Müşteri<div class="desk-customer-picker"><input id="deskCustomerSearch" type="search" placeholder="Müşteri ara..." list="deskCustomerOptions" autocomplete="off"><button type="button" id="findDeskCustomer">Ara</button></div><datalist id="deskCustomerOptions">{% for customer in customers %}<option value="{{ customer.first_name }} {{ customer.last_name }}" data-id="{{ customer.pk }}">{% endfor %}</datalist><input type="hidden" name="customer" id="deskCustomerId"></label>
+        <label>Sob<select name="branch"><option value="">Münferit</option>{% for value,label in source_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}<option value="individual">Münferit</option><option value="agency">Acente</option><option value="internet">İnternet</option><option value="business">Ticari İşletme</option><option value="walk_in">Walkin</option></select></label>
+        <label>Ödeme Tipi<select name="payment_type"><option value="">Seçiniz</option><option value="self_payment">Self Payment</option><option value="city_ledger">City Ledger</option><option value="comp">Comp.</option></select></label>
+        <label>Kredi Tipi<select name="credit_type"><option value="">Seçiniz</option><option value="standard">Standart Müşteri Kredisi</option><option value="unlimited">Sınırsız Kredi</option><option value="blacklist">Kara Liste</option></select></label>
+        <label>Döviz<select name="currency">{% for value,label in currency_choices %}<option value="{{ value }}" {% if value == "EUR" %}selected{% endif %}>{{ label }}</option>{% empty %}<option value="TRY">TL</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option>{% endfor %}</select></label>
+        <label class="desk-folio-notes">Açıklama<input name="notes" maxlength="500"></label>
+      </div>
+      <div class="desk-folio-save-row"><button type="submit">💾 Kaydet</button></div>
+    </form>
+  </section>
+</div>
+<style>
+.desk-folio-modal{display:none;position:fixed;inset:0;z-index:3000;align-items:center;justify-content:center;padding:18px}.desk-folio-modal.is-open{display:flex}.desk-folio-backdrop{position:absolute;inset:0;background:#15283b66}.desk-folio-dialog{position:relative;width:min(640px,96vw);background:#b7cde4;border:1px solid #6688a9;border-radius:7px;box-shadow:0 12px 36px #142b4260;color:#172b40;font-size:13px}.desk-folio-dialog-title{height:34px;background:#eef3f8;border-bottom:1px solid #809bb5;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:700}.desk-folio-x{border:0;background:transparent;font-size:22px;color:#44566b}.desk-folio-toolbar{display:flex;gap:4px;flex-wrap:wrap;padding:6px;border-bottom:1px solid #7894b0;background:#dce7f2}.desk-folio-toolbar button,.desk-folio-save-row button,.desk-customer-picker button{border:1px solid #829bb4;border-radius:3px;background:linear-gradient(#fff,#d9e3ef);padding:6px 9px;color:#182d43;cursor:pointer}.desk-folio-toolbar button:disabled{opacity:.45}.desk-folio-form{padding:12px 16px 14px}.desk-folio-fields{display:grid;grid-template-columns:92px minmax(0,1fr);gap:7px 10px;align-items:center;max-width:470px}.desk-folio-fields>label{display:contents;font-weight:600}.desk-folio-fields input,.desk-folio-fields select{width:100%;min-width:0;height:26px;border:1px solid #8399b1;background:#fff;padding:3px 6px;color:#172b40}.desk-folio-fields .desk-folio-notes{display:contents}.desk-customer-picker{display:flex;gap:5px}.desk-customer-picker input{flex:1}.desk-folio-save-row{margin:14px 0 0 80px}.desk-folio-save-row button{min-width:92px;height:34px;font-weight:700}@media(max-width:560px){.desk-folio-modal{padding:8px}.desk-folio-dialog{max-height:92vh;overflow:auto}.desk-folio-fields{grid-template-columns:78px minmax(0,1fr)}.desk-folio-toolbar button{padding:6px}}
+</style>
 <script>
+(() => {
+  const dialog = document.getElementById("deskFolioDialog");
+  const form = document.getElementById("deskFolioForm");
+  const show = () => { dialog.classList.add("is-open"); dialog.setAttribute("aria-hidden", "false"); };
+  const hide = () => { dialog.classList.remove("is-open"); dialog.setAttribute("aria-hidden", "true"); };
+  document.getElementById("openDeskFolioDialog")?.addEventListener("click", show);
+  dialog?.querySelectorAll("[data-close-desk-folio]").forEach((button) => button.addEventListener("click", hide));
+  document.getElementById("resetDeskFolio")?.addEventListener("click", () => form.reset());
+  document.getElementById("resetDeskFolioFields")?.addEventListener("click", () => form.reset());
+  document.getElementById("findDeskCustomer")?.addEventListener("click", () => {
+    const input = document.getElementById("deskCustomerSearch");
+    const option = Array.from(document.querySelectorAll("#deskCustomerOptions option")).find((item) => item.value.toLocaleLowerCase("tr") === input.value.trim().toLocaleLowerCase("tr"));
+    document.getElementById("deskCustomerId").value = option?.dataset.id || "";
+    if (!option && input.value.trim()) input.setCustomValidity("Listeden kayıtlı bir müşteri seçin.");
+    else input.setCustomValidity("");
+    input.reportValidity();
+  });
+  document.getElementById("deskCustomerSearch")?.addEventListener("change", (event) => {
+    const option = Array.from(document.querySelectorAll("#deskCustomerOptions option")).find((item) => item.value.toLocaleLowerCase("tr") === event.target.value.trim().toLocaleLowerCase("tr"));
+    document.getElementById("deskCustomerId").value = option?.dataset.id || "";
+    event.target.setCustomValidity(option || !event.target.value.trim() ? "" : "Listeden kayıtlı bir müşteri seçin.");
+  });
+  dialog?.addEventListener("keydown", (event) => { if (event.key === "Escape") hide(); });
+})();
 (() => {
   const rows = document.querySelectorAll(".active-folio-row");
   const filters = document.querySelectorAll("[data-folio-filter]");
