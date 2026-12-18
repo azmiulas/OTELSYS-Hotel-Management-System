@@ -11,6 +11,9 @@
   <div class="reports-workspace">
     <aside class="report-catalog" aria-label="{% translate 'Rapor kataloğu' %}">
       <h2>{% translate "Raporlar" %}</h2>
+      <label class="report-catalog-search-label" for="report-catalog-search">{% translate "Rapor ara" %}</label>
+      <input id="report-catalog-search" class="report-catalog-search" type="search" placeholder="{% translate 'Rapor adı yazın...' %}" autocomplete="off" aria-label="{% translate 'Raporlarda ara' %}">
+      <p class="report-search-empty" hidden>{% translate "Eşleşen rapor bulunamadı." %}</p>
       <details class="report-group">
         <summary>GRUP: POSTING</summary>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=aktif-folyolar-raporu">Aktif Folyolar Raporu</a>
@@ -224,4 +227,30 @@
     </section>
   </div>
 {% endif %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const search = document.getElementById("report-catalog-search");
+  const catalog = document.querySelector(".report-catalog");
+  if (!search || !catalog) return;
+  const groups = [...catalog.querySelectorAll(".report-group")];
+  const links = groups.map(group => [...group.querySelectorAll(".report-catalog-link")]);
+  const empty = catalog.querySelector(".report-search-empty");
+  search.addEventListener("input", () => {
+    const query = search.value.trim().toLocaleLowerCase("tr");
+    let total = 0;
+    groups.forEach((group, index) => {
+      let visible = 0;
+      links[index].forEach(link => {
+        const match = !query || link.textContent.trim().toLocaleLowerCase("tr").includes(query);
+        link.hidden = !match;
+        if (match) visible++;
+      });
+      group.hidden = visible === 0;
+      if (query && visible) group.open = true;
+      total += visible;
+    });
+    empty.hidden = total !== 0;
+  });
+});
+</script>
 {% endblock %}
