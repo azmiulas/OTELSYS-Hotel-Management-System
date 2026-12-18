@@ -120,6 +120,12 @@
   const tc = form.querySelector('[name="guest-turkish_identity_number"]');
   const docNo = form.querySelector('[name="guest-document_number"]');
   const docType = form.querySelector('[name="guest-document_type"]');
+  [tc, docNo].forEach(input => {
+    if (!input) return;
+    input.setAttribute("inputmode", "numeric");
+    input.setAttribute("pattern", "[0-9]*");
+    input.setAttribute("autocomplete", "off");
+  });
   const customerId = form.querySelector("#walkin-customer-id");
   const lookupUrl = "{% url 'customer_identity_lookup' %}";
   const fields = ["first_name","last_name","birth_date","marital_status","gender","residence_address","birthplace","registry_province","registry_district","document_number","document_type","title"];
