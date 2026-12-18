@@ -37,9 +37,21 @@
 .desk-movement-dialog footer { grid-column:1/-1; display:flex; justify-content:center; gap:8px; }
 .desk-movement-dialog button { min-height:28px; padding:3px 14px; }
 @media(max-width:760px){.desk-folio-view .desk-folio-main{grid-template-columns:1fr}.desk-folio-view .desk-folio-info{grid-template-columns:1fr}.desk-folio-view .desk-folio-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.desk-detail-toolbar{display:flex;gap:4px;flex-wrap:wrap;padding:4px 6px;background:#dce7f2;border-bottom:1px solid #7894b0}
+.desk-detail-toolbar button,.desk-detail-toolbar a{min-height:28px;padding:3px 10px;border:1px solid #829bb4;background:linear-gradient(#fff,#d9e3ef);color:#182d43;font:600 12px Arial;text-decoration:none;cursor:pointer}
+.desk-edit-dialog{width:min(640px,96vw);padding:0;border:1px solid #6688a9;border-radius:6px;background:#b7cde4;color:#172b40;font:13px Arial}
+.desk-edit-dialog::backdrop{background:#15283b66}.desk-edit-dialog header{display:flex;justify-content:space-between;padding:9px 12px;background:#eef3f8;border-bottom:1px solid #809bb5;font-weight:bold}
+.desk-edit-dialog form{padding:12px 16px}.desk-edit-grid{display:grid;grid-template-columns:110px minmax(0,1fr);gap:7px 10px;align-items:center;max-width:500px}
+.desk-edit-grid label{font-weight:600}.desk-edit-grid input,.desk-edit-grid select{width:100%;height:27px;min-width:0;padding:3px 6px;border:1px solid #8399b1;background:#fff;color:#172b40}
+.desk-edit-grid input[readonly]{background:#e7edf4;color:#536477}.desk-edit-actions{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.desk-edit-actions button{min-width:90px;min-height:32px;border:1px solid #829bb4;background:linear-gradient(#fff,#d9e3ef);font-weight:bold;cursor:pointer}
 </style>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+  const editDialog = document.querySelector("[data-desk-edit-dialog]");
+  document.getElementById("openDeskFolioEdit")?.addEventListener("click", function(){ editDialog.showModal(); });
+  document.querySelectorAll("[data-desk-edit-close]").forEach(function(button){ button.addEventListener("click", function(){ editDialog.close(); }); });
   const dialog = document.querySelector("[data-desk-movement-dialog]");
   const form = document.querySelector("[data-desk-movement-form]");
   document.querySelectorAll("[data-desk-movement]").forEach(function (button) {
@@ -59,7 +71,15 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 {% endblock %}
 {% block content %}
-<section class="folio" aria-label="{% translate 'Desk folyo detay ekranı' %}">
+<div class="desk-detail-toolbar">
+<button type="button" data-desk-movement="debit">Posting</button>
+<button type="button" data-desk-movement="credit">Ödeme</button>
+<button type="button" disabled>Checkout ▼</button>
+<button type="button" disabled>Folyo İşlem ▼</button>
+<button type="button" disabled>Folyo</button>
+<button type="button" disabled>Fatura</button>
+<button type="button" id="openDeskFolioEdit">Düzenle ▼</button>
+<a href="{% url "active_folios" %}">Kapat</a></div><section class="folio" aria-label="{% translate 'Desk folyo detay ekranı' %}">
   <div class="folio-title">
     <strong>{% translate "Folyo Detay Ekranı" %}</strong>
     <span>{{ folio.description }} · {{ folio.number }} · {{ folio.get_kind_display|default:folio.kind }}</span>
@@ -146,4 +166,18 @@ document.addEventListener("DOMContentLoaded", function () {
     <footer><button type="submit">{% translate "Kaydet" %}</button><button type="button" data-desk-movement-close>{% translate "Vazgeç" %}</button></footer>
   </form>
 </dialog>
+<dialog class="desk-edit-dialog" data-desk-edit-dialog>
+<header><span>DESK FOLYO - DÜZENLE</span><button type="button" data-desk-edit-close>×</button></header>
+<form method="post" action="{% url "desk_folio_edit" folio.pk %}">{% csrf_token %}
+<div class="desk-edit-grid">
+<label>Açılış</label><input type="date" value="{{ folio.opening_date|date:"Y-m-d" }}" readonly>
+<label>Kapanış</label><input name="closing_date" type="date" value="{{ folio.closing_date|date:"Y-m-d" }}" min="{{ folio.opening_date|date:"Y-m-d" }}" required>
+<label>Acente</label><input name="agency" value="{{ folio.agency }}" maxlength="100">
+<label>Müşteri</label><input value="{{ folio.customer|default:"" }}" readonly>
+<label>Şube</label><select name="branch"><option value="agency">Acente</option><option value="internet">İnternet</option><option value="individual" selected>Münferit</option><option value="business">Ticari İşletme</option><option value="walk_in">WALK-IN</option></select>
+<label>Ödeme Tipi</label><select name="payment_type"><option value="city_ledger">City Ledger</option><option value="comp">Comp.</option><option value="self_payment">Self Payment</option></select>
+<label>Kredi Tipi</label><select name="credit_type"><option value="blacklist">Kara Liste</option><option value="unlimited">Sınırsız Kredi</option><option value="standard">Standart Müşteri Kredisi</option></select>
+<label>Döviz</label><select name="currency">{% for value,label in currency_choices %}<option value="{{ value }}" {% if folio.currency == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<label>Açıklama</label><input name="notes" value="{{ folio.notes }}" maxlength="500">
+</div><div class="desk-edit-actions"><button type="submit">Kaydet</button><button type="button" data-desk-edit-close>İptal</button></div></form></dialog>
 {% endblock %}
