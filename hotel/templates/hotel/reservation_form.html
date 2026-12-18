@@ -264,10 +264,44 @@
     </section>
     <section class="reservation-rooms reservation-detail-panel" aria-label="{% translate 'Folyo' %}" data-reservation-panel="folio" hidden>
       {% if reservation %}
+      {% if reservation.room_count > 1 %}
+      <div class="classic-table-wrap">
+        <table class="classic-grid reservation-folio-list">
+          <thead><tr><th>{% translate "Folyo" %}</th><th>{% translate "Rez No" %}</th><th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Bakiye" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
+          <tbody>
+            {% for row in folio_room_rows %}
+            <tr>
+              <td><strong>ODA</strong></td>
+              <td>{{ reservation.reservation_id }}</td>
+              <td>ODA</td>
+              <td>{% if row.plan.room %}{{ row.plan.room.number }}{% else %}—{% endif %}</td>
+              <td>{{ row.balance|floatformat:2 }} TL</td>
+              <td>{{ row.guest_count }}</td>
+              <td><a target="_blank" rel="noopener" href="{% url 'room_folio' reservation.pk %}?room_plan={{ row.plan.pk }}">{% translate "Görüntüle" %}</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7">{% translate "Bu rezervasyona atanmış oda folyosu bulunmuyor." %}</td></tr>
+            {% endfor %}
+            {% if folio_master_row %}
+            <tr>
+              <td><strong>MASTER</strong></td>
+              <td>{{ reservation.reservation_id }}</td>
+              <td>MASTER</td>
+              <td>—</td>
+              <td>—</td>
+              <td>—</td>
+              <td><a target="_blank" rel="noopener" href="{% url 'room_folio' reservation.pk %}?folio=master">{% translate "Görüntüle" %}</a></td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
       <div class="reservation-detail-actions">
         <a target="_blank" rel="noopener" href="{% url 'room_folio' reservation.pk %}">{% translate "Folyo" %}</a>
         <a target="_blank" rel="noopener" href="{% url 'folio_preview' reservation.pk %}">{% translate "Folyo önizleme" %}</a>
       </div>
+      {% endif %}
       {% else %}<p>{% translate "Folyo rezervasyon kaydedildikten sonra kullanılabilir." %}</p>{% endif %}
     </section>
     <section class="reservation-rooms reservation-detail-panel" aria-label="{% translate 'Fatura' %}" data-reservation-panel="invoice" hidden>
