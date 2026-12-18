@@ -3561,6 +3561,7 @@ def active_folios(request):
             "desk_folios": desk_folios,
             "folio_rows": rows,
             "customers": Customer.objects.order_by("last_name", "first_name"),
+            "agencies": sorted({name.strip() for name in list(Reservation.objects.exclude(agency="").values_list("agency", flat=True)) + list(DeskFolio.objects.exclude(agency="").values_list("agency", flat=True)) if name and name.strip()}, key=str.casefold),
             "currency_choices": CURRENCY_CHOICES,
             "source_choices": Reservation.Source.choices,
         })
