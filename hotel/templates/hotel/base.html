@@ -144,8 +144,8 @@
       <button class="workspace-operation" type="button" disabled>{% translate "Düzenle" %}</button>
       <a class="workspace-operation" href="{% url 'active_folios' %}">{% translate "Kapat" %}</a>
     {% elif request.resolver_match.url_name != "room_folio" and request.resolver_match.url_name != "reservation_create" and request.resolver_match.url_name != "reservation_screen" and request.resolver_match.url_name != "reservation_plan" %}
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Walk-in" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Check-in" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Walkin" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Checkin" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Checkout" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Hızlı Check-in" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Rezervasyon Bilgisi" %}</button>
@@ -153,7 +153,7 @@
       {% if request.resolver_match.url_name == "rooms" %}<a class="workspace-operation" data-payment-shortcut data-unavailable-title="{% translate 'Ödeme için önce rezervasyonlu bir oda seçin' %}" href="#" aria-disabled="true" tabindex="-1">{% translate "Ödeme" %}</a>{% elif reservation %}<a class="workspace-operation" data-payment-modal data-modal-title="{% translate 'Ödeme penceresi' %}" href="{% url 'room_payment' reservation.pk %}">{% translate "Ödeme" %}</a>{% else %}<button class="workspace-operation" type="button" disabled title="{% translate 'Önce bir rezervasyon seçin' %}">{% translate "Ödeme" %}</button>{% endif %}
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Değiştir" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Detay" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Mesajı" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Mesaj" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Filtre" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Not" %}</button>
     {% endif %}
