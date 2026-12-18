@@ -322,9 +322,17 @@ def cash_dashboard(request):
 
 @login_required
 @xframe_options_sameorigin
-def room_payment(request, pk):
+def room_payment(request, pk=None, room_plan_id=None):
     modal = request.GET.get("modal") == "1"
-    reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
+    plan = None
+    if room_plan_id is not None:
+        plan = get_object_or_404(ReservationRoomPlan.objects.select_related("reservation", "room"), pk=room_plan_id)
+        reservation = plan.reservation
+        pk = reservation.pk
+        if plan.status == ReservationRoomPlan.Status.CANCELLED:
+            return render(request, "hotel/payment_result.html", {"reservation": reservation, "error": _("İptal edilmiş oda planına ödeme eklenemez.")}, status=409)
+    else:
+        reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
     if reservation.status == Reservation.Status.CANCELLED:
         if modal:
             return render(request, "hotel/payment_result.html", {
@@ -366,6 +374,11 @@ def room_payment(request, pk):
             locked_reservation = get_object_or_404(
                 Reservation.objects.select_for_update(), pk=pk
             )
+            locked_plan = None
+            if room_plan_id is not None:
+                locked_plan = get_object_or_404(ReservationRoomPlan.objects.select_for_update(), pk=room_plan_id)
+                if locked_plan.status == ReservationRoomPlan.Status.CANCELLED:
+                    return render(request, "hotel/payment_result.html", {"reservation": locked_reservation, "error": _("İptal edilmiş oda planına ödeme eklenemez.")}, status=409)
             if locked_reservation.status == Reservation.Status.CANCELLED:
                 if modal:
                     return render(request, "hotel/payment_result.html", {
@@ -375,6 +388,7 @@ def room_payment(request, pk):
                 return redirect("reservation_detail", pk=pk)
             payment = RoomPayment.objects.create(
                 reservation=locked_reservation,
+                room_plan=locked_plan,
                 business_date=business_day.date,
                 created_by=request.user,
                 document_number=cleaned["document_number"],
@@ -395,7 +409,8 @@ def room_payment(request, pk):
             },
         )
         if modal:
-            return redirect(f"{reverse('room_payment', args=[reservation.pk])}?modal=1&saved=1")
+            target_url = reverse("room_plan_payment", args=[room_plan_id]) if room_plan_id is not None else reverse("room_payment", args=[reservation.pk])
+            return redirect(f"{target_url}?modal=1&saved=1")
         return redirect("reservation_detail", pk=reservation.pk)
     return render(request, "hotel/room_payment.html", {
         "reservation": reservation, "form": form, "modal": modal,
