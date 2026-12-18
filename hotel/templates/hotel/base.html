@@ -49,17 +49,17 @@
     <nav class="workspace-flow" aria-label="{% translate 'Çalışma alanı menüsü' %}">
       <div class="workspace-primary-row" aria-label="{% translate 'Ana modüller' %}">
       <details class="workspace-submenu sales-menu">
-        <summary{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Satış" %}</summary>
+        <summary{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▥</span> {% translate "Satış" %}</summary>
         <ul class="workspace-submenu-options" aria-label="{% translate 'Satış' %}">
           <li class="submenu-link"><a href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %} <span>(CTRL+F)</span></a></li>
         </ul>
       </details>
-      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kanal Yönetimi" %}</button>
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">⇄</span> {% translate "Kanal Yönetimi" %}</button>
       <details class="workspace-submenu">
-        <summary>{% translate "Ön Büro" %}</summary>
+        <summary><span class="nav-icon" aria-hidden="true">▣</span> {% translate "Ön Büro" %}</summary>
         <ul class="workspace-submenu-options" aria-label="{% translate 'Ön Büro' %}">
-          <li class="submenu-link"><a target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}>{% translate "Oda Planı" %} <span>(CTRL+O)</span></a></li>
-          <li class="menu-separator submenu-link"><a href="{% url 'room_block' %}"{% if request.resolver_match.url_name == "room_block" %} aria-current="page"{% endif %}>{% translate "Blokaj" %} <span>(CTRL+B)</span></a></li>
+          <li class="submenu-link"><a target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▱</span> {% translate "Oda Planı" %} <span>(CTRL+O)</span></a></li>
+          <li class="menu-separator submenu-link"><a href="{% url 'room_block' %}"{% if request.resolver_match.url_name == "room_block" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▣</span> {% translate "Blokaj" %} <span>(CTRL+B)</span></a></li>
           <li class="menu-separator submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=staying">{% translate "Mevcut Odalar" %}</a></li>
           <li class="submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=arrivals">{% translate "Gelecek Odalar" %}</a></li>
           <li class="menu-separator submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=departed">{% translate "Checkoutlar" %}</a></li>
@@ -73,16 +73,16 @@
         </ul>
       </details>
       <details class="workspace-submenu housekeeping-menu">
-        <summary{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>{% translate "Oda Bakım" %}</summary>
+        <summary{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">⚒</span> {% translate "Oda Bakım" %}</summary>
         <ul class="workspace-submenu-options" aria-label="{% translate 'Oda Bakım' %}">
           <li class="submenu-link"><a target="_blank" rel="noopener" href="{% url 'housekeeping' %}"{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>{% translate "Oda Temizlik" %}</a></li>
           <li aria-disabled="true">{% translate "Housekeeper Kontrol" %}</li>
           <li class="submenu-link"><a href="{% url 'work_orders' %}">{% translate "İş Emirleri" %}</a></li>
         </ul>
       </details>
-      <a data-cash-modal href="{% url 'cash_dashboard' %}?modal=1"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>{% translate "Kasa" %}</a>
+      <a data-cash-modal href="{% url 'cash_dashboard' %}?modal=1"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▤</span> {% translate "Kasa" %}</a>
       <details class="workspace-submenu transactions-menu">
-        <summary>{% translate "Hareketler" %}</summary>
+        <summary><span class="nav-icon" aria-hidden="true">↔</span> {% translate "Hareketler" %}</summary>
         <ul class="workspace-submenu-options" aria-label="{% translate 'Hareketler' %}">
           <li aria-disabled="true">{% translate "Folyo Arama" %}</li>
           <li aria-disabled="true">{% translate "Folyo Hareketleri" %}</li>
@@ -98,30 +98,30 @@
           <li class="menu-separator submenu-link"><a href="{% url 'activity_log' %}?period=all">{% translate "Log Kayıtları" %}</a></li>
         </ul>
       </details>
-      <a target="_blank" rel="noopener" href="{% url 'night_audit' %}"{% if request.resolver_match.url_name == "night_audit" %} aria-current="page"{% endif %}>{% translate "Gün Sonu" %}</a>
+      <a target="_blank" rel="noopener" href="{% url 'night_audit' %}"{% if request.resolver_match.url_name == "night_audit" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▦</span> {% translate "Gün Sonu" %}</a>
       <details class="workspace-submenu reports-menu">
-        <summary{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}>{% translate "Raporlar" %}</summary>
+        <summary{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▥</span> {% translate "Raporlar" %}</summary>
         <ul class="workspace-submenu-options" aria-label="{% translate 'Raporlar' %}">
-          <li class="submenu-link"><a href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}>{% translate "Raporlar" %} <span>(CTRL+R)</span></a></li>
+          <li class="submenu-link"><a href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▥</span> {% translate "Raporlar" %} <span>(CTRL+R)</span></a></li>
           <li class="submenu-link"><a href="{% url 'reports' %}?report=housekeeping">{% translate "Housekeeping Raporu" %}</a></li>
           <li class="submenu-link"><a href="{% url 'activity_log' %}"{% if request.resolver_match.url_name == "activity_log" %} aria-current="page"{% endif %}>{% translate "Log Kayıtları" %}</a></li>
           <li aria-disabled="true">{% translate "Cost & Pos Raporları" %}</li>
         </ul>
       </details>
-      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Araçlar" %}</button>
-      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Cari" %}</button>
-      <a target="_blank" rel="noopener" href="{% url 'help_assistant' %}"{% if request.resolver_match.url_name == "help_assistant" %} aria-current="page"{% endif %}>{% translate "Yardım" %}</a>
-      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Menü" %}</button>
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">▰</span> {% translate "Araçlar" %}</button>
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">♙</span> {% translate "Cari" %}</button>
+      <a target="_blank" rel="noopener" href="{% url 'help_assistant' %}"{% if request.resolver_match.url_name == "help_assistant" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">?</span> {% translate "Yardım" %}</a>
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">☰</span> {% translate "Menü" %}</button>
       </div>
       <div class="workspace-module-row" aria-label="{% translate 'Ön büro modülleri' %}">
-      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}>{% translate "Oda Planı" %}</a>
-      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'guests_dashboard' %}"{% if request.resolver_match.url_name == "guests_dashboard" %} aria-current="page"{% endif %}>{% translate "Misafirler" %}</a>
-      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Rezervasyon" %}</a>
-      <a class="workspace-tab" href="{% url 'room_block' %}"{% if request.resolver_match.url_name == "room_block" %} aria-current="page"{% endif %}>{% translate "Blokaj" %}</a>
-      <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Satışlar" %}</button>
-      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'active_folios' %}"{% if request.resolver_match.url_name == "active_folios" %} aria-current="page"{% endif %}>{% translate "Aktif Folyolar" %}</a>
-      <a class="workspace-tab" data-cash-modal href="{% url 'cash_dashboard' %}?modal=1"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>{% translate "Kasa" %}</a>
-      <a class="workspace-tab" href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}>{% translate "Raporlar" %}</a>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▱</span> {% translate "Oda Planı" %}</a>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'guests_dashboard' %}"{% if request.resolver_match.url_name == "guests_dashboard" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">♧</span> {% translate "Misafirler" %}</a>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▣</span> {% translate "Rezervasyon" %}</a>
+      <a class="workspace-tab" href="{% url 'room_block' %}"{% if request.resolver_match.url_name == "room_block" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▣</span> {% translate "Blokaj" %}</a>
+      <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">🛒</span> {% translate "Satışlar" %}</button>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'active_folios' %}"{% if request.resolver_match.url_name == "active_folios" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▤</span> {% translate "Aktif Folyolar" %}</a>
+      <a class="workspace-tab" data-cash-modal href="{% url 'cash_dashboard' %}?modal=1"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▤</span> {% translate "Kasa" %}</a>
+      <a class="workspace-tab" href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▥</span> {% translate "Raporlar" %}</a>
       </div>
       <div class="workspace-actions-row" aria-label="{% translate 'Hızlı işlemler' %}">
     {% if request.resolver_match.url_name == "cash_dashboard" %}
@@ -132,30 +132,30 @@
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Döviz Satış" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kasa Raporu" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kasa Durum" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Not" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">✎</span> {% translate "Not" %}</button>
       <a class="workspace-operation" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
     {% elif request.resolver_match.url_name == "desk_folio_detail" %}
       <button class="workspace-operation" type="button" data-desk-movement="debit">Posting</button>
-      <button class="workspace-operation" type="button" data-desk-movement="credit">{% translate "Ödeme" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Desk folyosunda oda checkout işlemi yoktur.' %}">{% translate "Checkout" %}</button>
+      <button class="workspace-operation" type="button" data-desk-movement="credit"><span class="nav-icon" aria-hidden="true">▭</span> {% translate "Ödeme" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Desk folyosunda oda checkout işlemi yoktur.' %}"><span class="nav-icon" aria-hidden="true">↗</span> {% translate "Checkout" %}</button>
       <button class="workspace-operation" type="button" disabled>{% translate "Folyo İşlem" %}</button>
       <button class="workspace-operation" type="button" disabled>{% translate "Folyo" %}</button>
       <button class="workspace-operation" type="button" disabled>{% translate "Fatura" %}</button>
       <button class="workspace-operation" type="button" disabled>{% translate "Düzenle" %}</button>
       <a class="workspace-operation" href="{% url 'active_folios' %}">{% translate "Kapat" %}</a>
     {% elif request.resolver_match.url_name != "room_folio" and request.resolver_match.url_name != "reservation_create" and request.resolver_match.url_name != "reservation_screen" and request.resolver_match.url_name != "reservation_plan" %}
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Walkin" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Checkin" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Checkout" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Hızlı Check-in" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Rezervasyon Bilgisi" %}</button>
-      {% if request.resolver_match.url_name == "rooms" %}<button class="workspace-operation" type="button" data-posting-shortcut data-unavailable-title="{% translate 'Seçilen odada check-in yapılmış konaklama yok' %}" disabled title="{% translate 'Check-in yapılmış bir oda seçin' %}">{% translate "Posting" %}</button>{% elif reservation.status == "Check-in" %}<a class="workspace-operation" data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' reservation.pk %}">{% translate "Posting" %}</a>{% else %}<a class="workspace-operation" href="{% url 'room_posting_select' %}">{% translate "Posting" %}</a>{% endif %}
-      {% if request.resolver_match.url_name == "rooms" %}<a class="workspace-operation" data-payment-shortcut data-unavailable-title="{% translate 'Ödeme için önce rezervasyonlu bir oda seçin' %}" href="#" aria-disabled="true" tabindex="-1">{% translate "Ödeme" %}</a>{% elif reservation %}<a class="workspace-operation" data-payment-modal data-modal-title="{% translate 'Ödeme penceresi' %}" href="{% url 'room_payment' reservation.pk %}">{% translate "Ödeme" %}</a>{% else %}<button class="workspace-operation" type="button" disabled title="{% translate 'Önce bir rezervasyon seçin' %}">{% translate "Ödeme" %}</button>{% endif %}
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Değiştir" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Detay" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Mesaj" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Filtre" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Not" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">♙</span> {% translate "Walkin" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">↪</span> {% translate "Checkin" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">↗</span> {% translate "Checkout" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">ϟ</span> {% translate "Hızlı Check-in" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">ⓘ</span> {% translate "Rezervasyon Bilgisi" %}</button>
+      {% if request.resolver_match.url_name == "rooms" %}<button class="workspace-operation" type="button" data-posting-shortcut data-unavailable-title="{% translate 'Seçilen odada check-in yapılmış konaklama yok' %}" disabled title="{% translate 'Check-in yapılmış bir oda seçin' %}"><span class="nav-icon" aria-hidden="true">▱</span> {% translate "Posting" %}</button>{% elif reservation.status == "Check-in" %}<a class="workspace-operation" data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' reservation.pk %}"><span class="nav-icon" aria-hidden="true">▱</span> {% translate "Posting" %}</a>{% else %}<a class="workspace-operation" href="{% url 'room_posting_select' %}"><span class="nav-icon" aria-hidden="true">▱</span> {% translate "Posting" %}</a>{% endif %}
+      {% if request.resolver_match.url_name == "rooms" %}<a class="workspace-operation" data-payment-shortcut data-unavailable-title="{% translate 'Ödeme için önce rezervasyonlu bir oda seçin' %}" href="#" aria-disabled="true" tabindex="-1"><span class="nav-icon" aria-hidden="true">▭</span> {% translate "Ödeme" %}</a>{% elif reservation %}<a class="workspace-operation" data-payment-modal data-modal-title="{% translate 'Ödeme penceresi' %}" href="{% url 'room_payment' reservation.pk %}"><span class="nav-icon" aria-hidden="true">▭</span> {% translate "Ödeme" %}</a>{% else %}<button class="workspace-operation" type="button" disabled title="{% translate 'Önce bir rezervasyon seçin' %}"><span class="nav-icon" aria-hidden="true">▭</span> {% translate "Ödeme" %}</button>{% endif %}
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">⇄</span> {% translate "Oda Değiştir" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">▤</span> {% translate "Oda Detay" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">✉</span> {% translate "Oda Mesaj" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">▽</span> {% translate "Filtre" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true">✎</span> {% translate "Not" %}</button>
     {% endif %}
       </div>
     </nav>
@@ -171,7 +171,7 @@
     {% block content %}{% endblock %}
   </main>
   <dialog class="cash-dialog" data-cash-dialog aria-label="{% translate 'Kasa' %}">
-    <div class="cash-dialog-bar"><strong>{% translate "Kasa" %}</strong><button type="button" data-cash-close aria-label="{% translate 'Kapat' %}">×</button></div>
+    <div class="cash-dialog-bar"><strong><span class="nav-icon" aria-hidden="true">▤</span> {% translate "Kasa" %}</strong><button type="button" data-cash-close aria-label="{% translate 'Kapat' %}">×</button></div>
     <iframe title="{% translate 'Kasa' %}" data-cash-frame></iframe>
   </dialog>
   <dialog class="shared-confirmation" data-shared-confirmation aria-labelledby="shared-confirmation-title" aria-describedby="shared-confirmation-message">
