@@ -732,7 +732,7 @@ class DeskFolio(models.Model):
     opening_date = models.DateField(null=True, blank=True)
     closing_date = models.DateField(null=True, blank=True)
     agency = models.CharField(max_length=100, blank=True)
-    customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True, related_name="desk_folios")
+    customer = models.ForeignKey("Customer", on_delete=models.SET_NULL, null=True, blank=True, related_name="desk_folios")
     branch = models.CharField(max_length=30, blank=True)
     payment_type = models.CharField(max_length=20, blank=True)
     credit_type = models.CharField(max_length=20, blank=True)
