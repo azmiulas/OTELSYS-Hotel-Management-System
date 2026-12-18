@@ -1,72 +1,94 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Oda Temizliği" %} · OTELSYS{% endblock %}
+{% block title %}{% translate "Housekeeping Raporu" %} · OTELSYS{% endblock %}
 {% block content %}
 <div class="page-heading">
   <div>
-    <p class="eyebrow">{% translate "ODA BAKIM" %}</p>
-    <h1>{% translate "Oda temizliği" %}</h1>
-    <p class="muted">{% translate "Oda temizliğini takip edin ve durumları güncelleyin." %}</p>
+    <p class="eyebrow">ODA BAKIM</p>
+    <h1>Housekeeping Raporu</h1>
+    <p class="muted">Oda durumlarını filtreleyin ve rapor çıktısını görüntüleyin. Rapor tarihi: {{ business_date|date:"d.m.Y" }}</p>
   </div>
-  <a class="button secondary" href="{% url 'rooms' %}">{% translate "Oda planına dön" %}</a>
+  <button class="button secondary" type="button" data-open-housekeeping-filters>Parametreler</button>
 </div>
-<div class="housekeeping-summary" aria-label="{% translate 'Oda durum özeti' %}">
-  <span class="housekeeping-count clean"><i></i>{% translate "Temiz" %} <strong>{{ status_counts.clean }}</strong></span>
-  <span class="housekeeping-count dirty"><i></i>{% translate "Kirli" %} <strong>{{ status_counts.dirty }}</strong></span>
+<dialog class="housekeeping-filter-dialog" open data-housekeeping-filter-dialog>
+  <form method="get" class="housekeeping-filter-form">
+    <div class="housekeeping-filter-heading"><strong>Housekeeping Raporu</strong><button type="button" aria-label="Kapat" data-close-housekeeping-filters>×</button></div>
+    <label>Oda Tip
+      <select name="room_type"><option value="">Tümü</option>{% for value in room_types %}<option value="{{ value }}" {% if filters.room_type == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select>
+    </label>
+    <label>Oda Blok
+      <select name="block"><option value="">Tümü</option>{% for value in blocks %}<option value="{{ value }}" {% if filters.block == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select>
+    </label>
+    <label>Oda Kat
+      <select name="floor"><option value="">Tümü</option>{% for value in floors %}<option value="{{ value }}" {% if filters.floor == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select>
+    </label>
+    <label>Oda Durum
+      <select name="room_status"><option value="">Tümü</option><option value="dnd" {% if filters.room_status == "dnd" %}selected{% endif %}>DND</option><option value="dirty" {% if filters.room_status == "dirty" %}selected{% endif %}>Kirli</option><option value="clean" {% if filters.room_status == "clean" %}selected{% endif %}>Temiz</option></select>
+    </label>
+    <label>Dolu/Boş
+      <select name="occupancy"><option value="">Tümü</option><option value="occupied" {% if filters.occupancy == "occupied" %}selected{% endif %}>Dolu</option><option value="vacant" {% if filters.occupancy == "vacant" %}selected{% endif %}>Boş</option></select>
+    </label>
+    <label>Çıkış Durum
+      <select name="departure_status"><option value="">Tümü</option><option value="departing" {% if filters.departure_status == "departing" %}selected{% endif %}>Gidecekler</option><option value="departed" {% if filters.departure_status == "departed" %}selected{% endif %}>Gidenler</option><option value="inhouse" {% if filters.departure_status == "inhouse" %}selected{% endif %}>Inhouse</option><option value="inhouse_ex_departing" {% if filters.departure_status == "inhouse_ex_departing" %}selected{% endif %}>Inhouse (Gidecekler Hariç)</option></select>
+    </label>
+    <fieldset class="housekeeping-report-status"><legend>Durum</legend>
+      <label><input type="checkbox" name="report_status" value="O.O.O" {% if "O.O.O" in request.GET|getlist:"report_status" %}checked{% endif %}> O.O.O</label>
+      <label><input type="checkbox" name="report_status" value="O.O.S" {% if "O.O.S" in request.GET|getlist:"report_status" %}checked{% endif %}> O.O.S</label>
+      <label><input type="checkbox" name="report_status" value="Fark" {% if "Fark" in request.GET|getlist:"report_status" %}checked{% endif %}> Fark</label>
+    </fieldset>
+    <div class="housekeeping-filter-actions"><button class="button" type="submit">Görüntüle</button><a class="button secondary" href="{% url 'housekeeping' %}">Temizle</a><button class="button secondary" type="button" data-close-housekeeping-filters>Kapat</button></div>
+  </form>
+</dialog>
+<div class="housekeeping-summary" aria-label="Oda durum özeti">
+  <span class="housekeeping-count clean"><i></i>Temiz <strong>{{ status_counts.clean }}</strong></span>
+  <span class="housekeeping-count dirty"><i></i>Kirli <strong>{{ status_counts.dirty }}</strong></span>
   <span class="housekeeping-count dnd"><i></i>DND <strong>{{ status_counts.dnd }}</strong></span>
+</div>
+<div class="housekeeping-report-summary">
+  <span>Toplam Oda <strong>{{ report_total }}</strong></span><span>Dolu <strong>{{ report_occupied }}</strong></span><span>Boş <strong>{{ report_vacant }}</strong></span>
 </div>
 <p class="field-error" data-status-sync-error data-message="{% translate 'Oda durumları güncellenemedi; bağlantınızı kontrol edin veya sayfayı yenileyin.' %}" role="status" hidden></p>
 <form method="post" class="housekeeping-form" data-housekeeping-sync="{% url 'housekeeping_statuses' %}">
   {% csrf_token %}
   <div class="housekeeping-toolbar">
-    <span>{% translate "Seçili odaları güncelle:" %}</span>
-    <button class="button housekeeping-button clean-button" type="submit" name="action" value="clean">{% translate "⚑ Temiz" %}</button>
-    <button class="button housekeeping-button dirty-button" type="submit" name="action" value="dirty">{% translate "⚑ Kirli" %}</button>
-    <button class="button housekeeping-button dnd-button" type="submit" name="action" value="dnd">■ DND</button>
-    <button class="button secondary" type="submit" name="action" value="all_clean">{% translate "✓ Tümü Temiz" %}</button>
+    <span>Seçili odaları güncelle:</span>
+    <button class="button housekeeping-button clean-button" type="submit" name="action" value="clean">✓ Temiz</button>
+    <button class="button housekeeping-button dirty-button" type="submit" name="action" value="dirty">Kirli</button>
+    <button class="button housekeeping-button dnd-button" type="submit" name="action" value="dnd">DND</button>
+    <button class="button secondary" type="submit" name="action" value="all_clean">Tümü Temiz</button>
   </div>
   <div class="table-wrap housekeeping-table-wrap">
-    <table class="housekeeping-table">
-      <thead>
-        <tr>
-          <th><input type="checkbox" aria-label="{% translate 'Tüm odaları seç' %}" data-select-all></th>
-          <th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Durum" %}</th><th>{% translate "Kat" %}</th><th>{% translate "Blok" %}</th>
-          <th>{% translate "Kişi" %}</th><th>Check-in</th><th>Checkout</th><th>{% translate "Temiz" %}</th><th>{% translate "Kirli" %}</th><th>DND</th>
-        </tr>
-      </thead>
+    <table class="housekeeping-table housekeeping-report-table">
+      <thead><tr>
+        <th><input type="checkbox" aria-label="Tüm odaları seç" data-select-all></th>
+        <th>Oda</th><th>Oda Tip</th><th>Blok</th><th>Kat</th><th>Oda Durum</th><th>Dolu/Boş</th><th>Kişi</th><th>Misafir</th><th>Uyruk</th><th>Acente</th><th>Check-in</th><th>Check-out</th><th>Çıkış Durum</th><th>İşlem</th>
+      </tr></thead>
       <tbody>
       {% for row in room_rows %}
         <tr{% if row.room.housekeeping_status == 'dirty' %} class="housekeeping-dirty"{% endif %}>
-          <td><input type="checkbox" name="room" value="{{ row.room.pk }}" aria-label="{% blocktranslate with number=row.room.number %}{{ number }} numaralı odayı seç{% endblocktranslate %}"></td>
-          <td>{{ row.room.room_type }}</td>
-          <td><strong>{{ row.room.number }}</strong></td>
+          <td><input type="checkbox" name="room" value="{{ row.room.pk }}" aria-label="{{ row.room.number }} numaralı odayı seç"></td>
+          <td><strong>{{ row.room.number }}</strong></td><td>{{ row.room.room_type }}</td><td>{{ row.room.block|default:"—" }}</td><td>{{ row.floor|default:"—" }}</td>
           <td><span class="housekeeping-status {{ row.room.housekeeping_status }}">{{ row.room.get_housekeeping_status_display }}</span></td>
-          <td>—</td><td>—</td>
-          <td>{% if row.reservation %}{{ row.reservation.guest_count }}{% else %}0{% endif %}</td>
-          <td>{% if row.reservation %}{{ row.reservation.check_in|date:"d.m.Y" }}{% else %}—{% endif %}</td>
-          <td>{% if row.reservation %}{{ row.reservation.check_out|date:"d.m.Y" }}{% else %}—{% endif %}</td>
-          <td><button class="row-status-button" type="submit" name="action" value="clean" aria-label="{{ row.room.number }} Temiz" data-room-status>✓</button></td>
-          <td><button class="row-status-button" type="submit" name="action" value="dirty" aria-label="{{ row.room.number }} Kirli" data-room-status>×</button></td>
-          <td><button class="row-status-button" type="submit" name="action" value="dnd" aria-label="{{ row.room.number }} DND" data-room-status>—</button></td>
+          <td>{% if row.occupied %}Dolu{% else %}Boş{% endif %}</td><td>{% if row.reservation %}{{ row.reservation.guest_count }}{% else %}0{% endif %}</td>
+          <td>{{ row.guest_name|default:"—" }}</td><td>{{ row.nationality|default:"—" }}</td><td>{{ row.agency|default:"—" }}</td>
+          <td>{% if row.reservation %}{{ row.reservation.check_in|date:"d.m.Y" }}{% else %}—{% endif %}</td><td>{% if row.reservation %}{{ row.reservation.check_out|date:"d.m.Y" }}{% else %}—{% endif %}</td><td>{{ row.departure_status|default:"—" }}</td>
+          <td><button class="row-status-button" type="submit" name="action" value="clean" aria-label="{{ row.room.number }} Temiz" data-room-status>✓</button><button class="row-status-button" type="submit" name="action" value="dirty" aria-label="{{ row.room.number }} Kirli" data-room-status>×</button><button class="row-status-button" type="submit" name="action" value="dnd" aria-label="{{ row.room.number }} DND" data-room-status>—</button></td>
         </tr>
-      {% empty %}
-        <tr><td colspan="12" class="empty-state">{% translate "Oda kaydı bulunamadı." %}</td></tr>
-      {% endfor %}
+      {% empty %}<tr><td colspan="15" class="empty-state">Filtrelere uygun oda bulunamadı.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
 </form>
 <script>
+  const filterDialog = document.querySelector("[data-housekeeping-filter-dialog]");
+  document.querySelectorAll("[data-close-housekeeping-filters]").forEach((button) => button.addEventListener("click", () => filterDialog?.close()));
+  document.querySelector("[data-open-housekeeping-filters]")?.addEventListener("click", () => filterDialog?.showModal());
   document.querySelector("[data-select-all]")?.addEventListener("change", (event) => {
-    document.querySelectorAll('input[name="room"]').forEach((checkbox) => {
-      checkbox.checked = event.target.checked;
-    });
+    document.querySelectorAll('.housekeeping-form input[name="room"]').forEach((checkbox) => { checkbox.checked = event.target.checked; });
   });
-  document.querySelectorAll("[data-room-status]").forEach((button) => {
-    button.addEventListener("click", () => {
-      button.closest("tr").querySelector('input[name="room"]').checked = true;
-    });
-  });
+  document.querySelectorAll("[data-room-status]").forEach((button) => button.addEventListener("click", () => {
+    button.closest("tr").querySelector('input[name="room"]').checked = true;
+  }));
 </script>
 <script src="{% static 'hotel/housekeeping_sync.js' %}" defer></script>
 {% endblock %}
