@@ -3385,6 +3385,62 @@ def ensure_daily_desk_folios(business_date):
 
 
 @login_required
+@require_POST
+def desk_folio_create(request):
+    business_day = current_business_day()
+    opening_date = parse_date(request.POST.get("opening_date", "")) or business_day.date
+    closing_date = parse_date(request.POST.get("closing_date", "")) or (business_day.date + timedelta(days=1))
+    agency = request.POST.get("agency", "").strip()[:100]
+    customer_id = request.POST.get("customer", "").strip()
+    branch = request.POST.get("branch", "").strip()[:30]
+    payment_type = request.POST.get("payment_type", "").strip()[:20]
+    credit_type = request.POST.get("credit_type", "").strip()[:20]
+    currency = request.POST.get("currency", "TRY").strip().upper()
+    notes = request.POST.get("notes", "").strip()[:500]
+
+    valid_sources = {value for value, _label in Reservation.Source.choices}
+    valid_payments = {value for value, _label in Reservation.PaymentType.choices}
+    valid_credits = {value for value, _label in Reservation.CreditType.choices}
+    valid_currencies = {value for value, _label in CURRENCY_CHOICES}
+    customer = None
+    if customer_id:
+        customer = get_object_or_404(Customer, pk=customer_id)
+    if closing_date < opening_date:
+        messages.error(request, _("Kapanış tarihi açılış tarihinden önce olamaz."))
+        return redirect("active_folios")
+    if branch and branch not in valid_sources:
+        messages.error(request, _("Geçersiz şube/kaynak seçimi."))
+        return redirect("active_folios")
+    if payment_type and payment_type not in valid_payments:
+        messages.error(request, _("Geçersiz ödeme tipi."))
+        return redirect("active_folios")
+    if credit_type and credit_type not in valid_credits:
+        messages.error(request, _("Geçersiz kredi tipi."))
+        return redirect("active_folios")
+    if currency not in valid_currencies:
+        messages.error(request, _("Geçersiz döviz seçimi."))
+        return redirect("active_folios")
+
+    with transaction.atomic():
+        existing = DeskFolio.objects.filter(business_date=business_day.date, kind=DeskFolio.Kind.CUSTOM)
+        next_number = existing.count() + 3
+        number = f"{next_number}-00"
+        while DeskFolio.objects.filter(business_date=business_day.date, number=number).exists():
+            next_number += 1
+            number = f"{next_number}-00"
+        folio = DeskFolio.objects.create(
+            business_date=business_day.date, kind=DeskFolio.Kind.CUSTOM,
+            number=number, description=_("Desk Folyo"),
+            opening_date=opening_date, closing_date=closing_date,
+            agency=agency, customer=customer, branch=branch,
+            payment_type=payment_type, credit_type=credit_type,
+            currency=currency, notes=notes,
+        )
+    messages.success(request, _("Desk folyo oluşturuldu."))
+    return redirect("desk_folio_detail", folio_id=folio.pk)
+
+
+@login_required
 @require_http_methods(["GET", "POST"])
 def desk_folio_detail(request, folio_id):
     with transaction.atomic():
