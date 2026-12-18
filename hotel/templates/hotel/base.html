@@ -23,6 +23,7 @@
     </nav>
     <div class="account">
       <span class="business-day-label"><span class="business-day-date">{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }}</span><span class="business-day-time">{% translate "Saat" %}: {{ local_datetime|date:"H:i" }}</span></span>
+      <button class="header-notifications" type="button" disabled aria-label="{% translate 'Bildirimler' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button>
       <span class="account-user"><span class="account-user-icon" aria-hidden="true">♙</span>{{ request.user.get_username }} <span aria-hidden="true">⌄</span></span>
       {% include "hotel/language_switch.html" with switch_class="header-language" %}
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">{% translate "Çıkış yap" %}</button></form>
