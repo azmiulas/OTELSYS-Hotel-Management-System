@@ -30,7 +30,7 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    RoomFolio,
+    RoomFolio, generate_folio_number,
     CURRENCY_CHOICES, FolioChangeLog, Guest, MasterFolio, MasterFolioMovement,
     NightAudit, NightAuditPosting, Reservation, ReservationRoomPlan,
     ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
