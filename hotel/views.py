@@ -355,7 +355,7 @@ def room_payment(request, pk=None, room_plan_id=None):
     form = RoomPaymentForm(
         request.POST if request.method == "POST" else None,
         initial={
-            "currency": reservation.currency,
+            "currency": plan.currency if plan else reservation.currency,
             "exchange_rate": exchange_rate,
         },
     )
@@ -414,8 +414,8 @@ def room_payment(request, pk=None, room_plan_id=None):
         return redirect("reservation_detail", pk=reservation.pk)
     return render(request, "hotel/room_payment.html", {
         "reservation": reservation, "form": form, "modal": modal,
-        "balance": reservation_balance(reservation),
-        "payments": reservation.payments.select_related("created_by")[:12],
+        "balance": reservation_balance(reservation, room_plan=plan),
+        "payments": (plan.payments if plan else reservation.payments).select_related("created_by")[:12],
     })
 
 
