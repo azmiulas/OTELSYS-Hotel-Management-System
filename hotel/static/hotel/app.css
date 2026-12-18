@@ -979,3 +979,24 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
   }
   .rooms-page .room-filter-quick [data-filter="dirty"] { background: linear-gradient(#f12a2a, #c90000); }
 }
+
+@media (max-width: 760px) {
+  .rooms-page .room-filters-toggle { display: inline-flex !important; }
+  .rooms-page .room-filters:not(.is-open) { display: none; }
+  .rooms-page .room-dark-mode-toggle { display: inline-flex; }
+  .rooms-page .room-dark-mode-toggle span { font-size: 13px; line-height: 1; }
+  .rooms-view .heading-actions .button { gap: 3px; }
+}
+.rooms-mobile-dark .rooms-page {
+  background: linear-gradient(145deg, #17253c, #1d3456 55%, #203f68);
+}
+.rooms-mobile-dark .rooms-page .page-heading h1 { color: #f0f6ff; }
+.rooms-mobile-dark .rooms-page .legend { background: rgba(19,35,58,.88); border-color: #45658c; color: #e8f1ff; }
+.rooms-mobile-dark .rooms-page .room-filters { background: rgba(20,37,61,.96); border-color: #49688e; color: #edf4ff; }
+.rooms-mobile-dark .rooms-page .room-filters-heading { color: #edf4ff; }
+.rooms-mobile-dark .rooms-page .room-filter-stats button { background: linear-gradient(#334b6b,#263b58) !important; border-color: #49688e; color: #edf4ff !important; }
+.rooms-mobile-dark .rooms-page .room-filter-stats button span,
+.rooms-mobile-dark .rooms-page .room-filter-stats button strong { color: #d8e8ff; }
+.rooms-mobile-dark .rooms-page .room-filters label,
+.rooms-mobile-dark .rooms-page .room-filters-note { color: #c1d3eb; }
+.rooms-mobile-dark .rooms-page .room-filters input { background: #edf4ff; color: #172033; }
