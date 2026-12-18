@@ -135,3 +135,29 @@
     flex: 0 0 auto;
   }
 }
+
+/* Small, consistent monochrome icons beside every navigation label. */
+.workspace-navigation .nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  min-width: 1.35em;
+  margin-right: 4px;
+  color: currentColor;
+  font-family: "Segoe UI Symbol", "Arial Unicode MS", sans-serif;
+  font-size: 1.12em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: -0.04em;
+}
+.workspace-navigation .workspace-actions-row .nav-icon {
+  width: 1.15em;
+  min-width: 1.15em;
+  margin-right: 2px;
+  font-size: 1.05em;
+}
+.workspace-navigation :is(a, button, summary):hover .nav-icon,
+.workspace-navigation :is(a, button, summary):focus-visible .nav-icon {
+  color: #fff;
+}
