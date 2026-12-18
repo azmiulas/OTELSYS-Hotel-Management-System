@@ -75,8 +75,8 @@ document.addEventListener("DOMContentLoaded", function () {
         <div class="folio-field"><b>{% translate "Ödeme Tip" %}</b><span>{{ folio.payment_type|default:"" }}</span></div>
         <div class="folio-field"><b>{% translate "Grup" %}</b><span>{{ folio.branch|default:"" }}</span></div>
         <div class="folio-field"><b>{% translate "Pansiyon Tip" %}</b><span class="blank"></span></div>
-        <div class="folio-field"><b>{% translate "Fiyat" %}</b><span>{{ folio.price|default:"" }}</span></div>
-        <div class="folio-field"><b>{% translate "Kaynak" %}</b><span>{{ folio.get_source_display|default:folio.source|default:"" }}</span></div>
+        <div class="folio-field"><b>{% translate "Fiyat" %}</b><span class="blank"></span></div>
+        <div class="folio-field"><b>{% translate "Kaynak" %}</b><span>{{ folio.branch|default:"" }}</span></div>
         <div class="folio-field"><b>{% translate "Gecelik" %}</b><span>{{ folio.opening_date|date:"d.m.Y"|default:"" }}</span></div>
         <div class="folio-field"><b>{% translate "Döviz" %}</b><span>{{ folio.currency }}</span></div>
         <div class="folio-field"><b>{% translate "Folyo No" %}</b><span>{{ folio.number }}</span></div>
