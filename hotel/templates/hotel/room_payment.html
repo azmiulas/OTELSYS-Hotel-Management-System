@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% translate "Ödeme" %} · {{ reservation.reservation_id }} · OTELSYS</title>
+  <title>{% translate "Ödeme" %} · {{ folio_record.folio_number|default:reservation.reservation_id }} · OTELSYS</title>
   <link rel="stylesheet" href="{% static 'hotel/payment_window.css' %}">
 </head>
 <body>
@@ -33,8 +33,8 @@
     <div class="payment-body">
       <section class="payment-entry" aria-label="{% translate 'Ödeme bilgileri' %}">
         <div class="payment-reference">
-          <div><b>{% translate "Folyo:" %}</b><span>{{ reservation.reservation_id }}</span><span>{% translate "ODA" %}</span></div>
-          <div><b>{% translate "Oda" %}</b><span class="room-number">{% if reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</span><b>{% translate "Bakiye" %}</b><span>{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
+          <div><b>{% translate "Folyo No:" %}</b><span>{{ folio_record.folio_number|default:"—" }}</span><b>{% translate "Folyo ID:" %}</b><span>{{ folio_record.pk|default:"—" }}</span><span>{% if room_plan %}{% translate "ODA" %}{% else %}{% translate "REZERVASYON" %}{% endif %}</span></div>
+          <div><b>{% translate "Oda" %}</b><span class="room-number">{% if room_plan and room_plan.room %}{{ room_plan.room.number }}{% elif reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</span><b>{% translate "Bakiye" %}</b><span>{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
         </div>
         {% if form.non_field_errors %}<div class="payment-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
         <div class="payment-fields">
