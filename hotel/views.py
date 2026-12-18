@@ -6430,6 +6430,29 @@ def cancel_folio_movement(request, pk):
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@login_required
+@require_GET
+def invoice_search(request):
+    """Find a reservation and open its existing invoice preview."""
+    query = request.GET.get("q", "").strip()
+    reservations = Reservation.objects.select_related("room").all()
+    if query:
+        reservations = reservations.filter(
+            Q(reservation_id__icontains=query)
+            | Q(guest_first_name__icontains=query)
+            | Q(guest_last_name__icontains=query)
+            | Q(agency__icontains=query)
+            | Q(email__icontains=query)
+        )
+    else:
+        reservations = reservations.none()
+    reservations = reservations.order_by("-created_at")[:100]
+    return render(request, "hotel/invoice_search.html", {
+        "query": query,
+        "reservations": reservations,
+    })
+
+
 def room_invoice(request, pk):
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
