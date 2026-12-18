@@ -803,6 +803,84 @@ def room_folio(request, pk=None, room_plan_id=None):
 
 
 @login_required
+@require_POST
+def transfer_folio_postings(request, room_plan_id):
+    """Move selected night-audit postings to the room plan identified by its folio number."""
+    source_plan = get_object_or_404(
+        ReservationRoomPlan.objects.select_related("reservation", "room"),
+        pk=room_plan_id,
+    )
+    raw_ids = request.POST.getlist("posting_ids")
+    target_number = request.POST.get("target_folio_number", "").strip()
+    if not raw_ids or len(raw_ids) > 50 or any(not value.isascii() or not value.isdigit() for value in raw_ids):
+        messages.error(request, _("Transfer için posting seçimi geçersiz."))
+        return redirect("room_plan_folio", room_plan_id=room_plan_id)
+    if len(target_number) != 5 or not target_number.isdigit():
+        messages.error(request, _("Hedef Folyo No 5 haneli olmalıdır."))
+        return redirect("room_plan_folio", room_plan_id=room_plan_id)
+
+    with transaction.atomic():
+        lock_business_day()
+        source_plan = get_object_or_404(
+            ReservationRoomPlan.objects.select_for_update().select_related("reservation", "room"),
+            pk=room_plan_id,
+        )
+        source_folio = RoomFolio.objects.select_for_update().filter(room_plan=source_plan).first()
+        target_folio = RoomFolio.objects.select_for_update().select_related(
+            "room_plan__reservation", "room_plan__room"
+        ).filter(folio_number=target_number).first()
+        if source_folio is None or target_folio is None:
+            messages.error(request, _("Kaynak veya hedef folyo bulunamadı."))
+            return redirect("room_plan_folio", room_plan_id=room_plan_id)
+        target_plan = target_folio.room_plan
+        if target_plan.pk == source_plan.pk:
+            messages.error(request, _("Kaynak ve hedef folyo aynı olamaz."))
+            return redirect("room_plan_folio", room_plan_id=room_plan_id)
+        if target_plan.status not in (ReservationRoomPlan.Status.RESERVED, ReservationRoomPlan.Status.CHECKED_IN):
+            messages.error(request, _("Posting yalnızca aktif bir oda folyosuna aktarılabilir."))
+            return redirect("room_plan_folio", room_plan_id=room_plan_id)
+
+        postings = list(NightAuditPosting.objects.select_for_update().select_related("audit").filter(
+            pk__in=[int(value) for value in raw_ids],
+            room_plan=source_plan,
+            reservation=source_plan.reservation,
+        ).order_by("pk"))
+        if len(postings) != len(set(raw_ids)):
+            messages.error(request, _("Seçilen postinglerden biri bu kaynak folyo içinde bulunamadı."))
+            return redirect("room_plan_folio", room_plan_id=room_plan_id)
+        if any(NightAuditPosting.objects.filter(audit=posting.audit, room_plan=target_plan).exclude(pk=posting.pk).exists() for posting in postings):
+            messages.error(request, _("Hedef odada aynı gece denetimine ait posting zaten var. Çift kayıt oluşturulmadı."))
+            return redirect("room_plan_folio", room_plan_id=room_plan_id)
+
+        for posting in postings:
+            old_room = posting.room_number
+            old_reservation = posting.reservation_id
+            posting.room_plan = target_plan
+            posting.reservation = target_plan.reservation
+            posting.room_number = target_plan.room.number if target_plan.room else ""
+            posting.save(update_fields=["room_plan", "reservation", "room_number"])
+            FolioChangeLog.objects.create(
+                reservation=source_plan.reservation,
+                changed_by=request.user,
+                field_name="posting_transfer",
+                old_value=f"Posting {posting.pk} · Folyo {source_folio.folio_number} · Oda {old_room}",
+                new_value=f"Posting {posting.pk} · Folyo {target_folio.folio_number} · Oda {posting.room_number} · Rez {target_plan.reservation_id}",
+            )
+            if target_plan.reservation_id != old_reservation:
+                FolioChangeLog.objects.create(
+                    reservation=target_plan.reservation,
+                    changed_by=request.user,
+                    field_name="posting_transfer_in",
+                    old_value=f"Posting {posting.pk} · Folyo {source_folio.folio_number}",
+                    new_value=f"Posting {posting.pk} · Folyo {target_folio.folio_number}",
+                )
+    messages.success(request, _("%(count)s posting Folyo %(folio)s numaralı hedef folyoya aktarıldı.") % {
+        "count": len(postings), "folio": target_number,
+    })
+    return redirect("room_plan_folio", room_plan_id=room_plan_id)
+
+
+@login_required
 def room_folio_print(request, pk=None, room_plan_id=None):
     plan = None
     if room_plan_id is not None:
