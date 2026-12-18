@@ -3430,7 +3430,7 @@ def desk_folio_create(request):
             number = f"{next_number}-00"
         folio = DeskFolio.objects.create(
             business_date=business_day.date, kind=DeskFolio.Kind.CUSTOM,
-            number=number, description=notes[:100],
+            number=number, description=(notes[:100] or "DESK FOLYO"),
             opening_date=opening_date, closing_date=closing_date,
             agency=agency, customer=customer, branch=branch,
             payment_type=payment_type, credit_type=credit_type,
