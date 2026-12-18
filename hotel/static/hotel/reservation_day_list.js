@@ -4,16 +4,27 @@ document.addEventListener("DOMContentLoaded", () => {
     rows.forEach((item) => item.classList.toggle("is-selected", item === row));
   };
 
+  const openReservation = (row) => {
+    const url = row.dataset.reservationUrl;
+    if (!url) return;
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: "otelsys-open-reservation", url }, window.location.origin);
+    } else {
+      window.location.assign(url);
+    }
+  };
+
   rows.forEach((row, index) => {
     if (index === 0) selectRow(row);
-    row.addEventListener("click", () => selectRow(row));
-    row.addEventListener("dblclick", () => {
-      const url = row.dataset.reservationUrl;
-      if (!url) return;
-      if (window.parent !== window) {
-        window.parent.postMessage({ type: "otelsys-open-reservation", url }, window.location.origin);
-      } else {
-        window.location.assign(url);
+    row.addEventListener("click", () => {
+      selectRow(row);
+      openReservation(row);
+    });
+    row.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selectRow(row);
+        openReservation(row);
       }
     });
   });
