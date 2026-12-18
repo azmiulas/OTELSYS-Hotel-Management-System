@@ -161,3 +161,22 @@
 .workspace-navigation :is(a, button, summary):focus-visible .nav-icon {
   color: #fff;
 }
+
+/* Remove vertical separators between navigation buttons. */
+.workspace-navigation .workspace-primary-row > *,
+.workspace-navigation .workspace-module-row > *,
+.workspace-navigation .workspace-actions-row > * {
+  border-left: 0 !important;
+  border-right: 0 !important;
+}
+.workspace-navigation .nav-icon svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.workspace-navigation .nav-icon { font-family: inherit; }
