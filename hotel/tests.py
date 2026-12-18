@@ -5969,7 +5969,9 @@ class ReservationWorkflowTests(TestCase):
         reservation, room_204, room_205, plans = self.create_204_205_group_check_in()
         day = self.business_date
         reservation.status = Reservation.Status.CHECKED_IN
-        reservation.checked_in_on = day
+        # Room-plan cancellation must use each room's own check-in date;
+        # the aggregate reservation date may be unset for independent stays.
+        reservation.checked_in_on = None
         reservation.save(update_fields=["status", "checked_in_on"])
         for plan in plans:
             plan.status = Reservation.Status.CHECKED_IN
@@ -5984,6 +5986,16 @@ class ReservationWorkflowTests(TestCase):
         guest_205.room = room_205
         guest_205.room_plan = plans[1]
         guest_205.save(update_fields=["room", "room_plan"])
+
+        rooms_before = self.client.get(reverse("rooms"))
+        self.assertContains(
+            rooms_before,
+            reverse("cancel_room_plan_check_in", args=[reservation.pk, plans[0].pk]),
+        )
+        self.assertContains(
+            rooms_before,
+            reverse("cancel_room_plan_check_in", args=[reservation.pk, plans[1].pk]),
+        )
 
         master = ReservationFolio.objects.get(
             reservation=reservation, kind=ReservationFolio.Kind.MASTER,
