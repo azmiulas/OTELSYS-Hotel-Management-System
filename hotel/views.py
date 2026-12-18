@@ -30,6 +30,7 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
+    RoomFolio,
     CURRENCY_CHOICES, FolioChangeLog, Guest, MasterFolio, MasterFolioMovement,
     NightAudit, NightAuditPosting, Reservation, ReservationRoomPlan,
     ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
@@ -752,6 +753,7 @@ def room_folio(request, pk=None, room_plan_id=None):
             "folio_change_logs__changed_by",
         ), pk=pk,
     )
+    room_folio_record = RoomFolio.objects.filter(room_plan=plan).first() if plan else None
     payments_qs = reservation.payments.all()
     postings_qs = reservation.audit_postings.all()
     if plan is not None:
@@ -777,7 +779,7 @@ def room_folio(request, pk=None, room_plan_id=None):
         guest_rows.append({"pk": None, "first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name})
     guest_rows.extend({"pk": None, "first_name": "", "last_name": ""} for _ in range(max(0, (plan.guest_count if plan else reservation.guest_count) - len(guest_rows))))
     return render(request, "hotel/room_folio.html", {
-        "reservation": reservation, "room_plan": plan,
+        "reservation": reservation, "room_plan": plan, "folio_record": room_folio_record,
         "folio_room": plan.room if plan else reservation.room,
         "folio_price": plan.price if plan else reservation.price,
         "folio_currency": plan.currency if plan else reservation.currency,
@@ -803,6 +805,7 @@ def room_folio_print(request, pk=None, room_plan_id=None):
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related("guests"), pk=pk,
     )
+    room_folio_record = RoomFolio.objects.filter(room_plan=plan).first() if plan else None
     payments_qs = reservation.payments.select_related("created_by")
     postings_qs = reservation.audit_postings.select_related("audit__completed_by")
     if plan is not None:
@@ -835,7 +838,7 @@ def room_folio_print(request, pk=None, room_plan_id=None):
         row["balance"] = running_balance
         currency_totals[row["currency"]] += row["foreign_amount"] if row["kind"] == "payment" else -row["foreign_amount"]
     return render(request, "hotel/room_folio_print.html", {
-        "reservation": reservation, "room_plan": plan, "guests": reservation.guests.all(),
+        "reservation": reservation, "room_plan": plan, "folio_record": room_folio_record, "guests": reservation.guests.all(),
         "movements": rows, "debit_total": debit_total, "credit_total": credit_total,
         "balance": running_balance,
         "currency_totals": [{"currency": c, "amount": a} for c, a in sorted(currency_totals.items())],
