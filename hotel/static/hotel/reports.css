@@ -193,7 +193,7 @@
 .aston-maintenance-empty td { height:62px; border-bottom:0; }
 .aston-report-totals { width:320px; margin-top:4px; font-size:11px; }
 .aston-total-labels,.aston-total-row {
-  display:grid; grid-template-columns:1fr 42px 42px 42px; gap:5px; align-items:center;
+  display:grid; grid-template-columns:1fr 42px 42px; gap:5px; align-items:center;
 }
 .aston-total-labels { margin-bottom:3px; text-align:center; }
 .aston-total-row { min-height:22px; border-bottom:1px solid #444; }
