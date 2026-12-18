@@ -38,6 +38,7 @@
       <a data-reservation-modal href="{% url 'reservation_create' %}">{% translate "Yeni rezervasyon" %}</a>
     </nav>
     <nav class="workspace-flow" aria-label="{% translate 'Çalışma alanı menüsü' %}">
+      <div class="workspace-primary-row">
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Satış" %}</button>
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kanal Yönetimi" %}</button>
       <details class="workspace-submenu">
@@ -94,15 +95,18 @@
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Cari" %}</button>
       <a target="_blank" rel="noopener" href="{% url 'help_assistant' %}"{% if request.resolver_match.url_name == "help_assistant" %} aria-current="page"{% endif %}>{% translate "Yardım" %}</a>
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Menü" %}</button>
+    </div>
+    <div class="workspace-module-row">
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}>{% translate "Oda Planı" %}</a>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Misafirler" %}</button>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Rezervasyon" %}</a>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Blokaj" %}</button>
-      <span class="workspace-row-break" aria-hidden="true"></span>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Satışlar" %}</button>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Aktif Folyolar" %}</button>
       <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'cash_dashboard' %}"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}>{% translate "Kasa" %}</a>
       <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Raporlar" %}</button>
+    </div>
+    <div class="workspace-operation-row">
     {% if request.resolver_match.url_name == "cash_dashboard" %}
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Yeni Fiş" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Düzenle" %}</button>
@@ -126,9 +130,8 @@
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Mesajı" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Filtre" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Not" %}</button>
-    {% endif %}
+    </div>
     </nav>
-    <p class="workspace-note">{% translate "Soluk görünen menüler henüz kullanıma açık değil." %}</p>
     {% include "hotel/language_switch.html" with switch_class="drawer-language" %}
     <div class="drawer-account"><span>{{ request.user.get_username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış yap" %}</button></form></div>
     </div>
