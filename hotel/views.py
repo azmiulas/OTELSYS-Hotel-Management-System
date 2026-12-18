@@ -6271,8 +6271,13 @@ def room_invoice(request, pk):
     guests = list(reservation.guests.all())
     is_master_folio = request.GET.get("folio") == "master" and reservation.room_count > 1
     invoice_folio = None
+    invoice_plan_id = request.GET.get("room_plan", "")
     if is_master_folio:
         invoice_folio = reservation.folios.filter(kind="master").first()
+    elif invoice_plan_id.isascii() and invoice_plan_id.isdecimal():
+        invoice_folio = reservation.folios.filter(kind="room", room_plan_id=int(invoice_plan_id)).first()
+    else:
+        invoice_folio = reservation.folios.filter(kind="room").select_related("room_plan").first()
         _master_folio, movements, _master_balance = master_folio_movements(reservation)
         invoice_payments = [row["payment"] for row in movements if row["kind"] == "payment"]
         audit_postings = [row["posting"] for row in movements if row["kind"] == "posting"]
@@ -6372,7 +6377,7 @@ def room_invoice(request, pk):
         "form": form,
         "selected_guest": selected_guest,
         "is_master_folio": is_master_folio,
-        "folio_number": f"{reservation.reservation_id}-02" if is_master_folio else f"{reservation.reservation_id}-01",
+        "folio_number": invoice_folio.folio_number if invoice_folio else "",
         "invoice_items": invoice_items,
         "payments": payment_rows,
         "invoice_total": sum((Decimal(item["amount"]) for item in invoice_items), Decimal("0")),
