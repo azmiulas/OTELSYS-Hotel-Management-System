@@ -300,3 +300,34 @@ class NightAuditPosting(models.Model):
                 name="audit_posting_positive_values",
             ),
         ]
+
+
+class ReservationRoomPlan(models.Model):
+    """Independent room allocation and lifecycle inside a reservation."""
+    class Status(models.TextChoices):
+        RESERVED = "reserved", _("Rezervasyon")
+        CHECKED_IN = "checked_in", _("Check-in")
+        CHECKED_OUT = "checked_out", _("Check-out")
+        CANCELLED = "cancelled", _("İptal")
+
+    reservation = models.ForeignKey(Reservation, on_delete=models.CASCADE, related_name="room_plans")
+    room = models.ForeignKey(Room, on_delete=models.PROTECT, related_name="reservation_room_plans", null=True, blank=True)
+    room_type = models.CharField(_("Oda tipi"), max_length=30)
+    room_order = models.PositiveSmallIntegerField(default=1)
+    guest_count = models.PositiveSmallIntegerField(default=1)
+    children_count = models.PositiveSmallIntegerField(default=0)
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default="TRY")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.RESERVED)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancelled_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="cancelled_reservation_room_plans")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["room_order", "pk"]
+        constraints = [models.UniqueConstraint(fields=["reservation", "room_order"], name="one_room_plan_order_per_reservation")]
+        indexes = [models.Index(fields=["room", "status"], name="room_plan_room_status_idx")]
+
+    @property
+    def is_cancelled(self):
+        return self.status == self.Status.CANCELLED
