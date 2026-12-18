@@ -331,6 +331,10 @@ class ReservationRoomPlan(models.Model):
         constraints = [models.UniqueConstraint(fields=["reservation", "room_order"], name="one_room_plan_order_per_reservation")]
         indexes = [models.Index(fields=["room", "status"], name="room_plan_room_status_idx")]
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        RoomFolio.objects.get_or_create(room_plan=self)
+
     @property
     def is_cancelled(self):
         return self.status == self.Status.CANCELLED
