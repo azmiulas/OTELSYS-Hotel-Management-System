@@ -2346,8 +2346,8 @@ msgstr "Cancel the room check-in and registered guest information?"
 
 #: hotel/templates/hotel/room_folio.html:21
 #: hotel/templates/hotel/room_folio.html:22
-msgid "Oda Checkin İptal"
-msgstr "Cancel room check-in"
+msgid "Checkin İptal"
+msgstr "Cancel Check-in"
 
 #: hotel/templates/hotel/room_folio.html:25
 msgid "Seçilen misafirin check-in kaydı iptal edilsin mi?"
