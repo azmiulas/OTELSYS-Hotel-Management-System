@@ -49,6 +49,7 @@
   </nav>
   <div class="folio-top">
     <section class="folio-guests" id="folio-general" aria-label="{% translate 'Misafirler' %}">
+      <div class="folio-mobile-guests-heading"><strong>{% translate "Misafirler" %} ({{ guest_record_count }})</strong>{% if reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">＋ {% translate "Misafir Ekle" %}</a>{% endif %}</div>
       <table class="folio-table guest-table">
         <thead><tr><th>{% translate "Ad" %}</th><th>{% translate "Soyad" %}</th><th>Checkin</th><th>Checkout</th><th>{% translate "Bakiye" %}</th><th>{% translate "Vücut Isısı" %}</th></tr></thead>
         <tbody>
