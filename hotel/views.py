@@ -623,6 +623,15 @@ def reservation_create(request):
                 numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
                 reservation.reservation_id = str(max([999, *numeric_ids]) + 1)
                 reservation.save()
+                MasterFolio.objects.get_or_create(
+                    reservation=reservation,
+                    defaults={
+                        "folio_number": f"{reservation.reservation_id}-02",
+                        "agency": reservation.agency,
+                        "price": Decimal("0"),
+                        "currency": reservation.currency,
+                    },
+                )
                 room_total = max(1, reservation.room_count or 1)
                 base_guests, extra_guests = divmod(reservation.guest_count or 1, room_total)
                 base_children, extra_children = divmod(reservation.children_count or 0, room_total)
