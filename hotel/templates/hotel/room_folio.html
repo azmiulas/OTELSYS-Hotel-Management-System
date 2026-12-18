@@ -71,7 +71,8 @@
         <div class="folio-field"><b>{% translate "Kaynak" %}</b><span>—</span></div>
         <div class="folio-field"><b>{% translate "Gecelik" %}</b><span>{{ folio_price|floatformat:2 }} {{ folio_currency }}</span></div>
         <div class="folio-field"><b>{% translate "Kur" %}</b><span>{% if reservation.currency == "TRY" %}1{% else %}{{ reservation.exchange_rate|default:"—" }}{% endif %}</span></div>
-        <div class="folio-field"><b>{% translate "Folyo No" %}</b><span>{% if room_plan %}{{ reservation.reservation_id }}-{{ room_plan.room_order|stringformat:"02d" }}{% else %}—{% endif %}</span></div>
+        <div class="folio-field"><b>{% translate "Folyo No" %}</b><span>{% if folio_record %}{{ folio_record.folio_number }}{% else %}—{% endif %}</span></div>
+        <div class="folio-field"><b>{% translate "Folyo ID" %}</b><span>{% if folio_record %}{{ folio_record.pk }}{% else %}—{% endif %}</span></div>
         <div class="folio-field"><b>Check-in</b><span>{{ reservation.check_in|date:"d.m.Y" }}</span></div>
         <div class="folio-field"><b>{% translate "Bakiye" %}</b><span class="balance">{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
         <div class="folio-field"><b>Checkout</b>{% if folio_form %}<label class="sr-only" for="{{ folio_form.check_out.id_for_label }}">{% translate "Yeni çıkış tarihi" %}</label>{{ folio_form.check_out }}{% else %}<span>{{ reservation.check_out|date:"d.m.Y" }}</span>{% endif %}</div>
@@ -128,7 +129,7 @@
       </div>
       <div class="summary-field"><b>{% translate "Oda No" %}</b><strong>{% if reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</strong></div>
       <div class="summary-field"><b>{% translate "Folyo Tip" %}</b><strong>{% translate "Oda" %}</strong></div>
-      <div class="summary-field"><b>{% translate "Folyo No" %}</b><strong>{% if room_plan %}{{ room_plan.room_order }}-01{% else %}—{% endif %}</strong></div>
+      <div class="summary-field"><b>{% translate "Folyo No" %}</b><strong>{% if folio_record %}{{ folio_record.folio_number }}{% else %}—{% endif %}</strong></div>
       <div class="summary-field small"><b>T.O.Gelir D.</b><strong>—</strong></div>
       <div class="summary-field small"><b>T.O.Gelir</b><strong>—</strong></div>
       <div class="summary-contact"><b>{% translate "İletişim" %}</b><span>{{ reservation.phone|default:"—" }}</span><span>{{ reservation.email|default:"—" }}</span><span>{% if has_prepayment %}{% translate "Ön ödeme alındı" %}{% else %}{% translate "Ön ödeme yok" %}{% endif %}</span></div>
