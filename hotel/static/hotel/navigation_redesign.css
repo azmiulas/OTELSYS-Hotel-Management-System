@@ -1,0 +1,18 @@
+/* OTELSYS shared navigation — orange hover feedback only. */
+.workspace-navigation .workspace-flow :is(a, button, summary) {
+  transition: background-color .14s ease, color .14s ease, border-color .14s ease, box-shadow .14s ease;
+}
+.workspace-navigation .workspace-flow :is(a, button, summary):hover,
+.workspace-navigation .workspace-flow :is(a, button, summary):focus-visible {
+  background: #ff8a00;
+  border-color: #ff8a00;
+  color: #fff;
+  box-shadow: 0 2px 7px #e978002b;
+  outline: none;
+}
+.workspace-navigation .workspace-flow :is(a, button, summary)[aria-current="page"] {
+  color: #e97800;
+}
+.workspace-navigation .workspace-flow :is(a, button, summary)[aria-current="page"]:hover {
+  color: #fff;
+}
