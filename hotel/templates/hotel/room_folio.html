@@ -107,13 +107,13 @@
           <button type="submit">Seçili Postingleri Transfer Et</button>
         </form>
         {% endif %}
-        <div class="movement-menu" data-movement-menu role="menu" aria-label="{% translate 'Folyo hareket işlemleri' %}" tabindex="-1" hidden>
+        <div class="movement-menu" data-movement-menu data-transfer-url="{% if room_plan %}{% url 'transfer_folio_postings' room_plan.pk %}{% endif %}" role="menu" aria-label="{% translate 'Folyo hareket işlemleri' %}" tabindex="-1" hidden>
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Ters Kayıt" %}</button>
           <hr>
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Böl" %}</button>
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Böl (İşlem İptal)" %}</button>
           <hr>
-          <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">Transfer</button>
+          <button type="button" role="menuitem" data-transfer-postings {% if not room_plan %}disabled title="{% translate 'Oda folyosunda kullanılabilir' %}"{% endif %}>Transfer</button>
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Tümünü Transfer" %}</button>
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Fatura Kes" %}</button>
           <hr>
