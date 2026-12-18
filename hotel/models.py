@@ -358,7 +358,7 @@ class RoomFolio(models.Model):
         ordering = ["folio_number"]
 
     def save(self, *args, **kwargs):
-        if not self.folio_number:
+        if self._state.adding:
             for _ in range(100):
                 candidate = generate_folio_number()
                 if not RoomFolio.objects.filter(folio_number=candidate).exists():
