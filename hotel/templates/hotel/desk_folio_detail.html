@@ -1,38 +1,149 @@
 {% extends "hotel/base.html" %}
-{% load i18n %}
+{% load static i18n %}
 {% block title %}{{ folio.description }} · {{ folio.number }} · OTELSYS{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=desk-folio-reference-20261218">
+<style>
+.desk-folio-view .folio { min-height:0; }
+.desk-folio-view .desk-folio-main { display:grid; grid-template-columns:minmax(0,1fr) 205px; flex:1; min-height:0; }
+.desk-folio-view .desk-folio-left { display:flex; flex-direction:column; min-width:0; }
+.desk-folio-view .desk-folio-info { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 8px; align-content:start; padding:5px; border:1px solid #6f86a6; background:#adbfda; }
+.desk-folio-view .desk-folio-info .folio-field { grid-template-columns:minmax(72px,42%) minmax(0,1fr); }
+.desk-folio-view .desk-folio-side { display:flex; flex-direction:column; gap:5px; padding:6px; border:1px solid #6f86a6; background:#adbfda; }
+.desk-folio-view .desk-folio-side .summary-field strong { font-size:12px; }
+.desk-folio-view .desk-folio-side .summary-field { align-items:center; }
+.desk-folio-view .desk-note { min-height:38px; padding:3px 5px; background:#b60000; color:#fff; font-weight:bold; }
+.desk-folio-view .desk-note p { margin:0; }
+.desk-folio-view .desk-filters { display:flex; gap:18px; align-items:center; min-height:27px; padding:2px 6px; font-weight:bold; }
+.desk-folio-view .desk-filters label { white-space:nowrap; }
+.desk-folio-view .desk-ledger { flex:1; min-height:180px; overflow:auto; }
+.desk-folio-view .desk-ledger table { min-width:900px; }
+.desk-folio-view .desk-ledger th:nth-child(1) { width:8%; }
+.desk-folio-view .desk-ledger th:nth-child(2) { width:6%; }
+.desk-folio-view .desk-ledger th:nth-child(3) { width:5%; }
+.desk-folio-view .desk-ledger th:nth-child(4) { width:9%; }
+.desk-folio-view .desk-ledger th:nth-child(5) { width:10%; }
+.desk-folio-view .desk-ledger th:nth-child(6) { width:28%; }
+.desk-folio-view .desk-ledger th:nth-child(7), .desk-folio-view .desk-ledger th:nth-child(8) { width:9%; }
+.desk-folio-view .desk-ledger th:nth-child(9) { width:8%; }
+.desk-folio-view .desk-ledger tr.selected td { background:#729cdb; }
+.desk-folio-view .desk-bottom { display:flex; justify-content:flex-end; gap:80px; padding:3px 8px; background:#d3d5e0; }
+.desk-folio-view .desk-bottom strong { min-width:88px; padding:1px 5px; border:1px solid #9aacc8; background:#fff; text-align:right; }
+.desk-movement-dialog { width:min(420px,calc(100vw - 24px)); padding:0; border:1px solid #164785; background:#adbfda; color:#080f1c; font:11px Arial,sans-serif; }
+.desk-movement-dialog::backdrop { background:#14213b55; }
+.desk-movement-dialog header { padding:8px; background:#f2f2f2; border-bottom:1px solid #164785; font-weight:bold; }
+.desk-movement-dialog form { display:grid; grid-template-columns:100px minmax(0,1fr); gap:8px; padding:12px; align-items:center; }
+.desk-movement-dialog input,.desk-movement-dialog select { min-width:0; height:25px; }
+.desk-movement-dialog footer { grid-column:1/-1; display:flex; justify-content:center; gap:8px; }
+.desk-movement-dialog button { min-height:28px; padding:3px 14px; }
+@media(max-width:760px){.desk-folio-view .desk-folio-main{grid-template-columns:1fr}.desk-folio-view .desk-folio-info{grid-template-columns:1fr}.desk-folio-view .desk-folio-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const dialog = document.querySelector("[data-desk-movement-dialog]");
+  const form = document.querySelector("[data-desk-movement-form]");
+  document.querySelectorAll("[data-desk-movement]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      form.elements.direction.value = button.dataset.deskMovement;
+      dialog.showModal();
+    });
+  });
+  document.querySelector("[data-desk-movement-close]")?.addEventListener("click", function () { dialog.close(); });
+  document.querySelectorAll("[data-desk-row]").forEach(function(row) {
+    row.addEventListener("click", function() {
+      document.querySelectorAll("[data-desk-row]").forEach(r=>r.classList.remove("selected"));
+      row.classList.add("selected");
+    });
+  });
+});
+</script>
+{% endblock %}
 {% block content %}
-<section style="max-width:1200px;margin:24px auto;padding:20px;background:#fff;border:1px solid #d8e0e8;border-radius:12px">
-  <header style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
-    <div><h1 style="margin:0 0 6px">{{ folio.description }}</h1><p style="margin:0;color:#667085">Folyo {{ folio.number }} · İş günü {{ folio.business_date|date:"d.m.Y" }} · Açılış {{ folio.opening_date|date:"d.m.Y"|default:"—" }} · Kapanış {{ folio.closing_date|date:"d.m.Y"|default:"—" }}</p><p style="margin:6px 0 0;color:#667085">Acente: {{ folio.agency|default:"—" }} · Müşteri: {{ folio.customer|default:"—" }} · {{ folio.get_branch_display|default:folio.branch|default:"—" }} · {{ folio.currency }}</p>{% if folio.notes %}<p>{{ folio.notes }}</p>{% endif %}</div>
-    <a href="{% url 'active_folios' %}">← {% translate "Aktif Folyolar" %}</a>
-  </header>
-  {% if messages %}<div style="margin:16px 0">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
-  <div style="display:flex;gap:24px;flex-wrap:wrap;margin:20px 0;padding:14px;background:#f3f6fa;border-radius:8px">
-    <strong>Toplam Posting: {{ debit_total|floatformat:2 }} TL</strong>
-    <strong>Toplam Ödeme: {{ credit_total|floatformat:2 }} TL</strong>
-    <strong>Bakiye: {{ balance|floatformat:2 }} TL</strong>
+<section class="folio" aria-label="{% translate 'Desk folyo detay ekranı' %}">
+  <div class="folio-title">
+    <strong>{% translate "Folyo Detay Ekranı" %}</strong>
+    <span>{{ folio.description }} · {{ folio.number }} · {{ folio.get_kind_display|default:folio.kind }}</span>
   </div>
-  <h2 style="font-size:18px">Yeni Folyo Hareketi</h2>
-  <form method="post" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-bottom:24px">
-    {% csrf_token %}
-    <label>İşlem Türü<select name="direction" style="display:block;width:100%;padding:10px"><option value="debit">Posting / Borç</option><option value="credit">Ödeme / Alacak</option></select></label>
-    <label>Hesap<input name="account" maxlength="100" style="display:block;width:100%;padding:10px" placeholder="Hesap / işlem"></label>
-    <label>Tutar (TL)<input name="amount" inputmode="decimal" required style="display:block;width:100%;padding:10px" placeholder="0,00"></label>
-    <label>Açıklama<input name="description" maxlength="500" style="display:block;width:100%;padding:10px"></label>
-    <button type="submit" style="padding:11px 18px">Kaydet</button>
-  </form>
-  <h2 style="font-size:18px">Folyo Hareketleri</h2>
-  <div style="overflow:auto"><table style="width:100%;border-collapse:collapse">
-    <thead><tr><th style="text-align:left;padding:10px;border-bottom:1px solid #ccd5df">Tarih</th><th style="text-align:left;padding:10px;border-bottom:1px solid #ccd5df">Hesap</th><th style="text-align:left;padding:10px;border-bottom:1px solid #ccd5df">İşlem</th><th style="text-align:left;padding:10px;border-bottom:1px solid #ccd5df">Açıklama</th><th style="text-align:right;padding:10px;border-bottom:1px solid #ccd5df">Tutar</th><th style="text-align:left;padding:10px;border-bottom:1px solid #ccd5df">Kullanıcı</th></tr></thead>
-    <tbody>{% for movement in movements %}<tr>
-      <td style="padding:10px;border-bottom:1px solid #e5e9ef">{{ movement.created_at|date:"d.m.Y H:i" }}</td>
-      <td style="padding:10px;border-bottom:1px solid #e5e9ef">{{ movement.account|default:"—" }}</td>
-      <td style="padding:10px;border-bottom:1px solid #e5e9ef">{{ movement.get_direction_display }}</td>
-      <td style="padding:10px;border-bottom:1px solid #e5e9ef">{{ movement.description|default:"—" }}</td>
-      <td style="padding:10px;border-bottom:1px solid #e5e9ef;text-align:right">{{ movement.amount|floatformat:2 }} TL</td>
-      <td style="padding:10px;border-bottom:1px solid #e5e9ef">{{ movement.created_by.get_username }}</td>
-    </tr>{% empty %}<tr><td colspan="6" style="padding:16px;color:#667085">Henüz folyo hareketi yok.</td></tr>{% endfor %}</tbody>
-  </table></div>
+  <div class="desk-folio-main">
+    <div class="desk-folio-left">
+      <section class="desk-folio-info" aria-label="{% translate 'Folyo bilgileri' %}">
+        <div class="folio-field"><b>{% translate "Rez No" %}</b><span>{{ folio.number }}</span></div>
+        <div class="folio-field"><b>{% translate "Folyo Arama" %}</b><span class="blank"></span></div>
+        <div class="folio-field"><b>{% translate "Acente Karşı" %}</b><span>{{ folio.agency|default:"" }}</span></div>
+        <div class="folio-field"><b>{% translate "Kredi Tip" %}</b><span>{{ folio.credit_type|default:"" }}</span></div>
+        <div class="folio-field"><b>{% translate "Acente" %}</b><span>{{ folio.agency|default:"" }}</span></div>
+        <div class="folio-field"><b>{% translate "Ödeme Tip" %}</b><span>{{ folio.payment_type|default:"" }}</span></div>
+        <div class="folio-field"><b>{% translate "Grup" %}</b><span>{{ folio.branch|default:"" }}</span></div>
+        <div class="folio-field"><b>{% translate "Pansiyon Tip" %}</b><span class="blank"></span></div>
+        <div class="folio-field"><b>{% translate "Fiyat" %}</b><span>{{ folio.price|default:"" }}</span></div>
+        <div class="folio-field"><b>{% translate "Kaynak" %}</b><span>{{ folio.get_source_display|default:folio.source|default:"" }}</span></div>
+        <div class="folio-field"><b>{% translate "Gecelik" %}</b><span>{{ folio.opening_date|date:"d.m.Y"|default:"" }}</span></div>
+        <div class="folio-field"><b>{% translate "Döviz" %}</b><span>{{ folio.currency }}</span></div>
+        <div class="folio-field"><b>{% translate "Folyo No" %}</b><span>{{ folio.number }}</span></div>
+        <div class="folio-field"><b>{% translate "Kur" %}</b><span class="blank"></span></div>
+        <div class="folio-field"><b>{% translate "Bakiye" %}</b><span class="balance">{{ balance|floatformat:2 }}</span></div>
+        <div class="folio-field"><b>{% translate "Check-in" %}</b><span>{{ folio.opening_date|date:"d.m.Y"|default:"" }}</span></div>
+        <div class="folio-field"><b>{% translate "Check-out" %}</b><span>{{ folio.closing_date|date:"d.m.Y"|default:"" }}</span></div>
+        <div class="folio-field"><b>{% translate "İş Günü" %}</b><span>{{ folio.business_date|date:"d.m.Y" }}</span></div>
+      </section>
+      <div class="desk-note"><p>{{ folio.notes|default:folio.description }}</p></div>
+      <div class="desk-filters">
+        <label><input type="checkbox"> {% translate "İptal Göster" %}</label>
+        <label><input type="checkbox"> {% translate "Oda" %}</label>
+        <label><input type="checkbox"> {% translate "Extralar" %}</label>
+        <label><input type="checkbox"> {% translate "Break Down" %}</label>
+      </div>
+      <div class="desk-ledger">
+        <table class="folio-table movement-table">
+          <thead><tr>
+            <th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Kod" %}</th>
+            <th>{% translate "Posting Id" %}</th><th>{% translate "Belge No" %}</th><th>{% translate "Hesap" %}</th>
+            <th>{% translate "Açıklama" %}</th><th>{% translate "Alacak" %}</th><th>{% translate "Borç" %}</th>
+          </tr></thead>
+          <tbody>
+          {% for movement in movements %}
+            <tr data-desk-row tabindex="0">
+              <td>{{ movement.created_at|date:"d.m.Y" }}</td>
+              <td>{{ movement.created_at|date:"H:i" }}</td>
+              <td>{{ movement.get_direction_display }}</td>
+              <td>{{ movement.pk }}</td>
+              <td>—</td>
+              <td>{{ movement.account|default:"—" }}</td>
+              <td>{{ movement.description|default:"—" }}</td>
+              <td>{% if movement.direction == "credit" %}{{ movement.amount|floatformat:2 }}{% endif %}</td>
+              <td>{% if movement.direction == "debit" %}{{ movement.amount|floatformat:2 }}{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="9" class="empty-row">{% translate "Henüz folyo hareketi yok." %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="desk-bottom"><strong>{{ credit_total|floatformat:2 }}</strong><strong>{{ debit_total|floatformat:2 }}</strong></div>
+    </div>
+    <aside class="desk-folio-side">
+      <div class="summary-field"><span>{% translate "Oda No" %}</span><strong>—</strong></div>
+      <div class="summary-field"><span>{% translate "Folyo Tip" %}</span><strong>Desk</strong></div>
+      <div class="summary-field"><span>{% translate "Folyo No" %}</span><strong>{{ folio.number }}</strong></div>
+      <div class="summary-field small"><span>{% translate "T.O.Gelir D." %}</span><strong>{{ debit_total|floatformat:2 }} {{ folio.currency }}</strong></div>
+      <div class="summary-field small"><span>{% translate "T.O.Gelir" %}</span><strong>{{ debit_total|floatformat:2 }} TL</strong></div>
+      <div class="summary-field small"><span>{% translate "Ödeme Toplamı" %}</span><strong>{{ credit_total|floatformat:2 }} TL</strong></div>
+    </aside>
+  </div>
+  <div class="folio-statusbar">
+    <span>{{ request.user.get_username }}</span><span>{{ folio.business_date|date:"d.m.Y" }}</span>
+    <span>{% translate "OTELSYS" %}</span>
+  </div>
 </section>
+<dialog class="desk-movement-dialog" data-desk-movement-dialog>
+  <header data-desk-dialog-title>{% translate "Yeni Folyo Hareketi" %}</header>
+  <form method="post" data-desk-movement-form>
+    {% csrf_token %}
+    <input type="hidden" name="direction" value="debit">
+    <label for="desk-account">{% translate "Hesap" %}</label><input id="desk-account" name="account" maxlength="100" required>
+    <label for="desk-amount">{% translate "Tutar" %}</label><input id="desk-amount" name="amount" inputmode="decimal" required placeholder="0,00">
+    <label for="desk-description">{% translate "Açıklama" %}</label><input id="desk-description" name="description" maxlength="500">
+    <footer><button type="submit">{% translate "Kaydet" %}</button><button type="button" data-desk-movement-close>{% translate "Vazgeç" %}</button></footer>
+  </form>
+</dialog>
 {% endblock %}
