@@ -1500,52 +1500,87 @@ def check_out(request, pk):
 @login_required
 @require_POST
 def room_transfer(request, pk):
-    """Move the active reservation from one room card to another."""
+    """Transfer the selected room plan/folio to another room and keep its identity."""
     target_id = request.POST.get("target_room_id", "")
+    plan_id = request.POST.get("room_plan_id", "")
+    folio_number = request.POST.get("folio_number", "")
     if not target_id.isascii() or not target_id.isdigit() or len(target_id) > 18:
         return JsonResponse({"success": False, "error": _("Hedef oda seçimi geçersiz.")}, status=400)
+    if plan_id and (not plan_id.isascii() or not plan_id.isdigit() or len(plan_id) > 18):
+        return JsonResponse({"success": False, "error": _("Oda planı seçimi geçersiz.")}, status=400)
 
     with transaction.atomic():
-        reservation = get_object_or_404(
-            Reservation.objects.select_for_update().select_related("room"), pk=pk
-        )
-        if reservation.room_id is None or reservation.status not in (
-            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN
-        ):
-            return JsonResponse(
-                {"success": False, "error": _("Yalnızca aktif rezervasyonlar başka odaya taşınabilir.")},
-                status=400,
-            )
-        source = Room.objects.select_for_update().get(pk=reservation.room_id)
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         target = Room.objects.select_for_update().filter(pk=int(target_id)).first()
         if target is None:
             return JsonResponse({"success": False, "error": _("Hedef oda bulunamadı.")}, status=404)
+
+        if plan_id:
+            plan = get_object_or_404(
+                ReservationRoomPlan.objects.select_for_update().select_related("room", "reservation"),
+                pk=int(plan_id), reservation=reservation,
+            )
+            folio = RoomFolio.objects.select_for_update().filter(room_plan=plan).first()
+            if folio is None or folio.folio_number != folio_number:
+                return JsonResponse({"success": False, "error": _("Seçilen folyo numarası bu oda planına ait değil.")}, status=409)
+            if plan.status not in (ReservationRoomPlan.Status.RESERVED, ReservationRoomPlan.Status.CHECKED_IN):
+                return JsonResponse({"success": False, "error": _("Yalnızca aktif oda planları transfer edilebilir.")}, status=400)
+            source = Room.objects.select_for_update().filter(pk=plan.room_id).first()
+            if source is None:
+                return JsonResponse({"success": False, "error": _("Kaynak oda bulunamadı.")}, status=400)
+            if target.pk == source.pk:
+                return JsonResponse({"success": False, "error": _("Kaynak ve hedef oda aynı.")}, status=400)
+            conflict = ReservationRoomPlan.objects.select_for_update().filter(
+                room=target,
+                reservation__check_in__lt=reservation.check_out,
+                reservation__check_out__gt=reservation.check_in,
+            ).exclude(pk=plan.pk).exclude(
+                status__in=[ReservationRoomPlan.Status.CANCELLED, ReservationRoomPlan.Status.CHECKED_OUT]
+            ).exists()
+            if conflict:
+                return JsonResponse({"success": False, "error": _("Hedef oda, rezervasyon tarihleri için dolu.")}, status=409)
+
+            old_room = source.number
+            new_room = target.number
+            plan.room = target
+            plan.save(update_fields=["room"])
+            FolioChangeLog.objects.create(
+                reservation=reservation, changed_by=request.user,
+                field_name="room_transfer",
+                old_value=f"{old_room} | Folyo {folio.folio_number} | ID {folio.pk}",
+                new_value=f"{new_room} | Folyo {folio.folio_number} | ID {folio.pk}",
+            )
+            if plan.status == ReservationRoomPlan.Status.CHECKED_IN:
+                source.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                source.housekeeping_updated_at = timezone.now()
+                source.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+            return JsonResponse({
+                "success": True, "source_room": old_room, "target_room": new_room,
+                "room_plan_id": plan.pk, "folio_number": folio.folio_number, "folio_id": folio.pk,
+                "message": _("Oda transfer edildi. Folyo numarası ve ID değişmeden korundu."),
+            })
+
+        if reservation.room_id is None or reservation.status not in (
+            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN
+        ):
+            return JsonResponse({"success": False, "error": _("Yalnızca aktif rezervasyonlar başka odaya taşınabilir.")}, status=400)
+        source = Room.objects.select_for_update().get(pk=reservation.room_id)
         if target.pk == source.pk:
             return JsonResponse({"success": False, "error": _("Kaynak ve hedef oda aynı.")}, status=400)
-
-        if not room_available_for_stay(
-            target, reservation.check_in, reservation.check_out,
-            ignore_reservation_id=reservation.pk,
-        ):
-            return JsonResponse(
-                {"success": False, "error": _("Hedef oda, rezervasyonun tüm konaklama tarihleri için müsait değil.")},
-                status=409,
-            )
-
+        if not room_available_for_stay(target, reservation.check_in, reservation.check_out, ignore_reservation_id=reservation.pk):
+            return JsonResponse({"success": False, "error": _("Hedef oda, rezervasyonun tüm konaklama tarihleri için müsait değil.")}, status=409)
+        old_room, new_room = source.number, target.number
         reservation.room = target
         reservation.save(update_fields=["room"])
+        FolioChangeLog.objects.create(
+            reservation=reservation, changed_by=request.user,
+            field_name="room_transfer", old_value=old_room, new_value=new_room,
+        )
         if reservation.status == Reservation.Status.CHECKED_IN:
             source.housekeeping_status = Room.HousekeepingStatus.DIRTY
             source.housekeeping_updated_at = timezone.now()
             source.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
-
-    return JsonResponse({
-        "success": True,
-        "source_room": source.number,
-        "target_room": target.number,
-        "message": _("Oda transferi tamamlandı."),
-    })
-
+    return JsonResponse({"success": True, "source_room": old_room, "target_room": new_room, "message": _("Oda transferi tamamlandı.")})
 
 
 
