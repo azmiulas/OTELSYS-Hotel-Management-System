@@ -74,11 +74,17 @@
   }
 }
 
-/* Mobile drawer: hide secondary workspace actions while preserving language and account controls. */
+
+/* Mobile drawer: show only the 12 primary module entries. Keep language and account controls. */
 @media (max-width: 760px) {
-  .workspace-navigation nav.drawer-shortcuts a:nth-child(-n + 2) { display: none; }
-  .workspace-navigation .workspace-flow > .workspace-tab,
-  .workspace-navigation .workspace-flow > .workspace-operation,
-  .workspace-navigation .workspace-flow > .workspace-row-break,
-  .workspace-navigation .workspace-note { display: none !important; }
+  .workspace-navigation nav.drawer-shortcuts,
+  .workspace-navigation .workspace-flow > .workspace-module-row,
+  .workspace-navigation .workspace-flow > .workspace-actions-row {
+    display: none !important;
+  }
+  .workspace-navigation .workspace-flow > .workspace-primary-row {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
