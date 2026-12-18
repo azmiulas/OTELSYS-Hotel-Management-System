@@ -1000,3 +1000,11 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
 .rooms-mobile-dark .rooms-page .room-filters label,
 .rooms-mobile-dark .rooms-page .room-filters-note { color: #c1d3eb; }
 .rooms-mobile-dark .rooms-page .room-filters input { background: #edf4ff; color: #172033; }
+
+@media (max-width: 760px) {
+  .rooms-page .room-filter-quick button:nth-child(7) { background: linear-gradient(#e72d28, #c91b17); }
+  .rooms-page .room-filter-quick button:nth-child(8) { background: linear-gradient(#929292, #777); }
+  .rooms-page .room-filter-quick button:nth-child(9) { background: linear-gradient(#202020, #000); }
+  .rooms-page .room-filter-quick button:nth-child(10) { background: linear-gradient(#dedede, #bcbcbc); color: #172033; }
+  .rooms-page .room-filter-quick button:nth-child(11) { background: linear-gradient(#ffe8ca, #f8d4a8); color: #172033; }
+}
