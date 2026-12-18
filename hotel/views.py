@@ -49,7 +49,10 @@ from .night_audit import (
     audit_signature_data, audit_snapshot, current_business_day, lock_business_day,
     reservation_balance, room_plan_balance, unassigned_reservation_balance,
 )
-from .services import check_in_cancellation_error, room_reservation_for_today
+from .services import (
+    check_in_cancellation_error, room_plan_check_in_cancellation_error,
+    room_reservation_for_today,
+)
 from .room_inventory import (
     ROOM_TYPE_RANKS, _room_plan_occupies, availability_options, free_rooms_for_stay,
     room_available_for_stay, tariff_schedule,
@@ -1385,8 +1388,10 @@ def rooms_dashboard(request):
         elif occupied or vacant:
             counts[f"{status}_{'occupied' if occupied else 'vacant'}"] += 1
         if reservation:
-            item["check_in_cancel_error"] = check_in_cancellation_error(
-                reservation, business_day.date,
+            item["check_in_cancel_error"] = (
+                room_plan_check_in_cancellation_error(item["room_plan"], business_day.date)
+                if reservation.room_count > 1
+                else check_in_cancellation_error(reservation, business_day.date)
             )
             item["registration_card_available"] = (
                 reservation.room_count == 1
