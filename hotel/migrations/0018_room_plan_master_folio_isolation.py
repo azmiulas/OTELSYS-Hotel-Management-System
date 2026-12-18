@@ -9,6 +9,22 @@ CURRENCY_CHOICES = [
 ]
 
 
+def create_empty_master_folios(apps, schema_editor):
+    Reservation = apps.get_model("hotel", "Reservation")
+    MasterFolio = apps.get_model("hotel", "MasterFolio")
+    for reservation in Reservation.objects.all().iterator():
+        MasterFolio.objects.get_or_create(
+            reservation_id=reservation.pk,
+            defaults={
+                "folio_number": f"{reservation.reservation_id}-02",
+                "agency": reservation.agency,
+                "price": 0,
+                "currency": reservation.currency,
+                "status": "open",
+            },
+        )
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("hotel", "0017_seed_reservation_room_plans"),
@@ -76,4 +92,5 @@ class Migration(migrations.Migration):
             model_name="masterfoliomovement",
             constraint=models.CheckConstraint(condition=models.Q(total_try__gt=0), name="master_movement_positive_try"),
         ),
+        migrations.RunPython(create_empty_master_folios, migrations.RunPython.noop),
     ]
