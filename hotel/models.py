@@ -22,6 +22,7 @@ class Room(models.Model):
 
     number = models.CharField(_("Oda numarası"), max_length=10, unique=True)
     room_type = models.CharField(_("Oda tipi"), max_length=30)
+    block = models.CharField(_("Oda blok"), max_length=10, blank=True, default="")
     housekeeping_status = models.CharField(
         _("Temizlik durumu"),
         max_length=10,
