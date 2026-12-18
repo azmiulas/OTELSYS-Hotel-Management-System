@@ -66,3 +66,67 @@
   .report-dialog form { grid-template-columns: 1fr; }
   .report-dialog-actions { grid-column: auto; }
 }
+
+
+/* Legacy-style expandable report catalogue from the supplied Aston Hotel screens. */
+.legacy-reports-page { max-width:none; margin:0; padding:0; }
+.legacy-reports-page .reports-toolbar {
+  display:flex; align-items:center; gap:5px; height:34px; padding:3px 5px;
+  border:1px solid #9ba9b8; border-bottom:0;
+  background:linear-gradient(#fafafa,#dce3eb);
+  font:11px Tahoma,Arial,sans-serif;
+}
+.legacy-reports-page .reports-toolbar-folder,
+.legacy-reports-page .reports-toolbar-close {
+  display:inline-flex; align-items:center; gap:5px; height:25px; padding:2px 9px;
+  border:1px solid #aab5c1; border-radius:3px;
+  background:linear-gradient(#fff,#e5eaf0); color:#202b38;
+  text-decoration:none; font-weight:700;
+}
+.legacy-reports-page .reports-workspace {
+  display:grid; grid-template-columns:270px minmax(0,1fr); min-height:calc(100vh - 205px);
+  border:1px solid #8da3bb; border-radius:0; overflow:hidden; background:#c1c1ff;
+}
+.legacy-reports-page .report-catalog {
+  min-width:0; padding:0; overflow-y:auto; border:0; border-right:2px solid #788da6;
+  background:#b5cbe1; font:11px Tahoma,Arial,sans-serif;
+}
+.legacy-reports-page .report-catalog h2 {
+  position:sticky; top:0; z-index:2; height:22px; margin:0; padding:4px 7px;
+  border-bottom:1px solid #899db2; background:linear-gradient(#f8f8f8,#dfe6ed);
+  color:#222; text-align:center; font:700 11px Tahoma,Arial,sans-serif;
+}
+.legacy-reports-page .report-group { margin:0; border:0; border-bottom:1px solid #879bb0; background:#fff; }
+.legacy-reports-page .report-group summary {
+  position:sticky; top:22px; z-index:1; display:flex; align-items:center; gap:5px;
+  min-height:27px; padding:4px 6px; border-top:1px solid #fff;
+  border-bottom:1px solid #8296aa; background:linear-gradient(#f7f8fa,#dce3eb);
+  color:#111; cursor:pointer; list-style:none; font:700 11px Tahoma,Arial,sans-serif;
+}
+.legacy-reports-page .report-group summary::-webkit-details-marker { display:none; }
+.legacy-reports-page .report-group summary::before {
+  content:"+"; display:inline-flex; align-items:center; justify-content:center;
+  width:10px; height:10px; border:1px solid #8497aa; background:#fff; color:#283746;
+  font:700 10px Arial,sans-serif; line-height:9px;
+}
+.legacy-reports-page .report-group[open] summary::before { content:"−"; }
+.legacy-reports-page .report-group[open] summary { background:linear-gradient(#e8eef5,#b8c9db); }
+.legacy-reports-page .report-catalog-link {
+  display:block; min-height:18px; padding:2px 5px 2px 49px;
+  border-bottom:1px solid #9aaabd; background:#fff; color:#111;
+  text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font:700 11px Tahoma,Arial,sans-serif; line-height:14px;
+}
+.legacy-reports-page .report-catalog-link:hover,
+.legacy-reports-page .report-catalog-link.selected { background:#e8f0fa; color:#123e75; }
+.legacy-reports-page .report-content {
+  min-width:0; min-height:calc(100vh - 205px); padding:0; background:#c1c1ff;
+}
+.legacy-reports-page .report-empty-state { min-height:calc(100vh - 205px); padding:0; }
+.legacy-reports-page .report-toolbar { padding:8px; }
+.legacy-reports-page .report-paper { margin:10px; }
+@media(max-width:760px) {
+  .legacy-reports-page .reports-workspace { grid-template-columns:minmax(0,1fr); min-height:calc(100vh - 160px); }
+  .legacy-reports-page .report-catalog { max-height:55vh; border-right:0; border-bottom:2px solid #788da6; }
+  .legacy-reports-page .report-content,.legacy-reports-page .report-empty-state { min-height:35vh; }
+}
