@@ -256,3 +256,42 @@
   .rooms-view .rooms-mobile-navigation button { min-height: 45px; font-size: 7px; }
   .rooms-view .rooms-mobile-navigation span { font-size: 15px; }
 }
+
+@media (max-width: 760px) {
+  .rooms-view .workspace-navigation.drawer-visible {
+    position: fixed;
+    z-index: 100;
+    inset: 0 auto 0 0;
+    display: block;
+    width: min(320px, 85vw);
+    max-height: 100dvh;
+    overflow-y: auto;
+    visibility: visible;
+    transform: translateX(0);
+    background: #fff;
+    box-shadow: 6px 0 24px #17203340;
+  }
+  .rooms-view .workspace-navigation.drawer-visible .workspace-inner {
+    min-height: 100%;
+    padding: 0 12px 20px;
+    background: #fff;
+  }
+  .rooms-view .workspace-navigation.drawer-visible .drawer-heading,
+  .rooms-view .workspace-navigation.drawer-visible .drawer-shortcuts,
+  .rooms-view .workspace-navigation.drawer-visible .workspace-flow,
+  .rooms-view .workspace-navigation.drawer-visible .workspace-note,
+  .rooms-view .workspace-navigation.drawer-visible .drawer-language,
+  .rooms-view .workspace-navigation.drawer-visible .drawer-account { display: flex !important; }
+  .rooms-view .workspace-navigation.drawer-visible .workspace-flow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rooms-view .drawer-backdrop:not([hidden]) {
+    display: block !important;
+    position: fixed;
+    z-index: 99;
+    inset: 0;
+    background: #0008;
+  }
+  .rooms-view .rooms-mobile-navigation { display: block; }
+}
