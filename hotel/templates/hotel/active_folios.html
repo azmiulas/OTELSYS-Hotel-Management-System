@@ -40,7 +40,7 @@
         <label>Açılış<input type="date" name="opening_date" value="{{ business_day.date|date:'Y-m-d' }}" required></label>
         <label>Kapanış<input type="date" name="closing_date" value="{{ business_day.date|date:'Y-m-d' }}" required></label>
         <label>Acente<input name="agency" list="deskAgencyOptions" autocomplete="off" placeholder="Acente seçin veya yazın"><datalist id="deskAgencyOptions">{% for agency in agencies %}<option value="{{ agency }}">{% endfor %}</datalist></label>
-        <label>Müşteri<div class="desk-customer-picker"><input id="deskCustomerSearch" type="search" placeholder="Müşteri ara..." list="deskCustomerOptions" autocomplete="off"><button type="button" id="findDeskCustomer">Ara</button></div><datalist id="deskCustomerOptions">{% for customer in customers %}<option value="{{ customer.first_name }} {{ customer.last_name }}" data-id="{{ customer.pk }}">{% endfor %}</datalist><input type="hidden" name="customer" id="deskCustomerId"></label>
+        <label>Müşteri<div class="desk-customer-picker"><input id="deskCustomerSearch" type="text" placeholder="Kayıtlı müşteri seçilmedi" readonly><button type="button" id="findDeskCustomer">Ara</button></div><input type="hidden" name="customer" id="deskCustomerId"></label>
         <label>Sob<select name="branch"><option value="">Münferit</option>{% for value,label in source_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}<option value="individual">Münferit</option><option value="agency">Acente</option><option value="internet">İnternet</option><option value="business">Ticari İşletme</option><option value="walk_in">Walkin</option></select></label>
         <label>Ödeme Tipi<select name="payment_type"><option value="">Seçiniz</option><option value="self_payment">Self Payment</option><option value="city_ledger">City Ledger</option><option value="comp">Comp.</option></select></label>
         <label>Kredi Tipi<select name="credit_type"><option value="">Seçiniz</option><option value="standard">Standart Müşteri Kredisi</option><option value="unlimited">Sınırsız Kredi</option><option value="blacklist">Kara Liste</option></select></label>
@@ -51,6 +51,22 @@
     </form>
   </section>
 </div>
+<div id="deskCustomerDialog" class="desk-customer-modal" aria-hidden="true">
+  <div class="desk-customer-backdrop" data-close-customer></div>
+  <section class="desk-customer-window" role="dialog" aria-modal="true" aria-labelledby="deskCustomerTitle">
+    <header class="desk-customer-header"><span id="deskCustomerTitle">KAYITLI MİSAFİRLER</span><button type="button" data-close-customer aria-label="Kapat">×</button></header>
+    <div class="desk-customer-actions"><button type="button" id="selectDeskCustomer" disabled>✔ Seç</button><button type="button" data-close-customer>✕ Kapat</button></div>
+    <div class="desk-customer-search"><input id="deskCustomerFilter" type="search" placeholder="Misafir adı, soyadı, ülke veya kimlik no ara..."></div>
+    <div class="desk-customer-table-wrap"><table class="desk-customer-table"><thead><tr><th>Müşteri</th><th>Entegrasyon</th><th>Ülke</th><th>Doğum Tarihi</th><th>Doğum Yeri</th><th>TC Kimlik</th><th>Kimlik No</th><th>Üyelik</th></tr></thead><tbody id="deskCustomerRows">
+    {% for customer in customers %}<tr data-customer-id="{{ customer.pk }}" data-search="{{ customer.first_name }} {{ customer.last_name }} {{ customer.integration_code }} {{ customer.nationality }} {{ customer.birth_date|date:'d.m.Y' }} {{ customer.birthplace }} {{ customer.turkish_identity_number }} {{ customer.document_number }}">
+      <td>{{ customer.last_name }} {{ customer.first_name }}</td><td>{{ customer.integration_code|default:"" }}</td><td>{{ customer.nationality|default:customer.residence_country }}</td><td>{{ customer.birth_date|date:"d.m.Y" }}</td><td>{{ customer.birthplace }}</td><td>{{ customer.turkish_identity_number }}</td><td>{{ customer.document_number }}</td><td>{% if customer.is_member %}✓{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="8">Kayıtlı müşteri bulunamadı.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</div>
+<style>
+.desk-customer-modal{display:none;position:fixed;inset:0;z-index:3100;align-items:center;justify-content:center;padding:18px}.desk-customer-modal.is-open{display:flex}.desk-customer-backdrop{position:absolute;inset:0;background:#17283b66}.desk-customer-window{position:relative;width:min(760px,96vw);height:min(520px,88vh);background:#eef2f8;border:1px solid #8197b1;border-radius:7px;box-shadow:0 12px 36px #142b4260;display:flex;flex-direction:column;color:#172b40;font-size:12px}.desk-customer-header{height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#f5f7fa;border-bottom:1px solid #aab8c9;font-weight:700}.desk-customer-header button{border:0;background:transparent;font-size:22px}.desk-customer-actions{display:flex;gap:6px;padding:6px 10px;background:#e2eaf4;border-bottom:1px solid #9aacc1}.desk-customer-actions button{border:1px solid #879bb2;border-radius:3px;padding:5px 10px;background:linear-gradient(#fff,#dbe5f0);cursor:pointer}.desk-customer-actions button:disabled{opacity:.45}.desk-customer-search{padding:7px 10px}.desk-customer-search input{width:100%;height:28px;border:1px solid #8299b3;padding:4px 7px}.desk-customer-table-wrap{overflow:auto;flex:1;margin:0 10px 10px;border:1px solid #9aacc1;background:#fff}.desk-customer-table{border-collapse:collapse;width:100%;white-space:nowrap}.desk-customer-table th{position:sticky;top:0;background:#dce6f1;text-align:left;padding:6px;border:1px solid #9aacc1}.desk-customer-table td{padding:5px 6px;border:1px solid #a7b7ca}.desk-customer-table tbody tr:nth-child(even){background:#f0f4fa}.desk-customer-table tbody tr{cursor:pointer}.desk-customer-table tbody tr.selected{background:#b7d2f1;outline:1px solid #4779ad}.desk-customer-table tbody tr[hidden]{display:none}@media(max-width:560px){.desk-customer-modal{padding:6px}.desk-customer-window{height:92vh;width:98vw}.desk-customer-table{font-size:11px}}
+</style>
 <style>
 .desk-folio-modal{display:none;position:fixed;inset:0;z-index:3000;align-items:center;justify-content:center;padding:18px}.desk-folio-modal.is-open{display:flex}.desk-folio-backdrop{position:absolute;inset:0;background:#15283b66}.desk-folio-dialog{position:relative;width:min(640px,96vw);background:#b7cde4;border:1px solid #6688a9;border-radius:7px;box-shadow:0 12px 36px #142b4260;color:#172b40;font-size:13px}.desk-folio-dialog-title{height:34px;background:#eef3f8;border-bottom:1px solid #809bb5;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:700}.desk-folio-x{border:0;background:transparent;font-size:22px;color:#44566b}.desk-folio-toolbar{display:flex;gap:4px;flex-wrap:wrap;padding:6px;border-bottom:1px solid #7894b0;background:#dce7f2}.desk-folio-toolbar button,.desk-folio-save-row button,.desk-customer-picker button{border:1px solid #829bb4;border-radius:3px;background:linear-gradient(#fff,#d9e3ef);padding:6px 9px;color:#182d43;cursor:pointer}.desk-folio-toolbar button:disabled{opacity:.45}.desk-folio-form{padding:12px 16px 14px}.desk-folio-fields{display:grid;grid-template-columns:92px minmax(0,1fr);gap:7px 10px;align-items:center;max-width:470px}.desk-folio-fields>label{display:contents;font-weight:600}.desk-folio-fields input,.desk-folio-fields select{width:100%;min-width:0;height:26px;border:1px solid #8399b1;background:#fff;padding:3px 6px;color:#172b40}.desk-folio-fields .desk-folio-notes{display:contents}.desk-customer-picker{display:flex;gap:5px}.desk-customer-picker input{flex:1}.desk-folio-save-row{margin:14px 0 0 80px}.desk-folio-save-row button{min-width:92px;height:34px;font-weight:700}@media(max-width:560px){.desk-folio-modal{padding:8px}.desk-folio-dialog{max-height:92vh;overflow:auto}.desk-folio-fields{grid-template-columns:78px minmax(0,1fr)}.desk-folio-toolbar button{padding:6px}}
 </style>
@@ -64,19 +80,18 @@
   dialog?.querySelectorAll("[data-close-desk-folio]").forEach((button) => button.addEventListener("click", hide));
   document.getElementById("resetDeskFolio")?.addEventListener("click", () => form.reset());
   document.getElementById("resetDeskFolioFields")?.addEventListener("click", () => form.reset());
-  document.getElementById("findDeskCustomer")?.addEventListener("click", () => {
-    const input = document.getElementById("deskCustomerSearch");
-    const option = Array.from(document.querySelectorAll("#deskCustomerOptions option")).find((item) => item.value.toLocaleLowerCase("tr") === input.value.trim().toLocaleLowerCase("tr"));
-    document.getElementById("deskCustomerId").value = option?.dataset.id || "";
-    if (!option && input.value.trim()) input.setCustomValidity("Listeden kayıtlı bir müşteri seçin.");
-    else input.setCustomValidity("");
-    input.reportValidity();
-  });
-  document.getElementById("deskCustomerSearch")?.addEventListener("change", (event) => {
-    const option = Array.from(document.querySelectorAll("#deskCustomerOptions option")).find((item) => item.value.toLocaleLowerCase("tr") === event.target.value.trim().toLocaleLowerCase("tr"));
-    document.getElementById("deskCustomerId").value = option?.dataset.id || "";
-    event.target.setCustomValidity(option || !event.target.value.trim() ? "" : "Listeden kayıtlı bir müşteri seçin.");
-  });
+  const customerDialog = document.getElementById("deskCustomerDialog");
+  const customerFilter = document.getElementById("deskCustomerFilter");
+  const customerRows = Array.from(document.querySelectorAll("#deskCustomerRows tr[data-customer-id]"));
+  let selectedCustomerRow = null;
+  const openCustomerDialog = () => { customerDialog.classList.add("is-open"); customerDialog.setAttribute("aria-hidden","false"); customerFilter.value=""; customerRows.forEach(row=>row.hidden=false); selectedCustomerRow=null; document.getElementById("selectDeskCustomer").disabled=true; customerFilter.focus(); };
+  const closeCustomerDialog = () => { customerDialog.classList.remove("is-open"); customerDialog.setAttribute("aria-hidden","true"); };
+  document.getElementById("findDeskCustomer")?.addEventListener("click", openCustomerDialog);
+  customerDialog?.querySelectorAll("[data-close-customer]").forEach(button=>button.addEventListener("click",closeCustomerDialog));
+  customerFilter?.addEventListener("input",()=>{ const q=customerFilter.value.trim().toLocaleLowerCase("tr"); customerRows.forEach(row=>{row.hidden=!row.dataset.search.toLocaleLowerCase("tr").includes(q);}); selectedCustomerRow=null; document.getElementById("selectDeskCustomer").disabled=true; });
+  customerRows.forEach(row=>row.addEventListener("click",()=>{customerRows.forEach(item=>item.classList.remove("selected"));row.classList.add("selected");selectedCustomerRow=row;document.getElementById("selectDeskCustomer").disabled=false;}));
+  document.getElementById("selectDeskCustomer")?.addEventListener("click",()=>{if(!selectedCustomerRow)return;document.getElementById("deskCustomerId").value=selectedCustomerRow.dataset.customerId;document.getElementById("deskCustomerSearch").value=selectedCustomerRow.cells[0].textContent.trim();closeCustomerDialog();});
+  customerDialog?.addEventListener("keydown",event=>{if(event.key==="Escape")closeCustomerDialog();});
   dialog?.addEventListener("keydown", (event) => { if (event.key === "Escape") hide(); });
 })();
 (() => {
