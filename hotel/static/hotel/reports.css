@@ -149,3 +149,69 @@
 }
 .legacy-reports-page .report-catalog-link[hidden],
 .legacy-reports-page .report-group[hidden] { display:none !important; }
+
+
+/* Aston Hotel housekeeping print layout — mirrors the supplied one-page report. */
+.aston-housekeeping-paper {
+  position:relative; box-sizing:border-box; min-height:900px; margin:0; padding:16px 18px 34px;
+  color:#111; background:#fff; box-shadow:none; font-family:"Times New Roman",serif;
+}
+.aston-report-heading {
+  display:grid; grid-template-columns:1fr 1.6fr 1fr; align-items:start; gap:8px;
+  min-height:44px; margin:0 0 8px;
+}
+.aston-hotel-name { padding:8px 0 0 8px; font-size:16px; }
+.aston-report-heading h2 { margin:5px 0 0; text-align:center; font: bold 18px "Times New Roman",serif; }
+.aston-report-meta { display:grid; gap:2px; justify-self:end; min-width:145px; font-size:10px; }
+.aston-report-meta span { display:grid; grid-template-columns:54px 1fr; }
+.aston-report-meta b { font-weight:400; }
+.aston-main-table-wrap { width:100%; overflow:visible; }
+.aston-main-table,.aston-maintenance-table {
+  width:100%; border-collapse:collapse; table-layout:auto; color:#111;
+  font:10px "Times New Roman",serif; white-space:nowrap;
+}
+.aston-main-table th,.aston-main-table td {
+  padding:3px 3px; border:0; border-bottom:1px dotted #777; text-align:left;
+  line-height:1.15; vertical-align:middle;
+}
+.aston-main-table th { border-bottom:1px solid #444; font-weight:700; }
+.aston-main-table tbody tr { height:19px; }
+.aston-main-table th:nth-child(1) { min-width:72px; }
+.aston-main-table th:nth-child(2) { min-width:42px; }
+.aston-main-table th:nth-child(9) { min-width:95px; }
+.aston-main-table th:nth-child(10) { min-width:34px; }
+.aston-main-table th:nth-child(11),.aston-main-table th:nth-child(12) { min-width:62px; }
+.aston-main-table th:last-child { text-align:right; }
+.aston-main-table td:last-child { text-align:right; }
+.aston-main-table .aston-empty { padding:18px; text-align:center; }
+.aston-maintenance { margin-top:44px; min-height:100px; }
+.aston-maintenance-table th,.aston-maintenance-table td {
+  padding:5px 4px; border:0; border-bottom:1px solid #999; text-align:left;
+  font-size:11px; line-height:1.2;
+}
+.aston-maintenance-table th { border-bottom:2px solid #777; }
+.aston-maintenance-empty td { height:62px; border-bottom:0; }
+.aston-report-totals { width:320px; margin-top:4px; font-size:11px; }
+.aston-total-labels,.aston-total-row {
+  display:grid; grid-template-columns:1fr 42px 42px 42px; gap:5px; align-items:center;
+}
+.aston-total-labels { margin-bottom:3px; text-align:center; }
+.aston-total-row { min-height:22px; border-bottom:1px solid #444; }
+.aston-total-row b { font-weight:700; }
+.aston-total-row strong { text-align:right; }
+.aston-report-footer {
+  position:absolute; right:18px; bottom:10px; left:18px;
+  display:flex; justify-content:space-between; font:bold 10px "Times New Roman",serif;
+}
+@page { size:A4 landscape; margin:9mm; }
+@media print {
+  .aston-housekeeping-paper { width:100%; min-height:0; margin:0; padding:0 0 22px; }
+  .aston-report-heading { margin-bottom:7px; }
+  .aston-main-table { font-size:8.5px; }
+  .aston-main-table th,.aston-main-table td { padding:2.4px 2px; }
+  .aston-main-table tbody tr { height:16px; }
+  .aston-maintenance { margin-top:34px; min-height:88px; }
+  .aston-maintenance-table th,.aston-maintenance-table td { font-size:9px; padding:4px 3px; }
+  .aston-report-totals { margin-top:0; }
+  .aston-report-footer { bottom:0; }
+}
