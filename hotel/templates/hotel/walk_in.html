@@ -129,11 +129,24 @@
       const label = form.querySelector('[data-guest-field="' + name + '"]');
       if (label) label.hidden = !isTR;
     });
-    const docLabel = form.querySelector('[data-guest-field="document_number"]');
-    if (docLabel) docLabel.hidden = false;
-    if (isTR && docType && !docType.value) docType.value = "Nüfus Hüviyet Cüzdanı";
+    ["document_number","document_type"].forEach(name => {
+      const label = form.querySelector('[data-guest-field="' + name + '"]');
+      if (label) label.hidden = isTR;
+    });
+    if (tc) tc.required = isTR;
+    if (docNo) docNo.required = !isTR;
+    if (docType) {
+      docType.required = !isTR;
+      if (isTR && !docType.value) docType.value = "Nüfus Hüviyet Cüzdanı";
+    }
   };
   nationality?.addEventListener("change", toggle);
+  form.addEventListener("submit", () => {
+    if (nationality?.value === "TC" && tc && docNo) {
+      docNo.value = tc.value.trim();
+      if (docType && !docType.value) docType.value = "Nüfus Hüviyet Cüzdanı";
+    }
+  });
   toggle();
   let lastLookup = "";
   let lookupTimer;
