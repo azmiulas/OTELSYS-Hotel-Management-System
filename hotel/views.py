@@ -1492,6 +1492,73 @@ def room_transfer(request, pk):
 
 
 
+
+@login_required
+def master_folio(request, pk):
+    reservation = get_object_or_404(Reservation, pk=pk)
+    folio, _ = MasterFolio.objects.get_or_create(
+        reservation=reservation,
+        defaults={
+            "folio_number": f"{reservation.reservation_id}-02",
+            "agency": reservation.agency,
+            "price": Decimal("0"),
+            "currency": reservation.currency,
+        },
+    )
+    if request.method == "POST":
+        with transaction.atomic():
+            folio = MasterFolio.objects.select_for_update().get(pk=folio.pk)
+            action = request.POST.get("action", "")
+            if action in ("close", "invoice"):
+                if folio.movements.exists():
+                    messages.error(request, _("Hareket bulunan MASTER folyo kapatılamaz veya faturalanamaz."))
+                elif folio.status != MasterFolio.Status.OPEN:
+                    messages.error(request, _("MASTER folyo zaten kapalı."))
+                else:
+                    folio.status = MasterFolio.Status.INVOICED if action == "invoice" else MasterFolio.Status.CLOSED
+                    folio.closed_at = timezone.now()
+                    if action == "invoice":
+                        folio.invoiced_at = timezone.now()
+                    folio.save(update_fields=["status", "closed_at", "invoiced_at"])
+                    messages.success(request, _("Boş MASTER folyo işlemi tamamlandı."))
+            elif action == "add_movement":
+                if folio.status != MasterFolio.Status.OPEN:
+                    messages.error(request, _("Kapalı MASTER folyoya hareket eklenemez."))
+                else:
+                    try:
+                        amount = Decimal(request.POST.get("amount", ""))
+                        rate = Decimal(request.POST.get("exchange_rate", "1"))
+                        currency = request.POST.get("currency", folio.currency)
+                        kind = request.POST.get("kind", "")
+                        business_date = date.fromisoformat(request.POST.get("business_date", ""))
+                    except (InvalidOperation, TypeError, ValueError):
+                        messages.error(request, _("Hareket bilgileri geçersiz."))
+                    else:
+                        if amount <= 0 or rate <= 0 or currency not in dict(CURRENCY_CHOICES) or kind not in MasterFolioMovement.Kind.values:
+                            messages.error(request, _("Hareket tutarı, kur, döviz veya işlem türü geçersiz."))
+                        else:
+                            total_try = (amount * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                            MasterFolioMovement.objects.create(
+                                folio=folio, business_date=business_date, kind=kind,
+                                description=request.POST.get("description", "")[:500],
+                                currency=currency, amount=amount, exchange_rate=rate,
+                                total_try=total_try, reference=request.POST.get("reference", "")[:100],
+                                created_by=request.user,
+                            )
+                            messages.success(request, _("MASTER hareketi kaydedildi."))
+            else:
+                messages.error(request, _("Geçersiz MASTER folyo işlemi."))
+        return redirect("master_folio", pk=reservation.pk)
+    movements = folio.movements.select_related("created_by").all()
+    return render(request, "hotel/master_folio.html", {
+        "reservation": reservation, "folio": folio, "movements": movements,
+        "movement_total": sum((m.total_try for m in movements), Decimal("0")),
+        "currency_choices": CURRENCY_CHOICES,
+        "movement_kinds": MasterFolioMovement.Kind.choices,
+        "business_date": current_business_day().date,
+    })
+
+
 @login_required
 @require_POST
 def room_plan_update(request, room_plan_id):
