@@ -30,7 +30,8 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    CURRENCY_CHOICES, FolioChangeLog, Guest, NightAudit, NightAuditPosting, Reservation, ReservationRoomPlan,
+    CURRENCY_CHOICES, FolioChangeLog, Guest, MasterFolio, MasterFolioMovement,
+    NightAudit, NightAuditPosting, Reservation, ReservationRoomPlan,
     ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
@@ -1487,6 +1488,78 @@ def room_transfer(request, pk):
         "source_room": source.number,
         "target_room": target.number,
         "message": _("Oda transferi tamamlandı."),
+    })
+
+
+
+@login_required
+@require_POST
+def room_plan_update(request, room_plan_id):
+    """Update only one room allocation; cancelled plans are immutable server-side."""
+    with transaction.atomic():
+        plan = get_object_or_404(
+            ReservationRoomPlan.objects.select_for_update().select_related("reservation"),
+            pk=room_plan_id,
+        )
+        if plan.status == ReservationRoomPlan.Status.CANCELLED:
+            return JsonResponse({"error": _("İptal edilmiş oda planı değiştirilemez.")}, status=409)
+        if plan.status != ReservationRoomPlan.Status.RESERVED:
+            return JsonResponse({"error": _("Yalnızca rezervasyon durumundaki oda planı düzenlenebilir.")}, status=409)
+
+        allowed = {"room_type", "guest_count", "children_count", "price", "currency", "room"}
+        submitted = set(request.POST.keys()) - {"csrfmiddlewaretoken"}
+        if not submitted or not submitted.issubset(allowed):
+            return JsonResponse({"error": _("Geçersiz oda planı alanı.")}, status=400)
+
+        if "room_type" in request.POST:
+            plan.room_type = request.POST["room_type"].strip()
+        if "guest_count" in request.POST:
+            try:
+                plan.guest_count = int(request.POST["guest_count"])
+            except (TypeError, ValueError):
+                return JsonResponse({"error": _("Kişi sayısı geçersiz.")}, status=400)
+            if plan.guest_count < 1:
+                return JsonResponse({"error": _("Kişi sayısı en az 1 olmalıdır.")}, status=400)
+        if "children_count" in request.POST:
+            try:
+                plan.children_count = int(request.POST["children_count"])
+            except (TypeError, ValueError):
+                return JsonResponse({"error": _("Çocuk sayısı geçersiz.")}, status=400)
+            if plan.children_count < 0:
+                return JsonResponse({"error": _("Çocuk sayısı negatif olamaz.")}, status=400)
+        if "price" in request.POST:
+            try:
+                plan.price = Decimal(request.POST["price"])
+            except (InvalidOperation, TypeError, ValueError):
+                return JsonResponse({"error": _("Fiyat geçersiz.")}, status=400)
+            if plan.price < 0:
+                return JsonResponse({"error": _("Fiyat negatif olamaz.")}, status=400)
+        if "currency" in request.POST:
+            currency = request.POST["currency"]
+            if currency not in dict(CURRENCY_CHOICES):
+                return JsonResponse({"error": _("Para birimi geçersiz.")}, status=400)
+            plan.currency = currency
+        if "room" in request.POST:
+            room_value = request.POST["room"].strip()
+            target = None
+            if room_value:
+                target = get_object_or_404(Room.objects.select_for_update(), pk=room_value)
+                conflict = ReservationRoomPlan.objects.select_for_update().filter(
+                    room=target,
+                    reservation__check_in__lt=plan.reservation.check_out,
+                    reservation__check_out__gt=plan.reservation.check_in,
+                ).exclude(pk=plan.pk).exclude(
+                    status__in=[ReservationRoomPlan.Status.CANCELLED, ReservationRoomPlan.Status.CHECKED_OUT]
+                ).exists()
+                if conflict:
+                    return JsonResponse({"error": _("Seçilen oda bu tarihlerde dolu.")}, status=409)
+            plan.room = target
+        plan.save(update_fields=["room_type", "guest_count", "children_count", "price", "currency", "room"])
+    return JsonResponse({
+        "room_plan_id": plan.pk, "room": plan.room.number if plan.room_id else None,
+        "room_type": plan.room_type, "guest_count": plan.guest_count,
+        "children_count": plan.children_count, "price": str(plan.price),
+        "currency": plan.currency, "status": plan.status,
     })
 
 
