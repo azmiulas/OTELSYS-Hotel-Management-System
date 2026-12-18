@@ -123,3 +123,58 @@
   .folio-toolbar > a, .folio-toolbar > button, .folio-toolbar > form > button,
   .folio-toolbar > details > summary { min-height: 54px; font-size: 11px; }
 }
+
+@media (max-width: 760px) {
+  .folio-toolbar > .folio-more-actions { grid-column: 1 / -1; display: block; }
+  .folio-toolbar > .folio-more-actions > summary {
+    display: flex; width: 100%; min-height: 46px; box-sizing: border-box;
+    flex-direction: row; justify-content: flex-start; gap: 10px;
+    padding: 9px 12px; border-radius: 11px;
+    background: #eaf3fd; color: #254d76; font-size: 14px;
+    list-style: none; cursor: pointer;
+  }
+  .folio-toolbar > .folio-more-actions > summary::-webkit-details-marker { display:none; }
+  .folio-more-chevron { margin-left: auto; }
+  .folio-more-grid {
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 7px; padding: 9px 0 1px;
+  }
+  .folio-more-grid > a, .folio-more-grid > button, .folio-more-grid > details {
+    display:flex; min-width:0; min-height:54px; box-sizing:border-box;
+    flex-direction:column; justify-content:center; align-items:center; gap:4px;
+    padding:6px 3px; border:1px solid #d4e0ed; border-radius:10px;
+    background:#fff; color:#526a82; font:600 11px/1.2 "Segoe UI",Arial,sans-serif;
+    text-align:center; text-decoration:none;
+  }
+  .folio-more-grid .folio-cancel-menu > summary {
+    display:flex; min-height:54px; justify-content:center; align-items:center;
+    padding:6px 3px; border:0; background:transparent; color:#b42318;
+    font:600 11px/1.2 "Segoe UI",Arial,sans-serif; text-align:center;
+  }
+  .folio-mobile-tabs {
+    position:sticky; bottom:6px; z-index:35;
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:3px; padding:4px; border:1px solid #d2e0ef; border-radius:15px;
+    background:rgba(255,255,255,.96); box-shadow:0 5px 18px #1e3d5b20;
+    backdrop-filter:blur(12px);
+  }
+  .folio-mobile-tabs a {
+    display:grid; min-height:48px; place-content:center; justify-items:center; gap:2px;
+    border-radius:10px; color:#4a5d73; font-size:11px; font-weight:650;
+    text-decoration:none;
+  }
+  .folio-mobile-tabs a span { font-size:18px; line-height:1; }
+  .folio-mobile-tabs a.is-active { background:linear-gradient(145deg,#3989ce,#1f639f); color:#fff; }
+  .folio-guests::before {
+    content:"Misafirler"; display:block; padding:12px 13px;
+    border-bottom:1px solid #e2ebf5; background:#eaf5fd;
+    color:#284968; font-size:15px; font-weight:700;
+  }
+  .folio-guests::after {
+    content:""; display:none;
+  }
+  .folio-ledger, .folio-summary { scroll-margin-bottom:80px; }
+}
+@media (min-width: 761px) {
+  .folio-mobile-tabs { display:none; }
+}
