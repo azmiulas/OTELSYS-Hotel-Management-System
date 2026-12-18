@@ -54,6 +54,13 @@
         : cards.filter((card) => matches(card, key)).length;
     });
   };
+  panel.classList.add("is-open");
+  toggle.setAttribute("aria-expanded", "true");
+  const darkModeToggle = document.querySelector("[data-room-dark-mode]");
+  darkModeToggle?.addEventListener("click", () => {
+    const enabled = document.body.classList.toggle("rooms-mobile-dark");
+    darkModeToggle.setAttribute("aria-pressed", String(enabled));
+  });
   const closePanel = () => {
     panel.classList.remove("is-open");
     toggle.setAttribute("aria-expanded", "false");
