@@ -723,17 +723,27 @@ class DeskFolio(models.Model):
     class Kind(models.TextChoices):
         CASH = "cash", _("Peşin Folyo")
         TELEPHONE = "telephone", _("Telefon Folyo")
+        CUSTOM = "custom", _("Desk Folyo")
 
     business_date = models.DateField(_("İş günü"))
     kind = models.CharField(max_length=12, choices=Kind.choices)
     number = models.CharField(max_length=4)
     description = models.CharField(max_length=100)
+    opening_date = models.DateField(null=True, blank=True)
+    closing_date = models.DateField(null=True, blank=True)
+    agency = models.CharField(max_length=100, blank=True)
+    customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True, related_name="desk_folios")
+    branch = models.CharField(max_length=30, blank=True)
+    payment_type = models.CharField(max_length=20, blank=True)
+    credit_type = models.CharField(max_length=20, blank=True)
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default="TRY")
+    notes = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["kind"]
+        ordering = ["kind", "number"]
         constraints = [
-            models.UniqueConstraint(fields=["business_date", "kind"], name="one_desk_folio_per_day_kind"),
+            models.UniqueConstraint(fields=["business_date", "number"], name="one_desk_folio_number_per_day"),
         ]
 
 
