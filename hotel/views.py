@@ -607,6 +607,21 @@ def reservation_create(request):
                 numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
                 reservation.reservation_id = str(max([999, *numeric_ids]) + 1)
                 reservation.save()
+                room_total = max(1, reservation.room_count or 1)
+                base_guests, extra_guests = divmod(reservation.guest_count or 1, room_total)
+                base_children, extra_children = divmod(reservation.children_count or 0, room_total)
+                for room_order in range(1, room_total + 1):
+                    ReservationRoomPlan.objects.create(
+                        reservation=reservation,
+                        room=reservation.room if room_order == 1 else None,
+                        room_type=reservation.room_type,
+                        room_order=room_order,
+                        guest_count=base_guests + (1 if room_order <= extra_guests else 0),
+                        children_count=base_children + (1 if room_order <= extra_children else 0),
+                        price=reservation.price,
+                        currency=reservation.currency,
+                        status=(ReservationRoomPlan.Status.CANCELLED if reservation.status == Reservation.Status.CANCELLED else ReservationRoomPlan.Status.RESERVED),
+                    )
                 messages.success(request, _("Rezervasyon oluşturuldu."))
                 if modal:
                     return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
