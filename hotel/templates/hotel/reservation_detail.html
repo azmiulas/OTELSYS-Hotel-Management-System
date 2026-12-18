@@ -56,9 +56,10 @@
         <td>{% if plan.is_cancelled %}{% translate "İptal" %}{% else %}{{ plan.get_status_display }}{% endif %}</td>
         <td>
           {% if plan.status == "reserved" %}
+            <a class="button secondary" href="{% url 'room_plan_folio' plan.pk %}">Folyo</a>
             <a class="button secondary" href="{% url 'room_plan_payment' plan.pk %}">Ödeme</a>
             <form method="post" action="{% url 'cancel_reservation_room' plan.pk %}" onsubmit="return confirm('Seçilen oda rezervasyonu iptal edilsin mi?')">{% csrf_token %}<input type="hidden" name="next" value="{% url 'reservation_detail' reservation.pk %}"><button class="button danger" type="submit">{% translate "İptal et" %}</button></form>
-          {% elif plan.status == "checked_in" %}<a class="button secondary" href="{% url 'room_plan_payment' plan.pk %}">Ödeme</a>
+          {% elif plan.status == "checked_in" %}<a class="button secondary" href="{% url 'room_plan_folio' plan.pk %}">Folyo</a> <a class="button secondary" href="{% url 'room_plan_payment' plan.pk %}">Ödeme</a>
           {% elif plan.is_cancelled %}—{% else %}—{% endif %}
         </td>
       </tr>
