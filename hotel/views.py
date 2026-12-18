@@ -3471,6 +3471,7 @@ def desk_folio_detail(request, folio_id):
         "folio": folio, "movements": movements,
         "debit_total": debit_total, "credit_total": credit_total,
         "balance": debit_total - credit_total,
+        "currency_choices": CURRENCY_CHOICES,
     })
 
 
