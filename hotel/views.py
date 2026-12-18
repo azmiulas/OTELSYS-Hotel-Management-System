@@ -3701,18 +3701,28 @@ def reports(request):
                 ):
                     continue
                 guests = list(reservation.guests.all()) if reservation else []
+                age_7_12 = sum(7 <= ((report_date - guest.birth_date).days // 365) <= 12 for guest in guests)
+                age_0_6 = sum(((report_date - guest.birth_date).days // 365) <= 6 for guest in guests)
+                adults = max(0, len(guests) - age_7_12 - age_0_6) if guests else (reservation.guest_count if reservation else 0)
                 filtered_rows.append({
-                    "room": room,
-                    "block": block or "—",
-                    "floor": floor or "—",
-                    "reservation": reservation,
-                    "occupied": occupied,
-                    "guest_names": ", ".join(
-                        f"{guest.first_name} {guest.last_name}".strip() for guest in guests
-                    ) or (reservation.guest_name if reservation else "—"),
+                    "room": room, "block": block or "—", "floor": floor or "—",
+                    "reservation": reservation, "occupied": occupied,
+                    "guest_names": ", ".join(f"{guest.first_name} {guest.last_name}".strip() for guest in guests) or (reservation.guest_name if reservation else "—"),
                     "nationality": guests[0].nationality if guests else "—",
+                    "adults": adults, "age_7_12": age_7_12, "age_0_6": age_0_6,
+                    "check_in_time": reservation.check_in_time if reservation else None,
+                    "group": reservation.get_reservation_group_display() if reservation and reservation.reservation_group else (reservation.source if reservation else ""),
                 })
             report_rows = filtered_rows
+            maintenance_rows = list(WorkOrder.objects.filter(
+                start_date__lte=report_date, end_date__gte=report_date,
+                completed=False, service_status=WorkOrder.ServiceStatus.OOO,
+            ).select_related("room").order_by("room__number", "start_date"))
+            room_count = len(report_rows)
+            occupied_count = sum(row["occupied"] for row in report_rows)
+            vacant_count = room_count - occupied_count
+            people_count = sum(row["adults"] + row["age_7_12"] + row["age_0_6"] for row in report_rows)
+            if request.GET.get("export") == "csv":
             if request.GET.get("export") == "csv":
                 output = StringIO()
                 writer = csv.writer(output)
@@ -3759,6 +3769,9 @@ def reports(request):
         "room_count": len(report_rows),
         "occupied_count": sum(row["occupied"] for row in report_rows),
         "vacant_count": sum(not row["occupied"] for row in report_rows),
+        "people_count": sum(row.get("adults", 0) + row.get("age_7_12", 0) + row.get("age_0_6", 0) for row in report_rows),
+        "maintenance_rows": maintenance_rows if report_name == "housekeeping" and ran_report and form.is_valid() else [],
+        "report_generated_at": timezone.localtime(),
     })
 
 
