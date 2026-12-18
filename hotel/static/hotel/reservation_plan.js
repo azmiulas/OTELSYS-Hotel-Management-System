@@ -42,11 +42,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.addEventListener("message", event => {
     if (event.origin !== window.location.origin || event.source !== dayFrame?.contentWindow) return;
-    if (event.data?.type === "otelsys-open-reservation" && event.data.url) {
-      // Reuse the already-open day-list dialog/frame for the selected reservation.
-      // The previous handler called an optional global that is not loaded on this page.
-      dayFrame.src = new URL(event.data.url, window.location.href).href;
-    }
     if (event.data?.type === "otelsys-close-daily-list" || event.data === "reservation-close") {
       dayDialog.close();
     }
