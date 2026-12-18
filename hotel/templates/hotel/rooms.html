@@ -92,7 +92,11 @@
             <button type="submit" name="status" value="dirty">{% translate "Kirli" %}</button>
             {% endif %}
             {% if item.room.housekeeping_status != "dnd" %}
+              {% if item.occupied %}
             <button type="submit" name="status" value="dnd">DND</button>
+              {% else %}
+            <button type="button" disabled title="{% translate 'DND yalnızca konaklayan odalarda kullanılabilir' %}">DND</button>
+              {% endif %}
             {% endif %}
           </form>
         </details>
