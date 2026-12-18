@@ -16,3 +16,65 @@
 .workspace-navigation .workspace-flow :is(a, button, summary)[aria-current="page"]:hover {
   color: #fff;
 }
+
+/* Three-row navigation structure. The room-plan page content is not affected. */
+.workspace-navigation .workspace-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0;
+}
+.workspace-navigation .workspace-primary-row,
+.workspace-navigation .workspace-module-row,
+.workspace-navigation .workspace-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  width: 100%;
+}
+.workspace-navigation .workspace-primary-row {
+  min-height: 40px;
+  gap: 2px;
+  border-bottom: 1px solid #e4e8ef;
+}
+.workspace-navigation .workspace-module-row {
+  min-height: 38px;
+  gap: 0;
+  border-bottom: 1px solid #e4e8ef;
+}
+.workspace-navigation .workspace-primary-row > *,
+.workspace-navigation .workspace-module-row > * {
+  min-width: 0;
+}
+.workspace-navigation .workspace-primary-row > :is(a, button, details) {
+  flex: 1 1 auto;
+}
+.workspace-navigation .workspace-module-row > :is(a, button) {
+  flex: 1 1 0;
+  min-height: 34px;
+  padding: 4px 7px;
+  border-right: 1px solid #e5e9f0;
+  font-size: 12px;
+}
+.workspace-navigation .workspace-module-row > :last-child {
+  border-right: 0;
+}
+.workspace-navigation .workspace-primary-row > :is(a, button),
+.workspace-navigation .workspace-primary-row > details > summary {
+  min-height: 34px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.workspace-navigation .workspace-primary-row > details {
+  flex: 1 1 auto;
+}
+.workspace-navigation .workspace-primary-row > details > summary {
+  justify-content: center;
+}
+.workspace-navigation .workspace-primary-row > details[open] {
+  z-index: 30;
+}
