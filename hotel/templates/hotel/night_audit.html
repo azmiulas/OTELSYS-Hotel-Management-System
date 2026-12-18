@@ -23,7 +23,7 @@
           {% for row in review_rows %}
           <tr>
             <td>AUD-{{ day.date|date:"Ymd" }}-{{ row.room.number }}</td>
-            <td>{{ row.reservation.reservation_id }}</td>
+            <td>{% if row.folio_record %}{{ row.folio_record.folio_number }} / {{ row.folio_record.pk }}{% else %}{{ row.reservation.reservation_id }}{% endif %}</td>
             <td>{{ row.room.number }}</td>
             <td>{{ row.reservation.guest_name }}{% if row.reservation.no_show %} · No-show{% endif %}</td>
             <td>{{ row.currency }}</td>
