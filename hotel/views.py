@@ -8281,3 +8281,14 @@ def guests_dashboard(request):
         "group_choices": Reservation.ReservationGroup.choices,
         "countries": countries, "page_size": page_size,
     })
+
+
+@login_required
+@require_GET
+def night_audit_diagnostics(request):
+    """Return read-only explanations for the current night-audit preflight."""
+    from .night_audit_diagnostics import build_night_audit_diagnostics
+
+    day = current_business_day()
+    snapshot = audit_snapshot(day)
+    return JsonResponse(build_night_audit_diagnostics(day, snapshot))
