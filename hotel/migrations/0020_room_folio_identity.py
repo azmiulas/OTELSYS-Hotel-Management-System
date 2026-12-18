@@ -2,7 +2,10 @@ import secrets
 
 from django.db import migrations, models
 import django.db.models.deletion
-import hotel.models
+
+
+def generate_folio_number():
+    return str(secrets.randbelow(90000) + 10000)
 
 
 def allocate_number(existing):
@@ -35,7 +38,7 @@ class Migration(migrations.Migration):
             name="RoomFolio",
             fields=[
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
-                ("folio_number", models.CharField(default=hotel.models.generate_folio_number, max_length=5, unique=True)),
+                ("folio_number", models.CharField(default=generate_folio_number, max_length=5, unique=True)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("room_plan", models.OneToOneField(
                     on_delete=django.db.models.deletion.PROTECT,
