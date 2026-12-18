@@ -96,17 +96,13 @@
     {% else %}<a href="{% url 'folio_preview' reservation.pk %}"><span>▤</span> {% translate "Folyo" %}</a>
     <a href="{% url 'room_invoice' reservation.pk %}"><span>▤</span> {% translate "Fatura" %}</a>{% endif %}
     <details class="folio-menu">
-      <summary><span>■</span> {% translate "İptal" %}</summary>
+      <summary class="folio-checkin-cancel"><span>■</span> {% translate "Checkin İptal" %}</summary>
       <div class="folio-menu-options">
         {% if selected_plan and selected_plan.effective_status == "Check-in" and selected_plan.checked_in_on == business_day.date %}
-        <form method="post" action="{% url 'cancel_room_plan_check_in' reservation.pk selected_plan.pk %}" data-confirm="{% translate 'Yalnızca seçili odanın check-in işlemi iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<button type="submit">{% translate "Oda Checkin İptal" %}</button></form>
+        <form method="post" action="{% url 'cancel_room_plan_check_in' reservation.pk selected_plan.pk %}" data-confirm="{% translate 'Yalnızca seçili odanın check-in işlemi iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<button type="submit">{% translate "Check-in İptal" %}</button></form>
         {% elif not selected_plan and not scope_active and not check_in_cancel_error %}
-        <form method="post" action="{% url 'cancel_room_check_in' reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<button type="submit">{% translate "Oda Checkin İptal" %}</button></form>
-        {% else %}<button type="button" disabled title="{{ check_in_cancel_error|default:'Check-in iptali yalnızca bugün giriş yapılmış odalarda kullanılabilir.' }}">{% translate "Oda Checkin İptal" %}</button>{% endif %}
-        {% if not scope_active and reservation.status == "Check-in" and guest_page.paginator.count > 1 %}
-        <form id="guest-check-in-cancel-form" method="post" action="{% url 'cancel_guest_check_in' reservation.pk %}">{% csrf_token %}<input type="hidden" name="guest_id" data-cancel-guest-id></form>
-        <button type="submit" form="guest-check-in-cancel-form" data-confirm="{% translate 'Seçilen misafirin check-in kaydı iptal edilsin mi?' %}" onclick="return confirm(this.dataset.confirm)">{% translate "Kişi Checkin İptal" %}</button>
-        {% else %}<button type="button" disabled title="{% translate 'En az iki kayıtlı misafir gerekir' %}">{% translate "Kişi Checkin İptal" %}</button>{% endif %}
+        <form method="post" action="{% url 'cancel_room_check_in' reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<button type="submit">{% translate "Check-in İptal" %}</button></form>
+        {% else %}<button type="button" disabled title="{{ check_in_cancel_error|default:'Check-in iptali yalnızca bugün giriş yapılmış odalarda kullanılabilir.' }}">{% translate "Check-in İptal" %}</button>{% endif %}
       </div>
     </details>
     <details class="folio-menu">
