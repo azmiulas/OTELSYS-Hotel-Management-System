@@ -180,3 +180,161 @@
   stroke-linejoin: round;
 }
 .workspace-navigation .nav-icon { font-family: inherit; }
+
+
+/* Reference navigation sizing: three clear rows, larger line icons, no vertical dividers. */
+.workspace-navigation .workspace-flow .workspace-primary-row,
+.workspace-navigation .workspace-flow .workspace-module-row,
+.workspace-navigation .workspace-flow .workspace-actions-row {
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #e4e8ee;
+  border-radius: 14px;
+  box-shadow: 0 2px 7px rgba(23, 39, 60, .07);
+  overflow: visible;
+}
+
+.workspace-navigation .workspace-flow .workspace-primary-row {
+  min-height: 62px;
+  margin: 2px 0 10px;
+  padding: 4px 8px;
+  gap: 2px;
+}
+
+.workspace-navigation .workspace-primary-row > :is(a, button, details) {
+  min-width: max-content;
+}
+
+.workspace-navigation .workspace-primary-row > :is(a, button),
+.workspace-navigation .workspace-primary-row > details > summary {
+  min-height: 48px;
+  padding: 7px 12px;
+  border: 0 !important;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #101d35;
+}
+
+.workspace-navigation .workspace-flow .workspace-module-row {
+  min-height: 66px;
+  margin: 0 0 8px;
+  padding: 4px 7px;
+  gap: 2px;
+}
+
+.workspace-navigation .workspace-module-row > :is(a, button) {
+  min-height: 54px;
+  padding: 7px 12px;
+  border: 0 !important;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #101d35;
+}
+
+.workspace-navigation .workspace-flow .workspace-actions-row {
+  min-height: 54px;
+  margin: 0;
+  padding: 4px 7px;
+  gap: 0;
+}
+
+.workspace-navigation .workspace-actions-row > :is(a, button) {
+  min-height: 42px;
+  height: auto;
+  padding: 6px 10px;
+  border: 0 !important;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #101d35;
+}
+
+.workspace-navigation .workspace-flow .workspace-primary-row > *,
+.workspace-navigation .workspace-flow .workspace-module-row > *,
+.workspace-navigation .workspace-flow .workspace-actions-row > * {
+  border-left: 0 !important;
+  border-right: 0 !important;
+  box-shadow: none;
+}
+
+.workspace-navigation .workspace-primary-row .nav-icon {
+  width: 1.5em;
+  min-width: 1.5em;
+  margin-right: 5px;
+  font-size: 1.55em;
+}
+
+.workspace-navigation .workspace-module-row .nav-icon {
+  width: 1.55em;
+  min-width: 1.55em;
+  margin-right: 7px;
+  font-size: 1.75em;
+}
+
+.workspace-navigation .workspace-actions-row .nav-icon {
+  width: 1.35em;
+  min-width: 1.35em;
+  margin-right: 4px;
+  font-size: 1.35em;
+}
+
+.workspace-navigation .nav-icon svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 900px) {
+  .workspace-navigation .workspace-flow .workspace-primary-row,
+  .workspace-navigation .workspace-flow .workspace-module-row,
+  .workspace-navigation .workspace-flow .workspace-actions-row {
+    overflow-x: auto;
+    overflow-y: visible;
+    justify-content: flex-start;
+  }
+  .workspace-navigation .workspace-primary-row > *,
+  .workspace-navigation .workspace-module-row > *,
+  .workspace-navigation .workspace-actions-row > * {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-navigation .workspace-flow .workspace-primary-row,
+  .workspace-navigation .workspace-flow .workspace-module-row,
+  .workspace-navigation .workspace-flow .workspace-actions-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+    padding: 4px 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .workspace-navigation .workspace-primary-row > :is(a, button),
+  .workspace-navigation .workspace-primary-row > details > summary,
+  .workspace-navigation .workspace-module-row > :is(a, button),
+  .workspace-navigation .workspace-actions-row > :is(a, button) {
+    width: 100%;
+    min-height: 44px;
+    justify-content: flex-start;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+  .workspace-navigation .workspace-primary-row .nav-icon,
+  .workspace-navigation .workspace-module-row .nav-icon,
+  .workspace-navigation .workspace-actions-row .nav-icon {
+    width: 1.45em;
+    min-width: 1.45em;
+    font-size: 1.35em;
+  }
+}
