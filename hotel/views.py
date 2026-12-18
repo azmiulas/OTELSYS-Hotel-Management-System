@@ -30,7 +30,7 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    CURRENCY_CHOICES, FolioChangeLog, Guest, NightAudit, NightAuditPosting, Reservation,
+    CURRENCY_CHOICES, FolioChangeLog, Guest, NightAudit, NightAuditPosting, Reservation, ReservationRoomPlan,
     ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
@@ -1472,3 +1472,25 @@ def room_transfer(request, pk):
         "target_room": target.number,
         "message": _("Oda transferi tamamlandı."),
     })
+
+
+@login_required
+@require_POST
+def cancel_reservation_room(request, room_plan_id):
+    """Cancel only the selected reservation-room allocation; never touch sibling rooms or folios."""
+    with transaction.atomic():
+        plan = get_object_or_404(
+            ReservationRoomPlan.objects.select_for_update().select_related("reservation"),
+            pk=room_plan_id,
+        )
+        if plan.status == ReservationRoomPlan.Status.CANCELLED:
+            messages.info(request, _("Bu oda rezervasyonu zaten iptal edilmiş."))
+        elif plan.status != ReservationRoomPlan.Status.RESERVED:
+            messages.error(request, _("Yalnızca check-in yapılmamış oda rezervasyonu iptal edilebilir."))
+        else:
+            plan.status = ReservationRoomPlan.Status.CANCELLED
+            plan.cancelled_at = timezone.now()
+            plan.cancelled_by = request.user
+            plan.save(update_fields=["status", "cancelled_at", "cancelled_by"])
+            messages.success(request, _("Seçilen oda rezervasyonu iptal edildi. Diğer odalar ve folyo hareketleri değiştirilmedi."))
+    return redirect(request.POST.get("next") or "reservation_list")
