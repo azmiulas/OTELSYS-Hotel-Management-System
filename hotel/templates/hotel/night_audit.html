@@ -22,16 +22,16 @@
         <tbody>
           {% for row in review_rows %}
           <tr>
-            <td>AUD-{{ day.date|date:"Ymd" }}-{{ row.reservation.room.number }}</td>
+            <td>AUD-{{ day.date|date:"Ymd" }}-{{ row.room.number }}</td>
             <td>{{ row.reservation.reservation_id }}</td>
-            <td>{{ row.reservation.room.number }}</td>
+            <td>{{ row.room.number }}</td>
             <td>{{ row.reservation.guest_name }}{% if row.reservation.no_show %} · No-show{% endif %}</td>
-            <td>{{ row.reservation.get_currency_display }}</td>
-            <td><input type="number" data-audit-price data-rate="{{ row.rate|unlocalize }}" name="price_{{ row.reservation.pk }}" min="0.01" step="0.01" required value="{{ row.amount|unlocalize }}"></td>
+            <td>{{ row.currency }}</td>
+            <td><input type="number" data-audit-price data-rate="{{ row.rate|unlocalize }}" name="{{ row.price_field }}" min="0.01" step="0.01" required value="{{ row.amount|unlocalize }}"></td>
             <td>{{ row.rate }}{% if row.rate_date %}<small>{{ row.rate_date|date:"d.m.Y" }}</small>{% endif %}</td>
             <td data-audit-total>{{ row.total|floatformat:2 }} TL</td>
             <td>{% translate "Konaklama Bedeli / Accommodation" %}</td>
-            <td>{{ row.reservation.room.number }} · {{ row.reservation.guest_name }} · {{ day.date|date:"d.m.Y" }}</td>
+            <td>{{ row.room.number }} · {{ row.reservation.guest_name }} · {{ day.date|date:"d.m.Y" }}</td>
             <td>{{ row.balance|floatformat:2 }} TL</td>
             <td data-audit-balance data-balance="{{ row.balance|unlocalize }}">{{ row.balance_after|floatformat:2 }} TL</td>
           </tr>
