@@ -1,19 +1,165 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% translate "Raporlar" %} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reports.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reports.css' %}?v=legacy-report-catalog-20261218">{% endblock %}
 {% block content %}
-<div class="reports-page">
-  <header class="reports-heading">
-    <div><p class="eyebrow">{% translate "ÖN BÜRO" %} / {% translate "RAPORLAR" %}</p><h1>{% translate "Rapor Klasörü" %}</h1></div>
-    <a class="button secondary" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
-  </header>
+<div class="reports-page legacy-reports-page">
+  <div class="reports-toolbar">
+    <span class="reports-toolbar-folder">📂 {% translate "Rapor Klasörü" %}</span>
+    <a class="reports-toolbar-close" href="{% url 'rooms' %}">✖ {% translate "Kapat" %}</a>
+  </div>
   <div class="reports-workspace">
     <aside class="report-catalog" aria-label="{% translate 'Rapor kataloğu' %}">
-      <h2>{% translate "Rapor Klasörü" %}</h2>
-      <details open>
-        <summary>{% translate "GRUP: FRONTDESK" %}</summary>
-        <a class="report-catalog-link{% if report_name == 'housekeeping' %} selected{% endif %}" href="{% url 'reports' %}?report=housekeeping">{% translate "Housekeeping Raporu" %}</a>
+      <h2>{% translate "Raporlar" %}</h2>
+      <details class="report-group">
+        <summary>GRUP: POSTING</summary>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=aktif-folyolar-raporu">Aktif Folyolar Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=aylik-detayli-gelir-raporu">Aylık Detaylı Gelir Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=detayli-gelir-raporu">Detaylı Gelir Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=flash-hareketler-raporu">Flash Hareketler Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=flash-rapor">Flash Rapor</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=folyo-analiz-raporu">Folyo Analiz Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-denge-raporu">Günlük Denge Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-detayli-denge-raporu">Günlük Detaylı Denge Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-mizan-raporu">Günlük Mizan Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=hareketler-raporu">Hareketler Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gruplu-hareketler-raporu">Gruplu Hareketler Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=maliye-listesi">Maliye Listesi</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-fiyat-listesi">Oda Fiyat Listesi</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-fiyat-kontrol-raporu">Oda Fiyat Kontrol Raporu</a>
+      </details>
+      <details class="report-group" {% if report_name == 'housekeeping' %}open{% endif %}>
+        <summary>GRUP: FRONTDESK</summary>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-aylik-performans-raporu">Acente Aylık Performans Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-komisyon-raporu">Acente Komisyon Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-komisyon-detay-raporu">Acente Komisyon Detay Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-kredi-detay-raporu">Acente Kredi Detay Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-satis-detayli-raporu">Acente Satış Detaylı Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-yillik-kumule-performanslari">Acente Yıllık Kümule Performansları</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-yillik-performans-raporu">Acente Yıllık Performans Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=adr-raporu">ADR Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=aylik-devirli-fatura-raporu">Aylık Devirli Fatura Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=aylik-musteri-raporu">Aylık Müşteri Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=bilgi-islem-raporu">Bilgi İşlem Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=blokaj-raporu">Blokaj Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=butce-sob-analiz-raporu">Bütçe Sob Analiz Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=carsaf-liste-raporu">Çarşaf Liste Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=checkin-iptal-raporu">Checkin İptal Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=checkout-degisiklik-raporu">Checkout Değişiklik Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=coklu-rapor">Çoklu Rapor</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=detayli-forecast-gelir-raporu">Detaylı Forecast Gelir Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=detayli-forecast-gelir-analiz-raporu">Detaylı Forecast Gelir Analiz Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=detayli-gelir-hesap-gruplu-raporu">Detaylı Gelir Hesap Gruplu Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=dinamik-detayli-gelir-raporu">Dinamik Detaylı Gelir Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=ekstra-yatak">Ekstra Yatak</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=email-gonderim-raporu">Email Gönderim Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=emanet-kasa-raporu">Emanet Kasa Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=erken-odeme-raporu">Erken Ödeme Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=fatura-posting-detay-raporu">Fatura-Posting Detay Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=fatura-raporu">Fatura Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gruplu-fatura-raporu">Gruplu Fatura Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=flash-manager-raporu">Flash Manager Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=forecast-raporu">Forecast Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=form-log">Form Log</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelecekler-listesi-raporu">Gelecekler Listesi Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelen-faturalar">Gelen Faturalar</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelir-gider-raporu">Gelir Gider Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelir-yonetim-raporu">Gelir Yönetim Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gidecekler-listesi-raporu">Gidecekler Listesi Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gruplu-kasa-odeme-raporu">Gruplu Kasa Ödeme Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=grup-raporu">Grup Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-checkin-raporu">Günlük Checkin Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-checkout-raporu">Günlük Checkout Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-gelecekler-raporu">Günlük Gelecekler Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-gidecekler-raporu">Günlük Gidecekler Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-pansiyon-raporu">Günlük Pansiyon Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-rezervasyon-listesi">Günlük Rezervasyon Listesi</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=rezervasyon-performans-detay-raporu">Rezervasyon Performans Detay Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-rezervasyon-performans-raporu">Günlük Rezervasyon Performans Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=guvenlik-raporu">Güvenlik Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=hareketler-dovizli-raporu">Hareketler Dövizli Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=hareketler-doviz-detayli-raporu">Hareketler Döviz Detaylı Raporu</a>
+        <a class="report-catalog-link{% if report_name == 'housekeeping' %} selected{% endif %}" href="{% url 'reports' %}?report=housekeeping"{% if report_name == 'housekeeping' %} aria-current="page"{% endif %}>Housekeeping Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=icerdekiler-raporu">İçerdekiler Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=musteri-listesi">Müşteri Listesi</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=is-emir-analiz-raporu">İş Emir Analiz Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=is-emir-log-raporu">İş Emir Log Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=isletme-cari-stok-raporu">İşletme Cari Stok Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=izleme-raporu">İzleme Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kapasite-log-raporu">Kapasite Log Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-exchange-raporu">Kasa Exchange Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-gunluk-bakiye-raporu">Kasa Günlük Bakiye Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-log-raporu">Kasa Log Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kilit-hareket-raporu">Kilit Hareket Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kisi-adet-degisiklik-raporu">Kişi Adet Değişiklik Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kontenjan-kullanim-raporu">Kontenjan Kullanım Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kontenjan-raporu">Kontenjan Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kredi-asim-raporu">Kredi Aşım Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=login-log">Login Log</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=muhasebe-kasa-log-raporu">Muhasebe Kasa Log Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=crm-raporu">CRM Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=musteri-dogum-gunu-raporu">Müşteri Doğum Günü Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=musteri-gorusme-raporu">Müşteri Görüşme Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=musteri-kredi-durum-raporu">Müşteri Kredi Durum Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=musteri-kredi-durum-log-raporu">Müşteri Kredi Durum Log Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-degisiklik-raporu">Oda Değişiklik Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-detay-log-raporu">Oda Detay Log Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-durum-degisiklikleri-raporu">Oda Durum Değişiklikleri Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-kapasite-kontrol-raporu">Oda Kapasite Kontrol Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-mesaj-raporu">Oda Mesaj Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-ozellik-raporu">Oda Özellik Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-performans-detay-raporu">Oda Performans Detay Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-performans-raporu">Oda Performans Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=detay-forecast-raporu">Detay Forecast Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-tip-doluluk">Oda Tip Doluluk</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-uzatma-raporu">Oda Uzatma Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=odeme-link-raporu">Ödeme Link Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=otel-kat-plani">Otel Kat Planı</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=ozel-istekler-raporu">Özel İstekler Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=pansiyon-gelirli-forecast">Pansiyon Gelirli Forecast</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=pazar-doluluk-raporu">Pazar Doluluk Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=planli-musteri-email-raporu">Planlı Müşteri Email Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=planli-rapor-hareket">Planlı Rapor Hareket</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=polis-raporu">Polis Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=posting-iptal-hareket-raporu">Posting İptal Hareket Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=posting-bolme-hareketleri-raporu">Posting Bölme Hareketleri Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=posting-transfer-hareketleri-raporu">Posting Transfer Hareketleri Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=provizyon-raporu">Provizyon Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=fiyat-analiz-raporu">Fiyat Analiz Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=rezervasyon-demirbas-raporu">Rezervasyon Demirbaş Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=rezervasyon-listesi">Rezervasyon Listesi</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=rezervasyon-log-raporu">Rezervasyon Log Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=rezervasyon-satis-raporu">Rezervasyon Satış Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=rezervasyon-trace-raporu">Rezervasyon Trace Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=segment-raporu">Segment Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-fiyat-raporu">Acente Fiyat Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=sirket-gorusme-raporu">Şirket Görüşme Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=sistem-analiz-raporu">Sistem Analiz Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=sob-acente-satis-analizi">Sob Acente Satış Analizi</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=sob-analiz-yillik-raporu">Sob Analiz Yıllık Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=sob-geceleme-raporu">Sob Geceleme Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=teklif-analiz-raporu">Teklif Analiz Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=telefon-raporu">Telefon Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=transfer-raporu">Transfer Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=uyruk-doluluk-detay-raporu">Uyruk Doluluk Detay Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=uyruk-doluluk-raporu">Uyruk Doluluk Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=uyruk-doluluk-tga-raporu">Uyruk Doluluk TGA Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=vip-raporu">Vip Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=yillik-kahvalti-raporu">Yıllık Kahvaltı Raporu</a>
+      </details>
+      <details class="report-group">
+        <summary>GRUP: FİNANSAL</summary>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=satis-analiz-raporu">Satış Analiz Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-listesi-raporu">Acente Listesi Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=butce-raporu">Bütçe Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=indirim-raporu">İndirim Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=flash-analiz-raporu">Flash Analiz Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=forecast-yillik">Forecast Yıllık</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-odeme-raporu">Kasa Ödeme Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-gelir-dagilim-raporu">Oda Gelir Dağılım Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-pansiyon-gelir-raporu">Oda Pansiyon Gelir Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=yonetim-raporu">Yönetim Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=sob-analiz-raporu">Sob Analiz Raporu</a>
       </details>
     </aside>
     <section class="report-content" aria-label="{% translate 'Rapor görünümü' %}">
@@ -56,7 +202,7 @@
           </div>
         </article>
       {% else %}
-        <div class="report-empty-state"><span aria-hidden="true">▤</span><h2>{% translate "Bir rapor seçin" %}</h2><p>{% translate "Raporu açmak ve filtrelerini belirlemek için soldaki katalogdan Housekeeping Raporu'nu seçin." %}</p></div>
+        <div class="report-empty-state" aria-hidden="true"></div>
       {% endif %}
     </section>
   </div>
