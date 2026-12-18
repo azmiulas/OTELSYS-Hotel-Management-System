@@ -3392,7 +3392,7 @@ def active_folios(request):
             description = f"{reservation.guest_first_name} {reservation.guest_last_name}".strip()
             if plans:
                 for plan in plans:
-                    room_folio, _ = reservation.folios.get_or_create(
+                    room_folio, room_folio_created = reservation.folios.get_or_create(
                         kind=ReservationFolio.Kind.ROOM,
                         room_plan=plan,
                         defaults={"agency": reservation.agency},
