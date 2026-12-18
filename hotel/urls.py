@@ -71,5 +71,4 @@ urlpatterns = [
     path("customers/", views.customer_search, name="customer_search"),
     path("reservations/<int:pk>/cancel-check-in/", views.cancel_room_check_in, name="cancel_room_check_in"),
     path("reservations/<int:pk>/room-plans/<int:room_plan_id>/cancel-check-in/", views.cancel_room_plan_check_in, name="cancel_room_plan_check_in"),
-    path("reservations/<int:pk>/guests/cancel-check-in/", views.cancel_guest_check_in, name="cancel_guest_check_in"),
 ]
