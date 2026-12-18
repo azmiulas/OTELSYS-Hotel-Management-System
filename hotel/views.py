@@ -30,7 +30,7 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    CURRENCY_CHOICES, FolioChangeLog, Guest, NightAudit, NightAuditPosting, Reservation,
+    CURRENCY_CHOICES, FolioChangeLog, Guest, NightAudit, NightAuditPosting, Reservation, ReservationRoomPlan,
     ReservationNightlyRate, Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
@@ -607,6 +607,21 @@ def reservation_create(request):
                 numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
                 reservation.reservation_id = str(max([999, *numeric_ids]) + 1)
                 reservation.save()
+                room_total = max(1, reservation.room_count or 1)
+                base_guests, extra_guests = divmod(reservation.guest_count or 1, room_total)
+                base_children, extra_children = divmod(reservation.children_count or 0, room_total)
+                for room_order in range(1, room_total + 1):
+                    ReservationRoomPlan.objects.create(
+                        reservation=reservation,
+                        room=reservation.room if room_order == 1 else None,
+                        room_type=reservation.room_type,
+                        room_order=room_order,
+                        guest_count=base_guests + (1 if room_order <= extra_guests else 0),
+                        children_count=base_children + (1 if room_order <= extra_children else 0),
+                        price=reservation.price,
+                        currency=reservation.currency,
+                        status=(ReservationRoomPlan.Status.CANCELLED if reservation.status == Reservation.Status.CANCELLED else ReservationRoomPlan.Status.RESERVED),
+                    )
                 messages.success(request, _("Rezervasyon oluşturuldu."))
                 if modal:
                     return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
@@ -691,6 +706,7 @@ def reservation_detail(request, pk):
     )
     return render(request, "hotel/reservation_detail.html", {
         "reservation": reservation,
+        "room_plans": reservation.room_plans.select_related("room").all(),
         "has_prepayment": reservation.payments.filter(total_try__gt=0).exists(),
         "balance": reservation_balance(reservation),
         "missing_guests": max(0, reservation.guest_count - reservation.guests.count()),
@@ -1472,3 +1488,25 @@ def room_transfer(request, pk):
         "target_room": target.number,
         "message": _("Oda transferi tamamlandı."),
     })
+
+
+@login_required
+@require_POST
+def cancel_reservation_room(request, room_plan_id):
+    """Cancel only the selected reservation-room allocation; never touch sibling rooms or folios."""
+    with transaction.atomic():
+        plan = get_object_or_404(
+            ReservationRoomPlan.objects.select_for_update().select_related("reservation"),
+            pk=room_plan_id,
+        )
+        if plan.status == ReservationRoomPlan.Status.CANCELLED:
+            messages.info(request, _("Bu oda rezervasyonu zaten iptal edilmiş."))
+        elif plan.status != ReservationRoomPlan.Status.RESERVED:
+            messages.error(request, _("Yalnızca check-in yapılmamış oda rezervasyonu iptal edilebilir."))
+        else:
+            plan.status = ReservationRoomPlan.Status.CANCELLED
+            plan.cancelled_at = timezone.now()
+            plan.cancelled_by = request.user
+            plan.save(update_fields=["status", "cancelled_at", "cancelled_by"])
+            messages.success(request, _("Seçilen oda rezervasyonu iptal edildi. Diğer odalar ve folyo hareketleri değiştirilmedi."))
+    return redirect(request.POST.get("next") or "reservation_list")

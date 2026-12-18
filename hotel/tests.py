@@ -23,7 +23,7 @@ from .forms import (
 from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rates
 from .models import (
-    BusinessDay, Guest, NightAudit, NightAuditPosting, Reservation, ReservationNightlyRate,
+    BusinessDay, Guest, NightAudit, NightAuditPosting, Reservation, ReservationNightlyRate, ReservationRoomPlan,
     Room, RoomPayment, RoomTypeRate,
 )
 from .night_audit import current_business_day, reservation_balance
@@ -2816,6 +2816,34 @@ class ReservationWorkflowTests(TestCase):
             room_reservation_for_today([reservation], reservation.check_in),
             reservation,
         )
+
+
+    def test_room_reservation_cancellation_only_changes_selected_room_plan(self):
+        reservation = self.create_reservation(room_count=2, guest_count=2)
+        room_205 = Room.objects.create(number="205", room_type=self.room.room_type)
+        first = ReservationRoomPlan.objects.create(
+            reservation=reservation, room=self.room, room_type=reservation.room_type,
+            room_order=1, guest_count=1, price=Decimal("120.00"),
+        )
+        second = ReservationRoomPlan.objects.create(
+            reservation=reservation, room=room_205, room_type=reservation.room_type,
+            room_order=2, guest_count=1, price=Decimal("120.00"),
+            status=ReservationRoomPlan.Status.CHECKED_IN,
+        )
+
+        response = self.client.post(reverse("cancel_reservation_room", args=[first.pk]))
+        self.assertRedirects(response, reverse("reservation_list"))
+        first.refresh_from_db()
+        second.refresh_from_db()
+        reservation.refresh_from_db()
+
+        self.assertEqual(first.status, ReservationRoomPlan.Status.CANCELLED)
+        self.assertEqual(first.cancelled_by, self.user)
+        self.assertIsNotNone(first.cancelled_at)
+        self.assertEqual(second.status, ReservationRoomPlan.Status.CHECKED_IN)
+        self.assertEqual(second.room_id, room_205.pk)
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertEqual(reservation.room_id, self.room.pk)
 
 
 class BootstrapAdminCommandTests(TestCase):
