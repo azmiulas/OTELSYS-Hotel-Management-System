@@ -1,11 +1,23 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% translate "Misafir Kartı" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}"><script src="{% static 'hotel/room_folio.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=1"><script src="{% static 'hotel/room_folio.js' %}" defer></script>{% endblock %}
 {% block content %}
 {% translate "Oda ödemesi" as room_payment_label %}
 <section class="folio" aria-label="{% translate 'Misafir kartı' %}">
   <div class="folio-title"><strong>{% translate "Misafir Kartı · Folyo Detay Ekranı" %}</strong><span>{% translate "Rezervasyon #" %}{{ reservation.reservation_id }} · {{ reservation.get_status_display }}{% if reservation.no_show %} · No-show{% endif %}</span></div>
+  <section class="folio-mobile-overview" aria-label="{% translate 'Konaklama özeti' %}">
+    <div class="folio-mobile-stay">
+      <span class="folio-mobile-icon" aria-hidden="true">▣</span>
+      <div class="folio-mobile-reservation"><strong>{% translate "Rezervasyon #" %}{{ reservation.reservation_id }}</strong><span class="folio-mobile-status">{{ reservation.get_status_display }}</span></div>
+      <div class="folio-mobile-dates"><span><b>{% translate "Giriş" %}</b>{{ reservation.check_in|date:"d.m.Y" }}</span><span><b>{% translate "Çıkış" %}</b>{{ reservation.check_out|date:"d.m.Y" }}</span></div>
+    </div>
+    <div class="folio-mobile-guest-room">
+      <span class="folio-mobile-avatar" aria-hidden="true">♙</span>
+      <div class="folio-mobile-lead"><strong>{{ reservation.guest_name|default:"—" }}</strong><span>{{ reservation.guest_count }} {% translate "Yetişkin" %} · {{ reservation.children_count }} {% translate "Çocuk" %}</span></div>
+      <div class="folio-mobile-room"><b>{% translate "Oda" %}</b><strong>{% if folio_room %}{{ folio_room.number }}{% else %}—{% endif %}</strong></div>
+    </div>
+  </section>
   <nav class="folio-toolbar" aria-label="{% translate 'Folyo işlemleri' %}">
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▣</span> Posting</button>
     {% if reservation.status != "Iptal" %}<a data-payment-modal href="{% if room_plan %}{% url 'room_plan_payment' room_plan.pk %}{% else %}{% url 'room_payment' reservation.pk %}{% endif %}"><span>▤</span> {% translate "Ödeme al" %}</a>{% else %}<button type="button" disabled>{% translate "▤ Ödeme" %}</button>{% endif %}
