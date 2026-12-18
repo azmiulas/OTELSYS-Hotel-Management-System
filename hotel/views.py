@@ -3422,15 +3422,15 @@ def desk_folio_create(request):
         return redirect("active_folios")
 
     with transaction.atomic():
-        existing = DeskFolio.objects.filter(business_date=business_day.date, kind=DeskFolio.Kind.CUSTOM)
-        next_number = existing.count() + 3
+        existing = DeskFolio.objects.filter(business_date=business_day.date)
+        next_number = existing.count() + 1
         number = f"{next_number}-00"
         while DeskFolio.objects.filter(business_date=business_day.date, number=number).exists():
             next_number += 1
             number = f"{next_number}-00"
         folio = DeskFolio.objects.create(
             business_date=business_day.date, kind=DeskFolio.Kind.CUSTOM,
-            number=number, description=_("Desk Folyo"),
+            number=number, description=notes[:100],
             opening_date=opening_date, closing_date=closing_date,
             agency=agency, customer=customer, branch=branch,
             payment_type=payment_type, credit_type=credit_type,
@@ -3479,7 +3479,6 @@ def active_folios(request):
     try:
         """Show the current business day's desk folios and active reservation folios."""
         business_day = current_business_day()
-        ensure_daily_desk_folios(business_day.date)
         reservations = Reservation.objects.filter(
             check_out__gte=business_day.date,
             status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
@@ -7067,7 +7066,11 @@ def night_audit(request):
                     )
                     day.date += timedelta(days=1)
                     day.save(update_fields=["date"])
-                    ensure_daily_desk_folios(day.date)
+                    DeskFolio.objects.filter(business_date=audit.date).update(
+                        business_date=day.date,
+                        opening_date=day.date,
+                        closing_date=day.date + timedelta(days=1),
+                    )
                     messages.success(request, _("%(date)s gün sonu tamamlandı.") % {"date": audit.date.strftime("%d.%m.%Y")})
                     return redirect("night_audit")
                 messages.error(request, _("Geçersiz gün sonu işlemi."))
