@@ -85,14 +85,14 @@
           <summary>{% translate "Oda Durum Değiştir" %} <span aria-hidden="true">›</span></summary>
           <form method="post" action="{% url 'room_housekeeping_status' item.room.pk %}" data-room-status-options>
             {% csrf_token %}
-            {% if item.room.housekeeping_status == "dirty" %}
+            {% if item.room.housekeeping_status != "clean" %}
             <button type="submit" name="status" value="clean">{% translate "Temiz" %}</button>
-            {% elif item.room.housekeeping_status == "clean" %}
+            {% endif %}
+            {% if item.room.housekeeping_status != "dirty" %}
             <button type="submit" name="status" value="dirty">{% translate "Kirli" %}</button>
-            {% if item.reservation %}<button type="submit" name="status" value="dnd">DND</button>{% endif %}
-            {% else %}
-            <button type="submit" name="status" value="clean">{% translate "Temiz" %}</button>
-            <button type="submit" name="status" value="dirty">{% translate "Kirli" %}</button>
+            {% endif %}
+            {% if item.room.housekeeping_status != "dnd" %}
+            <button type="submit" name="status" value="dnd">DND</button>
             {% endif %}
           </form>
         </details>
