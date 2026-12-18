@@ -83,6 +83,44 @@ document.addEventListener("keydown", (event) => {
 window.addEventListener("resize", () => { movementMenu.hidden = true; });
 window.addEventListener("scroll", () => { movementMenu.hidden = true; }, true);
 
+
+const transferPostingsButton = document.querySelector("[data-transfer-postings]");
+if (transferPostingsButton && movementMenu.dataset.transferUrl) {
+  transferPostingsButton.addEventListener("click", () => {
+    const selected = [...selectedMovements];
+    if (!selected.length || selected.some((value) => !value.startsWith("posting-"))) {
+      window.alert("Posting transferi için yalnızca posting hareketlerini seçin.");
+      return;
+    }
+    const targetFolio = window.prompt("Hedef 5 haneli Folyo No:");
+    if (targetFolio === null) return;
+    if (!/^\\d{5}$/.test(targetFolio.trim())) {
+      window.alert("Hedef Folyo No 5 haneli olmalıdır.");
+      return;
+    }
+    const csrf = document.querySelector('input[name="csrfmiddlewaretoken"]')?.value;
+    if (!csrf) {
+      window.alert("Güvenlik anahtarı bulunamadı. Sayfayı yenileyin.");
+      return;
+    }
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = movementMenu.dataset.transferUrl;
+    const add = (name, value) => {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = name;
+      input.value = value;
+      form.append(input);
+    };
+    add("csrfmiddlewaretoken", csrf);
+    add("target_folio_number", targetFolio.trim());
+    selected.forEach((value) => add("posting_ids", value.slice("posting-".length)));
+    document.body.append(form);
+    form.submit();
+  });
+}
+
 const folioSaveForm = document.querySelector("#folio-save-form");
 if (folioSaveForm) {
   const saveButton = folioSaveForm.querySelector('button[type="submit"]');
