@@ -2355,21 +2355,12 @@ msgstr "Cancel the room check-in and registered guest information?"
 
 #: hotel/templates/hotel/room_folio.html:21
 #: hotel/templates/hotel/room_folio.html:22
-msgid "Oda Checkin İptal"
-msgstr "Cancel room check-in"
+msgid "Checkin İptal"
+msgstr "Cancel Check-in"
+
 
 #: hotel/templates/hotel/room_folio.html:25
-msgid "Seçilen misafirin check-in kaydı iptal edilsin mi?"
-msgstr "Cancel the selected guest's check-in?"
 
-#: hotel/templates/hotel/room_folio.html:25
-#: hotel/templates/hotel/room_folio.html:26
-msgid "Kişi Checkin İptal"
-msgstr "Cancel guest check-in"
-
-#: hotel/templates/hotel/room_folio.html:26
-msgid "En az iki kayıtlı misafir gerekir"
-msgstr "At least two registered guests are required"
 
 #: hotel/templates/hotel/room_folio.html:29
 msgid "♙ Misafir"
