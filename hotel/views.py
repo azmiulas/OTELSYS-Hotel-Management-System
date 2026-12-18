@@ -920,9 +920,12 @@ def night_audit_context(day, *, stage="check", signature=None):
             "price_field": f"price_{posting['room_plan'].pk if posting['room_plan'] else reservation.pk}",
         })
     missing_rows = []
-    for reservation, reason in snapshot["missing"]:
+    for item, reason in snapshot["missing"]:
+        reservation = item.reservation if isinstance(item, ReservationRoomPlan) else item
         missing_rows.append({
             "reservation": reservation,
+            "room": item.room if isinstance(item, ReservationRoomPlan) else item.room,
+            "room_plan": item if isinstance(item, ReservationRoomPlan) else None,
             "reason": _(reason),
         })
     departure_rows = [
@@ -937,24 +940,25 @@ def night_audit_context(day, *, stage="check", signature=None):
         for reservation in snapshot["departures"]
     ]
     problem_rows = []
-    for reservation, problem in snapshot["problems"]:
+    for item, problem in snapshot["problems"]:
+        plan = item if isinstance(item, ReservationRoomPlan) else None
+        reservation = plan.reservation if plan else item
         form = None
-        if problem == "Başlangıç bakiyesi girilmemiş.":
+        if problem == "Başlangıç bakiyesi girilmemiş." and plan is None:
             form = OpeningBalanceForm(prefix=f"balance-{reservation.pk}")
         elif problem == "Gecelik oda fiyatı girilmemiş.":
-            form = NightAuditPriceForm(
-                initial={
-                    "price": next(
-                        (
-                            rate.amount for rate in reservation.nightly_rates.all()
-                            if rate.service_date == day.date
-                        ),
-                        reservation.price,
-                    )
-                },
-                prefix=f"price-{reservation.pk}",
+            initial_price = plan.price if plan else next(
+                (rate.amount for rate in reservation.nightly_rates.all() if rate.service_date == day.date),
+                reservation.price,
             )
-        problem_rows.append({"reservation": reservation, "problem": problem, "problem_label": _(problem), "form": form})
+            form = NightAuditPriceForm(
+                initial={"price": initial_price},
+                prefix=f"price-{plan.pk if plan else reservation.pk}",
+            )
+        problem_rows.append({
+            "reservation": reservation, "room": plan.room if plan else reservation.room,
+            "room_plan": plan, "problem": problem, "problem_label": _(problem), "form": form,
+        })
     return {
         "day": day,
         "snapshot": snapshot,
