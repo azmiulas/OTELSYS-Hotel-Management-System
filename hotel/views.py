@@ -41,7 +41,7 @@ from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
 from .models import (
-    CURRENCY_CHOICES, CashVoucher, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
+    CURRENCY_CHOICES, CashVoucher, Customer, CustomerPhoto, DeskFolio, DeskFolioMovement, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation,
     ReservationAdditionalRoom, ReservationFolio, ReservationGuestDraft, ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan,
     Room, RoomDateLock, RoomPayment, RoomTypeRate, ReservationActivityLog, WorkOrder, WorkOrderAttachment,
 )
@@ -3370,11 +3370,60 @@ def _room_report_location(room):
     return block.upper(), floor
 
 
+def ensure_daily_desk_folios(business_date):
+    """Create the two independent desk folios once for each business date."""
+    definitions = (
+        (DeskFolio.Kind.CASH, "1-00", _("Peşin Folyo")),
+        (DeskFolio.Kind.TELEPHONE, "2-00", _("Telefon Folyo")),
+    )
+    for kind, number, description in definitions:
+        DeskFolio.objects.get_or_create(
+            business_date=business_date,
+            kind=kind,
+            defaults={"number": number, "description": str(description)},
+        )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def desk_folio_detail(request, folio_id):
+    with transaction.atomic():
+        folio = get_object_or_404(DeskFolio.objects.select_for_update(), pk=folio_id)
+        if request.method == "POST":
+            description = request.POST.get("description", "").strip()
+            account = request.POST.get("account", "").strip()
+            direction = request.POST.get("direction", "debit")
+            try:
+                amount = Decimal(request.POST.get("amount", "").replace(",", "."))
+            except (InvalidOperation, AttributeError):
+                amount = Decimal("0")
+            if direction not in DeskFolioMovement.Direction.values or not amount.is_finite() or amount <= 0 or amount >= Decimal("1000000000000"):
+                messages.error(request, _("Geçerli ve sıfırdan büyük bir tutar girin."))
+            elif len(description) > 500 or len(account) > 100:
+                messages.error(request, _("Açıklama veya hesap alanı çok uzun."))
+            else:
+                DeskFolioMovement.objects.create(
+                    folio=folio, direction=direction, account=account,
+                    description=description, amount=amount, created_by=request.user,
+                )
+                messages.success(request, _("Folyo hareketi kaydedildi."))
+            return redirect("desk_folio_detail", folio_id=folio.pk)
+    movements = list(folio.movements.select_related("created_by").all())
+    debit_total = sum((m.amount for m in movements if m.direction == DeskFolioMovement.Direction.DEBIT), Decimal("0"))
+    credit_total = sum((m.amount for m in movements if m.direction == DeskFolioMovement.Direction.CREDIT), Decimal("0"))
+    return render(request, "hotel/desk_folio_detail.html", {
+        "folio": folio, "movements": movements,
+        "debit_total": debit_total, "credit_total": credit_total,
+        "balance": debit_total - credit_total,
+    })
+
+
 def active_folios(request):
     """Show active folios; log the full traceback if this view fails."""
     try:
         """Show the current business day's desk folios and active reservation folios."""
         business_day = current_business_day()
+        ensure_daily_desk_folios(business_day.date)
         reservations = Reservation.objects.filter(
             check_out__gte=business_day.date,
             status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
@@ -3440,10 +3489,17 @@ def active_folios(request):
                     "balance": master_folio_balance(master),
                     "url": f"{reverse('room_folio', args=[reservation.pk])}?folio=master",
                 })
-        desk_folios = [
-            {"number": "1-00", "description": _("Peşin Folyo")},
-            {"number": "2-00", "description": _("Telefon Folyo")},
-        ]
+        desk_folios = list(
+            DeskFolio.objects.filter(business_date=business_day.date).order_by("kind")
+        )
+        for desk_folio in desk_folios:
+            movements = list(desk_folio.movements.all())
+            debit = sum((item.amount for item in movements if item.direction == DeskFolioMovement.Direction.DEBIT), Decimal("0"))
+            credit = sum((item.amount for item in movements if item.direction == DeskFolioMovement.Direction.CREDIT), Decimal("0"))
+            desk_folio.balance = debit - credit
+            desk_folio.posting_total = debit
+            desk_folio.payment_total = credit
+            desk_folio.url = reverse("desk_folio_detail", args=[desk_folio.pk])
         return render(request, "hotel/active_folios.html", {
             "business_day": business_day,
             "desk_folios": desk_folios,
