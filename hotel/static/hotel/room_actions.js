@@ -454,6 +454,15 @@ function openRoomOnDoubleClick(card) {
   }
 }
 
+document.addEventListener("click", event => {
+  const button = event.target instanceof Element ? event.target.closest("[data-walkin-open]") : null;
+  if (!button) return;
+  event.preventDefault();
+  const menu = button.closest(".room-actions");
+  if (menu) closeRoomMenu(menu);
+  openWalkInPopup(button.dataset.walkinUrl);
+});
+
 function openWalkInPopup(url) {
   let dialog = document.querySelector("[data-walkin-popup]");
   if (!dialog) {
