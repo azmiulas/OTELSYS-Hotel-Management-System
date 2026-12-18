@@ -36,11 +36,12 @@
 <section class="detail-panel guest-list">
   <h2>{% translate "Oda bazlı rezervasyonlar" %}</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Oda tipi" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Durum" %}</th><th></th></tr></thead>
+    <thead><tr><th>{% translate "Oda" %}</th><th>Folyo No / ID</th><th>{% translate "Oda tipi" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Durum" %}</th><th></th></tr></thead>
     <tbody>{% for plan in room_plans %}
       <tr{% if plan.is_cancelled %} style="background:#c62828;color:#fff"{% endif %}>
         <td>{% if plan.room %}{{ plan.room.number }}{% else %}—{% endif %} · {{ plan.room_order }}</td>
-        <td colspan="3">
+        <td>{{ plan.folio.folio_number }} / {{ plan.folio.pk }}</td>
+        <td colspan="2">
           {% if plan.status == "reserved" %}
           <form method="post" action="{% url 'room_plan_update' plan.pk %}" class="room-plan-edit-form">{% csrf_token %}
             <label>Oda tipi <input name="room_type" value="{{ plan.room_type }}" required></label>
