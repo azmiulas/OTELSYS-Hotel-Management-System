@@ -34,6 +34,20 @@
 </section>
 {% endif %}
 <section class="detail-panel guest-list">
+  <h2>{% translate "Oda bazlı rezervasyonlar" %}</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Oda tipi" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Durum" %}</th><th></th></tr></thead>
+    <tbody>{% for plan in room_plans %}
+      <tr{% if plan.is_cancelled %} style="background:#c62828;color:#fff"{% endif %}>
+        <td>{% if plan.room %}{{ plan.room.number }}{% else %}—{% endif %} · {{ plan.room_order }}</td>
+        <td>{{ plan.room_type }}</td><td>{{ plan.guest_count }}</td><td>{{ plan.price }} {{ plan.currency }}</td>
+        <td>{% if plan.is_cancelled %}{% translate "İptal" %}{% else %}{{ plan.get_status_display }}{% endif %}</td>
+        <td>{% if plan.status == "reserved" %}<form method="post" action="{% url 'cancel_reservation_room' plan.pk %}" onsubmit="return confirm('Seçilen oda rezervasyonu iptal edilsin mi?')">{% csrf_token %}<input type="hidden" name="next" value="{% url 'reservation_detail' reservation.pk %}"><button class="button danger" type="submit">{% translate "Oda rezervasyonunu iptal et" %}</button></form>{% elif plan.is_cancelled %}—{% else %}—{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="6">{% translate "Oda planı bulunamadı." %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="detail-panel guest-list">
   <h2>{% translate "Ödemeler" %}</h2>
   {% with payments=reservation.payments.all %}
     {% if payments %}
