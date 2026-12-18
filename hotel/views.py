@@ -928,17 +928,20 @@ def night_audit_context(day, *, stage="check", signature=None):
             "room_plan": item if isinstance(item, ReservationRoomPlan) else None,
             "reason": _(reason),
         })
-    departure_rows = [
-        {
+    departure_rows = []
+    for item in snapshot["departures"]:
+        plan = item if isinstance(item, ReservationRoomPlan) else None
+        reservation = plan.reservation if plan else item
+        departure_rows.append({
             "reservation": reservation,
+            "room": plan.room if plan else reservation.room,
+            "room_plan": plan,
             "form": AuditReservationForm(
                 reservation=reservation,
                 initial={"check_out": reservation.check_out + timedelta(days=1)},
                 prefix=f"stay-{reservation.pk}",
             ),
-        }
-        for reservation in snapshot["departures"]
-    ]
+        })
     problem_rows = []
     for item, problem in snapshot["problems"]:
         plan = item if isinstance(item, ReservationRoomPlan) else None
@@ -1058,14 +1061,34 @@ def night_audit(request):
                     return redirect("night_audit")
 
                 if action == "set_audit_price":
-                    reservation = get_object_or_404(
-                        Reservation.objects.select_for_update(), pk=request.POST.get("reservation")
-                    )
-                    form = NightAuditPriceForm(request.POST, prefix=f"price-{reservation.pk}")
-                    if not form.is_valid() or not reservation_has_audit_problem(
-                        day, reservation, "Gecelik oda fiyatı girilmemiş."
-                    ):
+                    plan_id = request.POST.get("room_plan")
+                    if plan_id:
+                        plan = get_object_or_404(
+                            ReservationRoomPlan.objects.select_for_update().select_related("reservation"),
+                            pk=plan_id,
+                        )
+                        reservation = plan.reservation
+                        prefix = f"price-{plan.pk}"
+                        has_problem = any(
+                            candidate.pk == plan.pk and problem == "Gecelik oda fiyatı girilmemiş."
+                            for candidate, problem in audit_snapshot(day)["problems"]
+                        )
+                    else:
+                        plan = None
+                        reservation = get_object_or_404(
+                            Reservation.objects.select_for_update(), pk=request.POST.get("reservation")
+                        )
+                        prefix = f"price-{reservation.pk}"
+                        has_problem = reservation_has_audit_problem(
+                            day, reservation, "Gecelik oda fiyatı girilmemiş."
+                        )
+                    form = NightAuditPriceForm(request.POST, prefix=prefix)
+                    if not form.is_valid() or not has_problem:
                         messages.error(request, _("Geçerli oda fiyatını girin."))
+                    elif plan:
+                        plan.price = form.cleaned_data["price"]
+                        plan.save(update_fields=["price"])
+                        messages.success(request, _("Oda planının gecelik fiyatı kaydedildi."))
                     else:
                         reservation.price = form.cleaned_data["price"]
                         reservation.save(update_fields=["price"])
