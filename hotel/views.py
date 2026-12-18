@@ -741,15 +741,23 @@ def reservation_detail(request, pk):
 
 
 @login_required
-def room_folio(request, pk):
+def room_folio(request, pk=None, room_plan_id=None):
+    plan = None
+    if room_plan_id is not None:
+        plan = get_object_or_404(ReservationRoomPlan.objects.select_related("reservation", "room"), pk=room_plan_id)
+        pk = plan.reservation_id
     reservation = get_object_or_404(
         Reservation.objects.select_related("room").prefetch_related(
             "guests", "payments__created_by", "audit_postings__audit",
             "folio_change_logs__changed_by",
         ), pk=pk,
     )
-    payments = list(reservation.payments.all())
-    postings = list(reservation.audit_postings.all())
+    payments_qs = reservation.payments.all()
+    postings_qs = reservation.audit_postings.all()
+    if plan is not None:
+        payments_qs = payments_qs.filter(room_plan=plan)
+        postings_qs = postings_qs.filter(room_plan=plan)
+    payments, postings = list(payments_qs), list(postings_qs)
     movements = [
         {"kind": "payment", "date": p.business_date, "timestamp": p.created_at, "payment": p}
         for p in payments
@@ -760,22 +768,23 @@ def room_folio(request, pk):
     movements.sort(key=lambda row: (row["date"], row["timestamp"]), reverse=True)
     business_date = current_business_day().date
     folio_form = None
-    if reservation.status in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
+    if plan is None and reservation.status in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
         folio_form = FolioSaveForm(reservation=reservation, business_date=business_date,
                                    initial={"check_out": reservation.check_out, "room": reservation.room_id})
     saved_guests = list(reservation.guests.all())
     guest_rows = list(saved_guests)
     if reservation.status == Reservation.Status.RESERVED and not saved_guests:
         guest_rows.append({"pk": None, "first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name})
-    guest_rows.extend({"pk": None, "first_name": "", "last_name": ""} for _ in range(max(0, reservation.guest_count - len(guest_rows))))
+    guest_rows.extend({"pk": None, "first_name": "", "last_name": ""} for _ in range(max(0, (plan.guest_count if plan else reservation.guest_count) - len(guest_rows))))
     return render(request, "hotel/room_folio.html", {
-        "reservation": reservation,
+        "reservation": reservation, "room_plan": plan,
+        "folio_room": plan.room if plan else reservation.room,
+        "folio_price": plan.price if plan else reservation.price,
+        "folio_currency": plan.currency if plan else reservation.currency,
         "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
-        "folio_form": folio_form,
-        "folio_logs": reservation.folio_change_logs.all()[:30],
-        "balance": reservation_balance(reservation),
-        "has_prepayment": bool(payments),
-        "guest_rows": guest_rows,
+        "folio_form": folio_form, "folio_logs": reservation.folio_change_logs.all()[:30],
+        "balance": reservation_balance(reservation, room_plan=plan),
+        "has_prepayment": bool(payments), "guest_rows": guest_rows,
         "guest_record_count": len(saved_guests),
         "transfer_targets": Reservation.objects.filter(status=Reservation.Status.CHECKED_IN, room__isnull=False).exclude(pk=reservation.pk).select_related("room").order_by("room__number"),
         "guest_page": Paginator(saved_guests, 3).get_page(request.GET.get("guests")),
@@ -786,72 +795,50 @@ def room_folio(request, pk):
 
 
 @login_required
-def room_folio_print(request, pk):
+def room_folio_print(request, pk=None, room_plan_id=None):
+    plan = None
+    if room_plan_id is not None:
+        plan = get_object_or_404(ReservationRoomPlan.objects.select_related("reservation", "room"), pk=room_plan_id)
+        pk = plan.reservation_id
     reservation = get_object_or_404(
-        Reservation.objects.select_related("room").prefetch_related("guests"),
-        pk=pk,
+        Reservation.objects.select_related("room").prefetch_related("guests"), pk=pk,
     )
-    payments = list(reservation.payments.select_related("created_by"))
-    postings = list(
-        reservation.audit_postings.select_related("audit__completed_by")
-    )
+    payments_qs = reservation.payments.select_related("created_by")
+    postings_qs = reservation.audit_postings.select_related("audit__completed_by")
+    if plan is not None:
+        payments_qs = payments_qs.filter(room_plan=plan)
+        postings_qs = postings_qs.filter(room_plan=plan)
+    payments, postings = list(payments_qs), list(postings_qs)
     rows = [
-        {
-            "kind": "payment",
-            "date": payment.business_date,
-            "time": payment.created_at,
-            "account": payment.get_method_display(),
-            "document": payment.document_number,
-            "description": payment.description or payment.get_method_display(),
-            "debit": Decimal("0"),
-            "credit": payment.total_try,
-            "currency": payment.currency,
-            "foreign_amount": payment.total_currency,
-            "user": payment.created_by.get_username(),
-        }
-        for payment in payments
+        {"kind": "payment", "date": p.business_date, "time": p.created_at,
+         "account": p.get_method_display(), "document": p.document_number,
+         "description": p.description or p.get_method_display(),
+         "debit": Decimal("0"), "credit": p.total_try, "currency": p.currency,
+         "foreign_amount": p.total_currency, "user": p.created_by.get_username()}
+        for p in payments
     ]
     rows.extend(
-        {
-            "kind": "posting",
-            "date": posting.audit.date,
-            "time": posting.audit.completed_at,
-            "account": _("001 Konaklama Bedeli"),
-            "document": "",
-            "description": f"{posting.room_number} · {posting.guest_name}",
-            "debit": posting.total_try,
-            "credit": Decimal("0"),
-            "currency": posting.currency,
-            "foreign_amount": posting.amount,
-            "user": posting.audit.completed_by.get_username(),
-        }
-        for posting in postings
+        {"kind": "posting", "date": p.audit.date, "time": p.audit.completed_at,
+         "account": _("001 Konaklama Bedeli"), "document": "",
+         "description": f"{p.room_number} · {p.guest_name}",
+         "debit": p.total_try, "credit": Decimal("0"), "currency": p.currency,
+         "foreign_amount": p.amount, "user": p.audit.completed_by.get_username()}
+        for p in postings
     )
     rows.sort(key=lambda row: (row["date"], row["time"], row["kind"]))
-    running_balance = Decimal("0")
-    debit_total = Decimal("0")
-    credit_total = Decimal("0")
+    running_balance = debit_total = credit_total = Decimal("0")
     currency_totals = defaultdict(lambda: Decimal("0"))
     for row in rows:
         debit_total += row["debit"]
         credit_total += row["credit"]
         running_balance += row["debit"] - row["credit"]
         row["balance"] = running_balance
-        currency_totals[row["currency"]] += (
-            row["foreign_amount"] if row["kind"] == "payment"
-            else -row["foreign_amount"]
-        )
+        currency_totals[row["currency"]] += row["foreign_amount"] if row["kind"] == "payment" else -row["foreign_amount"]
     return render(request, "hotel/room_folio_print.html", {
-        "reservation": reservation,
-        "guests": reservation.guests.all(),
-        "movements": rows,
-        "debit_total": debit_total,
-        "credit_total": credit_total,
+        "reservation": reservation, "room_plan": plan, "guests": reservation.guests.all(),
+        "movements": rows, "debit_total": debit_total, "credit_total": credit_total,
         "balance": running_balance,
-        "currency_totals": [
-            {"currency": currency, "amount": amount}
-            for currency, amount in sorted(currency_totals.items())
-        ],
+        "currency_totals": [{"currency": c, "amount": a} for c, a in sorted(currency_totals.items())],
     })
 
 
