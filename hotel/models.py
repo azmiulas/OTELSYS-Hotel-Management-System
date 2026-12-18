@@ -719,6 +719,44 @@ class ManualPosting(models.Model):
         ]
 
 
+class DeskFolio(models.Model):
+    class Kind(models.TextChoices):
+        CASH = "cash", _("Peşin Folyo")
+        TELEPHONE = "telephone", _("Telefon Folyo")
+
+    business_date = models.DateField(_("İş günü"))
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    number = models.CharField(max_length=4)
+    description = models.CharField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["kind"]
+        constraints = [
+            models.UniqueConstraint(fields=["business_date", "kind"], name="one_desk_folio_per_day_kind"),
+        ]
+
+
+class DeskFolioMovement(models.Model):
+    class Direction(models.TextChoices):
+        DEBIT = "debit", _("Borç")
+        CREDIT = "credit", _("Alacak")
+
+    folio = models.ForeignKey(DeskFolio, on_delete=models.PROTECT, related_name="movements")
+    direction = models.CharField(max_length=6, choices=Direction.choices)
+    account = models.CharField(max_length=100, blank=True)
+    description = models.CharField(max_length=500, blank=True)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="desk_folio_movement_positive_amount"),
+        ]
+
+
 class BusinessDay(models.Model):
     date = models.DateField(_("Açık gün sonu tarihi"))
 
