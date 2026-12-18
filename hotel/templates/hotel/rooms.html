@@ -112,32 +112,37 @@
   <p class="room-filter-empty" data-filter-empty role="status" hidden>{% translate "Bu filtreye uygun oda bulunamadı." %}</p>
 </section>
 <aside class="room-filters" id="room-filters" aria-label="{% translate 'Oda filtreleri ve istatistikler' %}" data-room-filters>
-  <div class="room-filters-heading"><strong>{% translate "Oda filtreleri" %}</strong><button type="button" class="room-filters-close" data-filters-close aria-label="{% translate 'Filtreleri kapat' %}">×</button></div>
-  <label for="room-search">{% translate "Arama" %}</label>
-  <input id="room-search" type="search" data-room-search placeholder="{% translate 'Oda, misafir veya rezervasyon' %}">
+  <div class="room-filters-heading"><strong>{% translate "Hızlı Renk Seçimi" %}</strong><button type="button" class="room-filters-close" data-filters-close aria-label="{% translate 'Filtreleri kapat' %}">×</button></div>
+  <label for="room-search">{% translate "Oda numarası ara..." %}</label>
+  <input id="room-search" type="search" data-room-search placeholder="Oda numarası ara...">
   <div class="room-filter-list">
-    <button type="button" data-filter="dirty_occupied" aria-pressed="false">{% translate "Kirli Dolu" %}<strong data-count="dirty_occupied">{{ room_counts.dirty_occupied }}</strong></button>
-    <button type="button" data-filter="dirty_vacant" aria-pressed="false">{% translate "Kirli Boş" %}<strong data-count="dirty_vacant">{{ room_counts.dirty_vacant }}</strong></button>
-    <button type="button" data-filter="clean_vacant" aria-pressed="false">{% translate "Temiz Boş" %}<strong data-count="clean_vacant">{{ room_counts.clean_vacant }}</strong></button>
-    <button type="button" data-filter="clean_occupied" aria-pressed="false">{% translate "Temiz Dolu" %}<strong data-count="clean_occupied">{{ room_counts.clean_occupied }}</strong></button>
-    <button type="button" data-filter="dnd" aria-pressed="false">DND<strong data-count="dnd">{{ room_counts.dnd }}</strong></button>
-    <button type="button" data-filter="blocked" aria-pressed="false">{% translate "Bloke" %}<strong data-count="blocked">{{ room_counts.blocked }}</strong></button>
-    <button type="button" data-filter="departing" data-room-color="departing" aria-pressed="false">{% translate "Gidecekler" %}<strong data-count="departing">{{ room_counts.departing }}</strong></button>
-    <button type="button" data-room-color="service" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">{% translate "Servis Dışı" %}<strong>—</strong></button>
-    <button type="button" data-room-color="closed" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">{% translate "Satışa Kapalı" %}<strong>—</strong></button>
-    <button type="button" data-room-color="house" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">House use<strong>—</strong></button>
-    <button type="button" data-room-color="comp" disabled title="{% translate 'Bu durum henüz kaydedilmiyor.' %}">Comp<strong>—</strong></button>
-    <button type="button" data-filter="all" aria-pressed="true">{% translate "Toplam Oda" %}<strong data-count="all">{{ room_counts.all }}</strong></button>
-    <button type="button" data-filter="vacant" aria-pressed="false">{% translate "Boş Oda" %}<strong data-count="vacant">{{ room_counts.vacant }}</strong></button>
-    <button type="button" data-filter="occupied" aria-pressed="false">{% translate "Dolu Oda" %}<strong data-count="occupied">{{ room_counts.occupied }}</strong></button>
-    <button type="button" data-filter="guests" aria-pressed="false">{% translate "Toplam Kişi" %}<strong data-count="guests">{{ room_counts.guests }}</strong></button>
-    <button type="button" data-filter="children" aria-pressed="false">{% translate "Toplam Çocuk" %}<strong data-count="children">{{ room_counts.children }}</strong></button>
-    <button type="button" data-filter="arrivals" aria-pressed="false">{% translate "Gelecekler" %}<strong data-count="arrivals">{{ room_counts.arrivals }}</strong></button>
-    <button type="button" data-filter="arrived" aria-pressed="false">{% translate "Gelenler" %}<strong data-count="arrived">{{ room_counts.arrived }}</strong></button>
-    <button type="button" data-filter="departing" aria-pressed="false">{% translate "Gidecekler" %}<strong data-count="departing">{{ room_counts.departing }}</strong></button>
-    <button type="button" disabled title="{% translate 'Check-out iş günü henüz kaydedilmiyor.' %}">{% translate "Gidenler" %}<strong>—</strong></button>
-    <button type="button" data-filter="staying" aria-pressed="false">{% translate "Kalanlar" %}<strong data-count="staying">{{ room_counts.staying }}</strong></button>
-  </div>
+    <div class="room-filter-quick">
+      <button type="button" data-filter="all" aria-pressed="true">Tüm Odalar<strong data-count="all">{{ room_counts.all }}</strong></button>
+      <button type="button" data-filter="vacant" aria-pressed="false">Müsait<strong data-count="vacant">{{ room_counts.vacant }}</strong></button>
+      <button type="button" data-filter="blocked" aria-pressed="false">Rezervasyon<strong data-count="blocked">{{ room_counts.blocked }}</strong></button>
+      <button type="button" data-filter="occupied" aria-pressed="false">Konaklıyor<strong data-count="occupied">{{ room_counts.occupied }}</strong></button>
+      <button type="button" data-filter="dnd" aria-pressed="false">DND<strong data-count="dnd">{{ room_counts.dnd }}</strong></button>
+      <button type="button" data-filter="dirty" aria-pressed="false">Kirli<strong data-count="dirty">0</strong></button>
+      <button type="button" disabled>K. Ödeyecek<strong>0</strong></button>
+      <button type="button" disabled>VIP<strong>0</strong></button>
+      <button type="button" disabled>Satışa Kapalı<strong>0</strong></button>
+      <button type="button" disabled>Bakımda<strong>0</strong></button>
+      <button type="button" disabled>Teknik<strong>0</strong></button>
+    </div>
+    <div class="room-filter-stats">
+      <button type="button" data-filter="all" aria-pressed="false">Toplam Oda<strong data-count="all">{{ room_counts.all }}</strong><span aria-hidden="true">⌄</span></button>
+      <button type="button" data-filter="vacant" aria-pressed="false">Boş Oda<strong data-count="vacant">{{ room_counts.vacant }}</strong><span aria-hidden="true">⌄</span></button>
+      <button type="button" data-filter="occupied" aria-pressed="false">Dolu Oda<strong data-count="occupied">{{ room_counts.occupied }}</strong><span aria-hidden="true">⌄</span></button>
+      <button type="button" data-filter="dirty" aria-pressed="false">Kirli Oda<strong data-count="dirty">0</strong><span aria-hidden="true">⌄</span></button>
+      <button type="button" disabled>Bakımda Oda<strong>0</strong><span aria-hidden="true">⌄</span></button>
+      <button type="button" data-filter="blocked" aria-pressed="false">Rezervasyon<strong data-count="blocked">{{ room_counts.blocked }}</strong><span aria-hidden="true">⌄</span></button>
+      <button type="button" data-filter="arrivals" aria-pressed="false">Gelenler<strong data-count="arrivals">{{ room_counts.arrivals }}</strong><span aria-hidden="true">⌄</span></button>
+      <button type="button" data-filter="departing" aria-pressed="false">Gidenler<strong data-count="departing">{{ room_counts.departing }}</strong><span aria-hidden="true">⌄</span></button>
+      <button type="button" disabled>Günlük<strong>0</strong><span aria-hidden="true">⌄</span></button>
+      <button type="button" data-filter="blocked" aria-pressed="false">Blokaj<strong data-count="blocked">{{ room_counts.blocked }}</strong><span aria-hidden="true">⌄</span></button>
+      <button type="button" disabled>Bekleme<strong>0</strong><span aria-hidden="true">⌄</span></button>
+    </div>
+  </div>iv>
   <p class="room-filters-note">{% translate "Sayılar iş gününü ve tüm odaları gösterir. — işareti henüz kaydedilmeyen bilgidir." %} {% translate "Diğer işlemlerden sonra Yenile'yi kullanın." %}</p>
   <div class="room-filter-actions"><button type="button" data-clear-filters>{% translate "Filtreleri temizle" %}</button><button type="button" data-refresh-rooms>{% translate "Yenile" %}</button></div>
 </aside>
