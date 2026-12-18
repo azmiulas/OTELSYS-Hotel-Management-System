@@ -221,6 +221,10 @@ def rooms_dashboard(request):
         }
         for room in rooms
     ]
+    for item in room_cards:
+        reservation = item["reservation"]
+        item["room_plan"] = (reservation.room_plans.select_related("room", "folio").filter(room=item["room"], status__in=[ReservationRoomPlan.Status.RESERVED, ReservationRoomPlan.Status.CHECKED_IN]).first() if reservation else None)
+        item["folio"] = item["room_plan"].folio if item["room_plan"] else None
     counts = defaultdict(int)
     for item in room_cards:
         reservation = item["reservation"]
