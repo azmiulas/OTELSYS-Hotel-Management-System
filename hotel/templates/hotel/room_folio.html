@@ -69,9 +69,9 @@
         <div class="folio-field"><b>{% translate "Pansiyon Tip" %}</b><span title="{{ reservation.board }}">{{ reservation.board|default:"—" }}</span></div>
         <div class="folio-field"><b>{% translate "Fiyat" %}</b><span>{{ folio_price|floatformat:2 }} {{ folio_currency }}</span></div>
         <div class="folio-field"><b>{% translate "Kaynak" %}</b><span>—</span></div>
-        <div class="folio-field"><b>{% translate "Gecelik" %}</b><span>{{ reservation.price|floatformat:2 }} {{ reservation.currency }}</span></div>
+        <div class="folio-field"><b>{% translate "Gecelik" %}</b><span>{{ folio_price|floatformat:2 }} {{ folio_currency }}</span></div>
         <div class="folio-field"><b>{% translate "Kur" %}</b><span>{% if reservation.currency == "TRY" %}1{% else %}{{ reservation.exchange_rate|default:"—" }}{% endif %}</span></div>
-        <div class="folio-field"><b>{% translate "Folyo No" %}</b><span>—</span></div>
+        <div class="folio-field"><b>{% translate "Folyo No" %}</b><span>{% if room_plan %}{{ reservation.reservation_id }}-{{ room_plan.room_order|stringformat:"02d" }}{% else %}—{% endif %}</span></div>
         <div class="folio-field"><b>Check-in</b><span>{{ reservation.check_in|date:"d.m.Y" }}</span></div>
         <div class="folio-field"><b>{% translate "Bakiye" %}</b><span class="balance">{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
         <div class="folio-field"><b>Checkout</b>{% if folio_form %}<label class="sr-only" for="{{ folio_form.check_out.id_for_label }}">{% translate "Yeni çıkış tarihi" %}</label>{{ folio_form.check_out }}{% else %}<span>{{ reservation.check_out|date:"d.m.Y" }}</span>{% endif %}</div>
