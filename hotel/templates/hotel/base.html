@@ -80,7 +80,7 @@
           <li aria-disabled="true">{% translate "Folyo Arama" %}</li>
           <li aria-disabled="true">{% translate "Folyo Hareketleri" %}</li>
           <li aria-disabled="true">{% translate "Açık Provizyonlar" %}</li>
-          <li class="menu-separator" aria-disabled="true">{% translate "Fatura Arama" %}</li>
+          <li class="menu-separator submenu-link"><a href="{% url 'invoice_search' %}"{% if request.resolver_match.url_name == "invoice_search" %} aria-current="page"{% endif %}>{% translate "Fatura Arama" %}</a></li>
           <li aria-disabled="true">{% translate "Fatura Hareketleri" %}</li>
           <li class="menu-separator" aria-disabled="true">{% translate "Posting Transfer Kayıtları" %}</li>
           <li aria-disabled="true">{% translate "Posting İptal Hareketleri" %}</li>
