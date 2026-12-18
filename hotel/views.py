@@ -3474,6 +3474,50 @@ def desk_folio_detail(request, folio_id):
     })
 
 
+@login_required
+@require_http_methods(["GET", "POST"])
+def desk_folio_edit(request, folio_id):
+    folio = get_object_or_404(DeskFolio, pk=folio_id)
+    if request.method == "POST":
+        closing_date = parse_date(request.POST.get("closing_date", ""))
+        agency = request.POST.get("agency", "").strip()[:100]
+        branch = request.POST.get("branch", "").strip()[:30]
+        payment_type = request.POST.get("payment_type", "").strip()[:20]
+        credit_type = request.POST.get("credit_type", "").strip()[:20]
+        currency = request.POST.get("currency", "").strip().upper()
+        notes = request.POST.get("notes", "").strip()[:500]
+        valid_sources = {value for value, _label in Reservation.Source.choices}
+        valid_payments = {value for value, _label in Reservation.PaymentType.choices}
+        valid_credits = {value for value, _label in Reservation.CreditType.choices}
+        valid_currencies = {value for value, _label in CURRENCY_CHOICES}
+        if not closing_date or closing_date < folio.opening_date:
+            messages.error(request, _("Kapanış tarihi açılış tarihinden önce olamaz."))
+        elif branch and branch not in valid_sources:
+            messages.error(request, _("Geçersiz şube/kaynak seçimi."))
+        elif payment_type and payment_type not in valid_payments:
+            messages.error(request, _("Geçersiz ödeme tipi."))
+        elif credit_type and credit_type not in valid_credits:
+            messages.error(request, _("Geçersiz kredi tipi."))
+        elif currency not in valid_currencies:
+            messages.error(request, _("Geçersiz döviz seçimi."))
+        else:
+            folio.closing_date = closing_date
+            folio.agency = agency
+            folio.branch = branch
+            folio.payment_type = payment_type
+            folio.credit_type = credit_type
+            folio.currency = currency
+            folio.notes = notes
+            folio.description = (notes[:100] or folio.description)
+            folio.save(update_fields=[
+                "closing_date", "agency", "branch", "payment_type",
+                "credit_type", "currency", "notes", "description",
+            ])
+            messages.success(request, _("Desk folyo bilgileri güncellendi."))
+        return redirect("desk_folio_detail", folio_id=folio.pk)
+    return redirect("desk_folio_detail", folio_id=folio.pk)
+
+
 def active_folios(request):
     """Show active folios; log the full traceback if this view fails."""
     try:
