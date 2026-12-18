@@ -3371,83 +3371,88 @@ def _room_report_location(room):
 
 
 def active_folios(request):
-    """Show the current business day's desk folios and active reservation folios."""
-    business_day = current_business_day()
-    reservations = Reservation.objects.filter(
-        check_out__gte=business_day.date,
-        status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
-    ).select_related("room").prefetch_related(
-        "room_plans__room", "additional_room_assignments__room",
-    ).order_by("reservation_id", "pk")
-    rows = []
-    from .folio_services import master_folio_balance
-    from .models import ReservationFolio
-    for reservation in reservations:
-        assigned_rooms = list(reservation.assigned_rooms)
-        plans = list(
-            reservation.room_plans.filter(room_id__isnull=False).select_related("room").order_by("position")
-        )
-        description = f"{reservation.guest_first_name} {reservation.guest_last_name}".strip()
-        if plans:
-            for plan in plans:
-                room_folio, _ = reservation.folios.get_or_create(
-                    kind=ReservationFolio.Kind.ROOM,
-                    room_plan=plan,
-                    defaults={"agency": reservation.agency},
-                )
+    """Show active folios; log the full traceback if this view fails."""
+    try:
+        """Show the current business day's desk folios and active reservation folios."""
+        business_day = current_business_day()
+        reservations = Reservation.objects.filter(
+            check_out__gte=business_day.date,
+            status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
+        ).select_related("room").prefetch_related(
+            "room_plans__room", "additional_room_assignments__room",
+        ).order_by("reservation_id", "pk")
+        rows = []
+        from .folio_services import master_folio_balance
+        from .models import ReservationFolio
+        for reservation in reservations:
+            assigned_rooms = list(reservation.assigned_rooms)
+            plans = list(
+                reservation.room_plans.filter(room_id__isnull=False).select_related("room").order_by("position")
+            )
+            description = f"{reservation.guest_first_name} {reservation.guest_last_name}".strip()
+            if plans:
+                for plan in plans:
+                    room_folio, _ = reservation.folios.get_or_create(
+                        kind=ReservationFolio.Kind.ROOM,
+                        room_plan=plan,
+                        defaults={"agency": reservation.agency},
+                    )
+                    rows.append({
+                        "reservation": reservation,
+                        "folio_number": room_folio.folio_number,
+                        "folio_type": "ODA",
+                        "description": description,
+                        "room_names": plan.room.number,
+                        "check_in": plan.effective_check_in,
+                        "check_out": plan.effective_check_out,
+                        "room_count": 1,
+                        "balance": room_plan_balance(plan),
+                        "url": f"{reverse('room_folio', args=[reservation.pk])}?room_plan={plan.pk}",
+                    })
+            else:
                 rows.append({
                     "reservation": reservation,
-                    "folio_number": room_folio.folio_number,
+                    "folio_number": f"{reservation.reservation_id}-01",
                     "folio_type": "ODA",
                     "description": description,
-                    "room_names": plan.room.number,
-                    "check_in": plan.effective_check_in,
-                    "check_out": plan.effective_check_out,
-                    "room_count": 1,
-                    "balance": room_plan_balance(plan),
-                    "url": f"{reverse('room_folio', args=[reservation.pk])}?room_plan={plan.pk}",
+                    "room_names": ", ".join(room.number for room in assigned_rooms),
+                    "check_in": reservation.check_in,
+                    "check_out": reservation.check_out,
+                    "room_count": len(assigned_rooms) or reservation.room_count,
+                    "balance": reservation_balance(reservation),
+                    "url": reverse("room_folio", args=[reservation.pk]),
                 })
-        else:
-            rows.append({
-                "reservation": reservation,
-                "folio_number": f"{reservation.reservation_id}-01",
-                "folio_type": "ODA",
-                "description": description,
-                "room_names": ", ".join(room.number for room in assigned_rooms),
-                "check_in": reservation.check_in,
-                "check_out": reservation.check_out,
-                "room_count": len(assigned_rooms) or reservation.room_count,
-                "balance": reservation_balance(reservation),
-                "url": reverse("room_folio", args=[reservation.pk]),
-            })
-
-        master, master_created = reservation.folios.get_or_create(
-            kind=ReservationFolio.Kind.MASTER,
-            defaults={"room_plan": None, "agency": reservation.agency},
-        )
-        if master and (reservation.room_count > 1 or len(plans) > 1):
-            rows.append({
-                "reservation": reservation,
-                "folio_number": master.folio_number,
-                "folio_type": "MASTER",
-                "description": description,
-                "room_names": ", ".join(room.number for room in assigned_rooms),
-                "check_in": reservation.check_in,
-                "check_out": reservation.check_out,
-                "room_count": len(assigned_rooms) or reservation.room_count,
-                "balance": master_folio_balance(master),
-                "url": f"{reverse('room_folio', args=[reservation.pk])}?folio=master",
-            })
-    desk_folios = [
-        {"number": "1-00", "description": _("Peşin Folyo")},
-        {"number": "2-00", "description": _("Telefon Folyo")},
-    ]
-    return render(request, "hotel/active_folios.html", {
-        "business_day": business_day,
-        "desk_folios": desk_folios,
-        "folio_rows": rows,
-    })
-
+    
+            master, master_created = reservation.folios.get_or_create(
+                kind=ReservationFolio.Kind.MASTER,
+                defaults={"room_plan": None, "agency": reservation.agency},
+            )
+            if master and (reservation.room_count > 1 or len(plans) > 1):
+                rows.append({
+                    "reservation": reservation,
+                    "folio_number": master.folio_number,
+                    "folio_type": "MASTER",
+                    "description": description,
+                    "room_names": ", ".join(room.number for room in assigned_rooms),
+                    "check_in": reservation.check_in,
+                    "check_out": reservation.check_out,
+                    "room_count": len(assigned_rooms) or reservation.room_count,
+                    "balance": master_folio_balance(master),
+                    "url": f"{reverse('room_folio', args=[reservation.pk])}?folio=master",
+                })
+        desk_folios = [
+            {"number": "1-00", "description": _("Peşin Folyo")},
+            {"number": "2-00", "description": _("Telefon Folyo")},
+        ]
+        return render(request, "hotel/active_folios.html", {
+            "business_day": business_day,
+            "desk_folios": desk_folios,
+            "folio_rows": rows,
+        })
+    
+    except Exception:
+        logger.exception("ACTIVE_FOLIOS_FAILURE path=%s", request.path)
+        raise
 
 @login_required
 @require_GET
