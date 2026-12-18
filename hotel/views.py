@@ -7007,6 +7007,7 @@ def night_audit(request):
                     )
                     day.date += timedelta(days=1)
                     day.save(update_fields=["date"])
+                    ensure_daily_desk_folios(day.date)
                     messages.success(request, _("%(date)s gün sonu tamamlandı.") % {"date": audit.date.strftime("%d.%m.%Y")})
                     return redirect("night_audit")
                 messages.error(request, _("Geçersiz gün sonu işlemi."))
