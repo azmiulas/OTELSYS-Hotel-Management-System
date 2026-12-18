@@ -49,10 +49,129 @@
     <nav class="workspace-flow" aria-label="{% translate 'Çalışma alanı menüsü' %}">
       <div class="workspace-primary-row" aria-label="{% translate 'Ana modüller' %}">
       <details class="workspace-submenu sales-menu">
-        <summary{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v4c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 9v4c0 1.7 3.6 3 8 3s8-1.3 8-3V9M4 13v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4"/></svg></span> {% translate "Kasa" %}</a>
+        <summary{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 20.5V3.5M3 20.5h18"/><path d="M6 16v-4h3v4M11 16V8h3v8M16 16V4h3v12"/></svg></span> {% translate "Satış" %}</summary>
+        <ul class="workspace-submenu-options" aria-label="{% translate 'Satış' %}">
+          <li class="submenu-link"><a href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %} <span>(CTRL+F)</span></a></li>
+        </ul>
+      </details>
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.8 7.1-4.4M8.4 13.2l7.1 4.4"/></svg></span> {% translate "Kanal Yönetimi" %}</button>
+      <details class="workspace-submenu">
+        <summary><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17.5h18M5 17.5v-1.2a7 7 0 0 1 14 0v1.2M2 17.5h20v2H2z"/><path d="M9 8.8a3 3 0 0 1 6 0"/></svg></span> {% translate "Ön Büro" %}</summary>
+        <ul class="workspace-submenu-options" aria-label="{% translate 'Ön Büro' %}">
+          <li class="submenu-link"><a target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18V7h3v6h15v5H3zM6 10a2.5 2.5 0 0 1 2.5-2.5H12a3 3 0 0 1 3 3V13M3 18v2m18-2v2"/></svg></span> {% translate "Oda Planı" %} <span>(CTRL+O)</span></a></li>
+          <li class="menu-separator submenu-link"><a href="{% url 'room_block' %}"{% if request.resolver_match.url_name == "room_block" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/><circle cx="12" cy="15" r="1.2"/><path d="M12 16.2v2"/></svg></span> {% translate "Blokaj" %} <span>(CTRL+B)</span></a></li>
+          <li class="menu-separator submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=staying">{% translate "Mevcut Odalar" %}</a></li>
+          <li class="submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=arrivals">{% translate "Gelecek Odalar" %}</a></li>
+          <li class="menu-separator submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=departed">{% translate "Checkoutlar" %}</a></li>
+          <li class="submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=departing">{% translate "Gidecek Odalar" %}</a></li>
+          <li class="menu-separator submenu-link"><a href="{% url 'room_block' %}">{% translate "Otel Durum" %}</a></li>
+          <li class="menu-separator" aria-disabled="true">{% translate "Emanetler" %}</li>
+          <li aria-disabled="true">{% translate "Kayıp Bulundu" %}</li>
+          <li class="menu-separator submenu-link"><a href="{% url 'reservation_search_popup' %}?tab=staying">{% translate "İçerdekiler Listesi" %}</a></li>
+          <li><a data-customer-shortcut target="_blank" rel="noopener" href="{% url 'customer_search' %}">{% translate "Kayıtlı Müşteriler" %} <span>(CTRL+M)</span></a></li>
+          <li class="menu-separator" aria-disabled="true">{% translate "Müşteri Görüşme" %}</li>
+        </ul>
+      </details>
+      <details class="workspace-submenu housekeeping-menu">
+        <summary{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 20 7.8-7.8M13.8 10.2l5.8-5.8 2.1 2.1-5.8 5.8M3.5 5.5l5 5 2-2-5-5z"/><path d="m12.5 12.5 6 6M17 20l3-3"/></svg></span> {% translate "Oda Bakım" %}</summary>
+        <ul class="workspace-submenu-options" aria-label="{% translate 'Oda Bakım' %}">
+          <li class="submenu-link"><a target="_blank" rel="noopener" href="{% url 'housekeeping' %}"{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>{% translate "Oda Temizlik" %}</a></li>
+          <li aria-disabled="true">{% translate "Housekeeper Kontrol" %}</li>
+          <li class="submenu-link"><a href="{% url 'work_orders' %}">{% translate "İş Emirleri" %}</a></li>
+        </ul>
+      </details>
+      <a data-cash-modal href="{% url 'cash_dashboard' %}?modal=1"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="11" cy="5" rx="7.5" ry="3"/><path d="M3.5 5v3.8c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V5M3.5 9v3.8c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V9"/><path d="M7 16.2c1.2.5 2.8.8 4.5.8 4.1 0 7.5-1.3 7.5-3V10M7 19c1.2.5 2.8.8 4.5.8 4.1 0 7.5-1.3 7.5-3v-3"/></svg></span> {% translate "Kasa" %}</a>
       <details class="workspace-submenu transactions-menu">
-        <summary><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v4c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 9v4c0 1.7 3.6 3 8 3s8-1.3 8-3V9M4 13v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4"/></svg></span> {% translate "Kasa" %}</a>
-      <a class="workspace-tab" href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v4c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 9v4c0 1.7 3.6 3 8 3s8-1.3 8-3V9M4 13v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4"/></svg></span> {% translate "Kasa" %}</strong><button type="button" data-cash-close aria-label="{% translate 'Kapat' %}">×</button></div>
+        <summary><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4"/></svg></span> {% translate "Hareketler" %}</summary>
+        <ul class="workspace-submenu-options" aria-label="{% translate 'Hareketler' %}">
+          <li aria-disabled="true">{% translate "Folyo Arama" %}</li>
+          <li aria-disabled="true">{% translate "Folyo Hareketleri" %}</li>
+          <li aria-disabled="true">{% translate "Açık Provizyonlar" %}</li>
+          <li class="menu-separator submenu-link"><a href="{% url 'invoice_search' %}"{% if request.resolver_match.url_name == "invoice_search" %} aria-current="page"{% endif %}>{% translate "Fatura Arama" %}</a></li>
+          <li aria-disabled="true">{% translate "Fatura Hareketleri" %}</li>
+          <li class="menu-separator" aria-disabled="true">{% translate "Posting Transfer Kayıtları" %}</li>
+          <li aria-disabled="true">{% translate "Posting İptal Hareketleri" %}</li>
+          <li class="menu-separator" aria-disabled="true">{% translate "Checkout Gerialma Hareketleri" %}</li>
+          <li class="menu-separator" aria-disabled="true">{% translate "Oda Bağlama Kayıtları" %}</li>
+          <li aria-disabled="true">{% translate "Oda/Folyo Transfer Hareketleri" %}</li>
+          <li aria-disabled="true">{% translate "Oda Müşteri Değiştirme Hareketleri" %}</li>
+          <li class="menu-separator submenu-link"><a href="{% url 'activity_log' %}?period=all">{% translate "Log Kayıtları" %}</a></li>
+        </ul>
+      </details>
+      <a target="_blank" rel="noopener" href="{% url 'night_audit' %}"{% if request.resolver_match.url_name == "night_audit" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M8 2.5v4M16 2.5v4M3 9h18M7 12.5h2m3 0h2m3 0h2M7 16.5h2m3 0h2m3 0h2"/></svg></span> {% translate "Gün Sonu" %}</a>
+      <details class="workspace-submenu reports-menu">
+        <summary{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21V3"/><rect x="6" y="12" width="3" height="9" rx=".5"/><rect x="11" y="8" width="3" height="13" rx=".5"/><rect x="16" y="3" width="3" height="18" rx=".5"/></svg></span> {% translate "Raporlar" %}</summary>
+        <ul class="workspace-submenu-options" aria-label="{% translate 'Raporlar' %}">
+          <li class="submenu-link"><a href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21V3"/><rect x="6" y="12" width="3" height="9" rx=".5"/><rect x="11" y="8" width="3" height="13" rx=".5"/><rect x="16" y="3" width="3" height="18" rx=".5"/></svg></span> {% translate "Raporlar" %} <span>(CTRL+R)</span></a></li>
+          <li class="submenu-link"><a href="{% url 'reports' %}?report=housekeeping">{% translate "Housekeeping Raporu" %}</a></li>
+          <li class="submenu-link"><a href="{% url 'activity_log' %}"{% if request.resolver_match.url_name == "activity_log" %} aria-current="page"{% endif %}>{% translate "Log Kayıtları" %}</a></li>
+          <li aria-disabled="true">{% translate "Cost & Pos Raporları" %}</li>
+        </ul>
+      </details>
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="14" rx="2"/><path d="M8 7V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V7M2.5 12h19M10 12v2h4v-2"/></svg></span> {% translate "Araçlar" %}</button>
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1.5A5.5 5.5 0 0 1 7.5 14h3a5.5 5.5 0 0 1 5.5 5.5V21M16 4.5a4 4 0 0 1 0 7.5m2 2a5.5 5.5 0 0 1 4 5.3V21"/></svg></span> {% translate "Cari" %}</button>
+      <a target="_blank" rel="noopener" href="{% url 'help_assistant' %}"{% if request.resolver_match.url_name == "help_assistant" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.6 9a2.5 2.5 0 1 1 4.5 1.5c-1.2 1-2.1 1.5-2.1 3M12 17.5h.01"/></svg></span> {% translate "Yardım" %}</a>
+      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg></span> {% translate "Menü" %}</button>
+      </div>
+      <div class="workspace-module-row" aria-label="{% translate 'Ön büro modülleri' %}">
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18V7h3v6h15v5H3zM6 10a2.5 2.5 0 0 1 2.5-2.5H12a3 3 0 0 1 3 3V13M3 18v2m18-2v2"/></svg></span> {% translate "Oda Planı" %}</a>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'guests_dashboard' %}"{% if request.resolver_match.url_name == "guests_dashboard" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5"/><path d="M2.5 20v-1.2A5.8 5.8 0 0 1 8.3 13h1.4a5.8 5.8 0 0 1 5.8 5.8V20zM16 4.2a3.4 3.4 0 0 1 0 6.6M17 13a5.5 5.5 0 0 1 4.5 5.4V20"/></svg></span> {% translate "Misafirler" %}</a>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M8 2.5v4M16 2.5v4M3 9h18m-13 5 2.5 2.5 6-6"/></svg></span> {% translate "Rezervasyon" %}</a>
+      <a class="workspace-tab" href="{% url 'room_block' %}"{% if request.resolver_match.url_name == "room_block" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/><circle cx="12" cy="15" r="1.2"/><path d="M12 16.2v2"/></svg></span> {% translate "Blokaj" %}</a>
+      <button class="workspace-tab" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 3.5h2l2.3 12.1a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1.2"/><circle cx="18" cy="21" r="1.2"/></svg></span> {% translate "Satışlar" %}</button>
+      <a class="workspace-tab" target="_blank" rel="noopener" href="{% url 'active_folios' %}"{% if request.resolver_match.url_name == "active_folios" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="2.5" width="18" height="19" rx="1.8"/><path d="M7 7h10M7 11h10M7 15h10M7 18h6"/></svg></span> {% translate "Aktif Folyolar" %}</a>
+      <a class="workspace-tab" data-cash-modal href="{% url 'cash_dashboard' %}?modal=1"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="11" cy="5" rx="7.5" ry="3"/><path d="M3.5 5v3.8c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V5M3.5 9v3.8c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V9"/><path d="M7 16.2c1.2.5 2.8.8 4.5.8 4.1 0 7.5-1.3 7.5-3V10M7 19c1.2.5 2.8.8 4.5.8 4.1 0 7.5-1.3 7.5-3v-3"/></svg></span> {% translate "Kasa" %}</a>
+      <a class="workspace-tab" href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21V3"/><rect x="6" y="12" width="3" height="9" rx=".5"/><rect x="11" y="8" width="3" height="13" rx=".5"/><rect x="16" y="3" width="3" height="18" rx=".5"/></svg></span> {% translate "Raporlar" %}</a>
+      </div>
+      <div class="workspace-actions-row" aria-label="{% translate 'Hızlı işlemler' %}">
+    {% if request.resolver_match.url_name == "cash_dashboard" %}
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Yeni Fiş" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Düzenle" %}</button>
+      <a class="workspace-operation" href="">{% translate "Yenile" %}</a>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Döviz Alış" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Döviz Satış" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kasa Raporu" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kasa Durum" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8"/><path d="m16 3 5 5M8 16l1-4 8.5-8.5 4 4L13 16z"/></svg></span> {% translate "Not" %}</button>
+      <a class="workspace-operation" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
+    {% elif request.resolver_match.url_name == "desk_folio_detail" %}
+      <button class="workspace-operation" type="button" data-desk-movement="debit">Posting</button>
+      <button class="workspace-operation" type="button" data-desk-movement="credit"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/></svg></span> {% translate "Ödeme" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Desk folyosunda oda checkout işlemi yoktur.' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5m4-4-5-5 5-5m-5 5h12.5"/></svg></span> {% translate "Checkout" %}</button>
+      <button class="workspace-operation" type="button" disabled>{% translate "Folyo İşlem" %}</button>
+      <button class="workspace-operation" type="button" disabled>{% translate "Folyo" %}</button>
+      <button class="workspace-operation" type="button" disabled>{% translate "Fatura" %}</button>
+      <button class="workspace-operation" type="button" disabled>{% translate "Düzenle" %}</button>
+      <a class="workspace-operation" href="{% url 'active_folios' %}">{% translate "Kapat" %}</a>
+    {% elif request.resolver_match.url_name != "room_folio" and request.resolver_match.url_name != "reservation_create" and request.resolver_match.url_name != "reservation_screen" and request.resolver_match.url_name != "reservation_plan" %}
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1.5A6.5 6.5 0 0 1 8.5 13h1A6.5 6.5 0 0 1 16 19.5V21M19 8v8m-4-4h8"/></svg></span> {% translate "Walkin" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5m-4-4 5-5-5-5m5 5H2.5"/></svg></span> {% translate "Checkin" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5m4-4-5-5 5-5m-5 5h12.5"/></svg></span> {% translate "Checkout" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m13.5 2.5-9 11h7l-1 8 9-12h-7z"/></svg></span> {% translate "Hızlı Check-in" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10h.01"/></svg></span> {% translate "Rezervasyon Bilgisi" %}</button>
+      {% if request.resolver_match.url_name == "rooms" %}<button class="workspace-operation" type="button" data-posting-shortcut data-unavailable-title="{% translate 'Seçilen odada check-in yapılmış konaklama yok' %}" disabled title="{% translate 'Check-in yapılmış bir oda seçin' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></svg></span> {% translate "Posting" %}</button>{% elif reservation.status == "Check-in" %}<a class="workspace-operation" data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' reservation.pk %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></svg></span> {% translate "Posting" %}</a>{% else %}<a class="workspace-operation" href="{% url 'room_posting_select' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></svg></span> {% translate "Posting" %}</a>{% endif %}
+      {% if request.resolver_match.url_name == "rooms" %}<a class="workspace-operation" data-payment-shortcut data-unavailable-title="{% translate 'Ödeme için önce rezervasyonlu bir oda seçin' %}" href="#" aria-disabled="true" tabindex="-1"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/></svg></span> {% translate "Ödeme" %}</a>{% elif reservation %}<a class="workspace-operation" data-payment-modal data-modal-title="{% translate 'Ödeme penceresi' %}" href="{% url 'room_payment' reservation.pk %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/></svg></span> {% translate "Ödeme" %}</a>{% else %}<button class="workspace-operation" type="button" disabled title="{% translate 'Önce bir rezervasyon seçin' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/></svg></span> {% translate "Ödeme" %}</button>{% endif %}
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8h18m-4-4 4 4-4 4M21 16H3m4-4-4 4 4 4"/></svg></span> {% translate "Oda Değiştir" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="2.5" width="18" height="19" rx="1.8"/><path d="M7 7h10M7 11h10M7 15h10M7 18h6"/></svg></span> {% translate "Oda Detay" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></span> {% translate "Oda Mesaj" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg></span> {% translate "Filtre" %}</button>
+      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8"/><path d="m16 3 5 5M8 16l1-4 8.5-8.5 4 4L13 16z"/></svg></span> {% translate "Not" %}</button>
+    {% endif %}
+      </div>
+    </nav>
+    {% include "hotel/language_switch.html" with switch_class="drawer-language" %}
+    <div class="drawer-account"><span>{{ request.user.get_username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış yap" %}</button></form></div>
+    </div>
+  </div>
+  {% endif %}
+  <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'room_invoice' %} invoice-page{% elif request.resolver_match.url_name == 'room_block' %} room-block-page{% elif request.resolver_match.url_name == 'room_transfer' %} room-transfer-page{% elif request.resolver_match.url_name == 'reservation_day_list' %} reservation-day-main{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' or request.resolver_match.url_name == 'reservation_edit' %} reservation-entry-page{% elif request.resolver_match.url_name == 'guests_dashboard' %} guests-page{% endif %}">
+    {% if messages %}
+      <div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <dialog class="cash-dialog" data-cash-dialog aria-label="{% translate 'Kasa' %}">
+    <div class="cash-dialog-bar"><strong><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="11" cy="5" rx="7.5" ry="3"/><path d="M3.5 5v3.8c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V5M3.5 9v3.8c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V9"/><path d="M7 16.2c1.2.5 2.8.8 4.5.8 4.1 0 7.5-1.3 7.5-3V10M7 19c1.2.5 2.8.8 4.5.8 4.1 0 7.5-1.3 7.5-3v-3"/></svg></span> {% translate "Kasa" %}</strong><button type="button" data-cash-close aria-label="{% translate 'Kapat' %}">×</button></div>
     <iframe title="{% translate 'Kasa' %}" data-cash-frame></iframe>
   </dialog>
   <dialog class="shared-confirmation" data-shared-confirmation aria-labelledby="shared-confirmation-title" aria-describedby="shared-confirmation-message">
