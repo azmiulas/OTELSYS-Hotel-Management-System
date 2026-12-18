@@ -113,19 +113,6 @@
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kasa Durum" %}</button>
       <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Not" %}</button>
       <a class="workspace-operation" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
-    {% elif request.resolver_match.url_name != "room_folio" and request.resolver_match.url_name != "reservation_create" and request.resolver_match.url_name != "reservation_screen" and request.resolver_match.url_name != "reservation_plan" %}
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Walk-in" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Check-in" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Checkout" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Hızlı Check-in" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Rezervasyon Bilgisi" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Posting" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Ödeme" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Değiştir" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Detay" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Oda Mesajı" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Filtre" %}</button>
-      <button class="workspace-operation" type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Not" %}</button>
     {% endif %}
     </nav>
     <p class="workspace-note">{% translate "Soluk görünen menüler henüz kullanıma açık değil." %}</p>
