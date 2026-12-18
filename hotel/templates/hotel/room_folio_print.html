@@ -10,7 +10,7 @@
     <strong>{% translate "Folyo Görüntüleme" %}</strong>
     <div class="folio-print-actions">
       <button type="button" onclick="window.print()">{% translate "Yazdır" %}</button>
-      <a href="{% url 'room_folio' reservation.pk %}">{% translate "Folyo Ekranına Dön" %}</a>
+      <a href="{% if room_plan %}{% url 'room_plan_folio' room_plan.pk %}{% else %}{% url 'room_folio' reservation.pk %}{% endif %}">{% translate "Folyo Ekranına Dön" %}</a>
       <a href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
     </div>
   </header>
@@ -25,7 +25,7 @@
           <p><b>{% translate "Rezervasyon sahibi:" %}</b> {{ reservation.guest_name }}</p>
           <p><b>{% translate "Misafirler:" %}</b> {% for guest in guests %}{{ guest.first_name }} {{ guest.last_name }}{% if not forloop.last %}, {% endif %}{% empty %}{{ reservation.guest_name }}{% endfor %}</p>
           <dl>
-            <dt>{% translate "Oda No" %}</dt><dd>{% if reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</dd>
+            <dt>{% translate "Oda No" %}</dt><dd>{% if room_plan and room_plan.room %}{{ room_plan.room.number }}{% elif reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</dd>
             <dt>{% translate "Blok" %}</dt><dd>—</dd>
             <dt>Check-in</dt><dd>{{ reservation.check_in|date:"d.m.Y" }}{% if reservation.check_in_time %} {{ reservation.check_in_time|time:"H:i" }}{% endif %}</dd>
             <dt>Checkout</dt><dd>{{ reservation.check_out|date:"d.m.Y" }}{% if reservation.check_out_time %} {{ reservation.check_out_time|time:"H:i" }}{% endif %}</dd>
@@ -33,12 +33,13 @@
         </div>
         <div class="print-booking-info">
           <dl>
-            <dt>{% translate "Folyo" %}</dt><dd>{{ reservation.reservation_id }}</dd>
+            <dt>{% translate "Folyo No" %}</dt><dd>{{ folio_record.folio_number|default:"—" }}</dd>
+            <dt>{% translate "Folyo ID" %}</dt><dd>{{ folio_record.pk|default:"—" }}</dd>
             <dt>{% translate "Grup" %}</dt><dd>{{ reservation.get_reservation_group_display|default:"—" }}</dd>
             <dt>{% translate "Rez No" %}</dt><dd>{{ reservation.reservation_id }}</dd>
             <dt>{% translate "Acente" %}</dt><dd>{{ reservation.agency|default:"—" }}</dd>
-            <dt>{% translate "Oda fiyatı" %}</dt><dd>{{ reservation.price|floatformat:2 }} {{ reservation.currency }}</dd>
-            <dt>{% translate "Kişi sayısı" %}</dt><dd>{{ reservation.guest_count }} · {% translate "Çocuk" %}: {{ reservation.children_count }}</dd>
+            <dt>{% translate "Oda fiyatı" %}</dt><dd>{% if room_plan %}{{ room_plan.price|floatformat:2 }} {{ room_plan.currency }}{% else %}{{ reservation.price|floatformat:2 }} {{ reservation.currency }}{% endif %}</dd>
+            <dt>{% translate "Kişi sayısı" %}</dt><dd>{% if room_plan %}{{ room_plan.guest_count }} · {% translate "Çocuk" %}: {{ room_plan.children_count }}{% else %}{{ reservation.guest_count }} · {% translate "Çocuk" %}: {{ reservation.children_count }}{% endif %}</dd>
             <dt>{% translate "Pansiyon" %}</dt><dd>{{ reservation.board|default:"—" }}</dd>
           </dl>
         </div>
