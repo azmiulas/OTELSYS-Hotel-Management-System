@@ -212,7 +212,7 @@
               <thead><tr><th>Oda</th><th>Durum</th><th>Açıklama</th><th>Tip</th><th>Öncelik</th><th>Başlama</th><th>Bitiş</th></tr></thead>
               <tbody>
                 {% for item in maintenance_rows %}
-                <tr><td>{{ item.room.number }}</td><td>{{ item.service_status }}</td><td>{{ item.description }}</td><td>{{ item.work_type }}</td><td>{{ item.priority }}</td><td>{{ item.start_date|date:"d.m.Y" }}</td><td>{{ item.end_date|date:"d.m.Y" }}</td></tr>
+                <tr><td>{{ item.room.number }}</td><td>OOO</td><td>{{ item.description }}</td><td>{{ item.work_type }}</td><td>{{ item.priority }}</td><td>{{ item.start_date|date:"d.m.Y" }}</td><td>{{ item.end_date|date:"d.m.Y" }}</td></tr>
                 {% empty %}<tr class="aston-maintenance-empty"><td colspan="7"></td></tr>{% endfor %}
               </tbody>
             </table>
