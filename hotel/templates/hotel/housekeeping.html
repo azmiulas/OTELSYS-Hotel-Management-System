@@ -32,9 +32,7 @@
       <select name="departure_status"><option value="">Tümü</option><option value="departing" {% if filters.departure_status == "departing" %}selected{% endif %}>Gidecekler</option><option value="departed" {% if filters.departure_status == "departed" %}selected{% endif %}>Gidenler</option><option value="inhouse" {% if filters.departure_status == "inhouse" %}selected{% endif %}>Inhouse</option><option value="inhouse_ex_departing" {% if filters.departure_status == "inhouse_ex_departing" %}selected{% endif %}>Inhouse (Gidecekler Hariç)</option></select>
     </label>
     <fieldset class="housekeeping-report-status"><legend>Durum</legend>
-      <label><input type="checkbox" name="report_status" value="O.O.O" {% if "O.O.O" in report_statuses %}checked{% endif %}> O.O.O</label>
-      <label><input type="checkbox" name="report_status" value="O.O.S" {% if "O.O.S" in report_statuses %}checked{% endif %}> O.O.S</label>
-      <label><input type="checkbox" name="report_status" value="Fark" {% if "Fark" in report_statuses %}checked{% endif %}> Fark</label>
+      <label><input type="checkbox" name="report_status" value="O.O.O" {% if "O.O.O" in report_statuses %}checked{% endif %}> O.O.O · Out Of Order</label>
     </fieldset>
     <div class="housekeeping-filter-actions"><button class="button" type="submit">Görüntüle</button><a class="button secondary" href="{% url 'housekeeping' %}">Temizle</a><button class="button secondary" type="button" data-close-housekeeping-filters>Kapat</button></div>
   </form>
