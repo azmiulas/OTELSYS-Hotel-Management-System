@@ -48,3 +48,211 @@
   body.drawer-opened { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .workspace-navigation { transition: none; } }
+
+
+/* Room dashboard mobile header and two-tier navigation matching the supplied screen */
+.rooms-mobile-navigation { display: none; }
+@media (max-width: 760px) {
+  .rooms-view .topbar {
+    display: grid;
+    grid-template-columns: minmax(108px, 1fr) minmax(0, 1.45fr) auto auto;
+    align-items: center;
+    gap: 6px;
+    min-height: 57px;
+    padding: 5px 9px;
+    border-bottom: 1px solid #d5e3f5;
+    background: linear-gradient(180deg, #f8fbff, #eaf3ff);
+  }
+  .rooms-view .topbar .drawer-open {
+    grid-column: 1;
+    grid-row: 1;
+    width: 27px;
+    height: 34px;
+    min-width: 27px;
+    margin-right: 2px;
+    border-radius: 6px;
+    font-size: 23px;
+  }
+  .rooms-view .topbar .brand {
+    grid-column: 1;
+    grid-row: 1;
+    margin-left: 31px;
+    color: #102b62;
+    font-size: 16px;
+    line-height: 1;
+    letter-spacing: -.055em;
+  }
+  .rooms-view .topbar .brand span {
+    margin-top: 3px;
+    color: #183765;
+    font-size: 8px;
+    letter-spacing: .08em;
+  }
+  .rooms-view .topbar .account {
+    display: contents;
+  }
+  .rooms-view .topbar .business-day-label {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    margin: 0;
+    color: #243957;
+    font-size: 9px;
+    font-weight: 750;
+    line-height: 1.15;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .rooms-view .business-day-date::before {
+    content: "▦";
+    margin-right: 5px;
+    color: #1e4b91;
+    font-size: 14px;
+    vertical-align: -1px;
+  }
+  .rooms-view .business-day-time::before {
+    content: "◷";
+    margin-right: 5px;
+    color: #1e4b91;
+    font-size: 14px;
+    vertical-align: -1px;
+  }
+  .rooms-view .topbar .header-notifications {
+    grid-column: 3;
+    grid-row: 1;
+    position: relative;
+    display: inline-grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    padding: 6px;
+    border: 1px solid #d7e4f4;
+    border-radius: 9px;
+    background: #fff;
+    color: #193b70;
+  }
+  .rooms-view .header-notifications svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .rooms-view .header-notifications i { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border: 1px solid #fff; border-radius: 50%; background: #ed2738; }
+  .rooms-view .topbar .account-user {
+    grid-column: 4;
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 78px;
+    min-height: 34px;
+    padding: 0 7px;
+    overflow: hidden;
+    border: 1px solid #d7e4f4;
+    border-radius: 9px;
+    background: #fff;
+    color: #263e63;
+    font-size: 9px;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rooms-view .account-user-icon { font-size: 15px; }
+  .rooms-view .topbar .header-language,
+  .rooms-view .topbar .account form { display: none; }
+  .rooms-view .workspace-navigation,
+  .rooms-view .workspace-navigation.drawer-visible {
+    position: static;
+    inset: auto;
+    display: block;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    visibility: visible;
+    transform: none;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(180deg, #f4f9ff, #dcecff);
+    box-shadow: none;
+    transition: none;
+  }
+  .rooms-view .workspace-navigation .workspace-inner {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid #c5d9f1;
+    background: transparent;
+  }
+  .rooms-view .rooms-mobile-navigation {
+    display: block;
+    width: 100%;
+    padding: 5px 10px 7px;
+    background: linear-gradient(180deg, #f5f9ff 0%, #e8f2ff 100%);
+  }
+  .rooms-view .rooms-mobile-primary,
+  .rooms-view .rooms-mobile-secondary {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 4px;
+  }
+  .rooms-view .rooms-mobile-primary {
+    padding-bottom: 5px;
+    border-bottom: 1px solid #d4e2f3;
+  }
+  .rooms-view .rooms-mobile-secondary { padding-top: 5px; }
+  .rooms-view .rooms-mobile-navigation a,
+  .rooms-view .rooms-mobile-navigation button {
+    display: flex;
+    min-width: 0;
+    min-height: 48px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    border: 1px solid #d0deef;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #fff 0%, #eaf2ff 100%);
+    color: #263c60;
+    box-shadow: 0 2px 4px rgba(29,64,115,.10);
+    font: 700 8px/1.15 Inter, ui-sans-serif, system-ui, sans-serif;
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rooms-view .rooms-mobile-navigation a[aria-current="page"] {
+    border-color: #1d64d8;
+    background: linear-gradient(180deg, #327ef3 0%, #0752c9 100%);
+    color: #fff;
+    box-shadow: 0 3px 7px rgba(20,80,184,.24);
+  }
+  .rooms-view .rooms-mobile-navigation button:disabled { opacity: 1; }
+  .rooms-view .rooms-mobile-navigation span {
+    display: block;
+    font-size: 17px;
+    line-height: 1;
+  }
+  .rooms-view .workspace-flow,
+  .rooms-view .drawer-heading,
+  .rooms-view .drawer-shortcuts,
+  .rooms-view .workspace-note,
+  .rooms-view .drawer-language,
+  .rooms-view .drawer-account { display: none !important; }
+  .rooms-view .drawer-backdrop { display: none !important; }
+  .rooms-view .rooms-mobile-navigation [data-drawer-open] { cursor: pointer; }
+}
+@media (max-width: 390px) {
+  .rooms-view .topbar { grid-template-columns: minmax(100px, 1fr) minmax(0, 1.35fr) 30px auto; gap: 4px; padding-right: 6px; padding-left: 6px; }
+  .rooms-view .topbar .brand { font-size: 14px; }
+  .rooms-view .topbar .account-user { max-width: 68px; padding: 0 5px; font-size: 8px; }
+  .rooms-view .rooms-mobile-navigation { padding-right: 7px; padding-left: 7px; }
+  .rooms-view .rooms-mobile-primary,
+  .rooms-view .rooms-mobile-secondary { gap: 3px; }
+  .rooms-view .rooms-mobile-navigation a,
+  .rooms-view .rooms-mobile-navigation button { min-height: 45px; font-size: 7px; }
+  .rooms-view .rooms-mobile-navigation span { font-size: 15px; }
+}
