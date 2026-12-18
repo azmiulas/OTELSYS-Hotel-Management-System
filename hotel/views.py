@@ -3390,9 +3390,14 @@ def active_folios(request):
         description = f"{reservation.guest_first_name} {reservation.guest_last_name}".strip()
         if plans:
             for plan in plans:
+                room_folio, _ = reservation.folios.get_or_create(
+                    kind=ReservationFolio.Kind.ROOM,
+                    room_plan=plan,
+                    defaults={"agency": reservation.agency},
+                )
                 rows.append({
                     "reservation": reservation,
-                    "folio_number": f"{reservation.reservation_id}-01",
+                    "folio_number": room_folio.folio_number,
                     "folio_type": "ODA",
                     "description": description,
                     "room_names": plan.room.number,
@@ -3423,7 +3428,7 @@ def active_folios(request):
         if master and (reservation.room_count > 1 or len(plans) > 1):
             rows.append({
                 "reservation": reservation,
-                "folio_number": f"{reservation.reservation_id}-02",
+                "folio_number": master.folio_number,
                 "folio_type": "MASTER",
                 "description": description,
                 "room_names": ", ".join(room.number for room in assigned_rooms),
@@ -5825,7 +5830,7 @@ def folio_preview(request, pk):
         "reservation": reservation,
         "selected_plan": selected_plan,
         "is_master_folio": is_master_folio,
-        "folio_number": f"{reservation.reservation_id}-02" if is_master_folio else f"{reservation.reservation_id}-01",
+        "folio_number": invoice_folio.folio_number if invoice_folio else "",
         "folio_guests": folio_guests,
         "movements": reversed(movements),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
@@ -6179,6 +6184,11 @@ def room_folio(request, pk):
         "balance": balance,
         "selected_plan": selected_plan, "shared_folio": shared_folio, "scope_active": scope_active,
         "master_folio_selected": master_folio_selected, "master_folio": master_folio,
+        "folio_number": (
+            master_folio.folio_number if master_folio_selected and master_folio else
+            selected_plan.folios.filter(kind="room").first().folio_number
+            if selected_plan and selected_plan.folios.filter(kind="room").exists() else ""
+        ),
         "folio_scope_query": (
             (f"room={selected_room.pk}&" if selected_room else "")
             + (f"room_plan={selected_plan.pk}&" if selected_plan else
@@ -6260,7 +6270,9 @@ def room_invoice(request, pk):
     )
     guests = list(reservation.guests.all())
     is_master_folio = request.GET.get("folio") == "master" and reservation.room_count > 1
+    invoice_folio = None
     if is_master_folio:
+        invoice_folio = reservation.folios.filter(kind="master").first()
         _master_folio, movements, _master_balance = master_folio_movements(reservation)
         invoice_payments = [row["payment"] for row in movements if row["kind"] == "payment"]
         audit_postings = [row["posting"] for row in movements if row["kind"] == "posting"]
