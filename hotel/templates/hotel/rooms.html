@@ -23,7 +23,7 @@
       <div class="room-folder-face">
         <div class="room-card-top"><strong>{{ item.room.number }}</strong></div>
         {% if item.has_arrival %}<span class="room-block-marker" aria-label="{% translate 'Bugün için odaya atanmış rezervasyon var' %}">B</span>{% endif %}
-        {% if item.reservation %}<span class="room-guest-count" aria-label="{% blocktranslate count count=item.reservation.guest_count %}{{ count }} kişi{% plural %}{{ count }} kişi{% endblocktranslate %}">{{ item.reservation.guest_count }}</span>{% endif %}
+        {% if item.reservation %}<span class="room-guest-count" aria-label="{% blocktranslate count count=item.reservation.guest_count %}{{ count }} kişi{% plural %}{{ count }} kişi{% endblocktranslate %}"><svg viewBox="0 0 24 18" aria-hidden="true"><circle cx="8" cy="5" r="3"/><circle cx="17" cy="6" r="2.5"/><path d="M2 17v-2.5a6 6 0 0 1 12 0V17zM14 12a4.5 4.5 0 0 1 8 2.5V17h-7"/></svg><span class="room-guest-number">{{ item.reservation.guest_count }}</span></span>{% endif %}
       </div>
     </a>
     {% if item.reservation %}<form hidden aria-hidden="true">{% csrf_token %}</form>
