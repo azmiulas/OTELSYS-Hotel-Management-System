@@ -585,6 +585,7 @@ def housekeeping(request):
             "room_types": sorted({room.room_type for room in rooms}),
             "blocks": sorted({room.block for room in rooms if room.block}),
             "floors": sorted({''.join(c for c in room.number if c.isdigit())[0] for room in rooms if any(c.isdigit() for c in room.number)}),
+            "report_statuses": request.GET.getlist("report_status"),
             "report_total": len(room_rows),
             "report_occupied": sum(row["occupied"] for row in room_rows),
             "report_vacant": sum(not row["occupied"] for row in room_rows),
