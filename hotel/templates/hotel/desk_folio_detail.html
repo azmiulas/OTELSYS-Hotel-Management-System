@@ -1,0 +1,38 @@
+{% extends "hotel/base.html" %}
+{% load i18n %}
+{% block title %}{{ folio.description }} · {{ folio.number }} · OTELSYS{% endblock %}
+{% block content %}
+<section style="max-width:1200px;margin:24px auto;padding:20px;background:#fff;border:1px solid #d8e0e8;border-radius:12px">
+  <header style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+    <div><h1 style="margin:0 0 6px">{{ folio.description }}</h1><p style="margin:0;color:#667085">Folyo {{ folio.number }} · İş günü {{ folio.business_date|date:"d.m.Y" }}</p></div>
+    <a href="{% url 'active_folios' %}">← {% translate "Aktif Folyolar" %}</a>
+  </header>
+  {% if messages %}<div style="margin:16px 0">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+  <div style="display:flex;gap:24px;flex-wrap:wrap;margin:20px 0;padding:14px;background:#f3f6fa;border-radius:8px">
+    <strong>Toplam Posting: {{ debit_total|floatformat:2 }} TL</strong>
+    <strong>Toplam Ödeme: {{ credit_total|floatformat:2 }} TL</strong>
+    <strong>Bakiye: {{ balance|floatformat:2 }} TL</strong>
+  </div>
+  <h2 style="font-size:18px">Yeni Folyo Hareketi</h2>
+  <form method="post" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-bottom:24px">
+    {% csrf_token %}
+    <label>İşlem Türü<select name="direction" style="display:block;width:100%;padding:10px"><option value="debit">Posting / Borç</option><option value="credit">Ödeme / Alacak</option></select></label>
+    <label>Hesap<input name="account" maxlength="100" style="display:block;width:100%;padding:10px" placeholder="Hesap / işlem"></label>
+    <label>Tutar (TL)<input name="amount" inputmode="decimal" required style="display:block;width:100%;padding:10px" placeholder="0,00"></label>
+    <label>Açıklama<input name="description" maxlength="500" style="display:block;width:100%;padding:10px"></label>
+    <button type="submit" style="padding:11px 18px">Kaydet</button>
+  </form>
+  <h2 style="font-size:18px">Folyo Hareketleri</h2>
+  <div style="overflow:auto"><table style="width:100%;border-collapse:collapse">
+    <thead><tr>{% for heading in headings %}<th style="text-align:left;padding:10px;border-bottom:1px solid #ccd5df">{{ heading }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for movement in movements %}<tr>
+      <td style="padding:10px;border-bottom:1px solid #e5e9ef">{{ movement.created_at|date:"d.m.Y H:i" }}</td>
+      <td style="padding:10px;border-bottom:1px solid #e5e9ef">{{ movement.account|default:"—" }}</td>
+      <td style="padding:10px;border-bottom:1px solid #e5e9ef">{{ movement.get_direction_display }}</td>
+      <td style="padding:10px;border-bottom:1px solid #e5e9ef">{{ movement.description|default:"—" }}</td>
+      <td style="padding:10px;border-bottom:1px solid #e5e9ef;text-align:right">{{ movement.amount|floatformat:2 }} TL</td>
+      <td style="padding:10px;border-bottom:1px solid #e5e9ef">{{ movement.created_by.get_username }}</td>
+    </tr>{% empty %}<tr><td colspan="6" style="padding:16px;color:#667085">Henüz folyo hareketi yok.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}
