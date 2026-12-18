@@ -5826,11 +5826,16 @@ def folio_preview(request, pk):
     elif not is_master_folio:
         balance = reservation_balance(reservation)
         folio_guests = reservation.guests.all()
+    preview_folio = (
+        reservation.folios.filter(kind="master").first() if is_master_folio else
+        selected_plan.folios.filter(kind="room").first() if selected_plan else
+        reservation.folios.filter(kind="room").first()
+    )
     return render(request, "hotel/folio_preview.html", {
         "reservation": reservation,
         "selected_plan": selected_plan,
         "is_master_folio": is_master_folio,
-        "folio_number": invoice_folio.folio_number if invoice_folio else "",
+        "folio_number": preview_folio.folio_number if preview_folio else "",
         "folio_guests": folio_guests,
         "movements": reversed(movements),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
