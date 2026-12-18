@@ -156,3 +156,335 @@
   .audit-toolbar { flex-wrap: wrap; }
   .audit-tool-button { padding: 4px 8px; }
 }
+
+
+/* OTELSYS — compact mobile night-audit workspace.
+   Desktop rules above remain unchanged. */
+@media (max-width: 760px) {
+  .night-audit-view { overflow-x: hidden; background: #f4f7fc; }
+  .night-audit-window {
+    min-height: calc(100dvh - 56px);
+    border: 0;
+    border-radius: 0;
+    background: #f5f8fd;
+    color: #14213d;
+    font: 14px Arial, sans-serif;
+    gap: 0;
+  }
+  .audit-date-bar {
+    min-height: 0;
+    padding: 19px 17px 14px;
+    background: transparent;
+    color: #14213d;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .audit-toolbar {
+    min-height: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px 14px;
+    border: 0;
+    background: transparent;
+  }
+  .audit-start-form { display: flex; width: 100%; }
+  .audit-toolbar-spacer { display: none; }
+  .audit-toolbar > .audit-tool-button:not(.audit-tool-primary) { display: none; }
+  .audit-tool-button,
+  .audit-mini-button {
+    min-height: 42px;
+    padding: 10px 14px;
+    border: 1px solid #d8e1ef;
+    border-radius: 12px;
+    background: #fff;
+    color: #203453;
+    font: 600 14px Arial, sans-serif;
+    box-shadow: 0 2px 7px rgba(24, 48, 86, .06);
+    white-space: normal;
+  }
+  .audit-tool-primary {
+    width: 100%;
+    min-height: 58px;
+    border: 0;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #2875ef, #0849b9);
+    color: #fff;
+    font-size: 19px;
+    font-weight: 700;
+    box-shadow: 0 5px 14px rgba(18, 83, 190, .2);
+  }
+  .audit-tool-primary:disabled { opacity: .55; }
+  .audit-action-toolbar {
+    min-height: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 7px;
+    padding: 4px 14px 12px;
+    border: 0;
+    background: transparent;
+    -webkit-overflow-scrolling: touch;
+  }
+  .audit-action-toolbar .audit-tool-button { flex: 0 0 auto; min-width: 0; }
+  .audit-work-area { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+  .audit-categories {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 14px 5px;
+    border: 0;
+    background: transparent;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .audit-categories::-webkit-scrollbar { display: none; }
+  .audit-categories button {
+    flex: 0 0 112px;
+    min-height: 76px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 11px 12px;
+    border: 1px solid #dce5f1;
+    border-radius: 14px;
+    background: #fff;
+    color: #34445f;
+    font: 600 12px/1.25 Arial, sans-serif;
+    box-shadow: 0 2px 6px rgba(24, 48, 86, .05);
+  }
+  .audit-categories button[aria-selected="true"] {
+    border: 1px solid #1762d7;
+    background: linear-gradient(145deg, #2875ef, #0849b9);
+    color: #fff;
+  }
+  .audit-categories button span {
+    min-width: 0;
+    color: inherit;
+    font-size: 21px;
+    font-weight: 700;
+    text-align: left;
+  }
+  .audit-grid-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 0 12px 18px;
+    background: transparent;
+  }
+  .audit-grid-area > section { height: auto; }
+  .audit-grid-area > section[hidden] { display: none !important; }
+  .audit-section-title {
+    margin: 0 0 9px;
+    padding: 4px 3px;
+    background: transparent;
+    color: #172744;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .audit-table-scroll {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .audit-grid,
+  .audit-review-grid {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: transparent;
+    color: #172744;
+    font: 14px Arial, sans-serif;
+  }
+  .audit-grid thead { display: none; }
+  .audit-grid tbody { display: grid; gap: 10px; }
+  .audit-grid tbody tr[data-audit-row],
+  .audit-grid tbody tr:not([data-audit-row]) {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 9px 12px;
+    padding: 13px;
+    border: 1px solid #e0e7f1;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 3px 10px rgba(24, 48, 86, .06);
+  }
+  .audit-grid tbody tr[data-audit-row]::before {
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 0;
+    width: 4px;
+    border-radius: 0 5px 5px 0;
+    background: #2875ef;
+    content: "";
+  }
+  .audit-grid tbody tr[data-audit-row].is-selected {
+    border-color: #2875ef;
+    background: #f1f6ff;
+    color: #172744;
+  }
+  .audit-grid td,
+  .audit-grid th {
+    display: flex;
+    align-items: flex-start;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: 13px/1.35 Arial, sans-serif;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .audit-grid td:first-child,
+  .audit-grid th:first-child {
+    width: auto;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .audit-grid td:first-child { grid-column: 1 / -1; }
+  .audit-grid td:first-child input[type="radio"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #1762d7;
+  }
+  .audit-grid td::before {
+    display: block;
+    flex: 0 0 auto;
+    margin-right: 5px;
+    color: #77849a;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  /* Missing guest / no-show list */
+  [data-audit-panel="missing"] .audit-grid td:nth-child(2)::before { content: "Durum"; }
+  [data-audit-panel="missing"] .audit-grid td:nth-child(3)::before { content: "Rez. No"; }
+  [data-audit-panel="missing"] .audit-grid td:nth-child(4)::before { content: "Misafir"; }
+  [data-audit-panel="missing"] .audit-grid td:nth-child(5)::before { content: "Kişi"; }
+  [data-audit-panel="missing"] .audit-grid td:nth-child(6)::before { content: "Check-in"; }
+  [data-audit-panel="missing"] .audit-grid td:nth-child(7)::before { content: "Check-out"; }
+  [data-audit-panel="missing"] .audit-grid td:nth-child(8)::before { content: "Oda"; }
+  [data-audit-panel="missing"] .audit-grid td:nth-child(9)::before { content: "Şirket"; }
+  /* Checkout list */
+  [data-audit-panel="departures"] .audit-grid td:nth-child(1)::before { content: "Rez. No"; }
+  [data-audit-panel="departures"] .audit-grid td:nth-child(2)::before { content: "Misafir"; }
+  [data-audit-panel="departures"] .audit-grid td:nth-child(3)::before { content: "Check-in"; }
+  [data-audit-panel="departures"] .audit-grid td:nth-child(4)::before { content: "Check-out"; }
+  [data-audit-panel="departures"] .audit-grid td:nth-child(5)::before { content: "Oda"; }
+  [data-audit-panel="departures"] .audit-grid td:nth-child(6) { grid-column: 1 / -1; flex-wrap: wrap; gap: 7px; }
+  [data-audit-panel="departures"] .audit-grid td:nth-child(6)::before { content: "İşlem"; }
+  /* Problems tables */
+  [data-audit-panel="problems"] .audit-grid td:nth-child(2)::before { content: "Folyo"; }
+  [data-audit-panel="problems"] .audit-grid td:nth-child(3)::before { content: "Oda"; }
+  [data-audit-panel="problems"] .audit-grid td:nth-child(4)::before { content: "Açıklama"; }
+  [data-audit-panel="problems"] .audit-grid td:nth-child(5)::before { content: "Eksik bilgi"; }
+  [data-audit-panel="problems"] .audit-grid td:nth-child(6) { grid-column: 1 / -1; flex-wrap: wrap; gap: 7px; }
+  [data-audit-panel="problems"] .audit-grid td:nth-child(6)::before { content: "İşlem"; }
+  [data-audit-panel="problems"] .audit-grid td:only-child { grid-column: 1 / -1; justify-content: center; }
+  [data-audit-panel="problems"] .audit-category-toolbar {
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 0 0 10px;
+    background: transparent;
+  }
+  [data-audit-panel="problems"] .audit-notice,
+  .audit-review-banner {
+    margin: 8px 0;
+    padding: 12px;
+    border: 1px solid #f0d9a9;
+    border-radius: 12px;
+    background: #fff8e9;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  /* Price and printed-price lists */
+  [data-audit-panel="rates"] .audit-grid td:nth-child(1)::before { content: "Rez. No"; }
+  [data-audit-panel="rates"] .audit-grid td:nth-child(2)::before { content: "Misafir"; }
+  [data-audit-panel="rates"] .audit-grid td:nth-child(3)::before { content: "Oda tipi"; }
+  [data-audit-panel="rates"] .audit-grid td:nth-child(4)::before { content: "Döviz"; }
+  [data-audit-panel="rates"] .audit-grid td:nth-child(5)::before { content: "Gecelik"; }
+  [data-audit-panel="rates"] .audit-grid td:nth-child(6)::before { content: "Toplam"; }
+  [data-audit-panel="printed"] .audit-grid td:nth-child(1)::before { content: "Tarih"; }
+  [data-audit-panel="printed"] .audit-grid td:nth-child(2)::before { content: "Rez. No"; }
+  [data-audit-panel="printed"] .audit-grid td:nth-child(3)::before { content: "Misafir"; }
+  [data-audit-panel="printed"] .audit-grid td:nth-child(4)::before { content: "Oda"; }
+  [data-audit-panel="printed"] .audit-grid td:nth-child(5)::before { content: "Döviz"; }
+  [data-audit-panel="printed"] .audit-grid td:nth-child(6)::before { content: "Fiyat"; }
+  [data-audit-panel="printed"] .audit-grid td:nth-child(7)::before { content: "Tutar TL"; }
+  .audit-grid input[type="number"],
+  .audit-inline-form input {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    border: 1px solid #d5deeb;
+    border-radius: 9px;
+    font-size: 15px;
+  }
+  .audit-inline-form { display: flex; flex-wrap: wrap; width: 100%; gap: 7px; }
+  .audit-mini-button { min-height: 36px; border-radius: 9px; }
+  .audit-empty { min-height: 48px !important; color: #62718a; text-align: center !important; }
+  /* Review stage: convert the wide 12-column table into readable cards. */
+  .audit-review-area { min-height: 0; }
+  .audit-review-grid tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 13px;
+    border: 1px solid #e0e7f1;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 3px 10px rgba(24, 48, 86, .06);
+  }
+  .audit-review-grid td { display: block; min-height: 0; padding: 2px 0; }
+  .audit-review-grid td::before {
+    display: block;
+    margin-bottom: 4px;
+    color: #77849a;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .audit-review-grid td:nth-child(1)::before { content: "Posting Folyo"; }
+  .audit-review-grid td:nth-child(2)::before { content: "Oda Folyo"; }
+  .audit-review-grid td:nth-child(3)::before { content: "Oda tipi / adet"; }
+  .audit-review-grid td:nth-child(4)::before { content: "Misafir"; }
+  .audit-review-grid td:nth-child(5)::before { content: "Döviz"; }
+  .audit-review-grid td:nth-child(6)::before { content: "Gecelik fiyat"; }
+  .audit-review-grid td:nth-child(7)::before { content: "Kur"; }
+  .audit-review-grid td:nth-child(8)::before { content: "Tutar"; }
+  .audit-review-grid td:nth-child(9)::before { content: "Hesap"; }
+  .audit-review-grid td:nth-child(10)::before { content: "Açıklama"; }
+  .audit-review-grid td:nth-child(11)::before { content: "Bakiye önce"; }
+  .audit-review-grid td:nth-child(12)::before { content: "Bakiye sonra"; }
+  .audit-review-grid td:nth-child(10) { grid-column: 1 / -1; }
+  .audit-review-grid td:nth-child(6) input { width: 100%; }
+  .audit-review-grid td:nth-child(8),
+  .audit-review-grid td:nth-child(12) { font-weight: 700; color: #12633a; }
+  .audit-review-note { margin: 8px 12px 90px; padding: 12px; border-radius: 12px; background: #fff; font-size: 13px; }
+  .night-audit-window:has(.audit-review-area) .audit-toolbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-top: auto;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(245, 248, 253, .96);
+    backdrop-filter: blur(10px);
+  }
+  .night-audit-window:has(.audit-review-area) .audit-tool-primary {
+    min-height: 56px;
+    background: linear-gradient(135deg, #20a66b, #087d49);
+  }
+}
