@@ -1,7 +1,27 @@
 {% extends "hotel/base.html" %}
 {% load i18n %}
 {% block title %}MASTER Folyo · {{ folio.folio_number }} · OTELSYS{% endblock %}
+{% block extra_head %}
+<style>
+  body:has(.master-folio-toolbar) .workspace-operation { display: none !important; }
+  .master-folio-toolbar { display:flex; flex-wrap:wrap; align-items:stretch; gap:4px; padding:6px 8px; border-bottom:1px solid #8195b4; background:#a9bfdf; }
+  .master-folio-toolbar a, .master-folio-toolbar button { display:inline-flex; align-items:center; min-height:30px; padding:3px 9px; border:1px solid #8aa0bf; border-radius:3px; background:linear-gradient(#e9f1fb,#b0c7e4); color:#111; font:bold 11px Arial,sans-serif; text-decoration:none; cursor:pointer; }
+  .master-folio-toolbar button:disabled { opacity:.55; cursor:not-allowed; }
+  .master-folio-toolbar a:hover, .master-folio-toolbar button:not(:disabled):hover { background:#fff1c8; }
+</style>
+{% endblock %}
 {% block content %}
+<nav class="master-folio-toolbar" aria-label="MASTER folyo işlemleri">
+  <button type="button" disabled>Posting</button>
+  <button type="button" disabled>Ödeme</button>
+  <button type="button" disabled>Checkout</button>
+  <button type="button" disabled>Folyo İşlem</button>
+  <a href="{% url 'room_folio' reservation.pk %}">Folyo</a>
+  {% if folio.status == "open" and not movements %}
+  <form method="post" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="invoice"><button type="submit">Fatura</button></form>
+  {% else %}<button type="button" disabled title="Hareket bulunan veya kapalı MASTER folyoda kullanılamaz">Fatura</button>{% endif %}
+  <a href="{% url 'rooms' %}">Kapat</a>
+</nav>
 <section class="page-heading">
   <div><p class="eyebrow">MASTER FOLYO · {{ folio.folio_number }}</p><h1>{{ reservation.guest_name }}</h1><p class="muted">Rezervasyon #{{ reservation.reservation_id }} · {{ reservation.agency|default:"Acente yok" }}</p></div>
   <span class="status large">{{ folio.get_status_display }}</span>
