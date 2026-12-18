@@ -560,6 +560,8 @@ def housekeeping(request):
             continue
         if filters["room_status"] and room.housekeeping_status != filters["room_status"]:
             continue
+        if "O.O.O" in request.GET.getlist("report_status") and room.housekeeping_status != Room.HousekeepingStatus.OUT_OF_ORDER:
+            continue
         if filters["occupancy"] == "occupied" and not occupied:
             continue
         if filters["occupancy"] == "vacant" and occupied:
