@@ -234,6 +234,7 @@ class RoomPayment(models.Model):
         BANK = "bank", _("Banka Havale")
 
     reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="payments")
+    room_plan = models.ForeignKey("ReservationRoomPlan", on_delete=models.PROTECT, null=True, blank=True, related_name="payments")
     business_date = models.DateField(_("İş günü"))
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="room_payments")
     document_number = models.CharField(_("Belge numarası"), max_length=50, blank=True)
@@ -284,6 +285,7 @@ class NightAudit(models.Model):
 class NightAuditPosting(models.Model):
     audit = models.ForeignKey(NightAudit, on_delete=models.PROTECT, related_name="postings")
     reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="audit_postings")
+    room_plan = models.ForeignKey("ReservationRoomPlan", on_delete=models.PROTECT, null=True, blank=True, related_name="audit_postings")
     room_number = models.CharField(max_length=10)
     guest_name = models.CharField(max_length=201)
     currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES)
@@ -331,3 +333,57 @@ class ReservationRoomPlan(models.Model):
     @property
     def is_cancelled(self):
         return self.status == self.Status.CANCELLED
+
+ 
+class MasterFolio(models.Model):
+    """Independent reservation-level MASTER account; never auto-populated from legacy room records."""
+    class Status(models.TextChoices):
+        OPEN = "open", _("Açık")
+        CLOSED = "closed", _("Kapalı")
+        INVOICED = "invoiced", _("Faturalandı")
+
+    reservation = models.OneToOneField(Reservation, on_delete=models.PROTECT, related_name="master_folio")
+    folio_number = models.CharField(max_length=40, unique=True)
+    agency = models.CharField(max_length=100, blank=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default="TRY")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    invoiced_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["folio_number"]
+
+    def __str__(self):
+        return self.folio_number
+
+
+class MasterFolioMovement(models.Model):
+    """Explicit MASTER-only ledger entries; legacy payment/audit rows are never copied here."""
+    class Kind(models.TextChoices):
+        DEBIT = "debit", _("Borç")
+        CREDIT = "credit", _("Alacak")
+        TRANSFER_IN = "transfer_in", _("Manuel transfer giriş")
+        TRANSFER_OUT = "transfer_out", _("Manuel transfer çıkış")
+        ADJUSTMENT = "adjustment", _("Düzeltme")
+
+    folio = models.ForeignKey(MasterFolio, on_delete=models.PROTECT, related_name="movements")
+    business_date = models.DateField(_("İş günü"))
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    description = models.CharField(max_length=500, blank=True)
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default="TRY")
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    exchange_rate = models.DecimalField(max_digits=12, decimal_places=6, default=1)
+    total_try = models.DecimalField(max_digits=14, decimal_places=2)
+    reference = models.CharField(max_length=100, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["business_date", "created_at", "pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="master_movement_positive_amount"),
+            models.CheckConstraint(condition=models.Q(exchange_rate__gt=0), name="master_movement_positive_rate"),
+            models.CheckConstraint(condition=models.Q(total_try__gt=0), name="master_movement_positive_try"),
+        ]
