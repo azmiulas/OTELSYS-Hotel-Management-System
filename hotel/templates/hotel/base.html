@@ -46,7 +46,12 @@
       <a target="_blank" rel="noopener" href="{% url 'reservation_create' %}">{% translate "Yeni rezervasyon" %}</a>
     </nav>
     <nav class="workspace-flow" aria-label="{% translate 'Çalışma alanı menüsü' %}">
-      <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Satış" %}</button>
+      <details class="workspace-submenu sales-menu">
+        <summary{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Satış" %}</summary>
+        <ul class="workspace-submenu-options" aria-label="{% translate 'Satış' %}">
+          <li class="submenu-link"><a href="{% url 'reservation_plan' %}"{% if request.resolver_match.url_name == "reservation_plan" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %} <span>(CTRL+F)</span></a></li>
+        </ul>
+      </details>
       <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Kanal Yönetimi" %}</button>
       <details class="workspace-submenu">
         <summary>{% translate "Ön Büro" %}</summary>
