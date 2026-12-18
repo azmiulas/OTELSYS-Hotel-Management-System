@@ -78,3 +78,60 @@
 .workspace-navigation .workspace-primary-row > details[open] {
   z-index: 30;
 }
+
+/* Compact third row: attached directly to the module row. */
+.workspace-navigation .workspace-actions-row {
+  min-height: 23px;
+  justify-content: space-between;
+  gap: 0;
+  padding: 0;
+  border-top: 0;
+  background: #fff;
+}
+.workspace-navigation .workspace-actions-row > :is(a, button) {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 23px;
+  height: 23px;
+  padding: 1px 7px;
+  border: 0;
+  border-right: 1px solid #e5e9f0;
+  border-radius: 0;
+  color: #26364c;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+  opacity: 1;
+}
+.workspace-navigation .workspace-actions-row > :last-child {
+  border-right: 0;
+}
+.workspace-navigation .workspace-actions-row > button:disabled {
+  color: #26364c;
+  opacity: 1;
+  cursor: default;
+}
+.workspace-navigation .workspace-actions-row > :is(a, button):hover,
+.workspace-navigation .workspace-actions-row > :is(a, button):focus-visible {
+  background: #ff8a00;
+  border-color: #ff8a00;
+  color: #fff;
+}
+.workspace-navigation .workspace-actions-row > :is(a, button):active {
+  background: #e97800;
+  color: #fff;
+}
+@media (max-width: 900px) {
+  .workspace-navigation .workspace-primary-row,
+  .workspace-navigation .workspace-module-row,
+  .workspace-navigation .workspace-actions-row {
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .workspace-navigation .workspace-primary-row > *,
+  .workspace-navigation .workspace-module-row > *,
+  .workspace-navigation .workspace-actions-row > * {
+    flex: 0 0 auto;
+  }
+}
