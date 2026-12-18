@@ -6,7 +6,9 @@ const vm = require("node:vm");
 
 function setup() {
   const handlers = {};
-  const element = () => ({
+  const documentListeners = {};
+  class Element {}
+  const element = () => Object.assign(new Element(), {
     handlers: {},
     addEventListener(name, callback) { this.handlers[name] = callback; },
   });
@@ -14,6 +16,7 @@ function setup() {
   const shortcut = {dataset: {unavailableTitle: "Unavailable"}};
   const navigations = [];
   const dialogOpens = [];
+  const checkinOpens = [];
   let selected = null;
   let focused = null;
   let timer = null;
@@ -27,7 +30,7 @@ function setup() {
     trigger.getClientRects = () => trigger.visible ? [{}] : [];
     trigger.focus = () => { focused = trigger; };
     card.focus = () => { focused = card; };
-    const panel = {style: {}, getBoundingClientRect: () => ({width: 130, height: 300})};
+    const panel = {style: {}, querySelector: () => null, getBoundingClientRect: () => ({width: 130, height: 300})};
     const info = {
       hidden: true, style: {},
       getBoundingClientRect() {
@@ -40,6 +43,8 @@ function setup() {
       contains: (target) => target === trigger,
     };
     const room = element();
+    room.dataset = {reservationUrl: `/reservation/${data.number}`, checkInUrl: `/checkin/${data.number}`};
+    room.append = () => {};
     room.hidden = false;
     room.contains = (target) => target === card || target === trigger;
     room.getBoundingClientRect = () => data.occupied
@@ -53,9 +58,12 @@ function setup() {
     }[selector] || null);
     menu.closest = () => room;
     card.href = `/room/${data.number}`;
+    card.dataset = {};
+    card.animate = () => {};
     card.classList = {
       add() { selected = card; },
       remove() { if (selected === card) selected = null; },
+      contains(name) { return name === "reserved" && data.reserved === true; },
     };
     card.closest = () => room;
     card.getBoundingClientRect = room.getBoundingClientRect;
@@ -77,13 +85,15 @@ function setup() {
       if (selector === ".room-actions") return rooms.map(({menu}) => menu);
       return [];
     },
-    addEventListener(name, callback) { handlers[name] = callback; },
+    addEventListener(name, callback) { (documentListeners[name] ||= []).push(callback); handlers[name] = callback; },
+    createElement() { return {setAttribute() {}, remove() {}, href: ""}; },
   };
   const window = {
     innerWidth: 390, innerHeight: 844,
     addEventListener() {},
     location: {assign(url) { navigations.push(url); }},
     openReservationDialog(card) { dialogOpens.push(card.href); },
+    openCheckinPopup(url) { checkinOpens.push(url); },
     open(url) { navigations.push(url); },
   };
   const script = fs.readFileSync(path.join(__dirname, "../static/hotel/room_actions.js"), "utf8");
@@ -92,17 +102,17 @@ function setup() {
     setTimeout(callback) { timer = callback; return 1; },
     clearTimeout() { timer = null; },
   });
+  const dispatch = (name, event) => (documentListeners[name] || []).forEach(callback => callback(event));
   const tap = ({card}) => {
     card.handlers.pointerenter({pointerType: "touch"});
-    card.handlers.pointerdown({pointerType: "touch"});
-    card.handlers.click({detail: 1, button: 0, preventDefault() {}});
-    handlers.click({target: card});
+    dispatch("pointerdown", {target: card, pointerType: "touch"});
+    dispatch("click", {target: card, detail: 1, button: 0, preventDefault() {}, stopImmediatePropagation() {}});
   };
   const tapMenu = ({trigger}) => {
     trigger.handlers.click({preventDefault() {}});
-    handlers.click({target: trigger});
+    dispatch("click", {target: trigger, detail: 1, button: 0, preventDefault() {}, stopImmediatePropagation() {}});
   };
-  return {rooms, shortcut, navigations, dialogOpens, tap, tapMenu, handlers, getFocused: () => focused, runTimer: () => timer?.()};
+  return {rooms, shortcut, navigations, dialogOpens, checkinOpens, tap, tapMenu, handlers, dispatch, getFocused: () => focused, runTimer: () => timer?.()};
 }
 
 test("one tap selects the room and shows its information without opening the menu", () => {
@@ -185,11 +195,24 @@ test("two taps open the existing folio or reservation dialog", () => {
 });
 
 test("double-click still opens the room or reservation", () => {
-  const {rooms, navigations, dialogOpens} = setup();
+  const {rooms, navigations, dialogOpens, dispatch} = setup();
   for (const {card} of rooms) {
-    card.handlers.pointerdown({pointerType: "mouse"});
-    card.handlers.dblclick({button: 0, preventDefault() {}});
+    dispatch("pointerdown", {target: card, pointerType: "mouse", button: 0});
+    dispatch("click", {target: card, detail: 1, button: 0, preventDefault() {}, stopImmediatePropagation() {}});
+    dispatch("click", {target: card, detail: 2, button: 0, preventDefault() {}, stopImmediatePropagation() {}});
+    dispatch("dblclick", {target: card, button: 0, preventDefault() {}, stopImmediatePropagation() {}});
   }
-  assert.deepEqual(navigations, ["/room/100A"]);
-  assert.deepEqual(dialogOpens, ["/room/100B"]);
+  assert.deepEqual(navigations, []);
+  assert.deepEqual(dialogOpens, ["/reservation/100A", "/reservation/100B"]);
+});
+
+
+test("two taps on a pink reserved room open check-in instead of reservation", () => {
+  const {rooms, tap, checkinOpens, dialogOpens} = setup();
+  rooms[1].card.classList.contains = (name) => name === "reserved";
+  tap(rooms[1]);
+  assert.deepEqual(checkinOpens, []);
+  tap(rooms[1]);
+  assert.deepEqual(checkinOpens, ["/checkin/100B"]);
+  assert.deepEqual(dialogOpens, []);
 });
