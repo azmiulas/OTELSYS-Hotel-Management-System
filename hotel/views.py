@@ -706,6 +706,7 @@ def reservation_detail(request, pk):
     )
     return render(request, "hotel/reservation_detail.html", {
         "reservation": reservation,
+        "room_plans": reservation.room_plans.select_related("room").all(),
         "has_prepayment": reservation.payments.filter(total_try__gt=0).exists(),
         "balance": reservation_balance(reservation),
         "missing_guests": max(0, reservation.guest_count - reservation.guests.count()),
