@@ -3560,6 +3560,7 @@ def active_folios(request):
             "business_day": business_day,
             "desk_folios": desk_folios,
             "folio_rows": rows,
+            "customers": Customer.objects.order_by("last_name", "first_name"),
         })
     
     except Exception:
