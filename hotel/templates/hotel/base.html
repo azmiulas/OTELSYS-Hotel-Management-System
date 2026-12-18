@@ -22,9 +22,8 @@
       <a class="nav-action" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "Yeni rezervasyon" %}</a>
     </nav>
     <div class="account">
-      <span class="business-day-label"><span class="business-day-date">{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }}</span><span class="business-day-time">{% translate "Saat" %}: {{ local_datetime|date:"H:i" }}</span></span>
-      <button class="header-notifications" type="button" disabled aria-label="{% translate 'Bildirimler' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button>
-      <span class="account-user"><span class="account-user-icon" aria-hidden="true">♙</span>{{ request.user.get_username }} <span aria-hidden="true">⌄</span></span>
+      <span class="business-day-label">{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }} · {% translate "Saat" %}: {{ local_datetime|date:"H:i" }}</span>
+      <span>{{ request.user.get_username }}</span>
       {% include "hotel/language_switch.html" with switch_class="header-language" %}
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">{% translate "Çıkış yap" %}</button></form>
     </div>
@@ -32,26 +31,6 @@
   <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
   <div class="workspace-navigation" id="workspace-drawer" aria-label="{% translate 'Ana menü' %}">
     <div class="workspace-inner">
-    {% if request.resolver_match.url_name == "rooms" %}
-    <nav class="rooms-mobile-navigation" aria-label="{% translate 'Mobil ana menü' %}">
-      <div class="rooms-mobile-primary">
-        <a href="{% url 'rooms' %}" aria-current="page"><span aria-hidden="true">▣</span>{% translate "Ön Büro" %}</a>
-        <a href="{% url 'reservation_list' %}"><span aria-hidden="true">▤</span>{% translate "Rezervasyonlar" %}</a>
-        <button type="button" disabled><span aria-hidden="true">▦</span>{% translate "Fiyat ve Envanter" %}</button>
-        <button type="button" disabled><span aria-hidden="true">▥</span>{% translate "Raporlar" %}</button>
-        <button type="button" disabled><span aria-hidden="true">▣</span>{% translate "Arşiv" %}</button>
-        <a href="{% url 'help_assistant' %}"><span aria-hidden="true">ⓘ</span>{% translate "Yardım" %}</a>
-      </div>
-      <div class="rooms-mobile-secondary">
-        <a href="{% url 'rooms' %}" aria-current="page"><span aria-hidden="true">▣</span>{% translate "Oda Planı" %}</a>
-        <button type="button" disabled><span aria-hidden="true">▤</span>{% translate "Folio" %}</button>
-        <button type="button" disabled><span aria-hidden="true">ϟ</span>{% translate "Hızlı Folyo" %}</button>
-        <a href="{% url 'cash_dashboard' %}"><span aria-hidden="true">▣</span>{% translate "Kasa" %}</a>
-        <a href="{% url 'housekeeping' %}"><span aria-hidden="true">⚒</span>{% translate "Housekeeping" %}</a>
-        <button type="button" disabled><span aria-hidden="true">▦</span>{% translate "Menü" %}</button>
-      </div>
-    </nav>
-    {% endif %}
     <div class="drawer-heading"><strong>OTELSYS</strong><button type="button" aria-label="{% translate 'Menüyü kapat' %}" data-drawer-close>×</button></div>
     <nav class="drawer-shortcuts" aria-label="{% translate 'Hızlı erişim' %}">
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">{% translate "Odalar" %}</a>
