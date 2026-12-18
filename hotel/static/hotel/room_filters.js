@@ -76,10 +76,7 @@
     const filter = button.dataset.filter;
     selected = filter === selected ? "all" : filter;
     applyFilter();
-    if (window.matchMedia("(max-width: 760px)").matches) {
-      closePanel();
-      toggle.focus();
-    }
+
   }));
   search.addEventListener("input", applyFilter);
   panel.querySelector("[data-clear-filters]").addEventListener("click", () => {
