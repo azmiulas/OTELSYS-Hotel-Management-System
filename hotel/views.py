@@ -521,14 +521,58 @@ def housekeeping(request):
         return redirect("housekeeping")
 
     business_day = current_business_day()
-    rooms = list(Room.objects.prefetch_related("reservations").all())
-    room_rows = [
-        {
-            "room": room,
-            "reservation": room_reservation_for_today(room.reservations.all(), business_day.date),
+    rooms = list(Room.objects.prefetch_related("reservations__guests").all())
+    filters = {
+        "room_type": request.GET.get("room_type", "").strip(),
+        "block": request.GET.get("block", "").strip(),
+        "floor": request.GET.get("floor", "").strip(),
+        "room_status": request.GET.get("room_status", "").strip(),
+        "occupancy": request.GET.get("occupancy", "").strip(),
+        "departure_status": request.GET.get("departure_status", "").strip(),
+    }
+    room_rows = []
+    for room in rooms:
+        reservation = room_reservation_for_today(room.reservations.all(), business_day.date)
+        digits = "".join(character for character in room.number if character.isdigit())
+        floor = digits[0] if digits else ""
+        occupied = bool(reservation and reservation.status == Reservation.Status.CHECKED_IN)
+        departure_status = ""
+        if reservation:
+            if reservation.status == Reservation.Status.CHECKED_OUT or reservation.check_out < business_day.date:
+                departure_status = "Gidenler"
+            elif reservation.status == Reservation.Status.CHECKED_IN and reservation.check_out == business_day.date:
+                departure_status = "Gidecekler"
+            elif reservation.status == Reservation.Status.CHECKED_IN:
+                departure_status = "Inhouse"
+        guests = list(reservation.guests.all()) if reservation else []
+        row = {
+            "room": room, "reservation": reservation, "floor": floor,
+            "occupied": occupied, "departure_status": departure_status,
+            "guest_name": reservation.guest_name if reservation else "",
+            "nationality": guests[0].nationality if guests else "",
+            "agency": reservation.agency if reservation else "",
         }
-        for room in rooms
-    ]
+        if filters["room_type"] and room.room_type != filters["room_type"]:
+            continue
+        if filters["block"] and room.block != filters["block"]:
+            continue
+        if filters["floor"] and floor != filters["floor"]:
+            continue
+        if filters["room_status"] and room.housekeeping_status != filters["room_status"]:
+            continue
+        if filters["occupancy"] == "occupied" and not occupied:
+            continue
+        if filters["occupancy"] == "vacant" and occupied:
+            continue
+        if filters["departure_status"] == "departing" and departure_status != "Gidecekler":
+            continue
+        if filters["departure_status"] == "departed" and departure_status != "Gidenler":
+            continue
+        if filters["departure_status"] == "inhouse" and departure_status != "Inhouse":
+            continue
+        if filters["departure_status"] == "inhouse_ex_departing" and (departure_status != "Inhouse" or reservation.check_out == business_day.date):
+            continue
+        room_rows.append(row)
     status_counts = {
         status: sum(room.housekeeping_status == status for room in rooms)
         for status, _label in Room.HousekeepingStatus.choices
@@ -536,7 +580,16 @@ def housekeeping(request):
     return render(
         request,
         "hotel/housekeeping.html",
-        {"room_rows": room_rows, "status_counts": status_counts},
+        {
+            "room_rows": room_rows, "status_counts": status_counts, "filters": filters,
+            "room_types": sorted({room.room_type for room in rooms}),
+            "blocks": sorted({room.block for room in rooms if room.block}),
+            "floors": sorted({''.join(c for c in room.number if c.isdigit())[0] for room in rooms if any(c.isdigit() for c in room.number)}),
+            "report_total": len(room_rows),
+            "report_occupied": sum(row["occupied"] for row in room_rows),
+            "report_vacant": sum(not row["occupied"] for row in room_rows),
+            "business_date": business_day.date,
+        },
     )
 
 
