@@ -916,6 +916,8 @@ def night_audit_context(day, *, stage="check", signature=None):
                 posting["balance"] + posting["total"] if posting["balance"] is not None else None
             ),
             "rate_date": reservation.exchange_rate_date,
+            "room_label": posting["room"].number,
+            "price_field": f"price_{posting['room_plan'].pk if posting['room_plan'] else reservation.pk}",
         })
     missing_rows = []
     for reservation, reason in snapshot["missing"]:
@@ -1150,7 +1152,8 @@ def night_audit(request):
 
                     prices = {}
                     for row in snapshot["postings"]:
-                        raw_price = request.POST.get(f"price_{row['reservation'].pk}", "")
+                        row_key = row["room_plan"].pk if row["room_plan"] else row["reservation"].pk
+                        raw_price = request.POST.get(f"price_{row_key}", "")
                         try:
                             price = Decimal(raw_price)
                         except InvalidOperation:
@@ -1166,28 +1169,35 @@ def night_audit(request):
                         ) >= Decimal("1000000000000"):
                             messages.error(request, _("Hesaplanan TL tutarı izin verilen üst sınırı aşıyor."))
                             return redirect("night_audit")
-                        prices[row["reservation"].pk] = price
+                        prices[row_key] = price
 
                     audit = NightAudit.objects.create(date=day.date, completed_by=request.user)
                     for row in snapshot["postings"]:
                         reservation = row["reservation"]
-                        price = prices[reservation.pk]
+                        plan = row["room_plan"]
+                        row_key = plan.pk if plan else reservation.pk
+                        price = prices[row_key]
                         total = (price * row["rate"]).quantize(
                             Decimal("0.01"), rounding=ROUND_HALF_UP
                         )
                         if total <= 0:
                             raise ValueError(_("Gün sonu TL tutarı sıfır olamaz."))
-                        reservation.price = price
-                        reservation.save(update_fields=["price"])
-                        ReservationNightlyRate.objects.filter(
-                            reservation=reservation, service_date=day.date,
-                        ).update(amount=price)
+                        if plan is None:
+                            reservation.price = price
+                            reservation.save(update_fields=["price"])
+                            ReservationNightlyRate.objects.filter(
+                                reservation=reservation, service_date=day.date,
+                            ).update(amount=price)
+                        else:
+                            plan.price = price
+                            plan.save(update_fields=["price"])
                         NightAuditPosting.objects.create(
                             audit=audit,
                             reservation=reservation,
-                            room_number=reservation.room.number,
+                            room_plan=plan,
+                            room_number=row["room"].number,
                             guest_name=reservation.guest_name,
-                            currency=reservation.currency,
+                            currency=row["currency"],
                             amount=price,
                             exchange_rate=row["rate"],
                             exchange_rate_date=reservation.exchange_rate_date,
