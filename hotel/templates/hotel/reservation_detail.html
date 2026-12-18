@@ -71,6 +71,7 @@
 <div class="form-actions detail-actions">
   <a class="button secondary" target="_blank" rel="noopener" href="{% url 'reservation_list' %}">{% translate "Rezervasyon listesi" %}</a>
   {% if reservation.status != "Iptal" %}<a class="button secondary" data-payment-modal href="{% url 'room_payment' reservation.pk %}">{% translate "Ödeme al" %}</a>{% endif %}
+  <a class="button secondary" href="{% url 'master_folio' reservation.pk %}">MASTER Folyo</a>
   {% if reservation.status == "Rezervasyon" %}
     {% if reservation.room %}<a class="button primary" target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">{% translate "Check-in yap" %}</a>{% else %}<a class="button primary" target="_blank" rel="noopener" href="{% url 'help_assistant' %}">{% translate "Yardım’dan müsait oda bulup ata" %}</a>{% endif %}
   {% elif reservation.status == "Check-in" %}
