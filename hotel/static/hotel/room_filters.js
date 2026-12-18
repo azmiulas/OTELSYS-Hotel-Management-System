@@ -15,6 +15,7 @@
     const vacant = !occupied && data.arrival !== "1";
     switch (filter) {
       case "all": return true;
+      case "dirty": return data.status === "dirty";
       case "occupied": case "staying": case "guests": return occupied;
       case "vacant": return vacant;
       case "blocked": return data.arrival === "1";
