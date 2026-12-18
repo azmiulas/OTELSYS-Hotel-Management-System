@@ -2451,3 +2451,23 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
 }
 .folio-menu > summary.folio-checkin-cancel span { color: #fff; }
 .folio-menu > summary.folio-checkin-cancel:hover { background: #a91f1f; }
+
+
+/* Direct, single-action check-in cancellation button */
+.folio-toolbar .folio-checkin-cancel-form { display: inline-flex; margin: 0; }
+.folio-toolbar button.folio-checkin-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 3px 9px;
+  border: 1px solid #b42318;
+  border-radius: 4px;
+  background: #c62828;
+  color: #fff;
+  font: bold 11px Arial, sans-serif;
+  cursor: pointer;
+}
+.folio-toolbar button.folio-checkin-cancel span { color: #fff; }
+.folio-toolbar button.folio-checkin-cancel:not(:disabled):hover { background: #a91f1f; }
+.folio-toolbar button.folio-checkin-cancel:disabled { opacity: .55; cursor: not-allowed; }
