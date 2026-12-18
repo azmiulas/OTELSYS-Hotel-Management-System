@@ -19,7 +19,7 @@ class Migration(migrations.Migration):
         migrations.AddField("deskfolio", "branch", models.CharField(blank=True, max_length=30)),
         migrations.AddField("deskfolio", "payment_type", models.CharField(blank=True, max_length=20)),
         migrations.AddField("deskfolio", "credit_type", models.CharField(blank=True, max_length=20)),
-        migrations.AddField("deskfolio", "currency", models.CharField(choices=[("TRY", "TRY"), ("USD", "USD"), ("EUR", "EUR"), ("GBP", "GBP")], default="TRY", max_length=3)),
+        migrations.AddField("deskfolio", "currency", models.CharField(choices=[("TRY", "TRY"), ("USD", "USD"), ("EUR", "EUR"), ("GBP", "GBP"), ("CHF", "CHF"), ("AUD", "AUD"), ("CAD", "CAD")], default="TRY", max_length=3)),
         migrations.AddField("deskfolio", "notes", models.CharField(blank=True, max_length=500)),
         migrations.AlterField(
             model_name="deskfolio",
