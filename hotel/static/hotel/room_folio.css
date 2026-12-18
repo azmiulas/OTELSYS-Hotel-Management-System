@@ -2441,3 +2441,13 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
   color: #174f88 !important;
   -webkit-text-fill-color: #174f88 !important;
 }
+
+
+/* Folio check-in cancellation action */
+.folio-menu > summary.folio-checkin-cancel {
+  border-color: #b42318;
+  background: #c62828;
+  color: #fff;
+}
+.folio-menu > summary.folio-checkin-cancel span { color: #fff; }
+.folio-menu > summary.folio-checkin-cancel:hover { background: #a91f1f; }
