@@ -165,13 +165,16 @@
   }
   .folio-mobile-tabs a span { font-size:18px; line-height:1; }
   .folio-mobile-tabs a.is-active { background:linear-gradient(145deg,#3989ce,#1f639f); color:#fff; }
-  .folio-guests::before {
-    content:"Misafirler"; display:block; padding:12px 13px;
-    border-bottom:1px solid #e2ebf5; background:#eaf5fd;
-    color:#284968; font-size:15px; font-weight:700;
+  .folio-guests { overflow-x:auto; }
+  .folio-mobile-guests-heading {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-width:0; padding:12px 13px; border-bottom:1px solid #e2ebf5;
+    background:#eaf5fd; color:#284968; font-size:15px;
   }
-  .folio-guests::after {
-    content:""; display:none;
+  .folio-mobile-guests-heading a {
+    flex:0 0 auto; padding:7px 10px; border:1px solid #b8cde4;
+    border-radius:9px; background:#fff; color:#245f98;
+    font-size:11px; font-weight:700; text-decoration:none;
   }
   .folio-ledger, .folio-summary { scroll-margin-bottom:80px; }
 }
