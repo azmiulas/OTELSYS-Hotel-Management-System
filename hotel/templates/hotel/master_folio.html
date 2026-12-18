@@ -9,6 +9,7 @@
 <section class="detail-grid">
   <article class="detail-panel"><h2>MASTER hesap bilgileri</h2><dl>
     <dt>Folyo No</dt><dd>{{ folio.folio_number }}</dd>
+    <dt>Folyo ID</dt><dd>{{ folio.pk }}</dd>
     <dt>Acente</dt><dd>{{ folio.agency|default:"—" }}</dd>
     <dt>Fiyat</dt><dd>{{ folio.price|floatformat:2 }} {{ folio.currency }}</dd>
     <dt>Durum</dt><dd>{{ folio.get_status_display }}</dd>
@@ -42,5 +43,5 @@
   <form method="post">{% csrf_token %}<input type="hidden" name="action" value="invoice"><button class="button primary" type="submit">Boş MASTER folyoyu faturalandır</button></form>
 </div>
 {% endif %}
-<div class="form-actions detail-actions"><a class="button secondary" href="{% url 'room_folio' reservation.pk %}">Oda folyosuna dön</a></div>
+<div class="form-actions detail-actions"><a class="button secondary" href="{% url 'room_folio' reservation.pk %}">Rezervasyona dön</a></div>
 {% endblock %}
