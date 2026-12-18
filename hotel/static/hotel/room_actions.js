@@ -224,7 +224,7 @@ document.addEventListener("keydown", (event) => {
     const csrf = dragged.querySelector('input[name="csrfmiddlewaretoken"]')?.value
       || document.querySelector('input[name="csrfmiddlewaretoken"]')?.value
       || "";
-    const body = new URLSearchParams({ target_room_id: target.dataset.roomId });
+    const body = new URLSearchParams({ target_room_id: target.dataset.roomId, room_plan_id: dragged.dataset.roomPlanId || "", folio_number: dragged.dataset.folioNumber || "" });
     try {
       const response = await fetch(dragged.dataset.transferUrl, {
         method: "POST",
