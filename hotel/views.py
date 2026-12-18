@@ -3723,7 +3723,6 @@ def reports(request):
             vacant_count = room_count - occupied_count
             people_count = sum(row["adults"] + row["age_7_12"] + row["age_0_6"] for row in report_rows)
             if request.GET.get("export") == "csv":
-            if request.GET.get("export") == "csv":
                 output = StringIO()
                 writer = csv.writer(output)
                 writer.writerow([
