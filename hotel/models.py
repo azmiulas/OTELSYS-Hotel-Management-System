@@ -343,7 +343,11 @@ class ReservationRoomPlan(models.Model):
 
 def generate_folio_number():
     import secrets
-    return str(secrets.randbelow(90000) + 10000)
+    for _ in range(1000):
+        candidate = str(secrets.randbelow(90000) + 10000)
+        if not RoomFolio.objects.filter(folio_number=candidate).exists() and not MasterFolio.objects.filter(folio_number=candidate).exists():
+            return candidate
+    raise RuntimeError('Unique five-digit folio number could not be allocated.')
 
 
 class RoomFolio(models.Model):
@@ -391,6 +395,11 @@ class MasterFolio(models.Model):
 
     class Meta:
         ordering = ["folio_number"]
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            self.folio_number = generate_folio_number()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.folio_number
