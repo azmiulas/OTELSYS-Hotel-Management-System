@@ -15,8 +15,14 @@ function setup() {
     }
   };
   const element = () => ({
-    handlers: {},
+    isElement: true, handlers: {},
     addEventListener(name, callback) { this.handlers[name] = callback; },
+    closest() { return this; },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    contains(target) { return target === this; },
+    getBoundingClientRect() { return {left: 20, right: 100, width: 80, top: 100, bottom: 180}; },
+    focus() {},
   });
   const status = {dataset: {message: "Room {number} selected"}};
   const shortcut = {dataset: {unavailableTitle: "Unavailable"}};
@@ -36,7 +42,7 @@ function setup() {
     trigger.getClientRects = () => trigger.visible ? [{}] : [];
     trigger.focus = () => { focused = trigger; };
     card.focus = () => { focused = card; };
-    const panel = {style: {}, querySelector: () => null, contains: () => false, getBoundingClientRect: () => ({width: 130, height: 300})};
+    const panel = {isElement: true, style: {}, querySelector: () => null, contains: () => false, getBoundingClientRect: () => ({width: 130, height: 300})};
     const info = {
       hidden: true, style: {},
       getBoundingClientRect() {
@@ -44,13 +50,13 @@ function setup() {
       },
     };
     const menu = {
-      open: false, dataset: {},
+      isElement: true, open: false, dataset: {},
       querySelector: (selector) => ({".room-actions-menu": panel, "summary": trigger}[selector] || null),
-      contains: (target) => target === trigger,
+      contains: (target) => target === trigger || target === panel,
     };
     const room = element();
     room.hidden = false;
-    room.contains = (target) => target === card || target === trigger;
+    room.contains = (target) => target === card || target === trigger || target === menu;
     room.getBoundingClientRect = () => data.occupied
       ? {left: 20, right: 100, width: 80, top: 100}
       : {left: 290, right: 370, width: 80, top: 750};
@@ -107,9 +113,9 @@ function setup() {
   };
   const tapMenu = ({trigger}) => {
     trigger.handlers.click({preventDefault() {}});
-    handlers.click({target: trigger});
+    dispatch("click", {target: trigger, preventDefault() {}, stopImmediatePropagation() { this.stopped = true; }});
   };
-  return {rooms, shortcut, navigations, dialogOpens, tap, tapMenu, handlers, getFocused: () => focused, runTimer: () => timer?.()};
+  return {rooms, shortcut, navigations, dialogOpens, tap, tapMenu, handlers, dispatch, getFocused: () => focused, runTimer: () => timer?.()};
 }
 
 test("one tap selects the room and shows its information without opening the menu", () => {
@@ -162,7 +168,7 @@ test("the menu avoids covering its control when it cannot fit beside the room", 
 
 test("a touch-generated context menu does not open the actions menu", () => {
   const {rooms} = setup();
-  rooms[0].dispatch("pointerdown", {target: card, pointerType: "touch", button: 0});
+  dispatch("pointerdown", {target: rooms[0].card, pointerType: "touch", button: 0});
   rooms[0].room.handlers.contextmenu({preventDefault() {}});
   assert.equal(rooms[0].menu.open, false);
 });
@@ -175,7 +181,7 @@ test("Escape returns focus to the visible menu trigger or the room card", () => 
 
   rooms[0].trigger.visible = false;
   rooms[0].room.handlers.contextmenu({preventDefault() {}});
-  handlers.keydown({key: "Escape"});
+  dispatch("keydown", {key: "Escape"});
   assert.equal(getFocused(), rooms[0].card);
 });
 
@@ -192,7 +198,7 @@ test("two taps open the existing folio or reservation dialog", () => {
 });
 
 test("double-click still opens the room or reservation", () => {
-  const {rooms, navigations, dialogOpens} = setup();
+  const {rooms, navigations, dialogOpens, dispatch} = setup();
   for (const {card} of rooms) {
     dispatch("pointerdown", {target: card, pointerType: "mouse", button: 0});
     dispatch("dblclick", {target: card, button: 0, preventDefault() {}, stopImmediatePropagation() { this.stopped = true; }});
