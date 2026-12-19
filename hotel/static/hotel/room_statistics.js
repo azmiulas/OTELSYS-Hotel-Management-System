@@ -1,0 +1,64 @@
+(() => {
+  const dialog = document.querySelector("[data-room-statistics]");
+  if (!dialog) return;
+
+  const currencySelect = dialog.querySelector("[data-statistics-currency]");
+  const currencyLabel = dialog.querySelector(".room-statistics-currency-current");
+  const openButton = document.querySelector("[data-statistics-open]");
+  let requestVersion = 0;
+
+  const format = (value, currency) => {
+    if (value === null || value === undefined || value === "") return "—";
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "—";
+    return new Intl.NumberFormat("tr-TR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(number) + " " + currency;
+  };
+
+  const setValue = (key, value) => {
+    const output = dialog.querySelector('[data-financial="' + key + '"]');
+    if (output) output.textContent = value;
+  };
+
+  const load = async () => {
+    const version = ++requestVersion;
+    const currency = currencySelect?.value || "EUR";
+    if (currencyLabel) currencyLabel.textContent = currency;
+    const url = new URL(dialog.dataset.financialUrl, window.location.origin);
+    url.searchParams.set("currency", currency);
+    try {
+      const response = await fetch(url, {
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("İstatistik verileri alınamadı.");
+      const data = await response.json();
+      if (version !== requestVersion) return;
+      setValue("room-revenue", format(data.room_revenue_try, "TRY"));
+      setValue("reservation-revenue", format(data.reservation_revenue_try, "TRY"));
+      setValue("total-revenue", format(data.total_revenue_try, "TRY"));
+      setValue("room-revenue-currency", format(data.room_revenue, currency));
+      setValue("average-room-rate-try", format(data.average_room_rate_try, "TRY"));
+      setValue("average-room-rate", format(data.average_room_rate, currency));
+      setValue("average-guest-rate-try", format(data.average_guest_rate_try, "TRY"));
+      setValue("average-guest-rate", format(data.average_guest_rate, currency));
+      setValue("exchange-rate", data.exchange_rate ? format(data.exchange_rate, "TRY") : "Kur alınamadı");
+    } catch (error) {
+      if (version !== requestVersion) return;
+      [
+        "room-revenue", "reservation-revenue", "total-revenue", "room-revenue-currency",
+        "average-room-rate-try", "average-room-rate", "average-guest-rate-try",
+        "average-guest-rate", "exchange-rate"
+      ].forEach((key) => setValue(key, "—"));
+      dialog.dataset.financialError = error.message || "İstatistik verileri alınamadı.";
+    }
+  };
+
+  openButton?.addEventListener("click", load);
+  currencySelect?.addEventListener("change", load);
+  dialog.addEventListener("close", () => { requestVersion += 1; });
+  if (dialog.open) load();
+})();
