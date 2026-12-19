@@ -421,3 +421,18 @@
     font-size: 1.7em;
   }
 }
+
+
+/* Scale navigation labels and icons together now that the row has fewer items. */
+@media (min-width: 761px) {
+  .workspace-navigation .workspace-primary-row > :is(a, button, details),
+  .workspace-navigation .workspace-primary-row > details > summary {
+    font-size: 14px;
+  }
+  .workspace-navigation .workspace-primary-row > :is(a, button, details) .nav-icon {
+    width: 1.65em;
+    min-width: 1.65em;
+    font-size: 1.65em;
+    margin-right: 7px;
+  }
+}
