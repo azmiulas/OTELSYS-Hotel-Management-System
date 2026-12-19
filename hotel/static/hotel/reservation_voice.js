@@ -166,7 +166,7 @@ document.addEventListener("DOMContentLoaded", () => {
       audioContext = new AudioContextClass({sampleRate:16000});
       await audioContext.resume();
       stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-      const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(data.token);
+      const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=" + data.token;
       socket = new WebSocket(url);
       socket.onopen = () => { setStatus("Gemini bağlantısı kuruldu, oturum doğrulanıyor…"); socket.send(JSON.stringify({setup:{
         model:"models/" + data.model,
@@ -178,8 +178,16 @@ document.addEventListener("DOMContentLoaded", () => {
         }]}
       }})); };
       socket.onmessage = handleMessage;
-      socket.onerror = () => setStatus("Gemini WebSocket hata verdi. Sunucu yanıtı/bağlantı ayrıntısı bekleniyor…");
+      socket.onerror = event => {
+        const detail = event && event.message ? event.message : "Tarayıcı WebSocket hata olayı (ayrıntı tarayıcı tarafından gizleniyor).";
+        console.error("[OTELSYS Gemini Live] WebSocket error", {message: detail, readyState: socket?.readyState});
+        setStatus("Gemini WebSocket hatası: " + detail + " Bağlantı ve oturum kurulumu denetleniyor…");
+      };
       socket.onclose = event => {
+        console.warn("[OTELSYS Gemini Live] WebSocket closed", {
+          code: event.code, reason: event.reason || "(boş)", wasClean: event.wasClean,
+          readyState: socket?.readyState, setupComplete: started
+        });
         if (setupTimer) { clearTimeout(setupTimer); setupTimer = null; }
         started=false;
         mic.classList.remove("is-listening");
