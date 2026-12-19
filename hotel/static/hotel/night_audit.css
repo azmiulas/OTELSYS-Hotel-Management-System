@@ -586,3 +586,5 @@
   .audit-grid-area { min-height:260px; }
   .audit-ai-messages { min-height:260px; }
 }
+
+@media (max-width:760px){.audit-desktop-summary{display:none!important}}
