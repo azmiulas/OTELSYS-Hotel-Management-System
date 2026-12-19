@@ -531,6 +531,12 @@ if (folioSaveForm) {
       if (finalUrl.origin !== window.location.origin) {
         throw new Error("Güvenli olmayan yanıt adresi.");
       }
+      // Close the folio screen after a successful save when it is shown
+      // inside the room-dashboard iframe. Keep standalone navigation intact.
+      if (window.parent !== window) {
+        window.parent.postMessage("folio-close", window.location.origin);
+        return;
+      }
       window.location.replace(finalUrl.href);
     } catch (error) {
       console.error("Folyo kaydetme hatası:", error);
