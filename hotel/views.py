@@ -779,17 +779,30 @@ def room_folio(request, pk=None, room_plan_id=None):
     if plan is None and reservation.status in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
         folio_form = FolioSaveForm(reservation=reservation, business_date=business_date,
                                    initial={"check_out": reservation.check_out, "room": reservation.room_id})
-    saved_guests = list(reservation.guests.all())
+    guest_queryset = reservation.guests.all()
+    if plan is not None:
+        guest_queryset = guest_queryset.filter(room_plan=plan)
+    saved_guests = list(guest_queryset)
     guest_rows = list(saved_guests)
     if reservation.status == Reservation.Status.RESERVED and not saved_guests:
         guest_rows.append({"pk": None, "first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name})
     guest_rows.extend({"pk": None, "first_name": "", "last_name": ""} for _ in range(max(0, (plan.guest_count if plan else reservation.guest_count) - len(guest_rows))))
+    cancellation_error = check_in_cancellation_error(reservation, business_date)
+    if plan is not None:
+        if plan.status != ReservationRoomPlan.Status.CHECKED_IN:
+            cancellation_error = _("Seçilen oda planı check-in durumunda değil.")
+        elif reservation.checked_in_on is None or reservation.checked_in_on != business_date:
+            cancellation_error = _("Check-in yalnızca giriş yapılan gün iptal edilebilir.")
+        elif plan.payments.exists():
+            cancellation_error = _("Ödemesi bulunan oda planının check-in işlemi iptal edilemez.")
+        else:
+            cancellation_error = ""
     return render(request, "hotel/room_folio.html", {
         "reservation": reservation, "room_plan": plan, "folio_record": room_folio_record,
         "folio_room": plan.room if plan else reservation.room,
         "folio_price": plan.price if plan else reservation.price,
         "folio_currency": plan.currency if plan else reservation.currency,
-        "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
+        "check_in_cancel_error": cancellation_error,
         "folio_form": folio_form, "folio_logs": reservation.folio_change_logs.all()[:30],
         "balance": reservation_balance(reservation, room_plan=plan),
         "has_prepayment": bool(payments), "guest_rows": guest_rows,
@@ -1348,6 +1361,12 @@ def check_in(request, pk):
                 messages.error(request, _("Rezervasyonun odası değişti; lütfen yeniden deneyin."))
                 return redirect("reservation_detail", pk=pk)
             reservation = locked_reservation
+            room_plan = ReservationRoomPlan.objects.select_for_update().filter(
+                reservation=reservation, room_id=reservation.room_id,
+            ).first()
+            if room_plan is None:
+                messages.error(request, _("Bu rezervasyon için oda planı bulunamadı."))
+                return redirect("reservation_detail", pk=pk)
             if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
                 messages.error(request, _("Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez."))
                 return redirect("reservation_detail", pk=pk)
@@ -1364,9 +1383,13 @@ def check_in(request, pk):
                 if form.cleaned_data:
                     guest = form.save(commit=False)
                     guest.reservation = reservation
+                    guest.room_plan = room_plan
                     guest.save()
                     saved_guests += 1
             if reservation.status == Reservation.Status.RESERVED:
+                room_plan.status = ReservationRoomPlan.Status.CHECKED_IN
+                room_plan.checkin_cancelled = False
+                room_plan.save(update_fields=["status", "checkin_cancelled"])
                 reservation.status = Reservation.Status.CHECKED_IN
                 reservation.checked_in_on = day.date
                 reservation.save(update_fields=["status", "checked_in_on"])
@@ -1455,11 +1478,21 @@ def group_check_in(request):
                     return redirect("group_check_in")
                 for group in groups:
                     reservation = locked[group["reservation"].pk]
+                    room_plan = ReservationRoomPlan.objects.select_for_update().filter(
+                        reservation=reservation, room_id=reservation.room_id,
+                    ).first()
+                    if room_plan is None:
+                        messages.error(request, _("Seçilen rezervasyonlardan biri için oda planı bulunamadı."))
+                        return redirect("group_check_in")
                     for form in group["formset"]:
                         if form.cleaned_data:
                             guest = form.save(commit=False)
                             guest.reservation = reservation
+                            guest.room_plan = room_plan
                             guest.save()
+                    room_plan.status = ReservationRoomPlan.Status.CHECKED_IN
+                    room_plan.checkin_cancelled = False
+                    room_plan.save(update_fields=["status", "checkin_cancelled"])
                     reservation.status = Reservation.Status.CHECKED_IN
                     reservation.checked_in_on = day.date
                     reservation.save(update_fields=["status", "checked_in_on"])
@@ -1481,7 +1514,13 @@ def cancel_room_check_in(request, pk):
             messages.error(request, _("Rezervasyona atanmış oda bulunamadı."))
         else:
             Room.objects.select_for_update().get(pk=reservation.room_id)
-            reservation.guests.all().delete()
+            room_plan = ReservationRoomPlan.objects.select_for_update().filter(
+                reservation=reservation, room_id=reservation.room_id,
+            ).first()
+            if room_plan is not None:
+                room_plan.guests.all().delete()
+                room_plan.status = ReservationRoomPlan.Status.RESERVED
+                room_plan.save(update_fields=["status"])
             reservation.status = Reservation.Status.RESERVED
             reservation.checked_in_on = None
             reservation.checked_out_at = None
@@ -1490,6 +1529,55 @@ def cancel_room_check_in(request, pk):
     if request.POST.get("return_to") == "rooms":
         return redirect("rooms")
     return redirect("room_folio", pk=pk)
+
+
+@login_required
+@require_POST
+def cancel_room_plan_check_in(request, pk, room_plan_id):
+    """Cancel check-in for exactly one room plan within a reservation."""
+    with transaction.atomic():
+        day = lock_business_day()
+        reservation = get_object_or_404(
+            Reservation.objects.select_for_update(), pk=pk,
+        )
+        room_plan = get_object_or_404(
+            ReservationRoomPlan.objects.select_for_update(),
+            pk=room_plan_id, reservation_id=reservation.pk,
+        )
+
+        if room_plan.status != ReservationRoomPlan.Status.CHECKED_IN:
+            messages.error(request, _("Seçilen oda planı check-in durumunda değil."))
+        elif reservation.checked_in_on is None or reservation.checked_in_on != day.date:
+            messages.error(request, _("Check-in yalnızca giriş yapılan gün iptal edilebilir."))
+        elif room_plan.payments.exists():
+            messages.error(request, _("Ödemesi bulunan oda planının check-in işlemi iptal edilemez."))
+        else:
+            room_plan.guests.all().delete()
+            room_plan.status = ReservationRoomPlan.Status.RESERVED
+            room_plan.checkin_cancelled = True
+            room_plan.save(update_fields=["status", "checkin_cancelled"])
+
+            # Keep the reservation-level status checked-in while any sibling
+            # room plan remains checked-in. Never touch sibling plans or MASTER.
+            has_checked_in_sibling = reservation.room_plans.exclude(
+                pk=room_plan.pk,
+            ).filter(status=ReservationRoomPlan.Status.CHECKED_IN).exists()
+            if not has_checked_in_sibling:
+                reservation.status = Reservation.Status.RESERVED
+                reservation.checked_in_on = None
+                reservation.checked_out_at = None
+                reservation.save(update_fields=[
+                    "status", "checked_in_on", "checked_out_at",
+                ])
+
+            messages.success(
+                request,
+                _("Seçilen odanın check-in işlemi iptal edildi; diğer odalar korunuyor."),
+            )
+
+    if request.POST.get("return_to") == "rooms":
+        return redirect("rooms")
+    return redirect("room_plan_folio", room_plan_id=room_plan_id)
 
 
 @login_required

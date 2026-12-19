@@ -38,7 +38,7 @@
   <div class="table-wrap"><table>
     <thead><tr><th>{% translate "Oda" %}</th><th>Folyo No / ID</th><th>{% translate "Oda tipi" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Durum" %}</th><th></th></tr></thead>
     <tbody>{% for plan in room_plans %}
-      <tr{% if plan.is_cancelled %} style="background:#c62828;color:#fff"{% endif %}>
+      <tr{% if plan.is_cancelled or plan.checkin_cancelled %} style="background:#c62828;color:#fff"{% endif %}>
         <td>{% if plan.room %}{{ plan.room.number }}{% else %}—{% endif %} · {{ plan.room_order }}</td>
         <td>{{ plan.folio.folio_number }} / {{ plan.folio.pk }}</td>
         <td colspan="2">
@@ -54,7 +54,7 @@
           </form>
           {% else %}{{ plan.room_type }} · {{ plan.guest_count }} kişi · {{ plan.price }} {{ plan.currency }}{% endif %}
         </td>
-        <td>{% if plan.is_cancelled %}{% translate "İptal" %}{% else %}{{ plan.get_status_display }}{% endif %}</td>
+        <td>{% if plan.is_cancelled %}{% translate "İptal" %}{% elif plan.checkin_cancelled %}{% translate "Check-in İptal" %}{% else %}{{ plan.get_status_display }}{% endif %}</td>
         <td>
           {% if plan.status == "reserved" %}
             <a class="button secondary" href="{% url 'room_plan_folio' plan.pk %}">Folyo</a>
