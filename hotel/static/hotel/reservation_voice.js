@@ -204,6 +204,67 @@ document.addEventListener("DOMContentLoaded", () => {
           errorType: result.error_type, elapsedMs: result.elapsed_ms
         });
       }).catch(error => console.warn("[OTELSYS Gemini Live SDK v1alpha diagnostic] request failed", error?.message || String(error)));
+      (async () => {
+        const testStarted = performance.now();
+        let testSocket = null;
+        let testTimer = null;
+        const logRawAlpha = (event, details = {}) => {
+          const record = {event, version:"v1alpha", elapsedMs:Math.round(performance.now()-testStarted), ...details};
+          console.info("[OTELSYS Gemini Live raw v1alpha diagnostic]", record);
+          fetch("/api/ai/gemini/live-diagnostic/", {method:"POST", credentials:"same-origin", keepalive:true,
+            headers:{"Content-Type":"application/json","X-CSRFToken":csrf()},
+            body:JSON.stringify({event:"raw_v1alpha_" + event, details:record})}).catch(()=>{});
+        };
+        try {
+          logRawAlpha("token_request_started");
+          const tokenResponse = await fetch("/api/ai/gemini/live-raw-v1alpha-token/", {
+            method:"POST", credentials:"same-origin", keepalive:true,
+            headers:{"X-CSRFToken":csrf(),"Content-Type":"application/json"}, body:"{}"
+          });
+          const tokenData = await tokenResponse.json().catch(()=>({}));
+          if (!tokenResponse.ok || !tokenData.ok || !tokenData.token) {
+            logRawAlpha("token_request_failed", {httpStatus:tokenResponse.status, errorType:tokenData.error_type || "TokenRequestFailed"});
+            return;
+          }
+          logRawAlpha("token_received", {model:tokenData.model});
+          const wsUrl = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(tokenData.token);
+          testSocket = new WebSocket(wsUrl);
+          testSocket.onopen = () => {
+            logRawAlpha("websocket_open");
+            testSocket.send(JSON.stringify({setup:{
+              model:"models/" + tokenData.model,
+              generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},
+              systemInstruction:{parts:[{text:"You are the OTELSYS voice assistant. Reply in Turkish. This is a connection diagnostic; do not perform any actions."}]}
+            }}));
+            logRawAlpha("setup_sent", {model:tokenData.model});
+          };
+          testSocket.onmessage = event => {
+            let message;
+            try { message=JSON.parse(event.data); } catch (_) { logRawAlpha("invalid_message"); return; }
+            if (message.setupComplete) {
+              logRawAlpha("setup_complete", {sessionId:message.setupComplete.sessionId || null});
+              if (testTimer) clearTimeout(testTimer);
+              try { testSocket.close(1000,"Diagnostic complete"); } catch (_) {}
+            } else if (message.error) {
+              logRawAlpha("server_error", {message:message.error.message || "Server returned an error"});
+            } else {
+              logRawAlpha("message_before_setup_complete", {keys:Object.keys(message)});
+            }
+          };
+          testSocket.onerror = () => logRawAlpha("websocket_error", {readyState:testSocket?.readyState});
+          testSocket.onclose = event => {
+            if (testTimer) clearTimeout(testTimer);
+            logRawAlpha("websocket_closed", {code:event.code, reason:event.reason || "", wasClean:event.wasClean});
+          };
+          testTimer = setTimeout(() => {
+            logRawAlpha("setup_timeout", {readyState:testSocket?.readyState});
+            try { testSocket?.close(4000,"v1alpha setup timeout"); } catch (_) {}
+          }, 15000);
+        } catch (error) {
+          logRawAlpha("exception", {errorType:error?.name || "Error", message:error?.message || String(error)});
+          try { testSocket?.close(); } catch (_) {}
+        }
+      })();
       setStatus("Güvenli Gemini Live bağlantısı hazırlanıyor…");
       const response = await fetch("/api/ai/gemini/live-token/", {
         method:"POST", credentials:"same-origin",
