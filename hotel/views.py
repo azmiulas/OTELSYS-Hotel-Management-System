@@ -6978,9 +6978,51 @@ def night_audit(request):
                     ) or _has_individual_stays(reservation):
                         messages.error(request, _("Geçerli bir yeni çıkış tarihi girin."))
                     else:
-                        reservation.check_out = form.cleaned_data["check_out"]
-                        reservation.save(update_fields=["check_out"])
-                        messages.success(request, _("Çıkış tarihi uzatıldı."))
+                        old_checkout = reservation.check_out
+                        new_checkout = form.cleaned_data["check_out"]
+                        # Every newly added night must have a dated nightly rate.
+                        # Reuse the last configured rate before the old checkout;
+                        # preserve any rate that was already explicitly entered.
+                        last_rate = reservation.nightly_rates.filter(
+                            room_type_plan__isnull=True,
+                            service_date__lt=old_checkout,
+                        ).order_by("-service_date").first()
+                        if last_rate:
+                            extension_amount = last_rate.amount
+                            extension_currency = last_rate.currency or reservation.currency or "TRY"
+                            extension_is_free = last_rate.is_free
+                        else:
+                            extension_amount = reservation.price
+                            extension_currency = reservation.currency or "TRY"
+                            extension_is_free = bool(reservation.free_apply)
+                        if not extension_is_free and (
+                            extension_amount is None or extension_amount <= 0
+                        ):
+                            messages.error(
+                                request,
+                                _("Uzatma yapılamadı: yeni geceler için geçerli gecelik oda fiyatı bulunamadı."),
+                            )
+                        else:
+                            for service_date in (
+                                old_checkout + timedelta(days=offset)
+                                for offset in range((new_checkout - old_checkout).days)
+                            ):
+                                ReservationNightlyRate.objects.get_or_create(
+                                    reservation=reservation,
+                                    room_type_plan=None,
+                                    service_date=service_date,
+                                    defaults={
+                                        "amount": Decimal("0") if extension_is_free else extension_amount,
+                                        "currency": extension_currency,
+                                        "is_free": extension_is_free,
+                                    },
+                                )
+                            reservation.check_out = new_checkout
+                            reservation.save(update_fields=["check_out"])
+                            messages.success(
+                                request,
+                                _("Çıkış tarihi uzatıldı; eklenen her gece için gecelik oda fiyatı tanımlandı."),
+                            )
                     return redirect("night_audit")
 
                 if action == "lock_legacy_rates":
