@@ -220,7 +220,24 @@
     const addMessage = (text, role) => {
       const item = document.createElement("div");
       item.className = "audit-ai-message " + role;
-      item.textContent = text;
+      if (role !== "assistant") {
+        item.textContent = text;
+      } else {
+        // Render only same-site relative Markdown links supplied by the trusted audit context.
+        const linkPattern = /\\[([^\\]]+)\\]\\((\\/[^)\\s]+)\\)/g;
+        let cursor = 0;
+        let match;
+        while ((match = linkPattern.exec(text)) !== null) {
+          item.appendChild(document.createTextNode(text.slice(cursor, match.index)));
+          const link = document.createElement("a");
+          link.href = match[2];
+          link.textContent = match[1];
+          link.className = "audit-ai-link";
+          item.appendChild(link);
+          cursor = linkPattern.lastIndex;
+        }
+        item.appendChild(document.createTextNode(text.slice(cursor)));
+      }
       messages.appendChild(item);
       messages.scrollTop = messages.scrollHeight;
     };
