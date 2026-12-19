@@ -95,7 +95,15 @@ def audit_snapshot(day):
     ).order_by("room__number", "pk")
     missing, departures, problems, postings, unpriced_rates = [], [], [], [], []
     for reservation in reservations:
-        room_plans = list(reservation.room_plans.all())
+        # Room-plan rows can outlive a room change in legacy reservations.
+        # Only plans for rooms that are still assigned to this reservation
+        # participate in the current business day's audit; stale former-room
+        # rows must not block Start Audit or create extra room charges.
+        assigned_room_ids = {room.pk for room in reservation.assigned_rooms}
+        room_plans = [
+            plan for plan in reservation.room_plans.all()
+            if plan.room_id in assigned_room_ids
+        ]
         individual_stays = any(
             plan.check_in is not None or plan.check_out is not None or plan.status is not None
             for plan in room_plans
