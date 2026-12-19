@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
   const panel = document.querySelector("[data-plan-ai]");
   const mic = document.querySelector("[data-plan-ai-mic]");
@@ -8,108 +7,158 @@ document.addEventListener("DOMContentLoaded", () => {
   const start = panel.querySelector("[data-plan-ai-start]");
   const stop = panel.querySelector("[data-plan-ai-stop]");
   const close = panel.querySelector("[data-plan-ai-close]");
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition = null;
-
   const locale = () => (document.documentElement.lang || navigator.language || "tr-TR").toLowerCase();
-  const turkish = () => locale().startsWith("tr");
-  const speak = (message, lang = locale()) => {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(message);
-    utterance.lang = lang;
-    const voices = window.speechSynthesis.getVoices();
-    const candidates = voices.filter(v => v.lang.toLowerCase().startsWith(lang.slice(0,2)));
-    const voice = candidates.find(v => /female|woman|zira|samantha|filiz|seda|google.*female/i.test(v.name))
-      || candidates.find(v => /natural|enhanced/i.test(v.name)) || candidates[0];
-    if (voice) utterance.voice = voice;
-    utterance.rate = 0.96;
-    utterance.pitch = 1.08;
-    window.speechSynthesis.speak(utterance);
-  };
-  const greeting = () => turkish()
+  const isTurkish = () => locale().startsWith("tr");
+  const greeting = () => isTurkish()
     ? "Merhaba, ben OTEL S Y S asistanınız. Bugün size nasıl yardımcı olabilirim?"
     : "Hello, I'm your OTELSYS assistant. How can I help you today?";
-  const open = () => {
-    panel.hidden = false;
-    if (!panel.dataset.greeted) {
-      panel.dataset.greeted = "1";
-      if ("speechSynthesis" in window) {
-        const utterance = new SpeechSynthesisUtterance(greeting());
-        utterance.lang = locale();
-        const voices = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(locale().slice(0,2)));
-        const voice = voices.find(v => /female|woman|zira|samantha|filiz|seda|google.*female/i.test(v.name)) || voices.find(v => /natural|enhanced/i.test(v.name)) || voices[0];
-        if (voice) utterance.voice = voice;
-        utterance.rate = 0.96; utterance.pitch = 1.08;
-        utterance.onend = () => listen();
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utterance);
-      } else {
-        status.textContent = greeting();
-        listen();
+  let socket = null, stream = null, audioContext = null, processor = null, source = null;
+  let nextPlayTime = 0, started = false, inputBuffer = [], inputLength = 0, lastTranscript = "";
+  const setStatus = message => { status.textContent = message; };
+  const csrf = () => decodeURIComponent(document.cookie.split("; ").find(v => v.startsWith("csrftoken="))?.split("=").slice(1).join("=") || "");
+  const bytesToBase64 = bytes => {
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    return btoa(binary);
+  };
+  const base64ToBytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+  const floatToPcm16 = samples => {
+    const pcm = new Int16Array(samples.length);
+    for (let i = 0; i < samples.length; i++) pcm[i] = Math.max(-1, Math.min(1, samples[i])) * 32767;
+    return new Uint8Array(pcm.buffer);
+  };
+  const playPcm24k = base64 => {
+    if (!audioContext) return;
+    const bytes = base64ToBytes(base64);
+    const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+    const buffer = audioContext.createBuffer(1, pcm.length, 24000);
+    const channel = buffer.getChannelData(0);
+    for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 32768;
+    const node = audioContext.createBufferSource();
+    node.buffer = buffer;
+    node.connect(audioContext.destination);
+    const when = Math.max(audioContext.currentTime + 0.03, nextPlayTime);
+    node.start(when);
+    nextPlayTime = when + buffer.duration;
+  };
+  async function searchReservations(query) {
+    if (!query || query === lastTranscript) return;
+    lastTranscript = query;
+    setStatus("Rezervasyon kayıtları aranıyor…");
+    try {
+      const response = await fetch("/api/ai/gemini/reservation-search/", {
+        method: "POST", credentials: "same-origin",
+        headers: {"Content-Type":"application/json","X-CSRFToken":csrf()},
+        body: JSON.stringify({query})
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || "Rezervasyon araması tamamlanamadı.");
+      results.replaceChildren();
+      if (!data.results.length) {
+        setStatus("Bu ifadeyle eşleşen rezervasyon bulamadım. Başka bir isim veya tarih deneyebilirsiniz.");
+        return;
       }
+      setStatus(data.results.length + " olası rezervasyon buldum. Doğru kaydı seçebilirsiniz.");
+      data.results.forEach(item => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "plan-ai-candidate";
+        button.textContent = item.guest_name + " · " + item.reservation_id;
+        const detail = document.createElement("small");
+        detail.textContent = item.check_in + " – " + item.check_out + " · Oda " + item.room + " · " + item.status + " · " + Math.round(item.confidence * 100) + "% eşleşme";
+        button.append(detail);
+        button.addEventListener("click", () => { window.location.href = item.url; });
+        results.append(button);
+      });
+    } catch (error) { setStatus(error.message); }
+  }
+  function handleMessage(event) {
+    let message;
+    try { message = JSON.parse(event.data); } catch (_) { return; }
+    if (message.setupComplete) {
+      started = true;
+      setStatus(greeting());
+      socket.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:greeting()}]}],turnComplete:true}}));
+      return;
     }
-  };
-  const csrf = () => document.cookie.split("; ").find(v => v.startsWith("csrftoken="))?.split("=").slice(1).join("=") || "";
-  const stopListening = () => {
+    const content = message.serverContent;
+    if (!content) return;
+    const transcript = content.inputTranscription?.text?.trim();
+    if (transcript) {
+      setStatus("Seni dinledim: " + transcript);
+      searchReservations(transcript);
+    }
+    const parts = content.modelTurn?.parts || [];
+    for (const part of parts) {
+      if (part.inlineData?.mimeType?.startsWith("audio/pcm")) playPcm24k(part.inlineData.data);
+      if (part.text) setStatus(part.text);
+    }
+    if (content.outputTranscription?.text) setStatus(content.outputTranscription.text);
+    if (content.turnComplete) {
+      if (content.inputTranscription?.text) searchReservations(content.inputTranscription.text.trim());
+      setStatus(status.textContent || "Dinliyorum…");
+    }
+  }
+  async function startLive() {
+    if (started || socket) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
+      setStatus("Bu tarayıcı mikrofon erişimini desteklemiyor. Güncel Chrome kullanın.");
+      return;
+    }
+    try {
+      setStatus("Güvenli Gemini Live bağlantısı hazırlanıyor…");
+      const response = await fetch("/api/ai/gemini/live-token/", {
+        method:"POST", credentials:"same-origin",
+        headers:{"X-CSRFToken":csrf(),"Content-Type":"application/json"},
+        body:"{}"
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok || !data.token) throw new Error(data.error || "Gemini Live erişimi alınamadı.");
+      audioContext = new AudioContext({sampleRate:16000});
+      await audioContext.resume();
+      stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?access_token=" + encodeURIComponent(data.token);
+      socket = new WebSocket(url);
+      socket.onopen = () => socket.send(JSON.stringify({setup:{
+        model:"models/" + data.model,
+        generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},
+        inputAudioTranscription:{},
+        outputAudioTranscription:{}
+      }}));
+      socket.onmessage = handleMessage;
+      socket.onerror = () => setStatus("Gemini Live bağlantısında hata oluştu.");
+      socket.onclose = () => { started=false; mic.classList.remove("is-listening"); if (status.textContent !== "Konuşma durduruldu.") setStatus("Ses bağlantısı kapandı. Yeniden başlatabilirsiniz."); };
+      const input = audioContext.createMediaStreamSource(stream);
+      processor = audioContext.createScriptProcessor(4096,1,1);
+      processor.onaudioprocess = event => {
+        if (!started || socket?.readyState !== WebSocket.OPEN) return;
+        const samples = event.inputBuffer.getChannelData(0);
+        const bytes = floatToPcm16(samples);
+        socket.send(JSON.stringify({realtimeInput:{mediaChunks:[{mimeType:"audio/pcm;rate=16000",data:bytesToBase64(bytes)}]}}));
+      };
+      input.connect(processor);
+      processor.connect(audioContext.destination);
+      mic.classList.add("is-listening");
+    } catch (error) {
+      setStatus(error.message || "Mikrofon başlatılamadı.");
+      await stopLive();
+    }
+  }
+  async function stopLive() {
+    started = false;
     mic.classList.remove("is-listening");
-    try { recognition?.stop(); } catch (_) {}
-  };
-
-  async function search(query) {
-    status.textContent = "Rezervasyon kayıtları aranıyor…";
-    const response = await fetch("/api/ai/gemini/reservation-search/", {
-      method: "POST", credentials: "same-origin",
-      headers: {"Content-Type":"application/json","X-CSRFToken":decodeURIComponent(csrf())},
-      body: JSON.stringify({query})
-    });
-    const data = await response.json();
-    if (!response.ok || !data.ok) throw new Error(data.error || "Arama tamamlanamadı.");
-    results.replaceChildren();
-    if (!data.results.length) {
-      status.textContent = "Bu ifadeyle eşleşen rezervasyon bulamadım. Adı veya rezervasyon numarasını tekrar söyleyebilirsiniz.";
-      speak(status.textContent); return;
-    }
-    status.textContent = data.results.length === 1 && data.results[0].confidence >= 0.88
-      ? "Bir güçlü eşleşme buldum. Rezervasyonu açmak için aşağıya dokunun."
-      : "Olası eşleşmeleri buldum. Doğru rezervasyonu seçin.";
-    data.results.forEach(item => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "plan-ai-candidate";
-      button.textContent = item.guest_name + " · " + item.reservation_id;
-      const detail = document.createElement("small");
-      detail.textContent = item.check_in + " – " + item.check_out + " · Oda " + item.room + " · " + item.status + " · " + Math.round(item.confidence * 100) + "% eşleşme";
-      button.append(detail);
-      button.addEventListener("click", () => { window.location.href = item.url; });
-      results.append(button);
-    });
-    speak(status.textContent);
+    if (processor) { processor.disconnect(); processor.onaudioprocess=null; processor=null; }
+    if (source) { source.disconnect(); source=null; }
+    if (stream) { stream.getTracks().forEach(track=>track.stop()); stream=null; }
+    if (socket) { try { socket.close(); } catch (_) {} socket=null; }
+    if (audioContext) { try { await audioContext.close(); } catch (_) {} audioContext=null; }
+    nextPlayTime=0;
   }
-
-  function listen() {
-    if (!Recognition) {
-      status.textContent = "Bu tarayıcı sesli aramayı desteklemiyor. Chrome ile tekrar deneyin.";
-      speak(status.textContent); return;
-    }
-    recognition = new Recognition();
-    recognition.lang = turkish() ? "tr-TR" : locale();
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onstart = () => { mic.classList.add("is-listening"); status.textContent = "Dinliyorum…"; };
-    recognition.onresult = event => {
-      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-      if (transcript) search(transcript).catch(error => { status.textContent = error.message; speak(error.message); });
-    };
-    recognition.onerror = event => {
-      status.textContent = event.error === "not-allowed" ? "Mikrofon izni verilmedi." : "Ses algılanamadı. Tekrar deneyin.";
-    };
-    recognition.onend = () => mic.classList.remove("is-listening");
-    try { recognition.start(); } catch (_) { status.textContent = "Mikrofon başlatılamadı. Tekrar deneyin."; }
-  }
+  const open = () => { panel.hidden=false; if (!socket) startLive(); };
   mic.addEventListener("click", open);
-  start.addEventListener("click", () => { open(); listen(); });
-  stop.addEventListener("click", () => { stopListening(); window.speechSynthesis?.cancel(); status.textContent = "Konuşma durduruldu."; });
-  close.addEventListener("click", () => { stopListening(); window.speechSynthesis?.cancel(); panel.hidden = true; });
-  window.speechSynthesis?.getVoices();
+  start.addEventListener("click", open);
+  stop.addEventListener("click", () => { stopLive(); setStatus("Konuşma durduruldu."); });
+  close.addEventListener("click", async () => { await stopLive(); panel.hidden=true; });
+  window.addEventListener("pagehide", stopLive);
 });
