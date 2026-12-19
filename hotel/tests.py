@@ -3420,6 +3420,57 @@ class ReservationWorkflowTests(TestCase):
             ).exists()
         )
 
+    def test_folio_save_checkout_extension_updates_plan_and_nightly_rates(self):
+        day = self.business_date
+        old_checkout = day + timedelta(days=1)
+        reservation = self.create_reservation(
+            reservation_id="1043",
+            check_in=day - timedelta(days=2),
+            check_out=old_checkout,
+            status=Reservation.Status.CHECKED_IN,
+            price=Decimal("0.00"),
+            currency="TRY",
+        )
+        type_plan = ReservationRoomTypePlan.objects.create(
+            reservation=reservation, position=1, room_type=reservation.room_type,
+            room_count=1, guest_count=1, price=Decimal("5000.00"),
+            currency="TRY", daily_rate_enabled=True,
+        )
+        room_plan = reservation.room_plans.get()
+        room_plan.room_type_plan = type_plan
+        room_plan.save(update_fields=["room_type_plan"])
+        ReservationNightlyRate.objects.create(
+            reservation=reservation, room_type_plan=type_plan,
+            service_date=old_checkout - timedelta(days=1),
+            amount=Decimal("5000.00"), currency="TRY",
+        )
+        new_checkout = old_checkout + timedelta(days=2)
+        response = self.client.post(reverse("save_folio", args=[reservation.pk]), {
+            "check_out": new_checkout.isoformat(),
+            "room": str(reservation.room_id),
+            "reservation_description": reservation.reservation_description,
+        }, follow=True)
+        self.assertContains(response, "Folyo değişiklikleri kaydedildi.")
+        reservation.refresh_from_db()
+        room_plan.refresh_from_db()
+        self.assertEqual(reservation.check_out, new_checkout)
+        self.assertEqual(room_plan.check_out, new_checkout)
+        rates = list(
+            ReservationNightlyRate.objects.filter(
+                reservation=reservation, room_type_plan=type_plan,
+                service_date__gte=old_checkout, service_date__lt=new_checkout,
+            ).order_by("service_date")
+        )
+        self.assertEqual(
+            [(rate.amount, rate.currency, rate.is_free) for rate in rates],
+            [
+                (Decimal("5000.00"), "TRY", False),
+                (Decimal("5000.00"), "TRY", False),
+            ],
+        )
+        daily_page = self.client.get(reverse("reservation_edit", args=[reservation.pk]))
+        self.assertContains(daily_page, new_checkout.strftime("%d.%m.%Y"))
+
     def test_due_stay_can_be_extended_from_folio_using_business_day(self):
         day = self.business_date
         reservation = self.create_reservation(
