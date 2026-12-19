@@ -30,6 +30,7 @@ function setup({savedCount = 0, withTotal = false, withSummary = false} = {}) {
   const plans = [makePlan("ECO", "1", "1")];
   const handlers = {};
   const planList = {
+    dataset: {},
     querySelectorAll: () => plans,
     addEventListener: (name, handler) => { handlers[name] = handler; },
   };
