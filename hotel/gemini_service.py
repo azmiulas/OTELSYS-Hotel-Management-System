@@ -3,6 +3,7 @@ import json
 import logging
 import os
 from collections import Counter
+from django.urls import reverse
 
 
 class GeminiUnavailable(Exception):
@@ -34,6 +35,12 @@ def build_night_audit_context(day, snapshot):
     for reservation, reason in snapshot.get("missing", []):
         row = _reservation_identity(reservation)
         row["reason"] = str(reason)
+        row["action_url"] = (
+            reverse("reservation_screen", args=[reservation.pk]) + "?tab=customers"
+            if str(reason) == "Müşteri kaydı eksik"
+            else reverse("reservation_screen", args=[reservation.pk])
+        )
+        row["action_label"] = "Müşteri bilgilerini aç" if str(reason) == "Müşteri kaydı eksik" else "Rezervasyonu aç"
         if str(reason) == "Müşteri kaydı eksik":
             row["registered_guest_count"] = reservation.guests.count()
             row["missing_guest_count"] = max(
@@ -45,6 +52,16 @@ def build_night_audit_context(day, snapshot):
     for reservation, reason in snapshot.get("problems", []):
         row = _reservation_identity(reservation)
         row["problem"] = str(reason)
+        row["action_url"] = (
+            reverse("reservation_room_type_mapping", args=[reservation.pk])
+            if str(reason) == "Oda ve oda tipi planları eşleşmiyor."
+            else reverse("reservation_screen", args=[reservation.pk])
+        )
+        row["action_label"] = (
+            "Oda tipi eşleştirmeyi aç"
+            if str(reason) == "Oda ve oda tipi planları eşleşmiyor."
+            else "Rezervasyonu aç"
+        )
         if str(reason) == "Oda ve oda tipi planları eşleşmiyor.":
             room_plans = list(reservation.room_plans.select_related("room", "room_type_plan").all())
             type_plans = list(reservation.room_type_plans.all())
