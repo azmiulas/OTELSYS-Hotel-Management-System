@@ -49,6 +49,38 @@ def gemini_chat(request):
 
     return JsonResponse({"ok": True, "provider": "gemini", "answer": answer})
 
+
+@login_required
+@csrf_protect
+@require_POST
+def gemini_live_diagnostic(request):
+    """Receive safe browser lifecycle metadata; never accept tokens or audio."""
+    try:
+        payload = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Geçersiz JSON."}, status=400)
+    allowed = {
+        "token_request_started", "token_received", "microphone_ready",
+        "websocket_open", "setup_sent", "setup_complete", "first_audio_sent",
+        "first_audio_received", "websocket_error", "websocket_closed",
+        "client_exception", "setup_timeout",
+    }
+    event = payload.get("event")
+    if event not in allowed:
+        return JsonResponse({"error": "Geçersiz tanılama olayı."}, status=400)
+    details = payload.get("details") if isinstance(payload.get("details"), dict) else {}
+    safe = {}
+    for key in ("phase", "elapsedMs", "sentAudioChunks", "receivedAudioChunks",
+                "code", "reason", "wasClean", "setupComplete", "firstAudioSent",
+                "firstAudioReceived", "setupLatencyMs", "mimeType", "base64Length",
+                "samples", "frameMs", "bytes", "readyState", "message", "audioContextRate"):
+        value = details.get(key)
+        if isinstance(value, (str, int, float, bool)) or value is None:
+            safe[key] = str(value)[:180] if isinstance(value, str) else value
+    logger.warning("Gemini Live browser diagnostic event=%s details=%s", event, safe)
+    return JsonResponse({"ok": True})
+
+
 def _reservation_search_text(value):
     value = unicodedata.normalize('NFKD', str(value or '').casefold())
     value = ''.join(ch for ch in value if not unicodedata.combining(ch))
