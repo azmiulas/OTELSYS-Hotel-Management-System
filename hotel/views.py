@@ -35,7 +35,7 @@ from .forms import (
     FolioInvoiceForm, FolioManualPriceForm, HousekeepingReportForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, GuestForm, guest_formset,
 )
-from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rate_for_date, get_tcmb_rates
+from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rate_for_date, get_tcmb_rates, refresh_tcmb_rates_in_background
 from .ai_assistant import AssistantAIUnavailable, process_ai_message
 from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
@@ -1634,8 +1634,13 @@ def room_financial_statistics(request):
         reservation__check_out__gt=business_date,
     ).count()
 
+    # The statistics page is the only user-facing trigger for refreshing TCMB.
+    # Refresh happens on a daemon thread; this request only reads cached rates.
+    refresh_tcmb_rates_in_background()
+    rate_result = None
     try:
-        rates = get_tcmb_rates()["rates"]
+        rate_result = get_tcmb_rates()
+        rates = rate_result["rates"]
         selected_rate = Decimal("1") if currency == "TRY" else rates.get(currency)
     except TCMBRateUnavailable:
         selected_rate = Decimal("1") if currency == "TRY" else None
@@ -1651,6 +1656,9 @@ def room_financial_statistics(request):
         "business_date": business_date.isoformat(),
         "currency": currency,
         "exchange_rate": str(selected_rate) if selected_rate is not None else None,
+        "rate_is_fallback": bool(rate_result and rate_result.get("is_fallback")),
+        "rate_published_date": rate_result["published_date"].isoformat() if rate_result else None,
+        "rate_refresh_pending": selected_rate is None,
         "room_revenue_try": str(room_revenue_try.quantize(Decimal("0.01"))),
         "reservation_revenue_try": str(reservation_revenue_try.quantize(Decimal("0.01"))),
         "total_revenue_try": str(total_revenue_try.quantize(Decimal("0.01"))),
