@@ -53,7 +53,7 @@ def build_night_audit_context(day, snapshot):
         row = _reservation_identity(reservation)
         row["problem"] = str(reason)
         row["action_url"] = (
-            reverse("reservation_room_type_mapping", args=[reservation.pk])
+            reverse("reservation_edit", args=[reservation.pk]) + "?tab=rooms"
             if str(reason) == "Oda ve oda tipi planları eşleşmiyor."
             else reverse("reservation_screen", args=[reservation.pk])
         )
