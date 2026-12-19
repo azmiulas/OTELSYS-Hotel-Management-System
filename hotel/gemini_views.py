@@ -81,6 +81,81 @@ def gemini_live_diagnostic(request):
     return JsonResponse({"ok": True})
 
 
+
+@login_required
+@csrf_protect
+@require_POST
+def gemini_live_sdk_diagnostic(request):
+    """Run an isolated Google GenAI SDK Live handshake with its own one-use token."""
+    import asyncio
+    import datetime
+    import os
+    import time
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    model = os.environ.get("GEMINI_LIVE_MODEL", "gemini-3.8-live").strip()
+    if not api_key:
+        return JsonResponse({"ok": False, "error": "GEMINI_API_KEY is not configured."}, status=503)
+
+    started = time.monotonic()
+    logger.warning("Gemini Live SDK diagnostic phase=token_request model=%s", model)
+
+    async def probe():
+        from google import genai
+        now = datetime.datetime.now(datetime.timezone.utc)
+        issuer = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+        token = await asyncio.to_thread(
+            issuer.auth_tokens.create,
+            config={
+                "uses": 1,
+                "expire_time": (now + datetime.timedelta(minutes=5)).isoformat(),
+                "new_session_expire_time": (now + datetime.timedelta(seconds=45)).isoformat(),
+                "http_options": {"api_version": "v1beta"},
+            },
+        )
+        token_name = getattr(token, "name", None)
+        if not token_name:
+            raise RuntimeError("Ephemeral token response did not contain a token name.")
+        logger.warning("Gemini Live SDK diagnostic phase=token_created elapsed_ms=%s", round((time.monotonic()-started)*1000))
+        sdk_client = genai.Client(api_key=token_name, http_options={"api_version": "v1beta"})
+        logger.warning("Gemini Live SDK diagnostic phase=sdk_connect_start model=%s", model)
+        async with asyncio.timeout(18):
+            async with sdk_client.aio.live.connect(
+                model=model,
+                config={
+                    "response_modalities": ["AUDIO"],
+                    "speech_config": {
+                        "voice_config": {
+                            "prebuilt_voice_config": {"voice_name": "Aoede"}
+                        }
+                    },
+                    "system_instruction": (
+                        "You are the OTELSYS voice assistant. Reply in Turkish. "
+                        "This is a connection diagnostic; do not perform any actions."
+                    ),
+                },
+            ):
+                logger.warning("Gemini Live SDK diagnostic phase=setup_complete elapsed_ms=%s", round((time.monotonic()-started)*1000))
+                return {"ok": True, "phase": "setup_complete", "elapsed_ms": round((time.monotonic()-started)*1000)}
+        return {"ok": False, "phase": "closed_without_setup"}
+
+    try:
+        result = asyncio.run(probe())
+        logger.warning("Gemini Live SDK diagnostic result=%s", result)
+        return JsonResponse(result)
+    except Exception as exc:
+        logger.exception(
+            "Gemini Live SDK diagnostic failed phase=sdk_handshake elapsed_ms=%s error_type=%s",
+            round((time.monotonic()-started)*1000), type(exc).__name__,
+        )
+        return JsonResponse({
+            "ok": False,
+            "phase": "sdk_handshake",
+            "error_type": type(exc).__name__,
+            "elapsed_ms": round((time.monotonic()-started)*1000),
+        }, status=502)
+
+
 def _reservation_search_text(value):
     value = unicodedata.normalize('NFKD', str(value or '').casefold())
     value = ''.join(ch for ch in value if not unicodedata.combining(ch))
