@@ -139,7 +139,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   async function startLive() {
     if (started || socket) return;
-    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
+    if (!navigator.mediaDevices?.getUserMedia || !(window.AudioContext || window.webkitAudioContext)) {
       setStatus("Bu tarayıcı mikrofon erişimini desteklemiyor. Güncel Chrome kullanın.");
       return;
     }
@@ -156,17 +156,17 @@ document.addEventListener("DOMContentLoaded", () => {
       audioContext = new AudioContextClass({sampleRate:16000});
       await audioContext.resume();
       stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-      const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(data.token);
+      const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(data.token);
       socket = new WebSocket(url);
-      socket.onopen = () => socket.send(JSON.stringify({setup:{
+      socket.onopen = () => { setStatus("Gemini bağlantısı kuruldu, oturum doğrulanıyor…"); socket.send(JSON.stringify({setup:{
         model:"models/" + data.model,
         generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},
         inputAudioTranscription:{},
         outputAudioTranscription:{}
-      }}));
+      }})); };
       socket.onmessage = handleMessage;
-      socket.onerror = () => setStatus("Gemini Live bağlantısında hata oluştu.");
-      socket.onclose = () => { started=false; mic.classList.remove("is-listening"); if (status.textContent !== "Konuşma durduruldu.") setStatus("Ses bağlantısı kapandı. Yeniden başlatabilirsiniz."); };
+      socket.onerror = () => setStatus("Gemini WebSocket bağlantı hatası. Ağ veya Live API erişimini kontrol edin.");
+      socket.onclose = event => { started=false; mic.classList.remove("is-listening"); if (status.textContent !== "Konuşma durduruldu.") setStatus("Gemini bağlantısı kapandı (kod " + event.code + (event.reason ? ": " + event.reason : "") + "). Tekrar deneyebilirsiniz."); };
       source = audioContext.createMediaStreamSource(stream);
       processor = audioContext.createScriptProcessor(4096,1,1);
       const muteOutput = audioContext.createGain();
@@ -178,7 +178,7 @@ document.addEventListener("DOMContentLoaded", () => {
           event.inputBuffer.sampleRate
         );
         const bytes = floatToPcm16(samples);
-        socket.send(JSON.stringify({realtimeInput:{mediaChunks:[{mimeType:"audio/pcm;rate=16000",data:bytesToBase64(bytes)}]}}));
+        socket.send(JSON.stringify({realtimeInput:{audio:{mimeType:"audio/pcm;rate=16000",data:bytesToBase64(bytes)}}}));
       };
       source.connect(processor);
       processor.connect(muteOutput);
