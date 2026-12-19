@@ -66,10 +66,10 @@
     <button type="button" class="audit-tool-button" data-audit-action="mark_no_show" disabled>{% translate "Ödemeli no-show yap" %}</button>
   </div>
   <section class="audit-desktop-summary" aria-label="{% translate 'Gün sonu özeti' %}">
-    <div class="audit-summary-card audit-summary-primary"><span>{% translate "Gelmeyenler" %}</span><strong>{{ missing_rows|length }}</strong></div>
-    <div class="audit-summary-card"><span>{% translate "Checkout Olacaklar" %}</span><strong>{{ departure_rows|length }}</strong></div>
-    <div class="audit-summary-card audit-summary-warning"><span>{% translate "Sorunlu Folyolar" %}</span><strong>{{ problem_count }}</strong></div>
-    <div class="audit-summary-card"><span>{% translate "Kontrol Edilen" %}</span><strong>{% if not snapshot.missing and not snapshot.departures and not snapshot.problems %}<em>✓ {% translate "Tamam" %}</em>{% else %}—{% endif %}</strong></div>
+    <div class="audit-summary-card audit-summary-primary" data-audit-tab="missing" role="button" tabindex="0"><span>{% translate "Gelmeyenler" %}</span><strong>{{ missing_rows|length }}</strong></div>
+    <div class="audit-summary-card" data-audit-tab="departures" role="button" tabindex="0"><span>{% translate "Checkout Olacaklar" %}</span><strong>{{ departure_rows|length }}</strong></div>
+    <div class="audit-summary-card audit-summary-warning" data-audit-tab="problems" role="button" tabindex="0"><span>{% translate "Sorunlu Folyolar" %}</span><strong>{{ problem_count }}</strong></div>
+    <div class="audit-summary-card" data-audit-tab="rates" role="button" tabindex="0"><span>{% translate "Kontrol Edilen" %}</span><strong>{% if not snapshot.missing and not snapshot.departures and not snapshot.problems %}<em>✓ {% translate "Tamam" %}</em>{% else %}—{% endif %}</strong></div>
   </section>
   <form method="post" id="audit-selected-action" hidden>
     {% csrf_token %}
