@@ -6742,6 +6742,7 @@ def room_invoice(request, pk):
 @login_required
 @xframe_options_sameorigin
 @require_POST
+@_log_view_exceptions
 def save_folio(request, pk):
     target_url = reverse("room_folio", args=[pk])
     if request.GET.get("modal") == "1":
