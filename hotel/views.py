@@ -6761,14 +6761,24 @@ def save_folio(request, pk):
             reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
             or reservation.room_count != 1
         ):
-            messages.error(request, _("Bu folyo kapsamındaki oda bilgileri bu ekrandan düzenlenemiyor."))
-            return finish(False)
+            detail = _("Bu folyo kapsamındaki oda bilgileri bu ekrandan düzenlenemiyor.")
+            messages.error(request, detail)
+            return finish(False, str(detail))
         form = FolioSaveForm(request.POST, reservation=reservation, business_date=day.date)
         if not form.is_valid():
-            for errors in form.errors.values():
-                for error in errors:
-                    messages.error(request, error)
-            return finish(False)
+            errors = [
+                str(error)
+                for field_errors in form.errors.values()
+                for error in field_errors
+            ]
+            detail = " ".join(errors) or _("Form bilgileri geçersiz.")
+            for error in errors:
+                messages.error(request, error)
+            logger.warning(
+                "FOLIO_SAVE_INVALID reservation_pk=%s errors=%s posted_check_out=%r posted_room=%r",
+                reservation.pk, errors, request.POST.get("check_out"), request.POST.get("room"),
+            )
+            return finish(False, detail)
         checkout = form.cleaned_data["check_out"]
         target_room = form.cleaned_data["room"]
         description = request.POST.get("reservation_description", "")
@@ -6785,8 +6795,9 @@ def save_folio(request, pk):
                 target_room, reservation.check_in, checkout,
                 ignore_reservation_id=reservation.pk,
             ):
-                messages.error(request, _("Seçilen oda bu konaklama tarihleri için müsait değil."))
-                return finish(False)
+                detail = _("Seçilen oda bu konaklama tarihleri için müsait değil.")
+                messages.error(request, detail)
+                return finish(False, str(detail))
         old_checkout = reservation.check_out
         old_room_number = source_room.number if source_room else ""
         new_room_number = target_room.number if target_room else ""
