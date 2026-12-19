@@ -3086,6 +3086,42 @@ class ReservationWorkflowTests(TestCase):
             for row, reason in missing
         ))
 
+    def test_night_audit_rechecks_later_added_blank_guest_slot(self):
+        day = current_business_day().date
+        reservation = self.create_reservation(
+            reservation_id="LATER-ADDED-GUEST-SLOT",
+            check_in=day - timedelta(days=2),
+            check_out=day + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=day - timedelta(days=2),
+            guest_count=2,
+            price=Decimal("100.00"),
+        )
+        room_plan = reservation.room_plans.get()
+        room_plan.status = Reservation.Status.CHECKED_IN
+        room_plan.checked_in_on = day - timedelta(days=2)
+        room_plan.planned_guest_count = 2
+        room_plan.save(update_fields=["status", "checked_in_on", "planned_guest_count"])
+        self.create_saved_guest(reservation, room_plan=room_plan)
+        from .models import ReservationGuestDraft
+        ReservationGuestDraft.objects.create(room_plan=room_plan, slot_number=2)
+
+        missing = audit_snapshot(current_business_day())["missing"]
+        self.assertTrue(any(
+            row.pk == reservation.pk and str(reason) == "Müşteri kaydı eksik"
+            for row, reason in missing
+        ))
+
+        draft = room_plan.guest_drafts.get(slot_number=2)
+        draft.first_name = "TEST"
+        draft.last_name = "GUEST"
+        draft.save(update_fields=["first_name", "last_name"])
+        missing = audit_snapshot(current_business_day())["missing"]
+        self.assertFalse(any(
+            row.pk == reservation.pk and str(reason) == "Müşteri kaydı eksik"
+            for row, reason in missing
+        ))
+
     def test_night_audit_requires_removing_unrecorded_guest_slot_before_completion(self):
         reservation = self.create_reservation(
             check_in=self.today - timedelta(days=1),
