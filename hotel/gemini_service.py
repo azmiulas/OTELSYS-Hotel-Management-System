@@ -77,4 +77,9 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None):
     except GeminiUnavailable:
         raise
     except Exception as exc:
+        import logging
+        logging.getLogger(__name__).exception(
+            "Gemini API çağrısı başarısız (model=%s)",
+            os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
+        )
         raise GeminiUnavailable("Gemini API isteği başarısız oldu.") from exc
