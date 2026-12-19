@@ -248,9 +248,8 @@ class RoomPaymentForm(forms.Form):
     document_number = forms.CharField(label=_("Belge No"), max_length=50, required=False)
     method = forms.ChoiceField(label=_("Hesap Adı"), choices=RoomPayment.Method.choices)
     amount = forms.DecimalField(
-        label=_("Birim Fiyat"), max_digits=20, decimal_places=8, min_value=Decimal("0.00000001"),
-        widget=forms.NumberInput(attrs={"min": "0.00000001", "step": "any", "inputmode": "decimal"}),
-        error_messages={"min_value": _("Tutar sıfırdan büyük olmalıdır.")},
+        label=_("Birim Fiyat"), max_digits=20, decimal_places=8,
+        widget=forms.NumberInput(attrs={"step": "any", "inputmode": "decimal"}),
     )
     currency = forms.ChoiceField(label=_("Döviz"), choices=CURRENCY_CHOICES)
     exchange_rate = forms.DecimalField(
@@ -321,7 +320,7 @@ class RoomPaymentForm(forms.Form):
             net = None
         if net is not None and exchange_rate:
             total_try = (net * exchange_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            if total_try >= 1_000_000_000_000:
+            if abs(total_try) >= 1_000_000_000_000:
                 self.add_error("exchange_rate", _("Hesaplanan TL tutarı izin verilen üst sınırı aşıyor."))
             elif net and total_try == 0:
                 self.add_error("exchange_rate", _("Hesaplanan TL tutarı 0,01 TL'den az olamaz."))
