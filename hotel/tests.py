@@ -4569,6 +4569,78 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(url, params)
         self.assertContains(response, "Bitiş tarihi başlangıç tarihinden önce olamaz.")
 
+    def test_checked_in_reservation_edit_extension_populates_daily_and_folio_rates(self):
+        day = self.business_date
+        old_checkout = day + timedelta(days=2)
+        reservation = self.create_reservation(
+            reservation_id="1043",
+            check_in=day,
+            check_out=old_checkout,
+            status=Reservation.Status.CHECKED_IN,
+            price=Decimal("0.00"),
+            currency="TRY",
+        )
+        type_plan = ReservationRoomTypePlan.objects.create(
+            reservation=reservation,
+            position=1,
+            room_type=reservation.room_type,
+            room_count=1,
+            guest_count=1,
+            price=Decimal("5000.00"),
+            currency="TRY",
+            daily_rate_enabled=True,
+        )
+        room_plan = reservation.room_plans.get()
+        room_plan.room_type_plan = type_plan
+        room_plan.save(update_fields=["room_type_plan"])
+        ReservationNightlyRate.objects.create(
+            reservation=reservation,
+            room_type_plan=type_plan,
+            service_date=old_checkout - timedelta(days=1),
+            amount=Decimal("5000.00"),
+            currency="TRY",
+        )
+        new_checkout = old_checkout + timedelta(days=2)
+        data = {
+            "guest_first_name": reservation.guest_first_name,
+            "guest_last_name": reservation.guest_last_name,
+            "room": reservation.room_id,
+            "room_type": reservation.room_type,
+            "room_count": str(reservation.room_count),
+            "guest_count": str(reservation.guest_count),
+            "children_count": str(reservation.children_count),
+            "price": "0.00",
+            "currency": "TRY",
+            "check_in": day.isoformat(),
+            "check_out": new_checkout.isoformat(),
+            "check_in_time": reservation.check_in_time.strftime("%H:%M"),
+            "check_out_time": reservation.check_out_time.strftime("%H:%M"),
+            "board": reservation.board,
+            "payment_type": reservation.payment_type,
+            "source": reservation.source,
+            "credit_type": reservation.credit_type,
+            "booking_status": reservation.booking_status,
+        }
+        response = self.client.post(reverse("reservation_edit", args=[reservation.pk]), data)
+        self.assertRedirects(response, reverse("reservation_screen", args=[reservation.pk]))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.check_out, new_checkout)
+        extension_rates = list(
+            ReservationNightlyRate.objects.filter(
+                reservation=reservation,
+                room_type_plan=type_plan,
+                service_date__gte=old_checkout,
+                service_date__lt=new_checkout,
+            ).order_by("service_date")
+        )
+        self.assertEqual(
+            [(rate.amount, rate.currency) for rate in extension_rates],
+            [(Decimal("5000.00"), "TRY"), (Decimal("5000.00"), "TRY")],
+        )
+        folio_page = self.client.get(reverse("room_folio", args=[reservation.pk]))
+        self.assertContains(folio_page, (old_checkout + timedelta(days=1)).strftime("%d.%m.%Y"))
+        self.assertContains(folio_page, "5.000,00")
+
     def test_pending_reservation_edit_preserves_nightly_price_overrides(self):
         day = self.business_date
         reservation = self.create_reservation(
