@@ -410,3 +410,14 @@
     flex: 1 1 18%;
   }
 }
+
+
+/* Slightly larger icons now that the navigation has fewer items. */
+@media (min-width: 761px) {
+  .workspace-navigation .workspace-primary-row > :is(a, button, details) .nav-icon {
+    width: 1.7em;
+    min-width: 1.7em;
+    margin-right: 6px;
+    font-size: 1.7em;
+  }
+}
