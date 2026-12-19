@@ -1552,7 +1552,8 @@ def cancel_room_plan_check_in(request, pk, room_plan_id):
         else:
             room_plan.guests.all().delete()
             room_plan.status = ReservationRoomPlan.Status.RESERVED
-            room_plan.save(update_fields=["status"])
+            room_plan.checkin_cancelled = True
+            room_plan.save(update_fields=["status", "checkin_cancelled"])
 
             # Keep the reservation-level status checked-in while any sibling
             # room plan remains checked-in. Never touch sibling plans or MASTER.
