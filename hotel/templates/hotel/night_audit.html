@@ -92,7 +92,7 @@
             <tbody>
             {% for row in missing_rows %}
             {% with reservation=row.reservation %}
-            <tr data-audit-row data-reservation-id="{{ reservation.pk }}" data-reservation-status="{{ reservation.status }}" data-has-payment="{% if reservation.payments.exists %}true{% else %}false{% endif %}" data-reservation-url="{% url 'reservation_edit' reservation.pk %}{% if row.is_missing_guest %}?tab=customers{% endif %}">
+            <tr data-audit-row data-reservation-id="{{ reservation.pk }}" data-reservation-status="{{ reservation.status }}" data-has-payment="{% if reservation.payments.exists %}true{% else %}false{% endif %}" data-reservation-url="{% url 'reservation_edit' reservation.pk %}?return_to=night_audit{% if row.is_missing_guest %}&tab=customers{% endif %}">
               <td><input type="radio" name="audit-selected-row" aria-label="{% translate 'Satırı seç' %}"></td>
               <td>{{ row.description }}{% if row.missing_guest_count %} · {{ row.missing_guest_count }}{% endif %}</td>
               <td>{{ reservation.reservation_id }}</td>
@@ -118,9 +118,9 @@
           <thead><tr><th>{% translate "Rez No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "Oda" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
           <tbody>
           {% for row in departure_rows %}{% with reservation=row.reservation %}
-          <tr data-audit-row data-reservation-id="{{ reservation.pk }}" data-reservation-status="{{ reservation.status }}" data-has-payment="false" data-reservation-url="{% url 'reservation_edit' reservation.pk %}">
+          <tr data-audit-row data-reservation-id="{{ reservation.pk }}" data-reservation-status="{{ reservation.status }}" data-has-payment="false" data-reservation-url="{% url 'reservation_edit' reservation.pk %}?return_to=night_audit">
             <td><input type="radio" name="audit-selected-row" aria-label="{% translate 'Satırı seç' %}"></td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{% if row.room_plan %}{{ row.room_plan.effective_check_in|date:"d.m.Y" }}{% else %}{{ reservation.check_in|date:"d.m.Y" }}{% endif %}</td><td>{% if row.room_plan %}{{ row.room_plan.effective_check_out|date:"d.m.Y" }}{% else %}{{ reservation.check_out|date:"d.m.Y" }}{% endif %}</td><td>{% if row.room_plan %}{{ row.room_plan.room.number }}{% else %}{{ reservation.assigned_room_numbers }}{% endif %}</td>
-            <td>{% if row.room_plan %}<a class="audit-mini-button" href="{% url 'reservation_edit' reservation.pk %}?tab=rooms">{% translate "Tarihi değiştir" %}</a><a class="audit-mini-button" target="_blank" rel="noopener" href="{% url 'room_plan_check_out' reservation.pk row.room_plan.pk %}">Check-out</a>{% else %}<form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.form.check_out }}<button class="audit-mini-button" name="action" value="extend_stay">{% translate "Uzat" %}</button><a class="audit-mini-button" target="_blank" rel="noopener" href="{% url 'check_out' reservation.pk %}">Check-out</a></form>{% endif %}</td>
+            <td>{% if row.room_plan %}<a class="audit-mini-button" href="{% url 'reservation_edit' reservation.pk %}?return_to=night_audit&tab=rooms">{% translate "Tarihi değiştir" %}</a><a class="audit-mini-button" target="_blank" rel="noopener" href="{% url 'room_plan_check_out' reservation.pk row.room_plan.pk %}">Check-out</a>{% else %}<form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.form.check_out }}<button class="audit-mini-button" name="action" value="extend_stay">{% translate "Uzat" %}</button><a class="audit-mini-button" target="_blank" rel="noopener" href="{% url 'check_out' reservation.pk %}">Check-out</a></form>{% endif %}</td>
           </tr>
           {% endwith %}{% empty %}<tr><td colspan="7" class="audit-empty">{% translate "Çıkış tarihi gelen oda yok." %}</td></tr>{% endfor %}
           </tbody>
@@ -159,11 +159,11 @@
           <thead><tr><th></th><th>{% translate "Oda" %}</th><th>{% translate "Rez No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Eksik bilgi" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
           <tbody>
           {% for row in problem_rows %}{% with reservation=row.reservation %}
-          <tr data-audit-row data-reservation-id="{{ reservation.pk }}" data-reservation-status="{{ reservation.status }}" data-has-payment="false" data-reservation-url="{% url 'reservation_edit' reservation.pk %}">
+          <tr data-audit-row data-reservation-id="{{ reservation.pk }}" data-reservation-status="{{ reservation.status }}" data-has-payment="false" data-reservation-url="{% url 'reservation_edit' reservation.pk %}?return_to=night_audit">
             <td><input type="radio" name="audit-selected-row" aria-label="{% translate 'Satırı seç' %}"></td><td>{{ reservation.assigned_room_numbers|default:"—" }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ row.problem_label }}</td><td>
             {% if row.problem == "Başlangıç bakiyesi girilmemiş." %}
             <form method="post" class="audit-inline-form">{% csrf_token %}<input type="hidden" name="reservation" value="{{ reservation.pk }}">{{ row.form.balance }}<button class="audit-mini-button" name="action" value="set_opening_balance">{% translate "Bakiyeyi kaydet" %}</button></form>
-            {% elif row.problem == "Rezervasyon kuru sabitlenmemiş." %}<span>{% translate "Kur sabitleme işlemini kullanın." %}</span>{% else %}<a class="audit-mini-button" href="{% url 'reservation_edit' reservation.pk %}">{% translate "Rezervasyon" %}</a>{% endif %}
+            {% elif row.problem == "Rezervasyon kuru sabitlenmemiş." %}<span>{% translate "Kur sabitleme işlemini kullanın." %}</span>{% else %}<a class="audit-mini-button" href="{% url 'reservation_edit' reservation.pk %}?return_to=night_audit">{% translate "Rezervasyon" %}</a>{% endif %}
             </td>
           </tr>
           {% endwith %}{% endfor %}
