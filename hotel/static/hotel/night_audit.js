@@ -125,7 +125,10 @@
         const mark = item.querySelector(".audit-checkmark");
         if (mark) mark.hidden = false;
       }
-      startForm.submit();
+      // Preserve the clicked submit button's name/value ("action=start").
+      startButton.disabled = false;
+      startButton.removeAttribute("aria-busy");
+      startForm.requestSubmit(startButton);
     });
   }
 })();
