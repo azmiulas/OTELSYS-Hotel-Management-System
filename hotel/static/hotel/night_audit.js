@@ -100,4 +100,32 @@
   }));
 
   updateActions();
+
+  // Audit start visibly completes each checklist item in order before
+  // submitting the server-side validation request.
+  const startForm = workspace.querySelector(".audit-start-form");
+  const startButton = startForm?.querySelector('button[name="action"][value="start"]');
+  if (startForm && startButton) {
+    let checklistRunning = false;
+    startForm.addEventListener("submit", async event => {
+      if (checklistRunning) return;
+      event.preventDefault();
+      checklistRunning = true;
+      startButton.disabled = true;
+      startButton.setAttribute("aria-busy", "true");
+      const items = [...workspace.querySelectorAll(".audit-categories button")];
+      for (const item of items) {
+        item.classList.remove("is-checked");
+        const mark = item.querySelector(".audit-checkmark");
+        if (mark) mark.hidden = true;
+      }
+      for (const item of items) {
+        await new Promise(resolve => window.setTimeout(resolve, 260));
+        item.classList.add("is-checked");
+        const mark = item.querySelector(".audit-checkmark");
+        if (mark) mark.hidden = false;
+      }
+      startForm.submit();
+    });
+  }
 })();
