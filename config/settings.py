@@ -51,7 +51,7 @@ if not DEBUG:
     MIDDLEWARE.append("whitenoise.middleware.WhiteNoiseMiddleware")
 MIDDLEWARE += [
     "django.contrib.sessions.middleware.SessionMiddleware",
-    "hotel.middleware.TCMBBackgroundRefreshMiddleware",
+    "hotel.tcmb_middleware.TCMBBackgroundRefreshMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "hotel.middleware.DefaultTurkishLanguageMiddleware",
     "django.middleware.common.CommonMiddleware",
