@@ -43,7 +43,17 @@
     }
   }
 
-  tabs.forEach(tab => tab.addEventListener("click", () => chooseTab(tab)));
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => chooseTab(tab));
+    if (tab.getAttribute("role") === "button") {
+      tab.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          chooseTab(tab);
+        }
+      });
+    }
+  });
   rows.forEach(row => {
     const radio = row.querySelector('input[type="radio"]');
     row.addEventListener("click", event => {
