@@ -164,7 +164,7 @@ class OnlineHotelRateTests(TestCase):
         self.assertIn("currency=TRY", query)
 
 
-@override_settings(OPENAI_API_KEY="test-key", OPENAI_MODEL="gpt-4o-mini")
+@override_settings(GEMINI_API_KEY="test-key", GEMINI_MODEL="gemini-2.5-flash")
 class AssistantAITests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="ai-test")
@@ -182,7 +182,7 @@ class AssistantAITests(TestCase):
 
     def response(self, result):
         return BytesIO(json.dumps({
-            "choices": [{"message": {"content": json.dumps(result)}}],
+            "candidates": [{"content": {"parts": [{"text": json.dumps(result)}]}}],
         }).encode())
 
     def test_interpretation_request_does_not_send_database_or_prior_messages(self):
@@ -191,9 +191,10 @@ class AssistantAITests(TestCase):
         request = fetch.call_args.args[0]
         payload = json.loads(request.data)
         self.assertEqual(result, self.result)
-        self.assertFalse(payload["store"])
-        self.assertEqual(payload["messages"][1]["content"], "100A temiz olsun")
-        self.assertEqual(len(payload["messages"]), 2)
+        self.assertEqual(payload["contents"][0]["role"], "user")
+        self.assertIn("100A temiz olsun", payload["contents"][0]["parts"][0]["text"])
+        self.assertEqual(payload["generationConfig"]["responseMimeType"], "application/json")
+        self.assertEqual(payload["generationConfig"]["responseSchema"]["type"], "OBJECT")
 
     def test_ai_change_requires_confirmation(self):
         with patch("hotel.ai_assistant.urlopen", return_value=self.response(self.result)):
@@ -252,25 +253,25 @@ class AssistantAITests(TestCase):
             response = self.client.post(reverse("help_assistant"), {
                 "action": "send", "message": "100A temiz olsun",
             })
-        self.assertContains(response, "OpenAI yanıtı alınamadı")
+        self.assertContains(response, "Gemini yanıtı alınamadı")
         self.assertNotIn("help_agent_pending", self.client.session)
         self.room.refresh_from_db()
         self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
 
-    def test_openai_http_errors_report_cause_without_exposing_provider_response(self):
+    def test_gemini_http_errors_report_cause_without_exposing_provider_response(self):
         cases = [
+            (400, {}, "HTTP 400"),
             (401, {}, "API anahtarı doğrulanamadı"),
             (403, {}, "erişimi reddetti"),
-            (429, {"error": {"code": "insufficient_quota"}}, "bakiyesi yetersiz"),
-            (429, {"error": {"code": "rate_limit_exceeded"}}, "istek sınırına"),
-            (400, {}, "HTTP 400"),
+            (404, {}, "model bulunamadı"),
+            (429, {"error": {"code": "rate_limit_exceeded"}}, "kullanım kotasına"),
             (503, {}, "geçici olarak"),
         ]
         for status, body, expected in cases:
             with self.subTest(status=status, body=body):
                 body["secret"] = "do-not-show"
                 error = HTTPError(
-                    "https://api.openai.com", status, "error", {},
+                    "https://generativelanguage.googleapis.com", status, "error", {},
                     BytesIO(json.dumps(body).encode()),
                 )
                 with patch("hotel.ai_assistant.urlopen", side_effect=error):
@@ -634,7 +635,7 @@ class ReservationWorkflowTests(TestCase):
         self.room.refresh_from_db()
         self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.CLEAN)
 
-    @override_settings(OPENAI_API_KEY="")
+    @override_settings(GEMINI_API_KEY="")
     def test_english_assistant_confirms_room_change_before_applying(self):
         self.client.post(reverse("set_language"), {
             "language": "en", "next": reverse("help_assistant"),
@@ -654,7 +655,7 @@ class ReservationWorkflowTests(TestCase):
         self.room.refresh_from_db()
         self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.CLEAN)
 
-    @override_settings(OPENAI_API_KEY="")
+    @override_settings(GEMINI_API_KEY="")
     def test_english_assistant_availability_form(self):
         self.client.post(reverse("set_language"), {
             "language": "en", "next": reverse("help_assistant"),
