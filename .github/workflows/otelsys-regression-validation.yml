@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - test/regression-fixture-and-dom-harness
+      - fix/room-plan-checkin-cancellation
 
 permissions:
   contents: read
