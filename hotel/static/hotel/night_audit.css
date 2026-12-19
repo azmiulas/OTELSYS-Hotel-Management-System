@@ -505,3 +505,25 @@
 @media(max-width:760px){.audit-ai-panel{margin:0 12px 16px;padding:12px;border-radius:14px}.audit-ai-messages{max-height:220px}.audit-ai-form button{min-width:72px}}
 
 .audit-ai-link{display:inline-block;margin:4px 3px;padding:5px 10px;border-radius:6px;background:#e7f0ff;color:#1459b8;font-weight:600;text-decoration:underline}.audit-ai-link:hover{background:#d6e6ff}
+
+
+/* Mobile page scrolling: let the document grow with the audit content. */
+@media (max-width: 760px) {
+  .night-audit-view {
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .night-audit-view .page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .night-audit-window {
+    height: auto;
+    min-height: calc(100dvh - 56px);
+    overflow: visible;
+  }
+}
