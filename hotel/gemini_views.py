@@ -1,14 +1,19 @@
 """Authenticated, read-only Gemini connection endpoint."""
 import json
 import logging
+import re
+import unicodedata
+from difflib import SequenceMatcher
 
 from django.http import JsonResponse
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_protect
 
 from .gemini_service import GeminiUnavailable, ask_gemini, build_night_audit_context
 from .night_audit import audit_snapshot, current_business_day
+from .models import Reservation
 
 
 logger = logging.getLogger(__name__)
@@ -43,3 +48,54 @@ def gemini_chat(request):
         return JsonResponse({"error": str(exc)}, status=503)
 
     return JsonResponse({"ok": True, "provider": "gemini", "answer": answer})
+
+def _reservation_search_text(value):
+    value = unicodedata.normalize('NFKD', str(value or '').casefold())
+    value = ''.join(ch for ch in value if not unicodedata.combining(ch))
+    value = value.replace('ı', 'i').replace('ß', 'ss')
+    return ' '.join(re.findall(r'[a-z0-9]+', value))
+
+
+@login_required
+@csrf_protect
+@require_POST
+def reservation_voice_search(request):
+    try:
+        payload = json.loads(request.body or b'{}')
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({'error': 'Geçersiz JSON.'}, status=400)
+    query = payload.get('query', '')
+    if not isinstance(query, str) or not query.strip() or len(query) > 500:
+        return JsonResponse({'error': 'Arama metni 1–500 karakter olmalıdır.'}, status=400)
+    normalized = _reservation_search_text(query)
+    tokens = normalized.split()
+    date_match = re.search(r'(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?!\d)', query)
+    wanted_date = None
+    if date_match:
+        try:
+            from datetime import date
+            wanted_date = date(int(date_match.group(3)), int(date_match.group(2)), int(date_match.group(1)))
+        except ValueError:
+            wanted_date = None
+    ranked = []
+    reservations = Reservation.objects.select_related('room').order_by('-created_at')[:5000]
+    for reservation in reservations:
+        full_name = f'{reservation.guest_first_name} {reservation.guest_last_name}'
+        reversed_name = f'{reservation.guest_last_name} {reservation.guest_first_name}'
+        names = [_reservation_search_text(full_name), _reservation_search_text(reversed_name)]
+        fields = names + [_reservation_search_text(reservation.reservation_id), _reservation_search_text(reservation.agency), _reservation_search_text(reservation.room.number if reservation.room_id else '')]
+        name_score = max(SequenceMatcher(None, normalized, candidate).ratio() for candidate in names)
+        candidate_tokens = set((names[0] + ' ' + names[1]).split())
+        token_score = sum(max((SequenceMatcher(None, token, item).ratio() for item in candidate_tokens), default=0) for token in tokens) / max(1, len(tokens))
+        score = max(name_score, token_score * 0.94)
+        if reservation.reservation_id and _reservation_search_text(reservation.reservation_id) in normalized:
+            score = 1.0
+        if wanted_date:
+            if wanted_date in (reservation.check_in, reservation.check_out): score = min(1.0, score + 0.12)
+            elif score >= 0.55: score -= 0.08
+        if score >= 0.48: ranked.append((score, reservation))
+    ranked.sort(key=lambda item: (item[0], item[1].created_at), reverse=True)
+    results = []
+    for score, reservation in ranked[:8]:
+        results.append({'reservation_id': reservation.reservation_id, 'guest_name': reservation.guest_name, 'check_in': reservation.check_in.strftime('%d.%m.%Y'), 'check_out': reservation.check_out.strftime('%d.%m.%Y'), 'room': reservation.room.number if reservation.room_id else 'Atanmadı', 'agency': reservation.agency, 'status': reservation.status, 'confidence': round(score, 2), 'url': reverse('reservation_screen', args=[reservation.pk])})
+    return JsonResponse({'ok': True, 'results': results, 'query': query})
