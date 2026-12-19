@@ -169,7 +169,7 @@ document.addEventListener("DOMContentLoaded", () => {
       audioContext = new AudioContextClass({sampleRate:16000});
       await audioContext.resume();
       stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-      const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=" + data.token;
+      const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=" + data.token;
       socket = new WebSocket(url);
       socket.onopen = () => { setStatus("Gemini bağlantısı kuruldu, oturum doğrulanıyor…"); socket.send(JSON.stringify({setup:{
         model:"models/" + data.model,
