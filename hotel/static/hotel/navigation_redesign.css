@@ -338,3 +338,75 @@
     font-size: 1.35em;
   }
 }
+
+
+/* Single consolidated navigation row: exactly the ten approved modules. */
+.workspace-navigation .workspace-inner {
+  padding: 0 18px 4px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.workspace-navigation .workspace-flow {
+  display: block;
+  padding: 0;
+  margin: 0;
+}
+.workspace-navigation .workspace-primary-row {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  width: 100%;
+  min-height: 54px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.workspace-navigation .workspace-primary-row > :is(a, button, details) {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 5px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.workspace-navigation .workspace-primary-row > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 5px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.workspace-navigation .workspace-primary-row > details[open] {
+  position: relative;
+  z-index: 40;
+}
+.workspace-navigation .workspace-primary-row > :is(a, button, details) .nav-icon {
+  flex: 0 0 auto;
+}
+.workspace-navigation .workspace-module-row,
+.workspace-navigation .workspace-actions-row {
+  display: none !important;
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  .workspace-navigation .workspace-primary-row {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .workspace-navigation .workspace-primary-row > :is(a, button, details) {
+    flex: 1 1 18%;
+  }
+}
