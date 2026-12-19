@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ? "Merhaba, ben OTEL S Y S asistanınız. Bugün size nasıl yardımcı olabilirim?"
     : "Hello, I'm your OTELSYS assistant. How can I help you today?";
   let socket = null, stream = null, audioContext = null, processor = null, source = null;
+  let lastServerError = "";
   let nextPlayTime = 0, started = false, lastTranscript = "", setupTimer = null;
   const setStatus = message => { status.textContent = message; };
   const csrf = () => decodeURIComponent(document.cookie.split("; ").find(v => v.startsWith("csrftoken="))?.split("=").slice(1).join("=") || "");
@@ -115,7 +116,8 @@ document.addEventListener("DOMContentLoaded", () => {
     try { message = JSON.parse(event.data); } catch (_) { return; }
     if (message.error) {
       const detail = message.error.message || JSON.stringify(message.error);
-      setStatus("Gemini oturum hatası: " + detail);
+      lastServerError = "Gemini oturum hatası: " + detail;
+      setStatus(lastServerError);
       stopLive();
       return;
     }
@@ -149,6 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   async function startLive() {
     if (started || socket) return;
+    lastServerError = "";
     if (!navigator.mediaDevices?.getUserMedia || !(window.AudioContext || window.webkitAudioContext)) {
       setStatus("Bu tarayıcı mikrofon erişimini desteklemiyor. Güncel Chrome kullanın.");
       return;
@@ -191,7 +194,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (setupTimer) { clearTimeout(setupTimer); setupTimer = null; }
         started=false;
         mic.classList.remove("is-listening");
-        if (status.textContent !== "Konuşma durduruldu.") {
+        if (lastServerError) {
+          setStatus(lastServerError + " (WebSocket kapanış kodu: " + event.code + ")");
+        } else if (status.textContent !== "Konuşma durduruldu.") {
           setStatus("Gemini bağlantısı kapandı. Kod: " + event.code + (event.reason ? " · " + event.reason : " · Sunucu kapanış nedeni göndermedi."));
         }
       };
