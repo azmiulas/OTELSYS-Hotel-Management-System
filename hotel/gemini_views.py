@@ -116,7 +116,7 @@ def gemini_live_token(request):
     now = datetime.datetime.now(datetime.timezone.utc)
     model = os.environ.get(
         "GEMINI_LIVE_MODEL",
-        "gemini-live-1",
+        "gemini-3.8-live",
     ).strip()
     system_instruction = (
         "You are the voice assistant for OTELSYS hotel reservations. "
