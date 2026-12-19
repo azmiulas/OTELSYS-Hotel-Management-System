@@ -23,9 +23,26 @@ document.addEventListener("DOMContentLoaded", () => {
     return btoa(binary);
   };
   const base64ToBytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+  const resampleTo16k = (samples, inputRate) => {
+    if (inputRate === 16000) return samples;
+    const outputLength = Math.max(1, Math.round(samples.length * 16000 / inputRate));
+    const output = new Float32Array(outputLength);
+    const ratio = inputRate / 16000;
+    for (let i = 0; i < outputLength; i++) {
+      const position = i * ratio;
+      const left = Math.floor(position);
+      const right = Math.min(left + 1, samples.length - 1);
+      const fraction = position - left;
+      output[i] = samples[left] * (1 - fraction) + samples[right] * fraction;
+    }
+    return output;
+  };
   const floatToPcm16 = samples => {
     const pcm = new Int16Array(samples.length);
-    for (let i = 0; i < samples.length; i++) pcm[i] = Math.max(-1, Math.min(1, samples[i])) * 32767;
+    for (let i = 0; i < samples.length; i++) {
+      const sample = Math.max(-1, Math.min(1, samples[i]));
+      pcm[i] = sample < 0 ? sample * 32768 : sample * 32767;
+    }
     return new Uint8Array(pcm.buffer);
   };
   const playPcm24k = base64 => {
@@ -129,15 +146,18 @@ document.addEventListener("DOMContentLoaded", () => {
       socket.onmessage = handleMessage;
       socket.onerror = () => setStatus("Gemini Live bağlantısında hata oluştu.");
       socket.onclose = () => { started=false; mic.classList.remove("is-listening"); if (status.textContent !== "Konuşma durduruldu.") setStatus("Ses bağlantısı kapandı. Yeniden başlatabilirsiniz."); };
-      const input = audioContext.createMediaStreamSource(stream);
+      source = audioContext.createMediaStreamSource(stream);
       processor = audioContext.createScriptProcessor(4096,1,1);
       processor.onaudioprocess = event => {
         if (!started || socket?.readyState !== WebSocket.OPEN) return;
-        const samples = event.inputBuffer.getChannelData(0);
+        const samples = resampleTo16k(
+          event.inputBuffer.getChannelData(0),
+          event.inputBuffer.sampleRate
+        );
         const bytes = floatToPcm16(samples);
         socket.send(JSON.stringify({realtimeInput:{mediaChunks:[{mimeType:"audio/pcm;rate=16000",data:bytesToBase64(bytes)}]}}));
       };
-      input.connect(processor);
+      source.connect(processor);
       processor.connect(audioContext.destination);
       mic.classList.add("is-listening");
     } catch (error) {
