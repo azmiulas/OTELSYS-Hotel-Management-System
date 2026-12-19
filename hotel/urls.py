@@ -19,6 +19,7 @@ urlpatterns = [
     path("night-audit/", views.night_audit, name="night_audit"),
     path("api/ai/gemini/chat/", gemini_views.gemini_chat, name="gemini_chat"),
     path("api/ai/gemini/live-token/", gemini_views.gemini_live_token, name="gemini_live_token"),
+    path("api/ai/gemini/live-diagnostic/", gemini_views.gemini_live_diagnostic, name="gemini_live_diagnostic"),
     path("api/ai/gemini/reservation-search/", gemini_views.reservation_voice_search, name="reservation_voice_search"),
     path("folios/active/", views.active_folios, name="active_folios"),
     path("folios/desk/create/", views.desk_folio_create, name="desk_folio_create"),
