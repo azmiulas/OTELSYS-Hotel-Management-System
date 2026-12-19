@@ -6751,7 +6751,7 @@ def save_folio(request, pk):
     def finish(ok, detail=""):
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({"ok": ok, "message": detail})
-        return finish(False)
+        return redirect(target_url)
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(
