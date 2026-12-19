@@ -436,3 +436,76 @@
     margin-right: 7px;
   }
 }
+
+
+/* Mobile drawer scrolling: keep the heading and account footer reachable. */
+@media (max-width: 760px) {
+  .workspace-navigation,
+  body.rooms-view .workspace-navigation {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .workspace-navigation .workspace-inner {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    padding: 0 18px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .workspace-navigation .drawer-heading {
+    flex: 0 0 64px !important;
+  }
+
+  .workspace-navigation nav.workspace-flow {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 8px 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  .workspace-navigation .workspace-primary-row {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+  }
+
+  .workspace-navigation .drawer-language,
+  .workspace-navigation .drawer-account {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    background: #fff !important;
+  }
+
+  .workspace-navigation .drawer-language {
+    margin-top: 0 !important;
+    min-height: 52px !important;
+    border-top: 1px solid #e5e9f0 !important;
+  }
+
+  .workspace-navigation .drawer-account {
+    min-height: 48px !important;
+    padding-bottom: 8px !important;
+  }
+}
