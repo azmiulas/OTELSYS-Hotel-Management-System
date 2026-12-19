@@ -5,6 +5,7 @@ import os
 from django.conf import settings
 from collections import Counter
 from django.urls import reverse
+from django.utils import timezone
 
 
 class GeminiUnavailable(Exception):
@@ -98,20 +99,59 @@ def build_night_audit_context(day, snapshot):
             }
         problem_rows.append(row)
 
+    posting_rows = []
+    for posting in snapshot.get("postings", []):
+        reservation = posting["reservation"]
+        posting_rows.append({
+            **_reservation_identity(reservation),
+            "rooms_in_this_posting": [
+                plan.room.number for plan in posting.get("room_plans", [])
+                if plan.room_id
+            ],
+            "room_type": posting["plan"].room_type if posting.get("plan") else reservation.room_type,
+            "room_count": posting.get("room_count", 0),
+            "classification": "scheduled_nightly_room_charge",
+            "status": "will_be_created_by_night_audit",
+            "blocks_night_audit": False,
+        })
+
+    local_date = timezone.localdate()
+    date_guard = {
+        "business_day": day.date.isoformat(),
+        "local_calendar_date": local_date.isoformat(),
+        "is_completed_day": day.date < local_date,
+        "can_start_audit_by_date_rule": day.date < local_date,
+        "message_if_blocked": (
+            "Yalnızca tamamlanmış bir otel günü kapatılabilir."
+            if day.date >= local_date else None
+        ),
+        "explanation": (
+            "Gün Sonu yalnızca otel iş günü yerel takvim tarihinden önceyse başlatılabilir. "
+            "Doluluk, misafirin fiziksel çıkışı veya posting sayısı bu tarih kontrolünü değiştirmez."
+        ),
+    }
+
     reason_counts = Counter(row["reason"] for row in missing_rows)
     problem_counts = Counter(row["problem"] for row in problem_rows)
     return {
         "business_day": day.date.isoformat(),
+        "local_date_guard": date_guard,
         "read_only": True,
         "counts": {
             "missing": len(missing_rows),
             "departures": len(snapshot.get("departures", [])),
             "problems": len(problem_rows),
-            "postings": len(snapshot.get("postings", [])),
+            "postings": len(posting_rows),
             "unpriced_rates": len(snapshot.get("unpriced_rates", [])),
         },
         "missing_rows": missing_rows,
         "problem_rows": problem_rows,
+        "posting_rows": posting_rows,
+        "posting_semantics": (
+            "postings are scheduled nightly room-charge rows that Night Audit will create; "
+            "they are not pending manual postings, are not errors, and do not block audit by themselves. "
+            "Only explicit missing/problem rows or the local date guard can block Start Audit."
+        ),
         "missing_reason_counts": dict(reason_counts),
         "problem_reason_counts": dict(problem_counts),
         "privacy": (
@@ -139,7 +179,15 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None, response
             "ayrıntılarını operasyonel amaçla görmeye yetkilidir. Bu alanları gizlilik "
             "gerekçesiyle saklama; ancak misafir adı, telefon, e-posta, kimlik, ödeme "
             "ve folyo bakiye bilgisi isteme veya açıklama. "
-            "Önce missing_rows ve problem_rows kayıtlarını tek tek incele. "
+            "Önce local_date_guard, missing_rows, problem_rows ve posting_rows alanlarını incele. "
+            "posting_rows, Gün Sonu'nun oluşturacağı normal gecelik oda ücreti kayıtlarıdır; "
+            "bekleyen manuel mahsuplaşma değildir, tek başına hata veya engel sayılmaz. "
+            "Bir posting sayısı sıfırdan büyük diye Gün Sonu'nun engellendiğini söyleme. "
+            "Önce local_date_guard.can_start_audit_by_date_rule değerini kontrol et. "
+            "False ise kullanıcıya message_if_blocked mesajını aynen aktar ve iş gününün "
+            "yerel takvim tarihinde henüz tamamlanmadığını açıkla. "
+            "True ise tarih engeli yoktur; missing_rows ve problem_rows kayıtlarını incele. "
+            "Her iki liste de boşsa yalnızca bu ön kontrol verilerine göre engel görünmediğini söyle. "
             "Kullanıcı 'neden gün sonu yapamıyorum' derse her kayıt için oda, rezervasyon "
             "numarası, hata nedeni ve ekrandaki çözüm yolunu listele. "
             "Kullanıcı 'hangi oda', 'rezervasyon numarası ne' gibi takip soruları sorarsa "
