@@ -145,6 +145,9 @@ def gemini_live_token(request):
                     "config": {
                         "response_modalities": ["AUDIO"],
                         "system_instruction": system_instruction,
+                        "speech_config": {"voice_config": {"prebuilt_voice_config": {"voice_name": "Aoede"}}},
+                        "input_audio_transcription": {},
+                        "output_audio_transcription": {},
                     },
                 },
             }
