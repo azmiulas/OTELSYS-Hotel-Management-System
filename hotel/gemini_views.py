@@ -138,21 +138,14 @@ def gemini_live_token(request):
             api_key=api_key,
             http_options={"api_version": "v1alpha"},
         )
+        # Keep the ephemeral token configuration to fields accepted by the
+        # installed SDK. The browser supplies the Live session setup after
+        # connecting with this single-use, short-lived token.
         token = client.auth_tokens.create(
             config={
                 "uses": 1,
                 "expire_time": (now + datetime.timedelta(minutes=30)).isoformat(),
                 "new_session_expire_time": (now + datetime.timedelta(minutes=1)).isoformat(),
-                "live_constrained_parameters": {
-                    "model": model,
-                    "config": {
-                        "response_modalities": ["AUDIO"],
-                        "system_instruction": system_instruction,
-                        "speech_config": {"voice_config": {"prebuilt_voice_config": {"voice_name": "Aoede"}}},
-                        "input_audio_transcription": {},
-                        "output_audio_transcription": {},
-                    },
-                },
             }
         )
         token_name = getattr(token, "name", None)
