@@ -29,11 +29,13 @@ function setup({
   };
   const tab = {
     dataset: {auditTab: "missing"},
+    getAttribute: () => null,
     setAttribute() {},
     addEventListener: (event, handler) => { handlers[`tab-${event}`] = handler; },
   };
   const problemsTab = {
     dataset: {auditTab: "problems"},
+    getAttribute: () => null,
     setAttribute() {},
     addEventListener: (event, handler) => { handlers[`problems-tab-${event}`] = handler; },
   };
