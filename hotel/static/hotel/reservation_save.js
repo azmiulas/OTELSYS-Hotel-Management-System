@@ -53,7 +53,7 @@
         // room-plan checkout date and put the room back on today's departures.
         const roomCheckoutDates = Array.from(
           roomOptionsForm.querySelectorAll('input[name="check_out"]')
-        ).map((field) => field.value).filter((value) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value)).sort();
+        ).map((field) => field.value).filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(value)).sort();
         const reservationCheckout = form.querySelector('[name="check_out"]');
         if (reservationCheckout && roomCheckoutDates.length) {
           reservationCheckout.value = roomCheckoutDates[roomCheckoutDates.length - 1];
