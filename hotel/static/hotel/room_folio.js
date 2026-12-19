@@ -534,7 +534,10 @@ if (folioSaveForm) {
       // Close the folio screen after a successful save when it is shown
       // inside the room-dashboard iframe. Keep standalone navigation intact.
       if (window.parent !== window) {
+        // Close the folio and refresh the parent room dashboard so changed
+        // checkout dates and room details are immediately visible on mobile.
         window.parent.postMessage("folio-close", window.location.origin);
+        window.parent.location.reload();
         return;
       }
       window.location.replace(finalUrl.href);
