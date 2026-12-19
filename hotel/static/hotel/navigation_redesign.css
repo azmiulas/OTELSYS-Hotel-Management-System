@@ -196,7 +196,7 @@
 
 .workspace-navigation .workspace-flow .workspace-primary-row {
   min-height: 62px;
-  margin: 2px 0 10px;
+  margin: 2px 0 0;
   padding: 4px 8px;
   gap: 2px;
 }
