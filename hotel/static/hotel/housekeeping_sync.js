@@ -136,7 +136,9 @@ if (roomDashboardContainer) {
   window.addEventListener("storage", event => {
     if (event.key === "otelsys-room-dashboard-refresh") syncRoomDashboard();
   });
-  window.setInterval(syncRoomDashboard, 15000);
+  // Full dashboard rendering is a low-frequency safety poll.
+  // Cross-tab updates still refresh immediately through BroadcastChannel/storage.
+  window.setInterval(syncRoomDashboard, 60000);
   document.addEventListener("visibilitychange", syncRoomDashboard);
 } else {
   window.setInterval(syncHousekeeping, 15000);
