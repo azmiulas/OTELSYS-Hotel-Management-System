@@ -45,6 +45,19 @@
         if (!response.ok || !result.success) {
           throw new Error(result.message || "Oda bilgileri kaydedilemedi.");
         }
+
+        // The room-options endpoint recalculates and persists the parent
+        // reservation dates from the room plans. Keep the main reservation
+        // form in sync before its subsequent POST; otherwise its stale
+        // reservation-level checkout value can overwrite the freshly saved
+        // room-plan checkout date and put the room back on today's departures.
+        const roomCheckoutDates = Array.from(
+          roomOptionsForm.querySelectorAll('input[name="check_out"]')
+        ).map((field) => field.value).filter((value) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value)).sort();
+        const reservationCheckout = form.querySelector('[name="check_out"]');
+        if (reservationCheckout && roomCheckoutDates.length) {
+          reservationCheckout.value = roomCheckoutDates[roomCheckoutDates.length - 1];
+        }
       }
 
       // Keep the edit URL (including modal=1) so the server returns the
