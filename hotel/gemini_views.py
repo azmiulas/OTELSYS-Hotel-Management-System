@@ -233,6 +233,46 @@ def gemini_live_sdk_v1alpha_diagnostic(request):
             "elapsed_ms": round((time.monotonic()-started)*1000),
         }, status=502)
 
+
+@login_required
+@csrf_protect
+@require_POST
+def gemini_live_raw_v1alpha_token(request):
+    """Issue a separate one-use v1alpha token for browser WebSocket handshake diagnostics."""
+    import asyncio
+    import datetime
+    import os
+    import time
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    model = os.environ.get("GEMINI_LIVE_MODEL", "gemini-3.8-live").strip()
+    if not api_key:
+        return JsonResponse({"ok": False, "error": "GEMINI_API_KEY is not configured."}, status=503)
+    started = time.monotonic()
+    try:
+        from google import genai
+        now = datetime.datetime.now(datetime.timezone.utc)
+        issuer = genai.Client(api_key=api_key, http_options={"api_version": "v1alpha"})
+        token = asyncio.run(asyncio.to_thread(
+            issuer.auth_tokens.create,
+            config={
+                "uses": 1,
+                "expire_time": (now + datetime.timedelta(minutes=5)).isoformat(),
+                "new_session_expire_time": (now + datetime.timedelta(seconds=45)).isoformat(),
+                "http_options": {"api_version": "v1alpha"},
+            },
+        ))
+        token_name = getattr(token, "name", None)
+        if not token_name:
+            raise RuntimeError("Ephemeral token response did not contain a token name.")
+        logger.warning("Gemini Live raw v1alpha diagnostic phase=token_created model=%s elapsed_ms=%s",
+                       model, round((time.monotonic()-started)*1000))
+        return JsonResponse({"ok": True, "token": token_name, "model": model})
+    except Exception as exc:
+        logger.exception("Gemini Live raw v1alpha diagnostic failed phase=token_request error_type=%s",
+                         type(exc).__name__)
+        return JsonResponse({"ok": False, "error_type": type(exc).__name__}, status=502)
+
 def _reservation_search_text(value):
     value = unicodedata.normalize('NFKD', str(value or '').casefold())
     value = ''.join(ch for ch in value if not unicodedata.combining(ch))
