@@ -19,7 +19,7 @@
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}?v=mobile-drawer-rebuild-20261219">
   <link rel="stylesheet" href="{% static 'hotel/navigation_redesign.css' %}?v=mobile-drawer-rebuild-20261219">
-</head>
+  <link rel="stylesheet" href="{% static 'hotel/mobile_numeric_inputs.css' %}?v=keyboard-toggle-20261219">\n</head>
 <body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" %} class="folio-view{% if modal %} folio-modal-view{% endif %}"{% elif request.resolver_match.url_name == "desk_folio_detail" %} class="folio-view desk-folio-view"{% elif request.resolver_match.url_name == "room_block" %} class="room-block-view"{% elif request.resolver_match.url_name == "check_in" or request.resolver_match.url_name == "room_plan_check_in" %} class="checkin-view{% if modal %} checkin-modal-view{% endif %}"{% elif request.resolver_match.url_name == "reservation_create" and request.GET.room %} class="walkin-view"{% elif request.resolver_match.url_name == "room_transfer" %} class="room-transfer-view"{% elif request.resolver_match.url_name == "night_audit" %} class="night-audit-view"{% elif request.resolver_match.url_name == "reservation_list" %} class="reservation-list-view"{% elif request.resolver_match.url_name == "reservation_day_list" %} class="reservation-day-view"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" or request.resolver_match.url_name == "reservation_edit" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% elif request.resolver_match.url_name == "guests_dashboard" %} class="guests-page"{% elif request.resolver_match.url_name == "active_folios" %} class="active-folios-view"{% elif request.resolver_match.url_name == "cash_dashboard" %} class="cash-page{% if modal %} cash-modal-view{% endif %}"{% endif %}>
   {% if not modal %}
   <header class="topbar">
@@ -141,7 +141,7 @@
   {% endif %}
   <script src="{% static 'hotel/initial_focus.js' %}?v=folio-no-auto-keyboard-20261213" defer></script>
   <script src="{% static 'hotel/capital_input.js' %}" defer></script>
-  <script src="{% static 'hotel/mobile_numeric_inputs.js' %}" defer></script>
+  <script src="{% static 'hotel/mobile_numeric_inputs.js' %}?v=keyboard-toggle-20261219" defer></script>
   <script src="{% static 'hotel/searchable_selects.js' %}?v=native-options-room-sync-20261213" defer></script>
   <script src="{% static 'hotel/unified_date_picker.js' %}?v=readonly-inhouse-checkin-20261216" defer></script>
 </body>
