@@ -144,7 +144,7 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .room-folder-back::before { position: absolute; top: 0; left: 0; width: 100%; height: 21px; background: var(--room-status-clean); content: ""; }
 .room-card.dirty .room-folder-back::before { background: var(--room-status-dirty); }
 .room-card.dnd .room-folder-back::before { background: var(--room-status-dnd); }
-.room-card.departing.dirty .room-folder-back::before { border-bottom: 1px solid #111; }
+.room-card.departing.dirty .room-folder-back::before { z-index: 4; box-sizing: border-box; border-bottom: 2px solid #111; }
 .room-folder-outline { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 15px; overflow: visible; pointer-events: none; }
 .room-folder-outline path { fill: none; stroke: #70829b; stroke-width: 1px; }
 .room-folder-back::after { position: absolute; inset: 21px 0 0; background: #fff; opacity: 0; content: ""; transition: opacity .25s ease; }
