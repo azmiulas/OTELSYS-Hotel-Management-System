@@ -1494,6 +1494,53 @@ def cancel_room_check_in(request, pk):
 
 @login_required
 @require_POST
+def cancel_room_plan_check_in(request, pk, room_plan_id):
+    """Cancel check-in for exactly one room plan within a reservation."""
+    with transaction.atomic():
+        day = lock_business_day()
+        reservation = get_object_or_404(
+            Reservation.objects.select_for_update(), pk=pk,
+        )
+        room_plan = get_object_or_404(
+            ReservationRoomPlan.objects.select_for_update(),
+            pk=room_plan_id, reservation_id=reservation.pk,
+        )
+
+        if room_plan.status != ReservationRoomPlan.Status.CHECKED_IN:
+            messages.error(request, _("Seçilen oda planı check-in durumunda değil."))
+        elif reservation.checked_in_on is None or reservation.checked_in_on != day.date:
+            messages.error(request, _("Check-in yalnızca giriş yapılan gün iptal edilebilir."))
+        elif room_plan.payments.exists():
+            messages.error(request, _("Ödemesi bulunan oda planının check-in işlemi iptal edilemez."))
+        else:
+            room_plan.status = ReservationRoomPlan.Status.RESERVED
+            room_plan.save(update_fields=["status"])
+
+            # Keep the reservation-level status checked-in while any sibling
+            # room plan remains checked-in. Never touch sibling plans or MASTER.
+            has_checked_in_sibling = reservation.room_plans.exclude(
+                pk=room_plan.pk,
+            ).filter(status=ReservationRoomPlan.Status.CHECKED_IN).exists()
+            if not has_checked_in_sibling:
+                reservation.status = Reservation.Status.RESERVED
+                reservation.checked_in_on = None
+                reservation.checked_out_at = None
+                reservation.save(update_fields=[
+                    "status", "checked_in_on", "checked_out_at",
+                ])
+
+            messages.success(
+                request,
+                _("Seçilen odanın check-in işlemi iptal edildi; diğer odalar korunuyor."),
+            )
+
+    if request.POST.get("return_to") == "rooms":
+        return redirect("rooms")
+    return redirect("room_plan_folio", room_plan_id=room_plan_id)
+
+
+@login_required
+@require_POST
 def transfer_single_guest(request, pk):
     """Move one saved guest record between two checked-in room reservations."""
     guest_id = request.POST.get("guest_id", "")
