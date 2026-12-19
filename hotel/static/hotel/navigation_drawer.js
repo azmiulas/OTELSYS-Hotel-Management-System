@@ -71,3 +71,31 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("click", (event) => {
   submenus.forEach((menu) => { if (!menu.contains(event.target)) menu.open = false; });
 });
+
+// Close the mobile drawer with a deliberate leftward swipe.
+let drawerTouchStart = null;
+drawer.addEventListener("touchstart", (event) => {
+  if (!mobileDrawer.matches || !drawer.classList.contains("drawer-visible")) return;
+  const touch = event.changedTouches[0];
+  drawerTouchStart = { x: touch.clientX, y: touch.clientY };
+}, { passive: true });
+
+drawer.addEventListener("touchend", (event) => {
+  if (!drawerTouchStart || !mobileDrawer.matches || !drawer.classList.contains("drawer-visible")) {
+    drawerTouchStart = null;
+    return;
+  }
+  const touch = event.changedTouches[0];
+  const deltaX = touch.clientX - drawerTouchStart.x;
+  const deltaY = touch.clientY - drawerTouchStart.y;
+  drawerTouchStart = null;
+
+  // Require a clear left swipe; ordinary vertical menu scrolling remains unaffected.
+  if (deltaX <= -70 && Math.abs(deltaX) > Math.abs(deltaY) * 1.25) {
+    closeDrawer();
+  }
+}, { passive: true });
+
+drawer.addEventListener("touchcancel", () => {
+  drawerTouchStart = null;
+}, { passive: true });
