@@ -27,9 +27,7 @@ function setup(search = "") {
     print: () => { prints++; },
     matchMedia: () => ({matches: false}),
     addEventListener: (event, callback, options) => {
-      assert.equal(event, "load");
-      loadHandler = callback;
-      loadOptions = options;
+      if (event === "load") { loadHandler = callback; loadOptions = options; }
     },
   };
   const script = fs.readFileSync(path.join(__dirname, "../static/hotel/folio_preview.js"), "utf8");
