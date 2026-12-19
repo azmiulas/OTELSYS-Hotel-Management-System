@@ -88,3 +88,60 @@
     align-items: stretch;
   }
 }
+
+
+@media (max-width: 760px) {
+  .workspace-navigation .workspace-inner {
+    padding: 0 12px 20px;
+    border: 0;
+    box-shadow: none;
+  }
+  .workspace-navigation nav.workspace-flow {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px 0;
+    border: 0;
+  }
+  .workspace-navigation .workspace-primary-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 2px;
+    width: 100%;
+    min-height: 0;
+    overflow: visible;
+    border: 0;
+  }
+  .workspace-navigation .workspace-primary-row > :is(a, button, details) {
+    display: block;
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+  }
+  .workspace-navigation .workspace-primary-row > details > summary {
+    display: flex;
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 22px;
+    font-size: 14px;
+  }
+  .workspace-navigation .workspace-primary-row > a {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 22px;
+    font-size: 14px;
+  }
+  .workspace-navigation .workspace-primary-row > details .workspace-submenu-options {
+    position: static;
+    width: 100%;
+    margin: 0;
+    box-shadow: none;
+  }
+}
