@@ -152,3 +152,59 @@ for (const form of document.querySelectorAll(".arrival-filters, .departure-filte
     }
   });
 }
+
+/* Click a column heading to sort its reservation rows; click again to reverse. */
+const table = document.querySelector(".search-table-wrap table");
+if (table) {
+  const headCells = [...table.querySelectorAll("thead tr:first-child th")];
+  const body = table.tBodies[0];
+  const sortableRows = [...body.querySelectorAll("[data-search-row]")];
+  const groups = sortableRows.map(row => {
+    const attached = [];
+    let next = row.nextElementSibling;
+    while (next?.hasAttribute("data-search-guest")) {
+      attached.push(next);
+      next = next.nextElementSibling;
+    }
+    return { row, attached };
+  });
+  const parseSortValue = value => {
+    const text = value.trim();
+    const date = text.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+    if (date) return { type: "number", value: Number(date[3] + date[2].padStart(2,"0") + date[1].padStart(2,"0")) };
+    const numeric = text.replace(/\s/g,"").replace(/\.(?=\d{3}(?:\D|$))/g,"").replace(",",".");
+    if (numeric && /^-?\d+(?:\.\d+)?$/.test(numeric)) return { type: "number", value: Number(numeric) };
+    return { type: "text", value: normalize(text) };
+  };
+  headCells.forEach((header, column) => {
+    if (column === 0) return;
+    header.classList.add("is-sortable");
+    header.tabIndex = 0;
+    header.setAttribute("role","button");
+    header.setAttribute("aria-label", header.textContent.trim() + " sıralaması");
+    let direction = 0;
+    const sort = () => {
+      direction = direction === 1 ? -1 : 1;
+      headCells.forEach(cell => cell.removeAttribute("aria-sort"));
+      header.setAttribute("aria-sort", direction === 1 ? "ascending" : "descending");
+      const visible = groups.filter(group => !group.row.hidden);
+      const hidden = groups.filter(group => group.row.hidden);
+      visible.sort((a,b) => {
+        const av = parseSortValue(a.row.cells[column]?.textContent || "");
+        const bv = parseSortValue(b.row.cells[column]?.textContent || "");
+        const result = av.type === "number" && bv.type === "number"
+          ? av.value - bv.value
+          : String(av.value).localeCompare(String(bv.value),"tr",{numeric:true,sensitivity:"base"});
+        return result * direction;
+      });
+      [...visible,...hidden].forEach(group => {
+        body.append(group.row);
+        group.attached.forEach(guest => body.append(guest));
+      });
+    };
+    header.addEventListener("click", sort);
+    header.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); sort(); }
+    });
+  });
+}
