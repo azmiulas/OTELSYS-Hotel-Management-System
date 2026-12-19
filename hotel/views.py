@@ -936,10 +936,30 @@ def _save_room_type_plans(reservation, rows):
     room_plans = list(reservation.room_plans.select_related("room").order_by("position"))
     if len(room_plans) > max(1, reservation.room_count):
         surplus = room_plans[max(1, reservation.room_count):]
-        ReservationRoomPlan.objects.filter(
-            pk__in=[plan.pk for plan in surplus],
-            room__isnull=True,
-        ).exclude(guests__isnull=False).exclude(guest_drafts__isnull=False).delete()
+        # A room plan for a room that is no longer assigned is stale after a
+        # room replacement. Remove it when it has no guest or financial history;
+        # retain protected historical plans rather than cascading/deleting money.
+        assigned_room_ids = {room.pk for room in reservation.assigned_rooms}
+        stale_ids = [
+            plan.pk for plan in surplus
+            if plan.room_id is None or plan.room_id not in assigned_room_ids
+        ]
+        if stale_ids:
+            ReservationRoomPlan.objects.filter(pk__in=stale_ids).exclude(
+                guests__isnull=False,
+            ).exclude(
+                guest_drafts__isnull=False,
+            ).exclude(
+                folios__isnull=False,
+            ).exclude(
+                payments__isnull=False,
+            ).exclude(
+                manual_postings__isnull=False,
+            ).exclude(
+                audit_postings__isnull=False,
+            ).exclude(
+                folio_transfers__isnull=False,
+            ).delete()
         room_plans = list(reservation.room_plans.order_by("position"))
     if not existing:
         position = 0
