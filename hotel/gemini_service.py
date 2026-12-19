@@ -99,6 +99,18 @@ def build_night_audit_context(day, snapshot):
             }
         problem_rows.append(row)
 
+    departure_rows = []
+    for room_plan in snapshot.get("departures", []):
+        reservation = room_plan.reservation
+        departure_rows.append({
+            **_reservation_identity(reservation),
+            "room_number": room_plan.room.number if room_plan.room_id else None,
+            "planned_check_out": _date(room_plan.effective_check_out),
+            "room_status": room_plan.effective_status,
+            "action_url": reverse("reservation_screen", args=[reservation.pk]),
+            "action_label": "Rezervasyonu ve çıkış işlemini aç",
+        })
+
     posting_rows = []
     for posting in snapshot.get("postings", []):
         reservation = posting["reservation"]
@@ -139,11 +151,12 @@ def build_night_audit_context(day, snapshot):
         "read_only": True,
         "counts": {
             "missing": len(missing_rows),
-            "departures": len(snapshot.get("departures", [])),
+            "departures": len(departure_rows),
             "problems": len(problem_rows),
             "postings": len(posting_rows),
             "unpriced_rates": len(snapshot.get("unpriced_rates", [])),
         },
+        "departure_rows": departure_rows,
         "missing_rows": missing_rows,
         "problem_rows": problem_rows,
         "posting_rows": posting_rows,
@@ -179,15 +192,20 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None, response
             "ayrıntılarını operasyonel amaçla görmeye yetkilidir. Bu alanları gizlilik "
             "gerekçesiyle saklama; ancak misafir adı, telefon, e-posta, kimlik, ödeme "
             "ve folyo bakiye bilgisi isteme veya açıklama. "
-            "Önce local_date_guard.can_start_audit_by_date_rule değerini kontrol et. "
-            "False ise yalnızca şu kısa açıklamayı ver: 'Gün Sonu işlemlerini başlatamamanızın "
-            "nedeni, iş gününün yerel takvim tarihinde henüz tamamlanmamış olmasıdır.' "
-            "Bu durumda posting, oda veya rezervasyon ayrıntılarını ekleme; teknik alan adlarını, "
-            "kod değerlerini veya uzun açıklamaları kullanıcıya gösterme. "
-            "True ise missing_rows ve problem_rows kayıtlarını kontrol et. "
-            "Engel varsa yalnızca engelin ne olduğunu sade Türkçe ile açıkla; kullanıcı "
-            "ayrıntı istemedikçe oda/rezervasyon numarası, teknik alan adı veya uzun teşhis "
-            "listesi verme. Kayıt yoksa yalnızca mevcut ön kontrole göre engel görünmediğini söyle. "
+            "Analiz sırası zorunludur: ÖNCE İŞLEMLER, SONRA İŞ GÜNÜ. "
+            "İlk olarak departure_rows, missing_rows ve problem_rows alanlarını incele. "
+            "Özellikle departure_rows içindeki çıkış tarihi gelmiş ancak oda planı hâlâ CHECKED_IN "
+            "olan odaları tespit et; bunlar henüz checkout yapılmamış operasyonel kayıtlardır. "
+            "Bu kayıtları tarih kontrolünden önce kullanıcıya kısa ve anlaşılır biçimde bildir. "
+            "departure_rows boş değilse adetini ve oda/rezervasyon bilgisini belirt; kullanıcı "
+            "genel neden soruyorsa en azından kaç odanın checkout beklediğini söyle. "
+            "Ardından local_date_guard.can_start_audit_by_date_rule değerini kontrol et. "
+            "False ise iş gününün henüz tamamlanmadığını da ikinci neden olarak açıkla. "
+            "Yani hem bekleyen işlem hem tarih engeli varsa ikisini de bu sırayla bildir; "
+            "tarih engeli var diye bekleyen checkout işlemlerini görmezden gelme. "
+            "True ise tarih engeli yoktur; varsa eksik/problemli işlemleri açıkla. "
+            "Tüm operasyon listeleri boşsa bunu kısa söyle. Teknik alan adlarını veya kod "
+            "değerlerini kullanıcıya gösterme; sade Türkçe kullan ve gereksiz uzun analiz yapma. "
             "posting_rows normal gecelik oda ücretlerini temsil eder; tek başına hata veya "
             "Gün Sonu engeli değildir. Posting ayrıntılarını kullanıcı özellikle sormadıkça "
             "yanıta dahil etme. "
