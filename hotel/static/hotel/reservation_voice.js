@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ? "Merhaba, ben OTEL S Y S asistanınız. Bugün size nasıl yardımcı olabilirim?"
     : "Hello, I'm your OTELSYS assistant. How can I help you today?";
   let socket = null, stream = null, audioContext = null, processor = null, source = null;
-  let nextPlayTime = 0, started = false, lastTranscript = "";
+  let nextPlayTime = 0, started = false, lastTranscript = "", setupTimer = null;
   const setStatus = message => { status.textContent = message; };
   const csrf = () => decodeURIComponent(document.cookie.split("; ").find(v => v.startsWith("csrftoken="))?.split("=").slice(1).join("=") || "");
   const bytesToBase64 = bytes => {
@@ -113,14 +113,24 @@ document.addEventListener("DOMContentLoaded", () => {
   function handleMessage(event) {
     let message;
     try { message = JSON.parse(event.data); } catch (_) { return; }
+    if (message.error) {
+      const detail = message.error.message || JSON.stringify(message.error);
+      setStatus("Gemini oturum hatası: " + detail);
+      stopLive();
+      return;
+    }
     if (message.setupComplete) {
+      if (setupTimer) { clearTimeout(setupTimer); setupTimer = null; }
       started = true;
       setStatus(greeting());
       socket.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:"Begin with your configured greeting, then ask how you can help me."}]}],turnComplete:true}}));
       return;
     }
     const content = message.serverContent;
-    if (!content) return;
+    if (!content) {
+      setStatus("Gemini yanıtı: " + JSON.stringify(message).slice(0, 700));
+      return;
+    }
     const transcript = content.inputTranscription?.text?.trim();
     if (transcript) {
       setStatus("Seni dinledim: " + transcript);
@@ -165,8 +175,21 @@ document.addEventListener("DOMContentLoaded", () => {
         outputAudioTranscription:{}
       }})); };
       socket.onmessage = handleMessage;
-      socket.onerror = () => setStatus("Gemini WebSocket bağlantı hatası. Ağ veya Live API erişimini kontrol edin.");
-      socket.onclose = event => { started=false; mic.classList.remove("is-listening"); if (status.textContent !== "Konuşma durduruldu.") setStatus("Gemini bağlantısı kapandı (kod " + event.code + (event.reason ? ": " + event.reason : "") + "). Tekrar deneyebilirsiniz."); };
+      socket.onerror = () => setStatus("Gemini WebSocket hata verdi. Sunucu yanıtı/bağlantı ayrıntısı bekleniyor…");
+      socket.onclose = event => {
+        if (setupTimer) { clearTimeout(setupTimer); setupTimer = null; }
+        started=false;
+        mic.classList.remove("is-listening");
+        if (status.textContent !== "Konuşma durduruldu.") {
+          setStatus("Gemini bağlantısı kapandı. Kod: " + event.code + (event.reason ? " · " + event.reason : " · Sunucu kapanış nedeni göndermedi."));
+        }
+      };
+      setupTimer = setTimeout(() => {
+        if (!started && socket?.readyState === WebSocket.OPEN) {
+          setStatus("Gemini WebSocket açık; ancak 12 saniyede setupComplete gelmedi. Sunucu oturum kurulumunu onaylamıyor.");
+          try { socket.close(4000, "Setup acknowledgement timeout"); } catch (_) {}
+        }
+      }, 12000);
       source = audioContext.createMediaStreamSource(stream);
       processor = audioContext.createScriptProcessor(4096,1,1);
       const muteOutput = audioContext.createGain();
@@ -190,6 +213,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   async function stopLive() {
+    if (setupTimer) { clearTimeout(setupTimer); setupTimer = null; }
     started = false;
     mic.classList.remove("is-listening");
     if (processor) { processor.disconnect(); processor.onaudioprocess=null; processor=null; }
