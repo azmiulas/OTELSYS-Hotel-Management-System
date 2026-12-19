@@ -1,39 +1,106 @@
-"""Minimal, server-side Gemini API integration for OTELSYS."""
+"""Read-only, row-level night-audit context for the OTELSYS Gemini assistant."""
 import json
+import logging
 import os
 from collections import Counter
-
-from django.core.exceptions import ImproperlyConfigured
 
 
 class GeminiUnavailable(Exception):
     pass
 
 
+def _date(value):
+    return value.isoformat() if value else None
+
+
+def _reservation_identity(reservation):
+    return {
+        "reservation_no": reservation.reservation_id,
+        "reservation_record_id": reservation.pk,
+        "rooms": list(reservation.assigned_room_numbers) if isinstance(
+            reservation.assigned_room_numbers, (list, tuple)
+        ) else str(reservation.assigned_room_numbers or ""),
+        "status": reservation.status,
+        "check_in": _date(reservation.check_in),
+        "check_out": _date(reservation.check_out),
+        "room_count": reservation.room_count,
+        "guest_count": reservation.guest_count,
+    }
+
+
 def build_night_audit_context(day, snapshot):
-    """Build compact, read-only, aggregate-only context from the authoritative audit snapshot."""
-    missing_reasons = Counter(str(reason) for _subject, reason in snapshot.get("missing", []))
-    problem_reasons = Counter(str(reason) for _subject, reason in snapshot.get("problems", []))
+    """Expose operational identifiers and exact audit reasons, never guest PII or financial details."""
+    missing_rows = []
+    for reservation, reason in snapshot.get("missing", []):
+        row = _reservation_identity(reservation)
+        row["reason"] = str(reason)
+        if str(reason) == "Müşteri kaydı eksik":
+            row["registered_guest_count"] = reservation.guests.count()
+            row["missing_guest_count"] = max(
+                0, reservation.guest_count - row["registered_guest_count"]
+            )
+        missing_rows.append(row)
 
-    def compact_reasons(counter):
-        return [
-            {"reason": reason, "count": count}
-            for reason, count in counter.most_common(12)
-        ]
+    problem_rows = []
+    for reservation, reason in snapshot.get("problems", []):
+        row = _reservation_identity(reservation)
+        row["problem"] = str(reason)
+        if str(reason) == "Oda ve oda tipi planları eşleşmiyor.":
+            room_plans = list(reservation.room_plans.select_related("room", "room_type_plan").all())
+            type_plans = list(reservation.room_type_plans.all())
+            row["room_plan_details"] = [
+                {
+                    "room": plan.room.number if plan.room_id else None,
+                    "room_plan_id": plan.pk,
+                    "position": plan.position,
+                    "room_type_plan_id": plan.room_type_plan_id,
+                    "room_type": plan.room.room_type if plan.room_id else None,
+                    "status": plan.effective_status,
+                    "check_in": _date(plan.effective_check_in),
+                    "check_out": _date(plan.effective_check_out),
+                }
+                for plan in room_plans
+            ]
+            row["room_type_plan_details"] = [
+                {
+                    "room_type_plan_id": plan.pk,
+                    "position": plan.position,
+                    "room_type": plan.room_type,
+                    "room_count": plan.room_count,
+                }
+                for plan in type_plans
+            ]
+            row["diagnostic"] = {
+                "reservation_room_count": reservation.room_count,
+                "actual_room_plan_count": len(room_plans),
+                "room_type_plan_room_total": sum(plan.room_count for plan in type_plans),
+                "room_plan_type_links": [
+                    plan.room_type_plan_id for plan in room_plans
+                ],
+            }
+        problem_rows.append(row)
 
+    reason_counts = Counter(row["reason"] for row in missing_rows)
+    problem_counts = Counter(row["problem"] for row in problem_rows)
     return {
         "business_day": day.date.isoformat(),
         "read_only": True,
         "counts": {
-            "missing": len(snapshot.get("missing", [])),
+            "missing": len(missing_rows),
             "departures": len(snapshot.get("departures", [])),
-            "problems": len(snapshot.get("problems", [])),
+            "problems": len(problem_rows),
             "postings": len(snapshot.get("postings", [])),
             "unpriced_rates": len(snapshot.get("unpriced_rates", [])),
         },
-        "missing_reasons": compact_reasons(missing_reasons),
-        "problem_reasons": compact_reasons(problem_reasons),
-        "privacy": "Misafir adları, iletişim bilgileri, rezervasyon numaraları ve folyo detayları bu bağlama dahil edilmez.",
+        "missing_rows": missing_rows,
+        "problem_rows": problem_rows,
+        "missing_reason_counts": dict(reason_counts),
+        "problem_reason_counts": dict(problem_counts),
+        "privacy": (
+            "Guest names, contact details, identity documents, folio balances and payment details "
+            "are excluded. Reservation numbers, room numbers, stay dates and audit diagnostics "
+            "are provided to the authenticated hotel employee for operational troubleshooting."
+        ),
     }
 
 
@@ -48,22 +115,32 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None):
 
         client = genai.Client(api_key=api_key)
         system_prompt = system_instruction or (
-            "Sen OTELSYS otel operasyonları asistanısın. "
-            "Türkçe, açık ve kısa yanıt ver. Sana verilmemiş otel verilerini "
-            "asla varmış gibi gösterme. Hiçbir kayıt üzerinde işlem yaptığını iddia etme. "
-            "Gün Sonu bağlamı yalnızca bilgilendirme içindir; hiçbir kayıt değiştiremezsin. "
-            "Bağlamda bulunmayan misafir, rezervasyon, folyo veya finansal ayrıntıları uydurma. "
-            "Eksik ya da sorunlu kayıtları açıklarken yalnızca sağlanan toplu verileri kullan."
+            "Sen OTELSYS otel operasyonları asistanısın. Türkçe yanıt ver. "
+            "Kullanıcı otel personelidir ve bu ekranın yetkili kullanıcısı olarak "
+            "kendisine verilen rezervasyon numarası, oda numarası, tarih ve kontrol "
+            "ayrıntılarını operasyonel amaçla görmeye yetkilidir. Bu alanları gizlilik "
+            "gerekçesiyle saklama; ancak misafir adı, telefon, e-posta, kimlik, ödeme "
+            "ve folyo bakiye bilgisi isteme veya açıklama. "
+            "Önce missing_rows ve problem_rows kayıtlarını tek tek incele. "
+            "Kullanıcı 'neden gün sonu yapamıyorum' derse her kayıt için oda, rezervasyon "
+            "numarası, hata nedeni ve ekrandaki çözüm yolunu listele. "
+            "Kullanıcı 'hangi oda', 'rezervasyon numarası ne' gibi takip soruları sorarsa "
+            "önceki bağlamdaki ilgili satırı kullan; toplu sayıları tekrarlama. "
+            "Oda/oda tipi eşleşme hatasında room_plan_details ile room_type_plan_details "
+            "ve diagnostic alanlarını karşılaştırıp hangi oda planının bağlantısının "
+            "eksik veya tutarsız olduğunu açıkla. Bilgi yoksa açıkça hangi alanın "
+            "verilmediğini söyle; tahmin etme. "
+            "Yalnızca kayıtları açıkla ve kullanıcıya adım adım yol göster. "
+            "Hiçbir kaydı değiştirdiğini, sildiğini veya işlem yaptığını iddia etme."
         )
         prompt = message
         if audit_context is not None:
             prompt = (
                 "KULLANICI SORUSU:\n" + message
-                + "\n\nOTELSYS GÜN SONU ÖN KONTROLÜ (salt okunur, toplu veriler):\n"
+                + "\n\nOTELSYS GÜN SONU KAYITLARI (salt okunur):\n"
                 + json.dumps(audit_context, ensure_ascii=False)
             )
         configured_model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
-        # Google retired gemini-2.5-flash for this API project; transparently migrate old env values.
         if configured_model == "gemini-2.5-flash":
             configured_model = "gemini-3.5-flash-lite"
         response = client.models.generate_content(
@@ -71,7 +148,7 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None):
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=system_prompt,
-                temperature=0.2,
+                temperature=0.1,
             ),
         )
         answer = (response.text or "").strip()
@@ -81,7 +158,6 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None):
     except GeminiUnavailable:
         raise
     except Exception as exc:
-        import logging
         logging.getLogger(__name__).exception(
             "Gemini API çağrısı başarısız (model=%s)",
             os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
