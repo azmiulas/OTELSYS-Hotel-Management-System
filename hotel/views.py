@@ -96,7 +96,7 @@ def help_assistant(request):
                 history = add_message(history, "assistant", _("Mesaj en fazla 500 karakter olabilir."))
             else:
                 history = add_message(history, "user", message)
-                if settings.OPENAI_API_KEY:
+                if settings.GEMINI_API_KEY:
                     try:
                         reply = process_ai_message(message, request.session, business_date)
                     except AssistantAIUnavailable as error:
@@ -194,7 +194,7 @@ def help_assistant(request):
 
     return render(request, "hotel/help_assistant.html", {
         "history": history,
-        "ai_enabled": bool(settings.OPENAI_API_KEY),
+        "ai_enabled": bool(settings.GEMINI_API_KEY),
         "pending": pending,
         "availability_form": availability_form,
         "online_rate_form": online_rate_form,
