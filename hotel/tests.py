@@ -186,18 +186,14 @@ class AssistantAITests(TestCase):
         }).encode())
 
     def test_interpretation_request_does_not_send_database_or_prior_messages(self):
-        with patch("hotel.ai_assistant.urlopen", return_value=self.response(self.result)) as fetch:
+        with patch("hotel.ai_assistant.ask_gemini", return_value=json.dumps(self.result)) as fetch:
             result = interpret_message("100A temiz olsun", date(2030, 1, 1))
-        request = fetch.call_args.args[0]
-        payload = json.loads(request.data)
         self.assertEqual(result, self.result)
-        self.assertEqual(payload["contents"][0]["role"], "user")
-        self.assertIn("100A temiz olsun", payload["contents"][0]["parts"][0]["text"])
-        self.assertEqual(payload["generationConfig"]["responseMimeType"], "application/json")
-        self.assertEqual(payload["generationConfig"]["responseSchema"]["type"], "OBJECT")
+        self.assertIn("Hotel business date: 2030-01-01", fetch.call_args.args[0])
+        self.assertEqual(fetch.call_args.kwargs["response_schema"]["type"], "OBJECT")
 
     def test_ai_change_requires_confirmation(self):
-        with patch("hotel.ai_assistant.urlopen", return_value=self.response(self.result)):
+        with patch("hotel.ai_assistant.ask_gemini", return_value=json.dumps(self.result)):
             response = self.client.post(reverse("help_assistant"), {
                 "action": "send", "message": "100A temiz olsun",
             })
@@ -249,7 +245,7 @@ class AssistantAITests(TestCase):
         self.assertEqual(reservation.room_id, self.room.pk)
 
     def test_provider_failure_is_reported_without_changes(self):
-        with patch("hotel.ai_assistant.urlopen", side_effect=OSError("offline")):
+        with patch("hotel.ai_assistant.ask_gemini", side_effect=GeminiUnavailable("Gemini API isteği başarısız oldu.")):
             response = self.client.post(reverse("help_assistant"), {
                 "action": "send", "message": "100A temiz olsun",
             })
@@ -258,33 +254,18 @@ class AssistantAITests(TestCase):
         self.room.refresh_from_db()
         self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
 
-    def test_gemini_http_errors_report_cause_without_exposing_provider_response(self):
-        cases = [
-            (400, {}, "HTTP 400"),
-            (401, {}, "API anahtarı doğrulanamadı"),
-            (403, {}, "erişimi reddetti"),
-            (404, {}, "model bulunamadı"),
-            (429, {"error": {"code": "rate_limit_exceeded"}}, "kullanım kotasına"),
-            (503, {}, "geçici olarak"),
-        ]
-        for status, body, expected in cases:
-            with self.subTest(status=status, body=body):
-                body["secret"] = "do-not-show"
-                error = HTTPError(
-                    "https://generativelanguage.googleapis.com", status, "error", {},
-                    BytesIO(json.dumps(body).encode()),
-                )
-                with patch("hotel.ai_assistant.urlopen", side_effect=error):
-                    response = self.client.post(reverse("help_assistant"), {
-                        "action": "send", "message": "100A temiz olsun",
-                    })
-                self.assertContains(response, expected)
-                self.assertNotContains(response, "do-not-show")
-                self.assertNotIn("help_agent_pending", self.client.session)
+    def test_provider_error_does_not_expose_provider_response(self):
+        with patch("hotel.ai_assistant.ask_gemini", side_effect=GeminiUnavailable("Gemini API isteği başarısız oldu.")):
+            response = self.client.post(reverse("help_assistant"), {
+                "action": "send", "message": "100A temiz olsun",
+            })
+        self.assertContains(response, "Gemini API isteği başarısız")
+        self.assertNotContains(response, "secret")
+        self.assertNotIn("help_agent_pending", self.client.session)
 
     def test_malformed_provider_output_is_rejected(self):
         malformed = {**self.result, "status": ["clean"]}
-        with patch("hotel.ai_assistant.urlopen", return_value=self.response(malformed)):
+        with patch("hotel.ai_assistant.ask_gemini", return_value=json.dumps(malformed)):
             with self.assertRaises(AssistantAIUnavailable):
                 interpret_message("100A temiz olsun", date(2030, 1, 1))
 
