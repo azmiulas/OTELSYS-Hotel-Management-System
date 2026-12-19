@@ -17,10 +17,14 @@ document.addEventListener("DOMContentLoaded", () => {
   let nextPlayTime = 0, started = false, lastTranscript = "", setupTimer = null;
   let connectionPhase = "idle", connectionStartedAt = 0, setupCompletedAt = 0;
   let sentAudioChunks = 0, receivedAudioChunks = 0, firstAudioSent = false, firstAudioReceived = false;
-  const liveLog = (event, details = {}) => console.info("[OTELSYS Gemini Live]", event, {
-    phase: connectionPhase, elapsedMs: connectionStartedAt ? Math.round(performance.now() - connectionStartedAt) : 0,
-    sentAudioChunks, receivedAudioChunks, ...details
-  });
+  const liveLog = (event, details = {}) => {
+    const safe = {phase: connectionPhase, elapsedMs: connectionStartedAt ? Math.round(performance.now() - connectionStartedAt) : 0,
+      sentAudioChunks, receivedAudioChunks, ...details};
+    console.info("[OTELSYS Gemini Live]", event, safe);
+    fetch("/api/ai/gemini/live-diagnostic/", {method:"POST", credentials:"same-origin",
+      keepalive:true, headers:{"Content-Type":"application/json","X-CSRFToken":csrf()},
+      body:JSON.stringify({event, details:safe})}).catch(() => {});
+  };
   const setStatus = message => { status.textContent = message; };
   const csrf = () => decodeURIComponent(document.cookie.split("; ").find(v => v.startsWith("csrftoken="))?.split("=").slice(1).join("=") || "");
   const bytesToBase64 = bytes => {
@@ -186,10 +190,12 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const data = await response.json();
       if (!response.ok || !data.ok || !data.token) throw new Error(data.error || "Gemini Live erişimi alınamadı.");
+      liveLog("token_received", {model: data.model});
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       audioContext = new AudioContextClass({sampleRate:16000});
       await audioContext.resume();
       stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      liveLog("microphone_ready", {audioContextRate: audioContext.sampleRate});
       const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=" + data.token;
       socket = new WebSocket(url);
       socket.onopen = () => { connectionPhase = "websocket_open"; liveLog("websocket_open"); setStatus("Gemini bağlantısı kuruldu, oturum doğrulanıyor…"); socket.send(JSON.stringify({setup:{
@@ -200,7 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
         systemInstruction:{parts:[{text:
           "You are the OTELSYS hotel reservations voice assistant. Speak naturally in Turkish unless the user speaks another language. Greet the user in Turkish: Merhaba, ben OTELSYS asistanınız. Bugün size nasıl yardımcı olabilirim? Use a warm, professional feminine-sounding voice. You are read-only: never create, edit, cancel, or delete reservations. Reservation lookup is performed only by the authenticated OTELSYS reservation search endpoint; never claim a search happened until the application returns results."
         }]}
-      }})); };
+      }})); liveLog("setup_sent", {model:data.model}); };
       socket.onmessage = handleMessage;
       socket.onerror = event => {
         const detail = event && event.message ? event.message : "Tarayıcı WebSocket hata olayı (ayrıntı tarayıcı tarafından gizleniyor).";
@@ -215,6 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         if (setupTimer) { clearTimeout(setupTimer); setupTimer = null; }
         started=false;
+        socket=null;
         mic.classList.remove("is-listening");
         if (lastServerError) {
           setStatus(lastServerError + " (WebSocket kapanış kodu: " + event.code + ")");
@@ -224,6 +231,7 @@ document.addEventListener("DOMContentLoaded", () => {
       };
       setupTimer = setTimeout(() => {
         if (!started && socket?.readyState === WebSocket.OPEN) {
+          liveLog("setup_timeout");
           setStatus("Gemini WebSocket açık; ancak 12 saniyede setupComplete gelmedi. Sunucu oturum kurulumunu onaylamıyor.");
           try { socket.close(4000, "Setup acknowledgement timeout"); } catch (_) {}
         }
@@ -253,6 +261,7 @@ document.addEventListener("DOMContentLoaded", () => {
       muteOutput.connect(audioContext.destination);
       mic.classList.add("is-listening");
     } catch (error) {
+      liveLog("client_exception", {message: error?.message || String(error)});
       setStatus(error.message || "Mikrofon başlatılamadı.");
       await stopLive();
     }
