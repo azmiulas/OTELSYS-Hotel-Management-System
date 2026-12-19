@@ -21,6 +21,7 @@ function setup(fetch) {
   const removeForm = {requestSubmit: () => { submitted = true; }};
   const status = {hidden: true, dataset: {error: "Save failed"}};
   const document = {
+    addEventListener() {},
     querySelector: (selector) => ({
       "[data-guest-edit-status]": status,
       "[data-guest-remove-form]": removeForm,
