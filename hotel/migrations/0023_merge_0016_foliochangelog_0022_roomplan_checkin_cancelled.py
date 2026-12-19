@@ -1,3 +1,4 @@
+# Merge the parallel migration branches before applying room-plan cancellation fields.
 from django.db import migrations
 
 
