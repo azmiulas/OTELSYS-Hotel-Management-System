@@ -527,3 +527,62 @@
     overflow: visible;
   }
 }
+
+
+
+/* Desktop Gün Sonu dashboard — mobile layout remains governed by the rules above. */
+@media (min-width: 761px) {
+  .night-audit-view { min-height:100vh; height:auto; overflow:auto; background:#f4f7fc; }
+  .night-audit-view .page { height:auto; min-height:100vh; padding:22px 26px 30px; overflow:visible; }
+  .night-audit-window {
+    display:grid;
+    grid-template-columns:minmax(220px, .82fr) minmax(330px, 1.08fr) minmax(420px, 1.55fr);
+    grid-template-areas:"date date date" "toolbar toolbar toolbar" "actions actions actions" "summary summary summary" "checklist records assistant";
+    align-items:stretch; gap:16px; min-height:calc(100vh - 44px);
+    padding:0; border:0; border-radius:22px; background:transparent;
+    color:#14213d; font:15px Arial,sans-serif;
+  }
+  .audit-date-bar { grid-area:date; display:flex; align-items:center; min-height:72px; padding:8px 6px 12px; background:transparent; color:#14213d; font-size:28px; font-weight:750; }
+  .audit-toolbar { grid-area:toolbar; min-height:76px; justify-content:flex-end; gap:12px; padding:12px 16px; border:1px solid #e2eaf7; border-radius:18px; background:#fff; box-shadow:0 5px 20px rgba(30,65,120,.07); }
+  .audit-start-form { margin-right:auto; }
+  .audit-tool-button { min-height:48px; padding:10px 20px; border:1px solid #dce6f5; border-radius:12px; background:#fff; color:#24416d; font-size:14px; }
+  .audit-tool-primary { min-width:210px; min-height:56px; border:0; border-radius:14px; background:linear-gradient(135deg,#2875ef,#0849b9); color:#fff; font-size:18px; box-shadow:0 6px 16px rgba(18,83,190,.2); }
+  .audit-action-toolbar { grid-area:actions; min-height:48px; gap:9px; padding:0; border:0; background:transparent; }
+  .audit-desktop-summary { grid-area:summary; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+  .audit-summary-card { min-height:96px; display:flex; flex-direction:column; justify-content:space-between; padding:17px 19px; border:1px solid #e1e9f5; border-radius:17px; background:#fff; box-shadow:0 5px 18px rgba(30,65,120,.07); color:#253c62; }
+  .audit-summary-card span { font-size:14px; font-weight:650; }
+  .audit-summary-card strong { font-size:28px; line-height:1.1; }
+  .audit-summary-primary { border-color:#2875ef; background:linear-gradient(145deg,#2875ef,#0849b9); color:#fff; }
+  .audit-summary-warning { background:#fffaf0; border-color:#f4e5c7; }
+  .audit-summary-card em { color:#0caa76; font-size:20px; font-style:normal; }
+  .audit-work-area { display:contents; }
+  .audit-categories { grid-area:checklist; min-width:0; display:flex; flex-direction:column; gap:9px; padding:18px; border:1px solid #e1e9f5; border-radius:20px; background:#fff; box-shadow:0 5px 18px rgba(30,65,120,.07); }
+  .audit-categories::before { content:"Gün Sonu Kontrolleri"; display:block; margin:0 0 7px; color:#142b58; font-size:20px; font-weight:750; }
+  .audit-categories button { min-height:58px; display:flex; flex-direction:row; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px; border:1px solid #edf1f8; border-radius:13px; background:#fbfcff; color:#243b63; font-size:14px; font-weight:650; }
+  .audit-categories button[aria-selected="true"] { border-color:#d9e6fb; background:#f2f7ff; color:#1759bd; }
+  .audit-categories button span { color:#0b9e6b; font-size:13px; font-weight:700; }
+  .audit-grid-area { grid-area:records; min-width:0; min-height:360px; overflow:auto; padding:17px; border:1px solid #e1e9f5; border-radius:20px; background:#fff; box-shadow:0 5px 18px rgba(30,65,120,.07); }
+  .audit-grid-area > section { height:auto; }
+  .audit-grid-area > section[hidden] { display:none !important; }
+  .audit-grid { background:#fff; color:#243b63; font-size:13px; }
+  .audit-grid th { position:static; padding:10px 8px; border-color:#e7edf6; background:#f5f8fd; color:#526681; }
+  .audit-grid td { height:auto; padding:11px 8px; border-color:#edf1f7; white-space:normal; }
+  .audit-section-title { margin:0 0 12px; padding:0; background:transparent; color:#142b58; font-size:18px; }
+  .audit-ai-panel { grid-area:assistant; min-width:0; align-self:stretch; display:flex; flex-direction:column; margin:0; padding:20px; border:1px solid #e1e9f5; border-radius:20px; background:#fff; box-shadow:0 5px 18px rgba(30,65,120,.07); }
+  .audit-ai-heading { margin-bottom:18px; }
+  .audit-ai-heading strong { color:#142b58; font-size:19px; }
+  .audit-ai-heading small { font-size:13px; }
+  .audit-ai-messages { flex:1; min-height:320px; max-height:none; justify-content:center; padding:18px; border:1px solid #e8eef8; border-radius:15px; background:#fbfcff; font-size:14px; }
+  .audit-ai-message { max-width:96%; padding:12px 14px; font-size:14px; }
+  .audit-ai-form { margin-top:14px; }
+  .audit-ai-form input { min-height:52px; padding:12px 15px; border-radius:12px; font-size:15px; }
+  .audit-ai-form button { min-width:88px; border-radius:12px; font-size:14px; }
+  .audit-ai-disclaimer { font-size:11px; }
+  .audit-review-area { grid-column:1 / -1; }
+  .audit-review-note { grid-column:1 / -1; }
+}
+@media (min-width:761px) and (max-width:1180px) {
+  .night-audit-window { grid-template-columns:minmax(190px,.8fr) minmax(0,1.2fr); grid-template-areas:"date date" "toolbar toolbar" "actions actions" "summary summary" "checklist assistant" "records records"; }
+  .audit-grid-area { min-height:260px; }
+  .audit-ai-messages { min-height:260px; }
+}
