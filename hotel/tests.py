@@ -2824,7 +2824,7 @@ class ReservationWorkflowTests(TestCase):
             checked_in_on=self.business_date,
             room_count=2,
         )
-        room_205 = Room.objects.create(number="205", room_type=self.room.room_type)
+        room_205 = Room.objects.get(number="205")
         plan_204 = ReservationRoomPlan.objects.create(
             reservation=reservation, room=self.room, room_type=reservation.room_type,
             room_order=1, status=ReservationRoomPlan.Status.CHECKED_IN,
@@ -2856,7 +2856,7 @@ class ReservationWorkflowTests(TestCase):
             checked_in_on=self.business_date,
             room_count=2,
         )
-        room_205 = Room.objects.create(number="205", room_type=self.room.room_type)
+        room_205 = Room.objects.get(number="205")
         room_204_plan = ReservationRoomPlan.objects.create(
             reservation=reservation, room=self.room, room_type=reservation.room_type,
             room_order=1, status=ReservationRoomPlan.Status.CHECKED_IN,
@@ -2910,7 +2910,7 @@ class ReservationWorkflowTests(TestCase):
 
     def test_room_reservation_cancellation_only_changes_selected_room_plan(self):
         reservation = self.create_reservation(room_count=2, guest_count=2)
-        room_205 = Room.objects.create(number="205", room_type=self.room.room_type)
+        room_205 = Room.objects.get(number="205")
         first = ReservationRoomPlan.objects.create(
             reservation=reservation, room=self.room, room_type=reservation.room_type,
             room_order=1, guest_count=1, price=Decimal("120.00"),
