@@ -1388,7 +1388,8 @@ def check_in(request, pk):
                     saved_guests += 1
             if reservation.status == Reservation.Status.RESERVED:
                 room_plan.status = ReservationRoomPlan.Status.CHECKED_IN
-                room_plan.save(update_fields=["status"])
+                room_plan.checkin_cancelled = False
+                room_plan.save(update_fields=["status", "checkin_cancelled"])
                 reservation.status = Reservation.Status.CHECKED_IN
                 reservation.checked_in_on = day.date
                 reservation.save(update_fields=["status", "checked_in_on"])
@@ -1490,7 +1491,8 @@ def group_check_in(request):
                             guest.room_plan = room_plan
                             guest.save()
                     room_plan.status = ReservationRoomPlan.Status.CHECKED_IN
-                    room_plan.save(update_fields=["status"])
+                    room_plan.checkin_cancelled = False
+                    room_plan.save(update_fields=["status", "checkin_cancelled"])
                     reservation.status = Reservation.Status.CHECKED_IN
                     reservation.checked_in_on = day.date
                     reservation.save(update_fields=["status", "checked_in_on"])
