@@ -430,3 +430,19 @@ body.reservation-plan-view .plan-table tbody tr:focus-visible { outline:2px soli
   body.reservation-plan-view .plan-total-table tfoot td:nth-last-child(-n+3) { display:none; }
   body.reservation-plan-view .reservation-day-dialog { width:96vw; height:92vh; }
 }
+
+/* Voice assistant, scoped to Tüm Rezervasyonlar. */
+body.reservation-plan-view .plan-heading{position:relative;padding-right:58px}
+body.reservation-plan-view .plan-ai-mic{margin-left:auto;flex:0 0 46px;width:46px;height:46px;display:grid;place-items:center;border:1px solid #cbdcf0;border-radius:13px;background:#fff;color:#1768df;cursor:pointer;box-shadow:0 3px 10px rgba(30,73,125,.09)}
+body.reservation-plan-view .plan-ai-mic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.reservation-plan-view .plan-ai-mic.is-listening{background:#e8f2ff;border-color:#1768df}
+body.reservation-plan-view .plan-ai-panel{position:relative;z-index:8;margin:0 0 14px auto;width:min(520px,100%);padding:14px;border:1px solid #d6e3f3;border-radius:13px;background:#fff;color:#20334e;box-shadow:0 10px 28px rgba(25,61,108,.13)}
+body.reservation-plan-view .plan-ai-panel[hidden]{display:none}
+body.reservation-plan-view .plan-ai-top{display:flex;justify-content:space-between;align-items:center;color:#173d70}
+body.reservation-plan-view .plan-ai-top button{border:0;background:transparent;color:#62758e;font-size:24px;cursor:pointer}
+body.reservation-plan-view .plan-ai-panel p{margin:9px 0;color:#536781;font-size:12px}
+body.reservation-plan-view .plan-ai-controls{display:flex;gap:8px;flex-wrap:wrap}
+body.reservation-plan-view .plan-ai-controls button,body.reservation-plan-view .plan-ai-candidate{padding:8px 11px;border:1px solid #d3e0ef;border-radius:8px;background:#f5f9ff;color:#1c4f8e;font-weight:650;cursor:pointer}
+body.reservation-plan-view .plan-ai-candidate{display:block;width:100%;margin-top:7px;text-align:left}
+body.reservation-plan-view .plan-ai-candidate small{display:block;margin-top:3px;color:#63758d;font-weight:400}
+@media(max-width:760px){body.reservation-plan-view .plan-ai-mic{flex-basis:40px;width:40px;height:40px}}
