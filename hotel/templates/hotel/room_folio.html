@@ -140,6 +140,7 @@
     </section>
     <aside class="folio-details" data-section-title="Rezervasyon Bilgileri" aria-label="{% translate 'Rezervasyon bilgileri' %}">
       <form id="folio-save-form" method="post" action="{% url 'save_folio' reservation.pk %}{% if modal %}?modal=1{% endif %}">{% csrf_token %}
+      {% if folio_form %}<input type="hidden" name="{{ folio_form.room.html_name }}" value="{{ reservation.room_id|default_if_none:'' }}">{% endif %}
       {% if selected_room or reservation.room_count == 1 and reservation.room %}<div class="folio-room-identity" aria-label="{% translate 'Oda numarası' %}"><span class="folio-room-identity-icon" aria-hidden="true">▣</span><span class="folio-room-identity-label">{% translate "ODA" %}</span><strong>{% if selected_room %}{{ selected_room.number }}{% else %}{{ reservation.room.number }}{% endif %}</strong><span class="folio-room-identity-separator"></span><span class="folio-room-identity-reservation">{% translate "Rez. No" %}<b>{{ reservation.reservation_id }}</b></span></div>{% endif %}
       <div class="folio-detail-grid">
         <div class="folio-field"><b>{% translate "Rez NO" %}</b><span title="{{ reservation.reservation_id }}">{{ reservation.reservation_id }}</span></div>
