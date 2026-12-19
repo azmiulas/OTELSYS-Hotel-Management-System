@@ -2818,6 +2818,64 @@ class ReservationWorkflowTests(TestCase):
         )
 
 
+    def test_room_plan_checkin_cancellation_only_resets_target_plan(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=self.business_date,
+            room_count=2,
+        )
+        room_205 = Room.objects.create(number="205", room_type=self.room.room_type)
+        room_204_plan = ReservationRoomPlan.objects.create(
+            reservation=reservation, room=self.room, room_type=reservation.room_type,
+            room_order=1, status=ReservationRoomPlan.Status.CHECKED_IN,
+        )
+        room_205_plan = ReservationRoomPlan.objects.create(
+            reservation=reservation, room=room_205, room_type=reservation.room_type,
+            room_order=2, status=ReservationRoomPlan.Status.CHECKED_IN,
+        )
+
+        response = self.client.post(reverse(
+            "cancel_room_plan_check_in",
+            args=[reservation.pk, room_204_plan.pk],
+        ))
+
+        self.assertRedirects(
+            response, reverse("room_plan_folio", args=[room_204_plan.pk]),
+        )
+        room_204_plan.refresh_from_db()
+        room_205_plan.refresh_from_db()
+        reservation.refresh_from_db()
+        self.assertEqual(room_204_plan.status, ReservationRoomPlan.Status.RESERVED)
+        self.assertEqual(room_205_plan.status, ReservationRoomPlan.Status.CHECKED_IN)
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(reservation.checked_in_on, self.business_date)
+
+    def test_room_plan_checkin_cancellation_rejects_plan_from_another_reservation(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=self.business_date,
+        )
+        other_reservation = self.create_reservation(
+            reservation_id="other-reservation",
+            room=Room.objects.get(number="100B"),
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=self.business_date,
+        )
+        other_plan = ReservationRoomPlan.objects.create(
+            reservation=other_reservation, room=other_reservation.room,
+            room_type=other_reservation.room_type, room_order=1,
+            status=ReservationRoomPlan.Status.CHECKED_IN,
+        )
+
+        response = self.client.post(reverse(
+            "cancel_room_plan_check_in",
+            args=[reservation.pk, other_plan.pk],
+        ))
+
+        self.assertEqual(response.status_code, 404)
+        other_plan.refresh_from_db()
+        self.assertEqual(other_plan.status, ReservationRoomPlan.Status.CHECKED_IN)
+
     def test_room_reservation_cancellation_only_changes_selected_room_plan(self):
         reservation = self.create_reservation(room_count=2, guest_count=2)
         room_205 = Room.objects.create(number="205", room_type=self.room.room_type)
