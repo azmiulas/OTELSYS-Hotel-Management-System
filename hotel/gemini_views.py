@@ -99,3 +99,70 @@ def reservation_voice_search(request):
     for score, reservation in ranked[:8]:
         results.append({'reservation_id': reservation.reservation_id, 'guest_name': reservation.guest_name, 'check_in': reservation.check_in.strftime('%d.%m.%Y'), 'check_out': reservation.check_out.strftime('%d.%m.%Y'), 'room': reservation.room.number if reservation.room_id else 'Atanmadı', 'agency': reservation.agency, 'status': reservation.status, 'confidence': round(score, 2), 'url': reverse('reservation_screen', args=[reservation.pk])})
     return JsonResponse({'ok': True, 'results': results, 'query': query})
+
+
+@login_required
+@csrf_protect
+@require_POST
+def gemini_live_token(request):
+    """Issue a short-lived, single-use Gemini Live token to an authenticated employee."""
+    import datetime
+    import os
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return JsonResponse({"error": "GEMINI_API_KEY Render ortam değişkeninde bulunamadı."}, status=503)
+
+    now = datetime.datetime.now(datetime.timezone.utc)
+    model = os.environ.get(
+        "GEMINI_LIVE_MODEL",
+        "gemini-2.5-flash-native-audio-preview-12-2025",
+    ).strip()
+    system_instruction = (
+        "You are the voice assistant for OTELSYS hotel reservations. "
+        "Speak naturally and warmly in the user's language. "
+        "When speaking Turkish, pronounce the brand name as 'O-T-E-L S-Y-S'. "
+        "Use a friendly, professional feminine-sounding voice when available. "
+        "You are read-only: never create, edit, cancel, or delete reservations. "
+        "For reservation lookup, ask the user to use the authenticated OTELSYS "
+        "reservation search tool; do not claim to have searched records unless "
+        "the application supplies search results."
+    )
+    try:
+        from google import genai
+
+        client = genai.Client(
+            api_key=api_key,
+            http_options={"api_version": "v1alpha"},
+        )
+        token = client.auth_tokens.create(
+            config={
+                "uses": 1,
+                "expire_time": (now + datetime.timedelta(minutes=30)).isoformat(),
+                "new_session_expire_time": (now + datetime.timedelta(minutes=1)).isoformat(),
+                "live_constrained_parameters": {
+                    "model": model,
+                    "config": {
+                        "response_modalities": ["AUDIO"],
+                        "system_instruction": system_instruction,
+                    },
+                },
+            }
+        )
+        token_name = getattr(token, "name", None)
+        if not token_name:
+            raise RuntimeError("Gemini Live boş erişim anahtarı döndürdü.")
+        return JsonResponse({
+            "ok": True,
+            "provider": "gemini",
+            "token": token_name,
+            "model": model,
+            "expires_in_seconds": 1800,
+            "session_start_window_seconds": 60,
+        })
+    except Exception:
+        logger.exception("Gemini Live geçici erişim anahtarı üretilemedi")
+        return JsonResponse(
+            {"error": "Gemini Live oturumu başlatılamadı. API anahtarı, model erişimi ve Live API yetkisini kontrol edin."},
+            status=503,
+        )
