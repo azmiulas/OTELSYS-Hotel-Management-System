@@ -58,9 +58,7 @@
   .workspace-navigation .workspace-flow > .workspace-tab,
   .workspace-navigation .workspace-flow > .workspace-operation,
   .workspace-navigation .workspace-flow > .workspace-row-break,
-  .workspace-navigation .workspace-note,
-  .workspace-navigation .drawer-language,
-  .workspace-navigation .drawer-account {
+  .workspace-navigation .workspace-note {
     display: none !important;
   }
 }
