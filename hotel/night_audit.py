@@ -130,17 +130,9 @@ def audit_snapshot(day):
                 and plan.effective_check_out <= day.date
             ]
             departures.extend(due_rooms)
-        # Gün sonu kuralı: rezervasyonda en az bir gerçek Guest kaydı
-        # bulunması yeterlidir. Rezervasyondaki toplam kişi sayısının veya
-        # her oda planının planlanan misafir adedinin tamamlanmış olması
-        # gerekmez; diğer misafirler henüz gelmemiş olabilir. Misafir adını
-        # taşıyan Reservation.guest_name alanı tek başına Guest kaydı sayılmaz.
-        if (
-            reservation.status == Reservation.Status.CHECKED_IN
-            and not reservation.no_show
-            and not reservation.guests.exists()
-        ):
-            missing.append((reservation, gettext_noop("Müşteri kaydı eksik")))
+        # Gelmeyenler yalnızca henüz giriş yapmamış/yeni giriş bekleyen
+        # oda planları için üretilir. İçerideki odanın konaklama tarihini
+        # uzatmak, odayı yeniden geliş bekleyen kayıt hâline getirmez.
         if not individual_stays and reservation.status == Reservation.Status.CHECKED_OUT:
             if not reservation.checked_out_at:
                 problems.append((reservation, gettext_noop("Check-out zamanı bilinmiyor.")))
