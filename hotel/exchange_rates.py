@@ -33,6 +33,52 @@ def _cached_fallback(cache_key):
     return result
 
 
+
+def _fetch_last_business_day_rates():
+    """Fetch the latest available TCMB bulletin on or before today."""
+    today = timezone.localdate()
+    for days_back in range(1, 15):
+        rate_date = today - timedelta(days=days_back)
+        url = TCMB_ARCHIVE_URL.format(
+            period=rate_date.strftime("%Y%m"),
+            filename=rate_date.strftime("%d%m%Y"),
+        )
+        try:
+            with urlopen(Request(url, headers={"User-Agent": "OTELSYS/1.0"}), timeout=3) as response:
+                xml_data = response.read(1_000_001)
+        except HTTPError as error:
+            if error.code == 404:
+                continue
+            continue
+        except (HTTPException, URLError, TimeoutError, OSError):
+            continue
+        if len(xml_data) > 1_000_000:
+            continue
+        try:
+            root = ElementTree.fromstring(xml_data)
+            published_date = datetime.strptime(root.attrib["Tarih"], "%d.%m.%Y").date()
+        except (ElementTree.ParseError, KeyError, ValueError):
+            continue
+        rates = {"TRY": Decimal("1")}
+        for currency in root.findall("Currency"):
+            code = currency.attrib.get("CurrencyCode")
+            value = currency.findtext("ForexBuying")
+            if code not in TCMB_CURRENCIES or not value:
+                continue
+            try:
+                rate = Decimal(value.strip())
+            except InvalidOperation:
+                continue
+            if rate.is_finite() and rate > 0:
+                rates[code] = rate
+        if TCMB_CURRENCIES.issubset(rates):
+            result = {"rates": rates, "published_date": published_date, "is_fallback": True}
+            cache.set("tcmb_latest_published_rates", result, LAST_KNOWN_CACHE_SECONDS)
+            cache.set(f"tcmb_doviz_alis_{today.isoformat()}", result, CACHE_SECONDS)
+            return result
+    return _cached_fallback(f"tcmb_doviz_alis_{today.isoformat()}")
+
+
 def get_tcmb_rates(force_refresh=False):
     cache_key = f"tcmb_doviz_alis_{timezone.localdate().isoformat()}"
     cached = cache.get(cache_key)
@@ -53,10 +99,10 @@ def get_tcmb_rates(force_refresh=False):
         with urlopen(request, timeout=3) as response:
             xml_data = response.read(1_000_001)
     except (HTTPException, URLError, TimeoutError, OSError) as error:
-        fallback = _cached_fallback(cache_key)
+        fallback = _fetch_last_business_day_rates()
         if fallback:
             return fallback
-        raise TCMBRateUnavailable(_("Güncel TCMB kurları alınamadı. İnternet bağlantısını kontrol edip yeniden deneyin.")) from error
+        raise TCMBRateUnavailable(_("Güncel TCMB kurları alınamadı; son TCMB iş günü kuru da bulunamadı.")) from error
 
     if len(xml_data) > 1_000_000:
         fallback = _cached_fallback(cache_key)
