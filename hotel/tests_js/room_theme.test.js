@@ -24,8 +24,10 @@ function setup(storage) {
     },
   };
   const script = fs.readFileSync(path.join(__dirname, "../static/hotel/room_theme.js"), "utf8");
+  const window = {addEventListener() {}};
+  class MutationObserver { observe() {} }
   vm.runInNewContext(script, {
-    document,
+    document, window, MutationObserver,
     localStorage: storage,
     console: {error: (...args) => errors.push(args)},
   });
