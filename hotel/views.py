@@ -6750,7 +6750,7 @@ def save_folio(request, pk):
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(
-            Reservation.objects.select_for_update().select_related("room"), pk=pk,
+            Reservation.objects.select_for_update(of=("self",)).select_related("room"), pk=pk,
         )
         if (
             reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
