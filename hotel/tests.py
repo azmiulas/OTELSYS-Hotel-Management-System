@@ -7702,34 +7702,46 @@ class MultiRoomIndependentCheckInTests(TestCase):
 
 
 class GeminiAuditContextTests(TestCase):
-    def test_context_contains_only_aggregate_read_only_audit_information(self):
+    def test_context_explains_scheduled_postings_and_date_guard(self):
         from types import SimpleNamespace
+        from unittest.mock import patch
+        from .gemini_service import build_night_audit_context
+
+        reservation = SimpleNamespace(
+            reservation_id="R-1001", pk=101, assigned_room_numbers=["305"],
+            status="checked_in", check_in=date(2026, 12, 18),
+            check_out=date(2026, 12, 20), room_count=1, guest_count=1,
+            room_type="STANDARD",
+        )
+        room_plan = SimpleNamespace(room_id=1, room=SimpleNamespace(number="305"))
+        posting = {"reservation": reservation, "plan": None, "room_plans": [room_plan], "room_count": 1}
+        day = SimpleNamespace(date=date(2026, 12, 18))
+        snapshot = {"missing": [], "departures": [], "problems": [], "postings": [posting], "unpriced_rates": []}
+
+        with patch("hotel.gemini_service.timezone.localdate", return_value=date(2026, 12, 18)):
+            context = build_night_audit_context(day, snapshot)
+
+        self.assertTrue(context["read_only"])
+        self.assertFalse(context["local_date_guard"]["can_start_audit_by_date_rule"])
+        self.assertEqual(context["local_date_guard"]["message_if_blocked"], "Yalnızca tamamlanmış bir otel günü kapatılabilir.")
+        self.assertEqual(context["counts"]["postings"], 1)
+        self.assertEqual(context["posting_rows"][0]["reservation_no"], "R-1001")
+        self.assertEqual(context["posting_rows"][0]["rooms_in_this_posting"], ["305"])
+        self.assertEqual(context["posting_rows"][0]["classification"], "scheduled_nightly_room_charge")
+        self.assertFalse(context["posting_rows"][0]["blocks_night_audit"])
+        self.assertIn("not pending manual postings", context["posting_semantics"])
+        serialized = json.dumps(context, ensure_ascii=False)
+        self.assertNotIn('"guest_name"', serialized)
+        self.assertNotIn('"folio_balance"', serialized)
+
+    def test_completed_business_day_passes_date_guard(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
         from .gemini_service import build_night_audit_context
 
         day = SimpleNamespace(date=date(2026, 12, 18))
-        snapshot = {
-            "missing": [(object(), "Check-in yapılmadı"), (object(), "Müşteri kaydı eksik")],
-            "departures": [object()],
-            "problems": [(object(), "Başlangıç bakiyesi girilmemiş.")],
-            "postings": [object(), object(), object()],
-            "unpriced_rates": [object()],
-        }
-
-        context = build_night_audit_context(day, snapshot)
-
-        self.assertTrue(context["read_only"])
-        self.assertEqual(context["business_day"], "2026-12-18")
-        self.assertEqual(context["counts"], {
-            "missing": 2,
-            "departures": 1,
-            "problems": 1,
-            "postings": 3,
-            "unpriced_rates": 1,
-        })
-        self.assertEqual(context["missing_reasons"][0], {
-            "reason": "Check-in yapılmadı",
-            "count": 1,
-        })
-        serialized = json.dumps(context, ensure_ascii=False)
-        self.assertNotIn('"guest_name"', serialized)
-        self.assertNotIn('"reservation_id"', serialized)
+        snapshot = {"missing": [], "departures": [], "problems": [], "postings": [], "unpriced_rates": []}
+        with patch("hotel.gemini_service.timezone.localdate", return_value=date(2026, 12, 19)):
+            context = build_night_audit_context(day, snapshot)
+        self.assertTrue(context["local_date_guard"]["can_start_audit_by_date_rule"])
+        self.assertIsNone(context["local_date_guard"]["message_if_blocked"])
