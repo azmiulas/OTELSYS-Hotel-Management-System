@@ -108,7 +108,7 @@ def build_night_audit_context(day, snapshot):
                 plan.room.number for plan in posting.get("room_plans", [])
                 if plan.room_id
             ],
-            "room_type": posting["plan"].room_type if posting.get("plan") else reservation.room_type,
+            "room_type": posting["plan"].room_type if posting.get("plan") else getattr(reservation, "room_type", None),
             "room_count": posting.get("room_count", 0),
             "classification": "scheduled_nightly_room_charge",
             "status": "will_be_created_by_night_audit",
