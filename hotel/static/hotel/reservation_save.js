@@ -16,9 +16,15 @@
       // Do not POST the separate room-plan form when none of its own fields
       // changed. The main reservation form owns reservation-level dates;
       // reservation_edit propagates those dates to inherited room plans.
-      const roomOptionsChanged = roomOptionsForm && Array.from(
-        roomOptionsForm.querySelectorAll("input:not([type=hidden]), input[type=hidden]:not([name=signature]):not([name=csrfmiddlewaretoken]), select, textarea")
-      ).some((field) => {
+      // Form-associated controls may live elsewhere in the document and
+      // use form="room-options-form". HTMLFormElement.elements includes them;
+      // querySelectorAll() on the form element does not.
+      const roomOptionFields = roomOptionsForm ? Array.from(roomOptionsForm.elements).filter(
+        (field) => !(field instanceof HTMLInputElement
+          && field.type === "hidden"
+          && ["signature", "csrfmiddlewaretoken"].includes(field.name))
+      ) : [];
+      const roomOptionsChanged = roomOptionFields.some((field) => {
         if (field instanceof HTMLSelectElement) {
           return Array.from(field.options).some((option) => option.selected !== option.defaultSelected);
         }
@@ -51,9 +57,11 @@
         // form in sync before its subsequent POST; otherwise its stale
         // reservation-level checkout value can overwrite the freshly saved
         // room-plan checkout date and put the room back on today's departures.
-        const roomCheckoutDates = Array.from(
-          roomOptionsForm.querySelectorAll('input[name="check_out"]')
-        ).map((field) => field.value).filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(value)).sort();
+        const roomCheckoutDates = roomOptionFields
+          .filter((field) => field.name === "check_out")
+          .map((field) => field.value)
+          .filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(value))
+          .sort();
         const reservationCheckout = form.querySelector('[name="check_out"]');
         if (reservationCheckout && roomCheckoutDates.length) {
           reservationCheckout.value = roomCheckoutDates[roomCheckoutDates.length - 1];
