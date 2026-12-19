@@ -151,7 +151,12 @@ def audit_snapshot(day):
                 registered_guests = room_plan.guests.count()
                 if reservation.room_count == 1 and registered_guests == 0:
                     registered_guests = reservation.guests.count()
-                if registered_guests < expected_guests:
+                # A persisted blank draft represents a later-added guest slot.
+                # Recheck it on subsequent audit days until completed or removed.
+                has_incomplete_added_slot = room_plan.guest_drafts.filter(
+                    first_name="", last_name="",
+                ).exists()
+                if has_incomplete_added_slot or registered_guests < expected_guests:
                     guest_registration_missing = True
                     break
         elif (
