@@ -191,6 +191,69 @@
     </div>
   </div>
   {% endif %}
+
+  {% if stage != "review" %}
+  <section class="audit-ai-panel" aria-label="OTELSYS Gün Sonu AI Asistanı" data-audit-ai data-endpoint="{% url 'gemini_chat' %}">
+    <div class="audit-ai-heading">
+      <div><strong>OTELSYS AI · Gün Sonu Asistanı</strong><small>Gün Sonu kontrollerini analiz eder, çözüm adımlarını açıklar.</small></div>
+      <span class="audit-ai-status">Gemini</span>
+    </div>
+    <div class="audit-ai-messages" data-ai-messages aria-live="polite">
+      <div class="audit-ai-message assistant">Merhaba. Gün Sonu'nda neden ilerleyemediğinizi sorabilirsiniz. Mevcut ön kontrolün toplu verilerini inceleyerek yardımcı olabilirim.</div>
+    </div>
+    <form class="audit-ai-form" data-ai-form>
+      <input type="text" name="message" maxlength="4000" autocomplete="off" placeholder="Örneğin: Gün sonunu neden yapamıyorum?" required>
+      <button type="submit">Gönder</button>
+    </form>
+    <small class="audit-ai-disclaimer">AI kayıtları değiştirmez. Misafir, folyo ve ödeme işlemlerini siz onaylayıp ilgili ekranda yaparsınız.</small>
+  </section>
+  <script>
+  (() => {
+    const root = document.querySelector("[data-audit-ai]");
+    if (!root) return;
+    const form = root.querySelector("[data-ai-form]");
+    const input = form.querySelector("input[name=message]");
+    const messages = root.querySelector("[data-ai-messages]");
+    const button = form.querySelector("button");
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]")?.value
+      || document.cookie.split("; ").find(item => item.startsWith("csrftoken="))?.split("=")[1] || "";
+    const addMessage = (text, role) => {
+      const item = document.createElement("div");
+      item.className = "audit-ai-message " + role;
+      item.textContent = text;
+      messages.appendChild(item);
+      messages.scrollTop = messages.scrollHeight;
+    };
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+      addMessage(message, "user");
+      input.value = "";
+      button.disabled = true;
+      button.textContent = "Yanıtlanıyor…";
+      try {
+        const response = await fetch(root.dataset.endpoint, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {"Content-Type": "application/json", "X-CSRFToken": csrf},
+          body: JSON.stringify({message})
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "AI yanıtı alınamadı.");
+        addMessage(data.answer, "assistant");
+      } catch (error) {
+        addMessage(error.message || "Bağlantı hatası. Lütfen tekrar deneyin.", "error");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Gönder";
+        input.focus();
+      }
+    });
+  })();
+  </script>
+  {% endif %}
+
 </main>
 {% if stage == "review" %}
 <script>
