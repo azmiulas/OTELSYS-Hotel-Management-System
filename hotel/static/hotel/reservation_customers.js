@@ -103,7 +103,7 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
       first_name: row.inputs.first_name.value,
       last_name: row.inputs.last_name.value,
       vehicle_plate: row.inputs.vehicle_plate.value,
-    })).filter((row) => row.first_name || row.last_name || row.vehicle_plate);
+    })); // Keep empty rows: they represent intentionally added guest slots.
     payload.value = JSON.stringify(rows);
     warning.hidden = ![...state.entries()].some(([key, row]) =>
       !active.has(key) && Object.values(row.inputs).some((input) => input.value.trim()));
