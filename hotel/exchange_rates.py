@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from threading import Thread
 from decimal import Decimal, InvalidOperation
 from http.client import HTTPException
 from urllib.error import HTTPError, URLError
@@ -103,6 +104,34 @@ def get_tcmb_rates(force_refresh=False):
     cache.set(cache_key, result, CACHE_SECONDS)
     cache.set("tcmb_latest_published_rates", result, LAST_KNOWN_CACHE_SECONDS)
     return result
+
+
+
+def refresh_tcmb_rates_in_background():
+    """Refresh TCMB only on demand, without blocking the user's request."""
+    cache_key = f"tcmb_doviz_alis_{timezone.localdate().isoformat()}"
+    if cache.get(cache_key):
+        return False
+
+    lock_key = "tcmb_rates_background_refresh_lock"
+    if not cache.add(lock_key, True, timeout=300):
+        return False
+
+    def refresh():
+        try:
+            get_tcmb_rates(force_refresh=True)
+        except TCMBRateUnavailable:
+            # Keep using the last known published rates, if available.
+            pass
+        finally:
+            cache.delete(lock_key)
+
+    try:
+        Thread(target=refresh, name="otelsys-tcmb-refresh", daemon=True).start()
+    except RuntimeError:
+        cache.delete(lock_key)
+        return False
+    return True
 
 
 def get_tcmb_rate(currency):
