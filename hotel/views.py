@@ -6753,6 +6753,10 @@ def save_folio(request, pk):
                 reservation.room_plans.update(check_out=checkout)
                 if checkout > old_checkout:
                     _populate_extension_nightly_rates(reservation, old_checkout, checkout)
+                else:
+                    # Remove only nightly price rows beyond the shortened stay.
+                    # Existing in-stay rates and all folio/financial postings remain untouched.
+                    reservation.nightly_rates.filter(service_date__gte=checkout).delete()
             if room_changed:
                 if source_room:
                     ReservationRoomPlan.objects.filter(
