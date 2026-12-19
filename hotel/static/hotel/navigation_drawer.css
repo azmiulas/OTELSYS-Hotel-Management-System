@@ -145,3 +145,14 @@
     box-shadow: none;
   }
 }
+
+
+/* Keep mobile drawer icons comfortably visible too. */
+@media (max-width: 760px) {
+  .workspace-navigation .workspace-primary-row .nav-icon {
+    width: 1.55em;
+    min-width: 1.55em;
+    margin-right: 8px;
+    font-size: 1.55em;
+  }
+}
