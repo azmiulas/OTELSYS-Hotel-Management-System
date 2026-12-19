@@ -6747,6 +6747,11 @@ def save_folio(request, pk):
     target_url = reverse("room_folio", args=[pk])
     if request.GET.get("modal") == "1":
         target_url += "?modal=1"
+
+    def finish(ok, detail=""):
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return JsonResponse({"ok": ok, "message": detail})
+        return finish(False)
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(
@@ -6757,19 +6762,19 @@ def save_folio(request, pk):
             or reservation.room_count != 1
         ):
             messages.error(request, _("Bu folyo kapsamındaki oda bilgileri bu ekrandan düzenlenemiyor."))
-            return redirect(target_url)
+            return finish(False)
         form = FolioSaveForm(request.POST, reservation=reservation, business_date=day.date)
         if not form.is_valid():
             for errors in form.errors.values():
                 for error in errors:
                     messages.error(request, error)
-            return redirect(target_url)
+            return finish(False)
         checkout = form.cleaned_data["check_out"]
         target_room = form.cleaned_data["room"]
         description = request.POST.get("reservation_description", "")
         if len(description) > 10000:
             messages.error(request, _("Açıklama en fazla 10.000 karakter olabilir."))
-            return redirect(target_url)
+            return finish(False)
         old_description = reservation.reservation_description
         source_room = reservation.room
         if target_room:
@@ -6781,7 +6786,7 @@ def save_folio(request, pk):
                 ignore_reservation_id=reservation.pk,
             ):
                 messages.error(request, _("Seçilen oda bu konaklama tarihleri için müsait değil."))
-                return redirect(target_url)
+                return finish(False)
         old_checkout = reservation.check_out
         old_room_number = source_room.number if source_room else ""
         new_room_number = target_room.number if target_room else ""
@@ -6855,7 +6860,7 @@ def save_folio(request, pk):
             messages.success(request, _("Folyo değişiklikleri kaydedildi."))
         else:
             messages.info(request, _("Kaydedilecek bir değişiklik bulunamadı."))
-    return redirect(target_url)
+    return finish(True, _("Folyo değişiklikleri kaydedildi."))
 
 
 @login_required
