@@ -151,7 +151,7 @@ h2 { font-size: 17px; margin: 0 0 18px; }
 .room-folder-document { position: absolute; z-index: 2; inset: 21px 12px 8px; overflow: hidden; padding: 1px 5px; border: 1px solid #c5a875; border-radius: 3px; background: repeating-linear-gradient(to bottom, #f3e3bd 0 11px, #d7c08f 11px 12px); color: #172033; font: 600 10px/12px Arial, sans-serif; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
 .room-document-name, .room-document-agency { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room-document-agency { font: 400 9px/12px Arial, sans-serif; }
-.room-card.departing.dirty .room-folder-face { border-top: 1px solid #111; }
+.room-card.departing.dirty .room-folder-face { border-top: 1px solid #70829b; }
 .room-folder-face { position: absolute; z-index: 3; inset: 21px 1px 1px; padding: 3px 10px 0; border-radius: 7px; background-color: var(--folder-color); transform-origin: center bottom; transition: transform .3s ease; }
 .room-card:focus-visible { outline: 2px solid #172033; outline-offset: 2px; }
 .room-card:hover, .room-card:focus-visible { z-index: 3; }
