@@ -645,12 +645,13 @@ class RoomPayment(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=(
-                    models.Q(amount__gt=0)
-                    & models.Q(exchange_rate__gt=0)
+                    models.Q(exchange_rate__gt=0)
                     & models.Q(discount_percent__gte=0)
                     & models.Q(discount_percent__lt=100)
-                    & models.Q(total_currency__gt=0)
-                    & models.Q(total_try__gt=0)
+                    & (
+                        models.Q(amount__gt=0, total_currency__gt=0, total_try__gt=0)
+                        | models.Q(amount__lt=0, total_currency__lt=0, total_try__lt=0)
+                    )
                 ),
                 name="room_payment_valid_amount_rate",
             ),
@@ -711,9 +712,12 @@ class ManualPosting(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=(
-                    models.Q(amount__gt=0) & models.Q(exchange_rate__gt=0)
+                    models.Q(exchange_rate__gt=0)
                     & models.Q(discount_percent__gte=0) & models.Q(discount_percent__lte=100)
-                    & models.Q(total_currency__gte=0) & models.Q(total_try__gte=0)
+                    & (
+                        models.Q(amount__gt=0, total_currency__gte=0, total_try__gte=0)
+                        | models.Q(amount__lt=0, total_currency__lte=0, total_try__lte=0)
+                    )
                 ),
                 name="manual_posting_valid_amount_rate",
             ),
