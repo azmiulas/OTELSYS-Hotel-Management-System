@@ -78,11 +78,11 @@
   </form>
   <div class="audit-work-area">
     <nav class="audit-categories" aria-label="{% translate 'Gün sonu kategorileri' %}">
-      <button type="button" data-audit-tab="missing" aria-selected="true">{% translate "Gelmeyenler" %}<span>{{ missing_rows|length }}</span></button>
-      <button type="button" data-audit-tab="departures" aria-selected="false">{% translate "Checkout Olacaklar" %}<span>{{ departure_rows|length }}</span></button>
-      <button type="button" data-audit-tab="problems" aria-selected="false">{% translate "Sorunlu Folyolar" %}<span>{{ problem_count }}</span></button>
-      <button type="button" data-audit-tab="rates" aria-selected="false">{% translate "Basılacak Fiyatlar" %}<span>{{ snapshot.postings|length }}</span></button>
-      <button type="button" data-audit-tab="printed" aria-selected="false">{% translate "Basılmış Fiyat" %}<span>{{ printed_rows|length }}</span></button>
+      <button type="button" data-audit-tab="missing" aria-selected="true"><span class="audit-check-label">{% translate "Gelmeyenler" %}</span><span class="audit-check-value">{{ missing_rows|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
+      <button type="button" data-audit-tab="departures" aria-selected="false"><span class="audit-check-label">{% translate "Checkout Olacaklar" %}</span><span class="audit-check-value">{{ departure_rows|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
+      <button type="button" data-audit-tab="problems" aria-selected="false"><span class="audit-check-label">{% translate "Sorunlu Folyolar" %}</span><span class="audit-check-value">{{ problem_count }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
+      <button type="button" data-audit-tab="rates" aria-selected="false"><span class="audit-check-label">{% translate "Basılacak Fiyatlar" %}</span><span class="audit-check-value">{{ snapshot.postings|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
+      <button type="button" data-audit-tab="printed" aria-selected="false"><span class="audit-check-label">{% translate "Basılmış Fiyat" %}</span><span class="audit-check-value">{{ printed_rows|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
     </nav>
     <div class="audit-grid-area">
       <section data-audit-panel="missing">

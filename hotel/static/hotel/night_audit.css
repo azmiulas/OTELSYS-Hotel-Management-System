@@ -594,3 +594,85 @@
 /* Keep action-button dimensions; match the OTELSYS blue primary controls. */
 .audit-mini-button { background:linear-gradient(135deg,#2875ef,#0849b9); border-color:#1762d7; color:#fff; }
 .audit-mini-button:hover:not(:disabled) { background:linear-gradient(135deg,#3983f5,#0b55c8); }
+
+
+/* Expandable, progressive night-audit checklist */
+.audit-categories {
+  min-height: 0;
+  max-height: calc(100vh - 330px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.audit-categories button {
+  flex: 0 0 auto;
+}
+.audit-categories button .audit-check-label {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.audit-categories button .audit-check-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+.audit-checkmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: #0aa875;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+  opacity: 0;
+  transform: scale(.65);
+  transition: opacity .16s ease, transform .16s ease;
+}
+.audit-checkmark[hidden] { display: none !important; }
+.audit-categories button.is-checked .audit-checkmark {
+  opacity: 1;
+  transform: scale(1);
+}
+.audit-categories button.is-checked {
+  border-color: #b8e7d4;
+}
+@media (min-width: 761px) {
+  .audit-categories { max-height: calc(100vh - 330px); }
+}
+@media (max-width: 760px) {
+  .audit-categories {
+    flex: 0 1 auto;
+    max-height: min(48vh, 430px);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0 14px 6px;
+    gap: 8px;
+  }
+  .audit-categories button {
+    flex: 0 0 auto;
+    min-height: 54px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+  .audit-categories button .audit-check-label {
+    font-size: 13px;
+  }
+  .audit-categories button .audit-check-value {
+    font-size: 18px;
+  }
+  .audit-categories button[aria-selected="true"] .audit-checkmark {
+    color: #fff;
+  }
+  .audit-categories button.is-checked .audit-checkmark {
+    color: #0aa875;
+  }
+}
