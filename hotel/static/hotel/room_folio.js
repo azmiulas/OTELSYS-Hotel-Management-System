@@ -527,6 +527,10 @@ if (folioSaveForm) {
       if (!response.ok) {
         throw new Error(`Kaydetme başarısız (HTTP ${response.status}).`);
       }
+      const result = await response.json();
+      if (!result.ok) {
+        throw new Error(result.message || "Folyo değişiklikleri kaydedilemedi.");
+      }
       const finalUrl = new URL(response.url || window.location.href, window.location.origin);
       if (finalUrl.origin !== window.location.origin) {
         throw new Error("Güvenli olmayan yanıt adresi.");
