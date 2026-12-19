@@ -88,7 +88,7 @@ def unassigned_reservation_balance(reservation):
 def audit_snapshot(day):
     reservations = Reservation.objects.filter(
         check_in__lte=day.date,
-        status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
+        status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN],
     ).select_related("room").prefetch_related(
         "nightly_rates", "room_type_plans__nightly_rates",
         "additional_room_assignments__room", "room_plans__room", "guests",
@@ -218,14 +218,7 @@ def audit_snapshot(day):
                 plan_rooms = [
                     room_plan for room_plan in plan_rooms
                     if room_plan.effective_check_in <= day.date < room_plan.effective_check_out
-                    and (
-                        room_plan.effective_status == Reservation.Status.CHECKED_IN
-                        or (
-                            room_plan.effective_status == Reservation.Status.CHECKED_OUT
-                            and room_plan.checked_out_at is not None
-                            and timezone.localdate(room_plan.checked_out_at) > day.date
-                        )
-                    )
+                    and room_plan.effective_status == Reservation.Status.CHECKED_IN
                 ]
                 room_count = len(plan_rooms)
                 if not room_count:
