@@ -60,3 +60,9 @@ tbody tr.is-selected{background:#dcecf9;color:#1d4e76}
  th,td{height:40px;padding:8px}
  .arrival-totals{flex-wrap:wrap;margin-top:0}
 }
+
+.search-table-wrap th.is-sortable{cursor:pointer;user-select:none}
+.search-table-wrap th.is-sortable::after{content:"↕";display:inline-block;margin-left:6px;color:#91a3b6;font-size:12px}
+.search-table-wrap th.is-sortable[aria-sort="ascending"]::after{content:"↑";color:#216da8}
+.search-table-wrap th.is-sortable[aria-sort="descending"]::after{content:"↓";color:#216da8}
+.search-table-wrap th.is-sortable:focus-visible{outline:2px solid #2f78b7;outline-offset:-3px;border-radius:5px}
