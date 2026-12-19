@@ -172,7 +172,10 @@ document.addEventListener("DOMContentLoaded", () => {
         model:"models/" + data.model,
         generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},
         inputAudioTranscription:{},
-        outputAudioTranscription:{}
+        outputAudioTranscription:{},
+        systemInstruction:{parts:[{text:
+          "You are the OTELSYS hotel reservations voice assistant. Speak naturally in Turkish unless the user speaks another language. Greet the user in Turkish: Merhaba, ben OTELSYS asistanınız. Bugün size nasıl yardımcı olabilirim? Use a warm, professional feminine-sounding voice. You are read-only: never create, edit, cancel, or delete reservations. Reservation lookup is performed only by the authenticated OTELSYS reservation search endpoint; never claim a search happened until the application returns results."
+        }]}
       }})); };
       socket.onmessage = handleMessage;
       socket.onerror = () => setStatus("Gemini WebSocket hata verdi. Sunucu yanıtı/bağlantı ayrıntısı bekleniyor…");
