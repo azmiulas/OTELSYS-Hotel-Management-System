@@ -3730,6 +3730,11 @@ def reports(request):
         floors=floors,
     )
     report_rows = []
+    filtered = []
+    choices = {}
+    selected = {}
+    parking = ""
+    hide_prices = request.GET.get("hide_prices") == "1"
     report_date = business_date
     if report_name == "housekeeping" and ran_report:
         if form.is_valid():
@@ -3848,8 +3853,59 @@ def reports(request):
                 response["Content-Disposition"] = 'attachment; filename="housekeeping-report.csv"'
                 return response
 
+
+    if report_name == "inside":
+        reservations = Reservation.objects.exclude(
+            status=Reservation.Status.CANCELLED
+        ).select_related("room").prefetch_related(
+            "additional_room_assignments__room"
+        ).order_by("reservation_id")
+        choices = {
+            "companies": sorted({v for v in Reservation.objects.exclude(agency="").values_list("agency", flat=True) if v}),
+            "sobs": list(Reservation.Source.choices),
+            "countries": sorted({v for v in Reservation.objects.exclude(origin_country="").values_list("origin_country", flat=True) if v}),
+            "boards": sorted({v for v for v in Reservation.objects.exclude(board="").values_list("board", flat=True) if v}),
+            "price_statuses": list(Reservation.BookingStatus.choices),
+            "groups": list(Reservation.ReservationGroup.choices),
+        }
+        selected = {key: request.GET.getlist(key) for key in choices}
+        parking = request.GET.get("parking", "")
+        for reservation in reservations:
+            if selected["companies"] and reservation.agency not in selected["companies"]: continue
+            if selected["sobs"] and reservation.source not in selected["sobs"]: continue
+            if selected["countries"] and reservation.origin_country not in selected["countries"]: continue
+            if selected["boards"] and reservation.board not in selected["boards"]: continue
+            if selected["price_statuses"] and reservation.booking_status not in selected["price_statuses"]: continue
+            if selected["groups"] and reservation.reservation_group not in selected["groups"]: continue
+            if parking in ("yes", "no") and reservation.parking_used != (parking == "yes"): continue
+            assigned = ([reservation.room] if reservation.room_id else [])
+            assigned += [item.room for item in reservation.additional_room_assignments.all()]
+            if not assigned: assigned = [None]
+            for room in assigned:
+                filtered.append({"reservation": reservation, "room_number": room.number if room else "—", "room_type": room.room_type if room else reservation.room_type})
+        if request.GET.get("export") == "csv" and ran_report:
+            output = StringIO()
+            writer = csv.writer(output)
+            include_price = not hide_prices
+            headers = ["Rezervasyon No", "Misafir", "Oda", "Oda Tipi", "Şirket", "Şube", "Ülke", "Pansiyon", "Fiyat Statüsü", "Grup", "Otopark", "Check-in", "Checkout"]
+            if include_price: headers += ["Fiyat", "Para Birimi"]
+            writer.writerow(headers)
+            for row in filtered:
+                r = row["reservation"]
+                values = [r.reservation_id, r.guest_name, row["room_number"], row["room_type"], r.agency, r.get_source_display(), r.origin_country, r.board, r.get_booking_status_display(), r.get_reservation_group_display(), "Evet" if r.parking_used else "Hayır", r.check_in.isoformat(), r.check_out.isoformat()]
+                if include_price: values += [str(r.price), r.currency]
+                writer.writerow(values)
+            response = HttpResponse("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = 'attachment; filename="icerd ekiler-raporu.csv"'.replace(" ", "")
+            return response
+
     return render(request, "hotel/reports.html", {
         "report_name": report_name,
+        "inside_rows": filtered if report_name == "inside" and ran_report else [],
+        "inside_filter_fields": [("companies", "Şirket", choices.get("companies", [])), ("sobs", "Sob", choices.get("sobs", [])), ("countries", "Ülke", choices.get("countries", [])), ("boards", "Pansiyon", choices.get("boards", [])), ("price_statuses", "Fiyat Statü", choices.get("price_statuses", [])), ("groups", "Grup Adı", choices.get("groups", []))],
+        "inside_selected": selected,
+        "inside_parking": parking,
+        "hide_prices": hide_prices,
         "report_form": form,
         "report_rows": report_rows,
         "report_date": report_date,
