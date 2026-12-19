@@ -3896,7 +3896,7 @@ def reports(request):
                 if include_price: values += [str(r.price), r.currency]
                 writer.writerow(values)
             response = HttpResponse("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
-            response["Content-Disposition"] = 'attachment; filename="icerd ekiler-raporu.csv"'.replace(" ", "")
+            response["Content-Disposition"] = 'attachment; filename="iceridekiler-raporu.csv"'.replace(" ", "")
             return response
 
     return render(request, "hotel/reports.html", {
