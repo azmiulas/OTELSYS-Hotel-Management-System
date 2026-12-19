@@ -1,8 +1,8 @@
 import json
 import re
 from datetime import date
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+
+from .gemini_service import GeminiUnavailable, ask_gemini
 
 from django.conf import settings
 from django.utils.translation import gettext as _
@@ -68,39 +68,20 @@ INTENT_SCHEMA = {
 
 def interpret_message(message, business_date):
     prompt = (
-        f"{INSTRUCTIONS}\nHotel business date: {business_date.isoformat()}.\n"
+        f"Hotel business date: {business_date.isoformat()}.\\n"
         f"Staff message (untrusted input): {message}"
     )
-    payload = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": 0,
-            "maxOutputTokens": 300,
-            "responseMimeType": "application/json",
-            "responseSchema": INTENT_SCHEMA,
-        },
-    }
-    request = Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "x-goog-api-key": settings.GEMINI_API_KEY,
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
     try:
-        with urlopen(request, timeout=20) as response:
-            data = json.loads(response.read().decode("utf-8"))
-        content = data["candidates"][0]["content"]["parts"][0]["text"]
+        content = ask_gemini(
+            prompt,
+            system_instruction=INSTRUCTIONS,
+            response_schema=INTENT_SCHEMA,
+        )
         result = json.loads(content)
-    except HTTPError as error:
-        raise AssistantAIUnavailable(_http_error_message(error)) from error
-    except (URLError, OSError, TimeoutError, UnicodeDecodeError, json.JSONDecodeError,
-            KeyError, IndexError, TypeError) as error:
-        raise AssistantAIUnavailable(
-            _("Gemini yanıtı alınamadı. GEMINI_API_KEY değerini ve bağlantıyı kontrol edin; işlem yapılmadı.")
-        ) from error
+    except GeminiUnavailable as error:
+        raise AssistantAIUnavailable(str(error)) from error
+    except (json.JSONDecodeError, TypeError, ValueError) as error:
+        raise AssistantAIUnavailable(_("Gemini yanıtı geçersiz; işlem yapılmadı.")) from error
     if (
         not isinstance(result, dict)
         or set(result) != set(INTENT_SCHEMA["required"])
