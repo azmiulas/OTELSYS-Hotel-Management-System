@@ -2931,6 +2931,7 @@ class ReservationWorkflowTests(TestCase):
             check_in=self.today - timedelta(days=1),
             check_out=self.today + timedelta(days=2),
             status=Reservation.Status.CHECKED_IN,
+            checked_in_on=current_business_day().date,
             guest_count=2,
             price=0,
         )
@@ -3090,6 +3091,7 @@ class ReservationWorkflowTests(TestCase):
             check_in=self.today - timedelta(days=1),
             check_out=self.today + timedelta(days=2),
             status=Reservation.Status.CHECKED_IN,
+            checked_in_on=current_business_day().date,
             guest_count=2,
             price=Decimal("100.00"),
         )
