@@ -193,6 +193,17 @@ document.addEventListener("DOMContentLoaded", () => {
           errorType: result.error_type, elapsedMs: result.elapsed_ms
         });
       }).catch(error => console.warn("[OTELSYS Gemini Live SDK diagnostic] request failed", error?.message || String(error)));
+      fetch("/api/ai/gemini/live-sdk-v1alpha-diagnostic/", {
+        method:"POST", credentials:"same-origin", keepalive:true,
+        headers:{"X-CSRFToken":csrf(),"Content-Type":"application/json"},
+        body:"{}"
+      }).then(async response => {
+        const result = await response.json().catch(() => ({}));
+        console.info("[OTELSYS Gemini Live SDK v1alpha diagnostic]", {
+          httpStatus: response.status, ok: result.ok, phase: result.phase,
+          errorType: result.error_type, elapsedMs: result.elapsed_ms
+        });
+      }).catch(error => console.warn("[OTELSYS Gemini Live SDK v1alpha diagnostic] request failed", error?.message || String(error)));
       setStatus("Güvenli Gemini Live bağlantısı hazırlanıyor…");
       const response = await fetch("/api/ai/gemini/live-token/", {
         method:"POST", credentials:"same-origin",
