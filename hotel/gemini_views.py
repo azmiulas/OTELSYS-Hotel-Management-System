@@ -146,6 +146,22 @@ def gemini_live_token(request):
                 "uses": 1,
                 "expire_time": (now + datetime.timedelta(minutes=30)).isoformat(),
                 "new_session_expire_time": (now + datetime.timedelta(minutes=1)).isoformat(),
+                "live_connect_constraints": {
+                    "model": "models/" + model,
+                    "config": {
+                        "response_modalities": ["AUDIO"],
+                        "speech_config": {
+                            "voice_config": {
+                                "prebuilt_voice_config": {"voice_name": "Aoede"}
+                            }
+                        },
+                        "input_audio_transcription": {},
+                        "output_audio_transcription": {},
+                        "system_instruction": {
+                            "parts": [{"text": system_instruction}]
+                        },
+                    },
+                },
             }
         )
         token_name = getattr(token, "name", None)
