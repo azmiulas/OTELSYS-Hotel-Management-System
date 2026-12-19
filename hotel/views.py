@@ -7627,6 +7627,7 @@ def room_plan_check_out(request, pk, room_plan_id):
             )
         return render(request, "hotel/checkout.html", {
             "reservation": reservation, "plan": plan, "balance": room_plan_balance(plan), "modal": modal,
+            "return_to": request.GET.get("return_to", ""),
         })
     day = current_business_day()
     accommodation = _checkout_accommodation_details(reservation, day.date, plan)
@@ -7653,6 +7654,8 @@ def room_plan_check_out(request, pk, room_plan_id):
             room.housekeeping_updated_at = timezone.now()
             room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
             messages.success(request, _("Oda check-out işlemi tamamlandı."))
+    if request.GET.get("return_to") == "night_audit":
+        return redirect("night_audit")
     return redirect("rooms")
 
 
@@ -8411,6 +8414,7 @@ def check_out(request, pk):
         return render(request, "hotel/checkout.html", {
             "reservation": reservation,
             "balance": reservation_balance(reservation), "modal": modal,
+            "return_to": request.GET.get("return_to", ""),
         })
 
     reservation = get_object_or_404(
@@ -8456,6 +8460,10 @@ def check_out(request, pk):
                 return redirect(f"{reverse('folio_preview', args=[pk])}?print=1")
             if print_invoice:
                 return redirect(f"{reverse('room_invoice', args=[pk])}?print=1")
+            if request.GET.get("return_to") == "night_audit":
+                return redirect("night_audit")
+    if request.GET.get("return_to") == "night_audit":
+        return redirect("night_audit")
     return redirect("rooms")
 
 
