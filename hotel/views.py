@@ -1508,6 +1508,166 @@ def rooms_dashboard(request):
 
 @login_required
 @require_GET
+def room_financial_statistics(request):
+    """Return realized room revenue and reservation booking value for the business day."""
+    business_date = current_business_day().date
+    currency = (request.GET.get("currency") or "EUR").upper()
+    valid_currencies = {code for code, _label in CURRENCY_CHOICES}
+    if currency not in valid_currencies:
+        currency = "EUR"
+
+    postings = NightAuditPosting.objects.filter(audit__date=business_date)
+    posting_totals = postings.aggregate(
+        revenue_try=Sum("total_try"),
+        sold_room_nights=Sum("room_count"),
+    )
+    room_revenue_try = posting_totals["revenue_try"] or Decimal("0")
+    sold_room_nights = posting_totals["sold_room_nights"] or 0
+
+    # Before the day-end posting exists, calculate today's room-night revenue
+    # from the saved nightly rate schedule for rooms actually staying today.
+    if not postings.exists():
+        active_stays = Reservation.objects.filter(
+            check_in__lte=business_date,
+            check_out__gt=business_date,
+        ).exclude(status=Reservation.Status.CANCELLED).prefetch_related(
+            "room_plans__room_type_plan__nightly_rates",
+            "room_type_plans__nightly_rates",
+            "nightly_rates",
+        )
+        for reservation in active_stays:
+            reservation_rate = reservation.exchange_rate or Decimal("1")
+            plans = list(reservation.room_plans.all())
+            if plans:
+                for room_plan in plans:
+                    if room_plan.effective_status == Reservation.Status.CANCELLED:
+                        continue
+                    if not (room_plan.effective_check_in <= business_date < room_plan.effective_check_out):
+                        continue
+                    type_plan = room_plan.room_type_plan
+                    nightly = None
+                    if type_plan:
+                        nightly = next(
+                            (rate for rate in type_plan.nightly_rates.all()
+                             if rate.service_date == business_date),
+                            None,
+                        )
+                    if nightly:
+                        amount = Decimal("0") if nightly.is_free else nightly.amount
+                    else:
+                        amount = type_plan.price if type_plan else reservation.price
+                    room_revenue_try += amount * reservation_rate
+                    sold_room_nights += 1
+            else:
+                type_plans = list(reservation.room_type_plans.all())
+                if type_plans:
+                    for type_plan in type_plans:
+                        nightly = next(
+                            (rate for rate in type_plan.nightly_rates.all()
+                             if rate.service_date == business_date),
+                            None,
+                        )
+                        amount = (
+                            Decimal("0") if nightly.is_free else nightly.amount
+                        ) if nightly else type_plan.price
+                        room_revenue_try += amount * max(1, type_plan.room_count) * reservation_rate
+                        sold_room_nights += max(1, type_plan.room_count)
+                else:
+                    nightly = next(
+                        (rate for rate in reservation.nightly_rates.all()
+                         if rate.service_date == business_date),
+                        None,
+                    )
+                    amount = (
+                        Decimal("0") if nightly.is_free else nightly.amount
+                    ) if nightly else reservation.price
+                    room_revenue_try += amount * max(1, reservation.room_count) * reservation_rate
+                    sold_room_nights += max(1, reservation.room_count)
+
+    # Reservation value is the full value of bookings created on this business day.
+    reservation_revenue_try = Decimal("0")
+    new_reservations = Reservation.objects.filter(
+        created_at__date=business_date,
+    ).exclude(status=Reservation.Status.CANCELLED).prefetch_related(
+        "nightly_rates", "room_type_plans__nightly_rates",
+    )
+    for reservation in new_reservations:
+        nights = max(0, (reservation.check_out - reservation.check_in).days)
+        if not nights:
+            continue
+        total = Decimal("0")
+        type_plans = list(reservation.room_type_plans.all())
+        if type_plans:
+            for type_plan in type_plans:
+                rates_by_date = {
+                    rate.service_date: rate
+                    for rate in type_plan.nightly_rates.all()
+                    if reservation.check_in <= rate.service_date < reservation.check_out
+                }
+                if rates_by_date:
+                    total += sum(
+                        (rate.amount * max(1, type_plan.room_count)
+                         for rate in rates_by_date.values() if not rate.is_free),
+                        Decimal("0"),
+                    )
+                else:
+                    total += type_plan.price * max(1, type_plan.room_count) * nights
+        else:
+            rates_by_date = {
+                rate.service_date: rate
+                for rate in reservation.nightly_rates.all()
+                if reservation.check_in <= rate.service_date < reservation.check_out
+            }
+            if rates_by_date:
+                total = sum(
+                    (rate.amount for rate in rates_by_date.values() if not rate.is_free),
+                    Decimal("0"),
+                )
+            else:
+                total = reservation.price * nights * max(1, reservation.room_count)
+        reservation_revenue_try += total * (reservation.exchange_rate or Decimal("1"))
+
+    total_revenue_try = room_revenue_try + reservation_revenue_try
+    guest_count = Guest.objects.filter(
+        reservation__status=Reservation.Status.CHECKED_IN,
+        reservation__check_in__lte=business_date,
+        reservation__check_out__gt=business_date,
+    ).count()
+
+    try:
+        rates = get_tcmb_rates()["rates"]
+        selected_rate = Decimal("1") if currency == "TRY" else rates.get(currency)
+    except TCMBRateUnavailable:
+        selected_rate = Decimal("1") if currency == "TRY" else None
+
+    def convert(amount):
+        if selected_rate is None or selected_rate <= 0:
+            return None
+        return (amount / selected_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    average_room_rate_try = room_revenue_try / sold_room_nights if sold_room_nights else Decimal("0")
+    average_guest_rate_try = room_revenue_try / guest_count if guest_count else Decimal("0")
+    return JsonResponse({
+        "business_date": business_date.isoformat(),
+        "currency": currency,
+        "exchange_rate": str(selected_rate) if selected_rate is not None else None,
+        "room_revenue_try": str(room_revenue_try.quantize(Decimal("0.01"))),
+        "reservation_revenue_try": str(reservation_revenue_try.quantize(Decimal("0.01"))),
+        "total_revenue_try": str(total_revenue_try.quantize(Decimal("0.01"))),
+        "room_revenue": str(convert(room_revenue_try)) if convert(room_revenue_try) is not None else None,
+        "reservation_revenue": str(convert(reservation_revenue_try)) if convert(reservation_revenue_try) is not None else None,
+        "total_revenue": str(convert(total_revenue_try)) if convert(total_revenue_try) is not None else None,
+        "average_room_rate_try": str(average_room_rate_try.quantize(Decimal("0.01"))),
+        "average_room_rate": str(convert(average_room_rate_try)) if convert(average_room_rate_try) is not None else None,
+        "average_guest_rate_try": str(average_guest_rate_try.quantize(Decimal("0.01"))),
+        "average_guest_rate": str(convert(average_guest_rate_try)) if convert(average_guest_rate_try) is not None else None,
+        "sold_room_nights": sold_room_nights,
+        "guest_count": guest_count,
+    })
+
+
+@login_required
+@require_GET
 @xframe_options_sameorigin
 def reservation_search_popup(request):
     day = current_business_day().date

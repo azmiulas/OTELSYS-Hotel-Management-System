@@ -13,6 +13,7 @@ urlpatterns = [
     path("work-orders/", views.work_orders, name="work_orders"),
     path("housekeeping/statuses/", views.housekeeping_statuses, name="housekeeping_statuses"),
     path("rooms/sync/", views.room_dashboard_sync, name="room_dashboard_sync"),
+    path("rooms/statistics/financial/", views.room_financial_statistics, name="room_financial_statistics"),
     path("rooms/<int:room_id>/housekeeping/", views.room_housekeeping_status, name="room_housekeeping_status"),
     path("cash/", views.cash_dashboard, name="cash_dashboard"),
     path("cash/vouchers/create/", views.cash_voucher_create, name="cash_voucher_create"),
