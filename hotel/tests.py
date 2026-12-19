@@ -7468,3 +7468,37 @@ class MultiRoomIndependentCheckInTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(FolioMovementTransfer.objects.filter(manual_posting=posting).count(), 1)
+
+
+class GeminiAuditContextTests(TestCase):
+    def test_context_contains_only_aggregate_read_only_audit_information(self):
+        from types import SimpleNamespace
+        from .gemini_service import build_night_audit_context
+
+        day = SimpleNamespace(date=date(2026, 12, 18))
+        snapshot = {
+            "missing": [(object(), "Check-in yapılmadı"), (object(), "Müşteri kaydı eksik")],
+            "departures": [object()],
+            "problems": [(object(), "Başlangıç bakiyesi girilmemiş.")],
+            "postings": [object(), object(), object()],
+            "unpriced_rates": [object()],
+        }
+
+        context = build_night_audit_context(day, snapshot)
+
+        self.assertTrue(context["read_only"])
+        self.assertEqual(context["business_day"], "2026-12-18")
+        self.assertEqual(context["counts"], {
+            "missing": 2,
+            "departures": 1,
+            "problems": 1,
+            "postings": 3,
+            "unpriced_rates": 1,
+        })
+        self.assertEqual(context["missing_reasons"][0], {
+            "reason": "Check-in yapılmadı",
+            "count": 1,
+        })
+        serialized = json.dumps(context, ensure_ascii=False)
+        self.assertNotIn('"guest_name"', serialized)
+        self.assertNotIn('"reservation_id"', serialized)
