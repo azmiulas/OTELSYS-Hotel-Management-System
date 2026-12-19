@@ -34,7 +34,6 @@ document.addEventListener("click", event => {
 const roomBlockForm = roomBlockDialog?.querySelector("[data-room-block-form]");
 const roomBlockError = roomBlockDialog?.querySelector("[data-room-block-error]");
 let lastTouchCard = null;
-let lastTouchTime = 0;
 
 let touchTapTimer = null;
 

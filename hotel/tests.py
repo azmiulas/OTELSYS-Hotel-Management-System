@@ -2954,6 +2954,7 @@ class ReservationWorkflowTests(TestCase):
             check_in=self.today - timedelta(days=1),
             check_out=self.today + timedelta(days=2),
             status=Reservation.Status.CHECKED_IN,
+            checked_in_on=current_business_day().date,
             guest_count=2,
             price=0,
         )
@@ -3038,11 +3039,119 @@ class ReservationWorkflowTests(TestCase):
         self.assertFalse(self.client.get(url).context["unpriced_rows"])
         self.assertEqual(audit_snapshot(current_business_day())["postings"], [])
 
+    def test_night_audit_missing_arrival_warning_excludes_in_house_room_extensions(self):
+        day = current_business_day().date
+        in_house = self.create_reservation(
+            check_in=day - timedelta(days=1),
+            check_out=day + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            price=Decimal("100.00"),
+        )
+        in_house_plan = in_house.room_plans.get()
+        in_house_plan.status = Reservation.Status.CHECKED_IN
+        in_house_plan.check_in = day - timedelta(days=1)
+        in_house_plan.check_out = day + timedelta(days=3)
+        in_house_plan.save(update_fields=["status", "check_in", "check_out"])
+
+        new_arrival = self.create_reservation(
+            reservation_id="NEW-ARRIVAL-AUDIT",
+            room=Room.objects.exclude(pk=in_house.room_id).first(),
+            check_in=day,
+            check_out=day + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            price=Decimal("100.00"),
+        )
+        arrival_plan = new_arrival.room_plans.get()
+        arrival_plan.status = Reservation.Status.RESERVED
+        arrival_plan.check_in = day
+        arrival_plan.check_out = day + timedelta(days=2)
+        arrival_plan.save(update_fields=["status", "check_in", "check_out"])
+
+        missing_ids = [
+            reservation.pk
+            for reservation, _reason in audit_snapshot(current_business_day())["missing"]
+        ]
+        self.assertNotIn(in_house.pk, missing_ids)
+        self.assertIn(new_arrival.pk, missing_ids)
+
+    def test_night_audit_flags_partial_guest_registration_on_new_checkin_only(self):
+        day = current_business_day().date
+        reservation = self.create_reservation(
+            reservation_id="PARTIAL-ARRIVAL-GUESTS",
+            check_in=day,
+            check_out=day + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=day,
+            guest_count=2,
+            price=Decimal("100.00"),
+        )
+        room_plan = reservation.room_plans.get()
+        room_plan.status = Reservation.Status.CHECKED_IN
+        room_plan.checked_in_on = day
+        room_plan.planned_guest_count = 2
+        room_plan.save(update_fields=["status", "checked_in_on", "planned_guest_count"])
+        self.create_saved_guest(reservation, room_plan=room_plan)
+
+        missing = audit_snapshot(current_business_day())["missing"]
+        self.assertTrue(any(
+            row.pk == reservation.pk and str(reason) == "Müşteri kaydı eksik"
+            for row, reason in missing
+        ))
+
+        # The same incomplete record count must not turn an existing in-house
+        # stay extension into a no-show / missing-arrival warning.
+        room_plan.checked_in_on = day - timedelta(days=1)
+        room_plan.check_out = day + timedelta(days=3)
+        room_plan.save(update_fields=["checked_in_on", "check_out"])
+        missing = audit_snapshot(current_business_day())["missing"]
+        self.assertFalse(any(
+            row.pk == reservation.pk and str(reason) == "Müşteri kaydı eksik"
+            for row, reason in missing
+        ))
+
+    def test_night_audit_rechecks_later_added_blank_guest_slot(self):
+        day = current_business_day().date
+        reservation = self.create_reservation(
+            reservation_id="LATER-ADDED-GUEST-SLOT",
+            check_in=day - timedelta(days=2),
+            check_out=day + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=day - timedelta(days=2),
+            guest_count=2,
+            price=Decimal("100.00"),
+        )
+        room_plan = reservation.room_plans.get()
+        room_plan.status = Reservation.Status.CHECKED_IN
+        room_plan.checked_in_on = day - timedelta(days=2)
+        room_plan.planned_guest_count = 2
+        room_plan.save(update_fields=["status", "checked_in_on", "planned_guest_count"])
+        self.create_saved_guest(reservation, room_plan=room_plan)
+        from .models import ReservationGuestDraft
+        ReservationGuestDraft.objects.create(room_plan=room_plan, slot_number=2)
+
+        missing = audit_snapshot(current_business_day())["missing"]
+        self.assertTrue(any(
+            row.pk == reservation.pk and str(reason) == "Müşteri kaydı eksik"
+            for row, reason in missing
+        ))
+
+        draft = room_plan.guest_drafts.get(slot_number=2)
+        draft.first_name = "TEST"
+        draft.last_name = "GUEST"
+        draft.save(update_fields=["first_name", "last_name"])
+        self.create_saved_guest(reservation, room_plan=room_plan, document_number="TEST-DOCUMENT-2")
+        missing = audit_snapshot(current_business_day())["missing"]
+        self.assertFalse(any(
+            row.pk == reservation.pk and str(reason) == "Müşteri kaydı eksik"
+            for row, reason in missing
+        ))
+
     def test_night_audit_requires_removing_unrecorded_guest_slot_before_completion(self):
         reservation = self.create_reservation(
             check_in=self.today - timedelta(days=1),
             check_out=self.today + timedelta(days=2),
             status=Reservation.Status.CHECKED_IN,
+            checked_in_on=current_business_day().date,
             guest_count=2,
             price=Decimal("100.00"),
         )
@@ -7756,6 +7865,29 @@ class GeminiAuditContextTests(TestCase):
         serialized = json.dumps(context, ensure_ascii=False)
         self.assertNotIn('"guest_name"', serialized)
         self.assertNotIn('"folio_balance"', serialized)
+
+    def test_context_exposes_partial_guest_registration_counts_without_guest_pii(self):
+        from types import SimpleNamespace
+        from .gemini_service import build_night_audit_context
+
+        reservation = SimpleNamespace(
+            reservation_id="PARTIAL-1043", pk=1043, assigned_room_numbers=["405"],
+            status="Check-in", check_in=date(2026, 12, 19),
+            check_out=date(2026, 12, 20), room_count=1, guest_count=2,
+            guests=SimpleNamespace(count=lambda: 1),
+        )
+        day = SimpleNamespace(date=date(2026, 12, 19))
+        snapshot = {
+            "missing": [(reservation, "Müşteri kaydı eksik")],
+            "departures": [], "problems": [], "postings": [], "unpriced_rates": [],
+        }
+        context = build_night_audit_context(day, snapshot)
+        row = context["missing_rows"][0]
+        self.assertEqual(row["registered_guest_count"], 1)
+        self.assertEqual(row["missing_guest_count"], 1)
+        self.assertEqual(row["guest_count"], 2)
+        self.assertEqual(row["reason"], "Müşteri kaydı eksik")
+        self.assertTrue(context["read_only"])
 
     def test_completed_business_day_passes_date_guard(self):
         from types import SimpleNamespace

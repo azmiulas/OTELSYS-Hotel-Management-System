@@ -685,8 +685,10 @@ def _new_guest_drafts(data):
             ):
                 return [], _("Müşteri satırları geçersiz; bilgileri kontrol edin.")
             values[field] = value.strip()
-        if any(values.values()):
-            result.append({"position": position, "slot": slot, **values})
+        # Preserve blank rows created by "Kişi Ekle". The click increases
+        # the planned guest count, and this slot must survive even if staff
+        # forgets to enter the guest details before saving.
+        result.append({"position": position, "slot": slot, **values})
     return result, None
 
 

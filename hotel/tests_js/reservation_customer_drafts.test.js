@@ -16,6 +16,7 @@ function setup() {
   const payload = element();
   const warning = {...element(), scrollIntoView() {}};
   const table = {
+    querySelector: () => body,
     dataset: {firstName: "First", lastName: "Last", vehiclePlate: "Plate"},
     querySelector: () => body,
   };

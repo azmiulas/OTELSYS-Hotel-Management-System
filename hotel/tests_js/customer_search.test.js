@@ -28,9 +28,16 @@ function setup(response) {
   };
   let destination = "";
   let request;
+  const root = {
+    dataset: {customerError: "Save failed"},
+    querySelectorAll: selector => selector === "[data-customer-row]" ? [row] : [],
+    querySelector: selector => elements[selector] || null,
+  };
   const document = {
     querySelectorAll: selector => selector === "[data-customer-row]" ? [row] : [],
-    querySelector: selector => elements[selector],
+    querySelector: selector => selector === ".registered-shell" ? root : elements[selector] || null,
+    addEventListener() {},
+    createElement: () => ({addEventListener() {}, classList: {}}),
   };
   class FormDataStub {
     constructor() { return [["csrfmiddlewaretoken", "csrf-token"]]; }

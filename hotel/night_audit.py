@@ -130,17 +130,60 @@ def audit_snapshot(day):
                 and plan.effective_check_out <= day.date
             ]
             departures.extend(due_rooms)
-        # Gün sonu kuralı: rezervasyonda en az bir gerçek Guest kaydı
-        # bulunması yeterlidir. Rezervasyondaki toplam kişi sayısının veya
-        # her oda planının planlanan misafir adedinin tamamlanmış olması
-        # gerekmez; diğer misafirler henüz gelmemiş olabilir. Misafir adını
-        # taşıyan Reservation.guest_name alanı tek başına Guest kaydı sayılmaz.
-        if (
-            reservation.status == Reservation.Status.CHECKED_IN
-            and not reservation.no_show
-            and not reservation.guests.exists()
+        # Yeni girişte oda Check-in yapılmış olsa bile planlanan kişi
+        # sayısına ait Guest kayıtları eksik olabilir. Bu, odanın gelmediği
+        # anlamına gelmez; yalnızca kişi kayıtlarının tamamlanmadığını gösterir.
+        # Kontrol sadece bugünkü yeni Check-in için yapılır; içerideki odanın
+        # konaklama uzatımında checked_in_on değişmediği için uyarı oluşmaz.
+        newly_checked_in_plans = [
+            plan for plan in room_plans
+            if plan.effective_status == Reservation.Status.CHECKED_IN
+            and (plan.checked_in_on or reservation.checked_in_on) == day.date
+        ]
+        guest_registration_missing = False
+        if newly_checked_in_plans:
+            for room_plan in newly_checked_in_plans:
+                expected_guests = room_plan.planned_guest_count
+                if expected_guests is None and reservation.room_count == 1:
+                    expected_guests = reservation.guest_count
+                if expected_guests is None:
+                    continue
+                registered_guests = room_plan.guests.count()
+                if reservation.room_count == 1 and registered_guests == 0:
+                    registered_guests = reservation.guests.count()
+                # A persisted blank draft represents a later-added guest slot.
+                # Recheck it on subsequent audit days until completed or removed.
+                has_incomplete_added_slot = room_plan.guest_drafts.filter(
+                    first_name="", last_name="",
+                ).exists()
+                if has_incomplete_added_slot or registered_guests < expected_guests:
+                    guest_registration_missing = True
+                    break
+        elif (
+            not individual_stays
+            and reservation.status == Reservation.Status.CHECKED_IN
+            and reservation.checked_in_on == day.date
+            and reservation.guests.count() < reservation.guest_count
+        ):
+            guest_registration_missing = True
+        # Later-added blank guest slots must be checked even when the
+        # reservation's original check-in happened on an earlier business day.
+        if not guest_registration_missing:
+            guest_registration_missing = any(
+                plan.effective_status == Reservation.Status.CHECKED_IN
+                and (
+                    plan.guest_drafts.filter(first_name="").exists()
+                    or plan.guest_drafts.filter(last_name="").exists()
+                )
+                for plan in room_plans
+            )
+        if guest_registration_missing and not any(
+            item[0].pk == reservation.pk and str(item[1]) == "Müşteri kaydı eksik"
+            for item in missing
         ):
             missing.append((reservation, gettext_noop("Müşteri kaydı eksik")))
+
+        # İçeride konaklayan odanın tarih uzatımı Gelmeyenler uyarısı üretmez.
         if not individual_stays and reservation.status == Reservation.Status.CHECKED_OUT:
             if not reservation.checked_out_at:
                 problems.append((reservation, gettext_noop("Check-out zamanı bilinmiyor.")))

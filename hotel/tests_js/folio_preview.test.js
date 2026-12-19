@@ -9,21 +9,29 @@ function setup(search = "") {
   let loadHandler;
   let loadOptions;
   let prints = 0;
-  const document = {querySelector: () => ({addEventListener: (event, callback) => {
+  const canvas = {clientWidth: 700, style: {}};
+  const paper = {offsetWidth: 794, offsetHeight: 1123, style: {}};
+  const printButton = {addEventListener: (event, callback) => {
     assert.equal(event, "click");
     handler = callback;
-  }})};
+  }};
+  const document = {
+    querySelector: selector => ({
+      "[data-print-folio]": printButton,
+      ".preview-canvas": canvas,
+      ".preview-paper": paper,
+    })[selector] || null,
+  };
   const window = {
     location: {search},
     print: () => { prints++; },
+    matchMedia: () => ({matches: false}),
     addEventListener: (event, callback, options) => {
-      assert.equal(event, "load");
-      loadHandler = callback;
-      loadOptions = options;
+      if (event === "load") { loadHandler = callback; loadOptions = options; }
     },
   };
   const script = fs.readFileSync(path.join(__dirname, "../static/hotel/folio_preview.js"), "utf8");
-  vm.runInNewContext(script, {document, window, URLSearchParams});
+  vm.runInNewContext(script, {document, window, URLSearchParams, ResizeObserver: class { observe() {} }});
   return {
     click: () => handler(),
     load: () => loadHandler?.(),

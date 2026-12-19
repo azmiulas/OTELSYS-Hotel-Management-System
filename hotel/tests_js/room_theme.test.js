@@ -16,14 +16,18 @@ function setup(storage) {
   const errors = [];
   const document = {
     documentElement: root,
+    body: {classList: {contains: () => false}},
+    querySelectorAll: () => [],
     addEventListener(name, callback) { documentHandlers[name] = callback; },
     querySelector(selector) {
       return {"[data-room-theme-toggle]": button, "[data-room-theme-error]": warning}[selector];
     },
   };
   const script = fs.readFileSync(path.join(__dirname, "../static/hotel/room_theme.js"), "utf8");
+  const window = {addEventListener() {}};
+  class MutationObserver { observe() {} }
   vm.runInNewContext(script, {
-    document,
+    document, window, MutationObserver,
     localStorage: storage,
     console: {error: (...args) => errors.push(args)},
   });

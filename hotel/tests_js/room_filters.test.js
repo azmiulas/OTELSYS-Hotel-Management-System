@@ -31,6 +31,8 @@ function setup() {
   const close = element();
   const clear = element();
   const refresh = element();
+  const statisticsOpen = element();
+  const statisticsClose = element();
   const panel = {
     ...element(),
     classList: {toggle() {}, remove() {}, contains() { return false; }},
@@ -40,9 +42,16 @@ function setup() {
         "[data-filters-close]": close,
         "[data-clear-filters]": clear,
         "[data-refresh-rooms]": refresh,
+        "[data-statistics-open]": statisticsOpen,
       }[selector];
     },
-    querySelectorAll(selector) { return selector === "[data-filter]" ? buttons : counts; },
+    querySelectorAll(selector) { return selector === "[data-filter]" ? buttons : selector === "[data-count]" ? counts : []; },
+  };
+  const statistics = {
+    querySelectorAll: () => [],
+    addEventListener() {},
+    showModal() {},
+    close() {},
   };
   const handlers = {};
   const empty = {hidden: true};
@@ -52,15 +61,16 @@ function setup() {
         "[data-room-filters]": panel,
         "[data-filters-toggle]": toggle,
         "[data-filter-empty]": empty,
+        "[data-room-statistics]": statistics,
       }[selector];
     },
-    querySelectorAll: () => cards,
+    querySelectorAll: selector => selector === ".room-card-wrap" ? cards : [],
     addEventListener(name, callback) { handlers[name] = callback; },
   };
   const script = fs.readFileSync(path.join(__dirname, "../static/hotel/room_filters.js"), "utf8");
   vm.runInNewContext(script, {
     document,
-    window: {matchMedia: () => ({matches: false})},
+    window: {matchMedia: () => ({matches: false}), location: {reload() {}}},
   });
   return {
     cards,
