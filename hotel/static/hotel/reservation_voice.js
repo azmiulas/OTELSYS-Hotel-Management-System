@@ -32,7 +32,23 @@ document.addEventListener("DOMContentLoaded", () => {
     : "Hello, I'm your OTELSYS assistant. How can I help you today?";
   const open = () => {
     panel.hidden = false;
-    if (!panel.dataset.greeted) { panel.dataset.greeted = "1"; speak(greeting()); }
+    if (!panel.dataset.greeted) {
+      panel.dataset.greeted = "1";
+      if ("speechSynthesis" in window) {
+        const utterance = new SpeechSynthesisUtterance(greeting());
+        utterance.lang = locale();
+        const voices = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(locale().slice(0,2)));
+        const voice = voices.find(v => /female|woman|zira|samantha|filiz|seda|google.*female/i.test(v.name)) || voices.find(v => /natural|enhanced/i.test(v.name)) || voices[0];
+        if (voice) utterance.voice = voice;
+        utterance.rate = 0.96; utterance.pitch = 1.08;
+        utterance.onend = () => listen();
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+      } else {
+        status.textContent = greeting();
+        listen();
+      }
+    }
   };
   const csrf = () => document.cookie.split("; ").find(v => v.startsWith("csrftoken="))?.split("=").slice(1).join("=") || "";
   const stopListening = () => {
