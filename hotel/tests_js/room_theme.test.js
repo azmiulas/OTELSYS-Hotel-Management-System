@@ -16,6 +16,8 @@ function setup(storage) {
   const errors = [];
   const document = {
     documentElement: root,
+    body: {classList: {contains: () => false}},
+    querySelectorAll: () => [],
     addEventListener(name, callback) { documentHandlers[name] = callback; },
     querySelector(selector) {
       return {"[data-room-theme-toggle]": button, "[data-room-theme-error]": warning}[selector];
