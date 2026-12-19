@@ -6749,11 +6749,10 @@ def save_folio(request, pk):
             if description_changed: update_fields.append("reservation_description")
             reservation.save(update_fields=update_fields)
             if checkout_changed:
-                # A one-room reservation may also have an explicit room-plan
-                # checkout date. Keep that date synchronized with the master
-                # reservation date so the folio and reservation editor show
-                # the same actual checkout date.
+                # Keep the reservation and its single room plan on one checkout date.
                 reservation.room_plans.update(check_out=checkout)
+                if checkout > old_checkout:
+                    _populate_extension_nightly_rates(reservation, old_checkout, checkout)
             if room_changed:
                 if source_room:
                     ReservationRoomPlan.objects.filter(
