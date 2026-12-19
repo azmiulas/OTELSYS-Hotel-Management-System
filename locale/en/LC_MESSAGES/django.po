@@ -10,42 +10,42 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: hotel/ai_assistant.py:21
-msgid "OpenAI API anahtarı doğrulanamadı. Render'daki OPENAI_API_KEY değerini kontrol edin; işlem yapılmadı."
-msgstr "The OpenAI API key could not be authenticated. Check OPENAI_API_KEY on Render; no action was taken."
+msgid "Gemini API anahtarı doğrulanamadı. Render'daki GEMINI_API_KEY değerini kontrol edin; işlem yapılmadı."
+msgstr "The Gemini API key could not be authenticated. Check GEMINI_API_KEY on Render; no action was taken."
 
 #: hotel/ai_assistant.py:23
-msgid "OpenAI erişimi reddetti. API anahtarının proje izinlerini ve model erişimini kontrol edin; işlem yapılmadı."
-msgstr "OpenAI denied access. Check the API key's project permissions and model access; no action was taken."
+msgid "Gemini erişimi reddetti. API anahtarının proje izinlerini ve model erişimini kontrol edin; işlem yapılmadı."
+msgstr "Gemini denied access. Check the API key's project permissions and model access; no action was taken."
 
 #: hotel/ai_assistant.py:31
-msgid "OpenAI kullanım kotası veya bakiyesi yetersiz. OpenAI API faturalandırmasını kontrol edin; işlem yapılmadı."
-msgstr "OpenAI quota or balance is insufficient. Check OpenAI API billing; no action was taken."
+msgid "Gemini kullanım kotası veya bakiyesi yetersiz. Gemini API faturalandırmasını kontrol edin; işlem yapılmadı."
+msgstr "Gemini quota or balance is insufficient. Check Gemini API billing; no action was taken."
 
 #: hotel/ai_assistant.py:32
-msgid "OpenAI istek sınırına veya kullanım kotasına ulaşıldı. Bir süre sonra tekrar deneyin ve API faturalandırmasını kontrol edin; işlem yapılmadı."
-msgstr "The OpenAI request limit or quota was reached. Try again later and check API billing; no action was taken."
+msgid "Gemini istek sınırına veya kullanım kotasına ulaşıldı. Bir süre sonra tekrar deneyin ve API faturalandırmasını kontrol edin; işlem yapılmadı."
+msgstr "The Gemini request limit or quota was reached. Try again later and check API billing; no action was taken."
 
 #: hotel/ai_assistant.py:34
 #, python-format
-msgid "OpenAI isteği veya model ayarı reddedildi (HTTP %(code)s). Sunucu model ayarını kontrol edin; işlem yapılmadı."
-msgstr "The OpenAI request or model setting was rejected (HTTP %(code)s). Check the server's model setting; no action was taken."
+msgid "Gemini isteği veya model ayarı reddedildi (HTTP %(code)s). Sunucu model ayarını kontrol edin; işlem yapılmadı."
+msgstr "The Gemini request or model setting was rejected (HTTP %(code)s). Check the server's model setting; no action was taken."
 
 #: hotel/ai_assistant.py:36
-msgid "OpenAI servisi geçici olarak yanıt veremiyor. Bir süre sonra tekrar deneyin; işlem yapılmadı."
-msgstr "The OpenAI service is temporarily unavailable. Try again later; no action was taken."
+msgid "Gemini servisi geçici olarak yanıt veremiyor. Bir süre sonra tekrar deneyin; işlem yapılmadı."
+msgstr "The Gemini service is temporarily unavailable. Try again later; no action was taken."
 
 #: hotel/ai_assistant.py:37
 #, python-format
-msgid "OpenAI isteği başarısız oldu (HTTP %(code)s); işlem yapılmadı."
-msgstr "The OpenAI request failed (HTTP %(code)s); no action was taken."
+msgid "Gemini isteği başarısız oldu (HTTP %(code)s); işlem yapılmadı."
+msgstr "The Gemini request failed (HTTP %(code)s); no action was taken."
 
 #: hotel/ai_assistant.py:114
-msgid "OpenAI yanıtı alınamadı. API anahtarını ve bağlantıyı kontrol edin; işlem yapılmadı."
-msgstr "No OpenAI response was received. Check the API key and connection; no action was taken."
+msgid "Gemini yanıtı alınamadı. API anahtarını ve bağlantıyı kontrol edin; işlem yapılmadı."
+msgstr "No Gemini response was received. Check the API key and connection; no action was taken."
 
 #: hotel/ai_assistant.py:123
-msgid "OpenAI yanıtı geçersiz; işlem yapılmadı."
-msgstr "The OpenAI response was invalid; no action was taken."
+msgid "Gemini yanıtı geçersiz; işlem yapılmadı."
+msgstr "The Gemini response was invalid; no action was taken."
 
 #: hotel/ai_assistant.py:144
 msgid "Müsaitlik için oda tipini veya tüm odaları belirtin."
@@ -1597,16 +1597,16 @@ msgid "Yardım asistanı"
 msgstr "Help assistant"
 
 #: hotel/templates/hotel/help_assistant.html:15
-msgid "OpenAI mesajınızı yorumlayarak uygun işlemi seçer. Mesajınız OpenAI'ye gönderilir; kimlik, iletişim ve ödeme bilgilerini sohbet alanına yazmayın."
-msgstr "OpenAI interprets your message to select an action. Your message is sent to OpenAI; do not enter identity, contact or payment information in the chat."
+msgid "Gemini mesajınızı yorumlayarak uygun işlemi seçer. Mesajınız Gemini'ye gönderilir; kimlik, iletişim ve ödeme bilgilerini sohbet alanına yazmayın."
+msgstr "Gemini interprets your message to select an action. Your message is sent to Gemini; do not enter identity, contact or payment information in the chat."
 
 #: hotel/templates/hotel/help_assistant.html:16
-msgid "Otel veritabanı ve işlem sonuçları OpenAI'ye gönderilmez; sohbet önceki mesajları hatırlamaz."
-msgstr "The hotel database and operation results are not sent to OpenAI; the chat does not remember previous messages."
+msgid "Otel veritabanı ve işlem sonuçları Gemini'ye gönderilmez; sohbet önceki mesajları hatırlamaz."
+msgstr "The hotel database and operation results are not sent to Gemini; the chat does not remember previous messages."
 
 #: hotel/templates/hotel/help_assistant.html:18
-msgid "OpenAI anahtarı tanımlı değil; asistan sınırlı, kural tabanlı komutlarla çalışıyor."
-msgstr "No OpenAI key is configured; the assistant uses limited rule-based commands."
+msgid "Gemini anahtarı tanımlı değil; asistan sınırlı, kural tabanlı komutlarla çalışıyor."
+msgstr "No Gemini key is configured; the assistant uses limited rule-based commands."
 
 #: hotel/templates/hotel/help_assistant.html:20
 msgid "Müsaitlik ve blokajları kontrol eder, oda/rezervasyon bilgisi verir, ön rezervasyon hazırlar ve uygun oda değişiklikleri önerir."
