@@ -588,3 +588,5 @@
 }
 
 @media (max-width:760px){.audit-desktop-summary{display:none!important}}
+
+@media(min-width:761px){.audit-summary-card[data-audit-tab]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}.audit-summary-card[data-audit-tab]:hover,.audit-summary-card[data-audit-tab]:focus-visible{transform:translateY(-2px);box-shadow:0 8px 22px rgba(30,65,120,.14);outline:2px solid #8bb8f5;outline-offset:2px}}
