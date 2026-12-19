@@ -24,7 +24,7 @@ function setup({savedCount = 0, withTotal = false, withSummary = false} = {}) {
       dataset: {planId: String(++planId)},
       fields,
       querySelector: (selector) => selector === "[data-room-type-remove]"
-        ? removeButton : fields[selector.match(/="([^"]+)"/)[1]],
+        ? removeButton : fields[selector.match(/="([^"]+)"/)?.[1]] || null,
     };
   };
   const plans = [makePlan("ECO", "1", "1")];
