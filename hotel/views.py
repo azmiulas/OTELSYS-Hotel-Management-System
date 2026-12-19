@@ -5232,6 +5232,8 @@ def reservation_edit(request, pk):
                         messages.success(request, _("Rezervasyon güncellendi."))
                         if modal:
                             return render(request, "hotel/walk_in_saved.html", {"reservation": updated})
+                        if request.GET.get("return_to") == "night_audit":
+                            return redirect("night_audit")
                         target = reverse("reservation_screen", args=[pk])
                     return redirect(f"{target}?modal=1" if modal else target)
     room_type_plans = _room_type_plan_context(reservation)
