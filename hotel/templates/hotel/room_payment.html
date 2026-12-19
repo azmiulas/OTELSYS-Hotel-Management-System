@@ -8,6 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if posting_mode %}POSTING{% else %}{% translate "Ödeme" %}{% endif %} · {{ reservation.reservation_id }} · OTELSYS</title>
   <link rel="stylesheet" href="{% static 'hotel/payment_window.css' %}?v=responsive-payment-redesign-20261215">
+  <link rel="stylesheet" href="{% static 'hotel/mobile_numeric_inputs.css' %}?v=keyboard-toggle-posting-20261220">
 </head>
 <body>
 <div class="payment-window">
@@ -69,5 +70,6 @@
 </div>
 <script src="{% static 'hotel/payment_window.js' %}" defer></script>
 <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
+<script src="{% static 'hotel/mobile_numeric_inputs.js' %}?v=keyboard-toggle-posting-20261220" defer></script>
 </body>
 </html>
