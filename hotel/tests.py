@@ -3116,6 +3116,7 @@ class ReservationWorkflowTests(TestCase):
         draft.first_name = "TEST"
         draft.last_name = "GUEST"
         draft.save(update_fields=["first_name", "last_name"])
+        self.create_saved_guest(reservation, room_plan=room_plan, document_number="TEST-DOCUMENT-2")
         missing = audit_snapshot(current_business_day())["missing"]
         self.assertFalse(any(
             row.pk == reservation.pk and str(reason) == "Müşteri kaydı eksik"
