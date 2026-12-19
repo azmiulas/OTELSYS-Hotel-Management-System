@@ -136,7 +136,7 @@ def gemini_live_token(request):
 
         client = genai.Client(
             api_key=api_key,
-            http_options={"api_version": "v1alpha"},
+            http_options={"api_version": "v1beta"},
         )
         # Mint a single-use token only. The browser sends the complete Live
         # setup frame after connecting, matching Google's official ephemeral
@@ -146,6 +146,7 @@ def gemini_live_token(request):
                 "uses": 1,
                 "expire_time": (now + datetime.timedelta(minutes=30)).isoformat(),
                 "new_session_expire_time": (now + datetime.timedelta(minutes=1)).isoformat(),
+                "http_options": {"api_version": "v1beta"},
             }
         )
         token_name = getattr(token, "name", None)
