@@ -31,13 +31,24 @@ if (paymentForm) {
 
   const scaled = (value, places) => {
     if (!value) return 0n;
-    if (!/^\d{1,20}(\.\d*)?$/.test(value)) return null;
-    const [whole, fraction = ""] = value.split(".");
+    if (!/^-?\d{1,20}(\.\d*)?$/.test(value)) return null;
+    const negative = value.startsWith("-");
+    const unsigned = negative ? value.slice(1) : value;
+    const [whole, fraction = ""] = unsigned.split(".");
     if (fraction.length > places) return null;
-    return BigInt(whole) * 10n ** BigInt(places) + BigInt((fraction + "0".repeat(places)).slice(0, places));
+    const result = BigInt(whole) * 10n ** BigInt(places) + BigInt((fraction + "0".repeat(places)).slice(0, places));
+    return negative ? -result : result;
   };
-  const roundDivide = (value, divisor) => (value + divisor / 2n) / divisor;
-  const formatCents = (value) => `${value / 100n}.${String(value % 100n).padStart(2, "0")}`;
+  const roundDivide = (value, divisor) => {
+    const sign = value < 0n ? -1n : 1n;
+    const absolute = value < 0n ? -value : value;
+    return sign * ((absolute + divisor / 2n) / divisor);
+  };
+  const formatCents = (value) => {
+    const sign = value < 0n ? "-" : "";
+    const absolute = value < 0n ? -value : value;
+    return `${sign}${absolute / 100n}.${String(absolute % 100n).padStart(2, "0")}`;
+  };
   const calculate = () => {
     // Keep the entered unit price at 8 decimal places during calculations.
     // Currency totals are rounded to 2 decimals only at the accounting boundary.
