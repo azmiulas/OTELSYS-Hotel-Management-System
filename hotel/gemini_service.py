@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+from django.conf import settings
 from collections import Counter
 from django.urls import reverse
 
@@ -121,8 +122,8 @@ def build_night_audit_context(day, snapshot):
     }
 
 
-def ask_gemini(message, *, system_instruction=None, audit_context=None):
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+def ask_gemini(message, *, system_instruction=None, audit_context=None, response_schema=None):
+    api_key = settings.GEMINI_API_KEY.strip()
     if not api_key:
         raise GeminiUnavailable("GEMINI_API_KEY Render ortam değişkeninde bulunamadı.")
 
@@ -157,15 +158,15 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None):
                 + "\n\nOTELSYS GÜN SONU KAYITLARI (salt okunur):\n"
                 + json.dumps(audit_context, ensure_ascii=False)
             )
-        configured_model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
-        if configured_model == "gemini-2.5-flash":
-            configured_model = "gemini-3.5-flash-lite"
+        configured_model = settings.GEMINI_MODEL.strip()
         response = client.models.generate_content(
             model=configured_model,
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=system_prompt,
                 temperature=0.1,
+                response_mime_type="application/json" if response_schema else None,
+                response_schema=response_schema,
             ),
         )
         answer = (response.text or "").strip()
@@ -177,6 +178,6 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None):
     except Exception as exc:
         logging.getLogger(__name__).exception(
             "Gemini API çağrısı başarısız (model=%s)",
-            os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+            settings.GEMINI_MODEL,
         )
         raise GeminiUnavailable("Gemini API isteği başarısız oldu.") from exc
