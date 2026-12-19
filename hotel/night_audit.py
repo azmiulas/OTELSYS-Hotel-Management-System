@@ -166,6 +166,17 @@ def audit_snapshot(day):
             and reservation.guests.count() < reservation.guest_count
         ):
             guest_registration_missing = True
+        # Later-added blank guest slots must be checked even when the
+        # reservation's original check-in happened on an earlier business day.
+        if not guest_registration_missing:
+            guest_registration_missing = any(
+                plan.effective_status == Reservation.Status.CHECKED_IN
+                and (
+                    plan.guest_drafts.filter(first_name="").exists()
+                    or plan.guest_drafts.filter(last_name="").exists()
+                )
+                for plan in room_plans
+            )
         if guest_registration_missing and not any(
             item[0].pk == reservation.pk and str(item[1]) == "Müşteri kaydı eksik"
             for item in missing
