@@ -413,6 +413,75 @@ def _room_options_context(reservation):
         ),
     }
 
+def _populate_extension_nightly_rates(reservation, old_checkout, new_checkout):
+    """Create missing nightly rates for newly added stay dates without rewriting history."""
+    if not old_checkout or not new_checkout or new_checkout <= old_checkout:
+        return
+    extension_dates = [
+        old_checkout + timedelta(days=offset)
+        for offset in range((new_checkout - old_checkout).days)
+    ]
+    type_plans = list(
+        reservation.room_type_plans.prefetch_related("nightly_rates").order_by("position")
+    )
+    legacy_rates = list(
+        reservation.nightly_rates.filter(
+            room_type_plan__isnull=True, service_date__lt=old_checkout,
+        ).order_by("-service_date")
+    )
+    legacy_rate = legacy_rates[0] if legacy_rates else None
+
+    if type_plans:
+        sources = []
+        for type_plan in type_plans:
+            dated_rates = [
+                rate for rate in type_plan.nightly_rates.all()
+                if rate.service_date < old_checkout
+            ]
+            last_rate = max(dated_rates, key=lambda rate: rate.service_date) if dated_rates else None
+            amount = (
+                last_rate.amount if last_rate else
+                type_plan.price if type_plan.price is not None else
+                legacy_rate.amount if legacy_rate else
+                reservation.price
+            )
+            currency = (
+                (last_rate.currency if last_rate else "")
+                or type_plan.currency
+                or (legacy_rate.currency if legacy_rate else "")
+                or reservation.currency
+                or "TRY"
+            )
+            is_free = last_rate.is_free if last_rate else bool(reservation.free_apply)
+            sources.append((type_plan, amount, currency, is_free))
+    else:
+        amount = legacy_rate.amount if legacy_rate else reservation.price
+        currency = (
+            (legacy_rate.currency if legacy_rate else "")
+            or reservation.currency
+            or "TRY"
+        )
+        is_free = legacy_rate.is_free if legacy_rate else bool(reservation.free_apply)
+        sources = [(None, amount, currency, is_free)]
+
+    if any(not is_free and (amount is None or amount <= 0)
+           for _plan, amount, _currency, is_free in sources):
+        return
+
+    for type_plan, amount, currency, is_free in sources:
+        for service_date in extension_dates:
+            ReservationNightlyRate.objects.get_or_create(
+                reservation=reservation,
+                room_type_plan=type_plan,
+                service_date=service_date,
+                defaults={
+                    "amount": Decimal("0") if is_free else amount,
+                    "currency": currency,
+                    "is_free": is_free,
+                },
+            )
+
+
 def _room_daily_price_rows(reservation):
     plans = list(
         reservation.room_plans.select_related("room", "room_type_plan")
@@ -5021,6 +5090,7 @@ def reservation_edit(request, pk):
             Room.objects.select_for_update().order_by("pk").first()
             locked = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
             old_price, locked_currency, locked_status = locked.price, locked.currency, locked.status
+            old_checkout = locked.check_out
             locked_room_count = locked.room_count
             if locked.status not in editable_statuses or locked.status != reservation.status:
                 form.add_error(None, _("Rezervasyon durumu değişti; düzenleme kaydedilmedi."))
@@ -5087,6 +5157,8 @@ def reservation_edit(request, pk):
                         locked.room_plans.filter(check_out=locked.check_out).update(check_out=updated.check_out)
                     if updated.booking_status != Reservation.BookingStatus.CANCELLED:
                         _save_room_type_plans(updated, room_type_rows)
+                        if updated.check_out > old_checkout:
+                            _populate_extension_nightly_rates(updated, old_checkout, updated.check_out)
                     new_room_error = _save_new_room_rows(updated, new_room_rows)
                     if not new_room_error:
                         new_room_error = _save_new_guest_drafts(updated, guest_drafts)
