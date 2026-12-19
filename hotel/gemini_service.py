@@ -62,8 +62,12 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None):
                 + "\n\nOTELSYS GÜN SONU ÖN KONTROLÜ (salt okunur, toplu veriler):\n"
                 + json.dumps(audit_context, ensure_ascii=False)
             )
+        configured_model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+        # Google retired gemini-2.5-flash for this API project; transparently migrate old env values.
+        if configured_model == "gemini-2.5-flash":
+            configured_model = "gemini-3.5-flash-lite"
         response = client.models.generate_content(
-            model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
+            model=configured_model,
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=system_prompt,
@@ -80,6 +84,6 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None):
         import logging
         logging.getLogger(__name__).exception(
             "Gemini API çağrısı başarısız (model=%s)",
-            os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
+            os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         )
         raise GeminiUnavailable("Gemini API isteği başarısız oldu.") from exc
