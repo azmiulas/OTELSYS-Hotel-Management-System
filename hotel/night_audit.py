@@ -130,9 +130,44 @@ def audit_snapshot(day):
                 and plan.effective_check_out <= day.date
             ]
             departures.extend(due_rooms)
-        # Gelmeyenler yalnızca henüz giriş yapmamış/yeni giriş bekleyen
-        # oda planları için üretilir. İçerideki odanın konaklama tarihini
-        # uzatmak, odayı yeniden geliş bekleyen kayıt hâline getirmez.
+        # Yeni girişte oda Check-in yapılmış olsa bile planlanan kişi
+        # sayısına ait Guest kayıtları eksik olabilir. Bu, odanın gelmediği
+        # anlamına gelmez; yalnızca kişi kayıtlarının tamamlanmadığını gösterir.
+        # Kontrol sadece bugünkü yeni Check-in için yapılır; içerideki odanın
+        # konaklama uzatımında checked_in_on değişmediği için uyarı oluşmaz.
+        newly_checked_in_plans = [
+            plan for plan in room_plans
+            if plan.effective_status == Reservation.Status.CHECKED_IN
+            and (plan.checked_in_on or reservation.checked_in_on) == day.date
+        ]
+        guest_registration_missing = False
+        if newly_checked_in_plans:
+            for room_plan in newly_checked_in_plans:
+                expected_guests = room_plan.planned_guest_count
+                if expected_guests is None and reservation.room_count == 1:
+                    expected_guests = reservation.guest_count
+                if expected_guests is None:
+                    continue
+                registered_guests = room_plan.guests.count()
+                if reservation.room_count == 1 and registered_guests == 0:
+                    registered_guests = reservation.guests.count()
+                if registered_guests < expected_guests:
+                    guest_registration_missing = True
+                    break
+        elif (
+            not individual_stays
+            and reservation.status == Reservation.Status.CHECKED_IN
+            and reservation.checked_in_on == day.date
+            and reservation.guests.count() < reservation.guest_count
+        ):
+            guest_registration_missing = True
+        if guest_registration_missing and not any(
+            item[0].pk == reservation.pk and str(item[1]) == "Müşteri kaydı eksik"
+            for item in missing
+        ):
+            missing.append((reservation, gettext_noop("Müşteri kaydı eksik")))
+
+        # İçeride konaklayan odanın tarih uzatımı Gelmeyenler uyarısı üretmez.
         if not individual_stays and reservation.status == Reservation.Status.CHECKED_OUT:
             if not reservation.checked_out_at:
                 problems.append((reservation, gettext_noop("Check-out zamanı bilinmiyor.")))
