@@ -1595,6 +1595,8 @@ def room_financial_statistics(request):
         "reservation_revenue_try": str(reservation_revenue_try.quantize(Decimal("0.01"))),
         "total_revenue_try": str(total_revenue_try.quantize(Decimal("0.01"))),
         "room_revenue": str(convert(room_revenue_try)) if convert(room_revenue_try) is not None else None,
+        "reservation_revenue": str(convert(reservation_revenue_try)) if convert(reservation_revenue_try) is not None else None,
+        "total_revenue": str(convert(total_revenue_try)) if convert(total_revenue_try) is not None else None,
         "average_room_rate_try": str(average_room_rate_try.quantize(Decimal("0.01"))),
         "average_room_rate": str(convert(average_room_rate_try)) if convert(average_room_rate_try) is not None else None,
         "average_guest_rate_try": str(average_guest_rate_try.quantize(Decimal("0.01"))),
