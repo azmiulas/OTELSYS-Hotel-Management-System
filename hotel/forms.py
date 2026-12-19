@@ -1114,8 +1114,10 @@ class FolioSaveForm(forms.Form):
         checkout, room = data.get("check_out"), data.get("room")
         if checkout and checkout <= self.reservation.check_in:
             self.add_error("check_out", _("Çıkış tarihi giriş tarihinden sonra olmalıdır."))
-        # A checked-in stay may be shortened to the current hotel business date.
-        # Only the reservation check-in date must remain before checkout.
+        # Checkout may be moved backward or forward, but never before
+        # the current hotel business date. The business date itself is allowed.
+        if checkout and checkout < self.business_date:
+            self.add_error("check_out", _("Çıkış tarihi otel iş gününden önce olamaz."))
         if checkout and room:
             conflicts = Reservation.objects.filter(
                 Q(room=room) | Q(additional_room_assignments__room=room),
