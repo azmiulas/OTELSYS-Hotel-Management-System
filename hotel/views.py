@@ -4942,6 +4942,13 @@ def reservation_edit(request, pk):
         form.add_error(None, room_type_error)
     if guest_draft_error and post_data and post_data.get("action") != "save_daily_rates":
         form.add_error(None, guest_draft_error)
+    # For a single-room reservation, the room plan is the operational
+    # source of truth. A legacy parent date can be stale while the room plan
+    # is already due for checkout, so show the room-plan date on entry.
+    if request.method == "GET" and reservation.room_count == 1:
+        single_room_plan = reservation.room_plans.select_related("room").order_by("position").first()
+        if single_room_plan:
+            form.initial["check_out"] = single_room_plan.effective_check_out
     # Arrival date alone is locked for every reservation edit.
     form.fields["check_in"].disabled = True
 
@@ -5215,7 +5222,16 @@ def reservation_edit(request, pk):
                         locked.room_plans.filter(
                             Q(check_in=old_checkin) | Q(check_in__isnull=True)
                         ).update(check_in=updated.check_in)
-                    if updated.check_out != old_checkout:
+                    if locked.room_count == 1:
+                        # A single room has no independent sibling dates: keep
+                        # its room-plan checkout exactly aligned with the
+                        # reservation field, even when legacy data contains a
+                        # stale explicit room-plan override.
+                        locked.room_plans.update(check_out=updated.check_out)
+                    elif updated.check_out != old_checkout:
+                        # Multi-room reservations retain intentional per-room
+                        # date overrides; only inherited dates follow the
+                        # reservation-level checkout.
                         locked.room_plans.filter(
                             Q(check_out=old_checkout) | Q(check_out__isnull=True)
                         ).update(check_out=updated.check_out)
