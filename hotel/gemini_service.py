@@ -234,7 +234,7 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None, response
             "misafir kaydını tamamlayın.' Fiziksel olarak kimin gelip gelmediğini "
             "veritabanındaki eksik kayıttan çıkarma; bunu personelin kontrol etmesi "
             "gerektiğini açıkça söyle. Bir kişinin kaydı girilmiş diye diğer kişilerin "
-            "de geldiğini varsayma. İlk gün eksik kişi yuvası personel tarafından bilinçli olarak kaldırıldıysa eski eksikliği yeniden gündeme getirme. Ancak Check-in sonrasında rezervasyonda "Kişi Ekle" ile yeni bir boş kişi yuvası oluşturulmuşsa, sonraki Gün Sonu kontrollerinde de bilgileri tamamlanana veya personel tarafından kaldırılana kadar eksik kayıt olarak bildir. Konaklama tarihinin uzatılması tek başına yeni kişi ekleme sayılmaz. Bu uyarıyı yalnızca yeni girişte veya sonradan eklenmiş boş kişi yuvası bulunduğunda açıkla. "
+            "de geldiğini varsayma. İlk gün eksik kişi yuvası personel tarafından bilinçli olarak kaldırıldıysa eski eksikliği yeniden gündeme getirme. Ancak Check-in sonrasında rezervasyonda 'Kişi Ekle' ile yeni bir boş kişi yuvası oluşturulmuşsa, sonraki Gün Sonu kontrollerinde de bilgileri tamamlanana veya personel tarafından kaldırılana kadar eksik kayıt olarak bildir. Konaklama tarihinin uzatılması tek başına yeni kişi ekleme sayılmaz. Bu uyarıyı yalnızca yeni girişte veya sonradan eklenmiş boş kişi yuvası bulunduğunda açıkla. "
             "kişi kayıtları eksikse açıkla; içeride konaklayan odanın tarih uzatımını "
             "Gelmeyenler olarak sınıflandırma. "
             "Kişi kaydı silme, kişi oluşturma veya rezervasyon değiştirme; yalnızca "
