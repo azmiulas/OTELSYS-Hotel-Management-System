@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ? "Merhaba, ben OTEL S Y S asistanınız. Bugün size nasıl yardımcı olabilirim?"
     : "Hello, I'm your OTELSYS assistant. How can I help you today?";
   let socket = null, stream = null, audioContext = null, processor = null, source = null;
-  let nextPlayTime = 0, started = false, inputBuffer = [], inputLength = 0, lastTranscript = "";
+  let nextPlayTime = 0, started = false, lastTranscript = "";
   const setStatus = message => { status.textContent = message; };
   const csrf = () => decodeURIComponent(document.cookie.split("; ").find(v => v.startsWith("csrftoken="))?.split("=").slice(1).join("=") || "");
   const bytesToBase64 = bytes => {
@@ -77,6 +77,26 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       setStatus(data.results.length + " olası rezervasyon buldum. Doğru kaydı seçebilirsiniz.");
+      // Return only the fields needed to identify a reservation to the Live assistant.
+      if (socket?.readyState === WebSocket.OPEN) {
+        const safeResults = data.results.map(item => ({
+          reservation_number: item.reservation_id,
+          guest_name: item.guest_name,
+          check_in: item.check_in,
+          check_out: item.check_out,
+          room: item.room,
+          status: item.status,
+          confidence: item.confidence
+        }));
+        socket.send(JSON.stringify({clientContent:{
+          turns:[{role:"user",parts:[{text:
+            "OTELSYS RESERVATION SEARCH TOOL RESULTS (trusted application data; read-only): " +
+            JSON.stringify(safeResults) +
+            ". Tell the user what was found in their language. If there are multiple candidates, ask which one they mean. Do not perform any changes."
+          }]}],
+          turnComplete:true
+        }}));
+      }
       data.results.forEach(item => {
         const button = document.createElement("button");
         button.type = "button";
@@ -132,7 +152,8 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const data = await response.json();
       if (!response.ok || !data.ok || !data.token) throw new Error(data.error || "Gemini Live erişimi alınamadı.");
-      audioContext = new AudioContext({sampleRate:16000});
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioContext = new AudioContextClass({sampleRate:16000});
       await audioContext.resume();
       stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(data.token);
@@ -148,6 +169,8 @@ document.addEventListener("DOMContentLoaded", () => {
       socket.onclose = () => { started=false; mic.classList.remove("is-listening"); if (status.textContent !== "Konuşma durduruldu.") setStatus("Ses bağlantısı kapandı. Yeniden başlatabilirsiniz."); };
       source = audioContext.createMediaStreamSource(stream);
       processor = audioContext.createScriptProcessor(4096,1,1);
+      const muteOutput = audioContext.createGain();
+      muteOutput.gain.value = 0;
       processor.onaudioprocess = event => {
         if (!started || socket?.readyState !== WebSocket.OPEN) return;
         const samples = resampleTo16k(
@@ -158,7 +181,8 @@ document.addEventListener("DOMContentLoaded", () => {
         socket.send(JSON.stringify({realtimeInput:{mediaChunks:[{mimeType:"audio/pcm;rate=16000",data:bytesToBase64(bytes)}]}}));
       };
       source.connect(processor);
-      processor.connect(audioContext.destination);
+      processor.connect(muteOutput);
+      muteOutput.connect(audioContext.destination);
       mic.classList.add("is-listening");
     } catch (error) {
       setStatus(error.message || "Mikrofon başlatılamadı.");
