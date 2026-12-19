@@ -3015,6 +3015,41 @@ class ReservationWorkflowTests(TestCase):
         self.assertFalse(self.client.get(url).context["unpriced_rows"])
         self.assertEqual(audit_snapshot(current_business_day())["postings"], [])
 
+    def test_night_audit_missing_arrival_warning_excludes_in_house_room_extensions(self):
+        day = current_business_day().date
+        in_house = self.create_reservation(
+            check_in=day - timedelta(days=1),
+            check_out=day + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            price=Decimal("100.00"),
+        )
+        in_house_plan = in_house.room_plans.get()
+        in_house_plan.status = Reservation.Status.CHECKED_IN
+        in_house_plan.check_in = day - timedelta(days=1)
+        in_house_plan.check_out = day + timedelta(days=3)
+        in_house_plan.save(update_fields=["status", "check_in", "check_out"])
+
+        new_arrival = self.create_reservation(
+            reservation_id="NEW-ARRIVAL-AUDIT",
+            room=Room.objects.exclude(pk=in_house.room_id).first(),
+            check_in=day,
+            check_out=day + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            price=Decimal("100.00"),
+        )
+        arrival_plan = new_arrival.room_plans.get()
+        arrival_plan.status = Reservation.Status.RESERVED
+        arrival_plan.check_in = day
+        arrival_plan.check_out = day + timedelta(days=2)
+        arrival_plan.save(update_fields=["status", "check_in", "check_out"])
+
+        missing_ids = [
+            reservation.pk
+            for reservation, _reason in audit_snapshot(current_business_day())["missing"]
+        ]
+        self.assertNotIn(in_house.pk, missing_ids)
+        self.assertIn(new_arrival.pk, missing_ids)
+
     def test_night_audit_requires_removing_unrecorded_guest_slot_before_completion(self):
         reservation = self.create_reservation(
             check_in=self.today - timedelta(days=1),
