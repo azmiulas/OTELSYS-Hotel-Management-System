@@ -130,33 +130,17 @@ def audit_snapshot(day):
                 and plan.effective_check_out <= day.date
             ]
             departures.extend(due_rooms)
+        # Gün sonu kuralı: rezervasyonda en az bir gerçek Guest kaydı
+        # bulunması yeterlidir. Rezervasyondaki toplam kişi sayısının veya
+        # her oda planının planlanan misafir adedinin tamamlanmış olması
+        # gerekmez; diğer misafirler henüz gelmemiş olabilir. Misafir adını
+        # taşıyan Reservation.guest_name alanı tek başına Guest kaydı sayılmaz.
         if (
-            not individual_stays
-            and
             reservation.status == Reservation.Status.CHECKED_IN
             and not reservation.no_show
-            and len(reservation.guests.all()) < reservation.guest_count
+            and not reservation.guests.exists()
         ):
             missing.append((reservation, gettext_noop("Müşteri kaydı eksik")))
-        if individual_stays and not reservation.no_show:
-            staying = [
-                plan for plan in room_plans
-                if plan.effective_status == Reservation.Status.CHECKED_IN
-                and plan.effective_check_in <= day.date < plan.effective_check_out
-            ]
-            if any(plan.planned_guest_count is None for plan in staying):
-                problems.append((reservation, gettext_noop("Oda başına kişi dağılımı eksik.")))
-            else:
-                guests = list(reservation.guests.all())
-                if any(
-                    sum(
-                        guest.room_plan_id == plan.pk
-                        or (guest.room_plan_id is None and guest.room_id == plan.room_id)
-                        for guest in guests
-                    ) < plan.planned_guest_count
-                    for plan in staying
-                ):
-                    missing.append((reservation, gettext_noop("Müşteri kaydı eksik")))
         if not individual_stays and reservation.status == Reservation.Status.CHECKED_OUT:
             if not reservation.checked_out_at:
                 problems.append((reservation, gettext_noop("Check-out zamanı bilinmiyor.")))
