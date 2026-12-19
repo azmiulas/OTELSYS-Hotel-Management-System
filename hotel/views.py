@@ -779,17 +779,30 @@ def room_folio(request, pk=None, room_plan_id=None):
     if plan is None and reservation.status in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
         folio_form = FolioSaveForm(reservation=reservation, business_date=business_date,
                                    initial={"check_out": reservation.check_out, "room": reservation.room_id})
-    saved_guests = list(reservation.guests.all())
+    guest_queryset = reservation.guests.all()
+    if plan is not None:
+        guest_queryset = guest_queryset.filter(room_plan=plan)
+    saved_guests = list(guest_queryset)
     guest_rows = list(saved_guests)
     if reservation.status == Reservation.Status.RESERVED and not saved_guests:
         guest_rows.append({"pk": None, "first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name})
     guest_rows.extend({"pk": None, "first_name": "", "last_name": ""} for _ in range(max(0, (plan.guest_count if plan else reservation.guest_count) - len(guest_rows))))
+    cancellation_error = check_in_cancellation_error(reservation, business_date)
+    if plan is not None:
+        if plan.status != ReservationRoomPlan.Status.CHECKED_IN:
+            cancellation_error = _("Seçilen oda planı check-in durumunda değil.")
+        elif reservation.checked_in_on is None or reservation.checked_in_on != business_date:
+            cancellation_error = _("Check-in yalnızca giriş yapılan gün iptal edilebilir.")
+        elif plan.payments.exists():
+            cancellation_error = _("Ödemesi bulunan oda planının check-in işlemi iptal edilemez.")
+        else:
+            cancellation_error = ""
     return render(request, "hotel/room_folio.html", {
         "reservation": reservation, "room_plan": plan, "folio_record": room_folio_record,
         "folio_room": plan.room if plan else reservation.room,
         "folio_price": plan.price if plan else reservation.price,
         "folio_currency": plan.currency if plan else reservation.currency,
-        "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
+        "check_in_cancel_error": cancellation_error,
         "folio_form": folio_form, "folio_logs": reservation.folio_change_logs.all()[:30],
         "balance": reservation_balance(reservation, room_plan=plan),
         "has_prepayment": bool(payments), "guest_rows": guest_rows,
