@@ -293,7 +293,8 @@
 </dialog>
 <script src="{% static 'hotel/room_filters.js' %}" defer></script>
 <section class="room-exchange-rates" data-room-rates data-rates-url="{% url 'tcmb_rates' %}" data-error="{% translate 'TCMB kurları alınamadı.' %}" data-currency-error="{% translate '{currency} kuru alınamadı.' %}" data-latest="{% translate 'Son yayımlanan kur' %}" data-source="{% translate 'TCMB döviz alış' %}" data-date-label="{% translate 'Bülten tarihi' %}" aria-label="{% translate 'TCMB döviz alış kurları' %}">
-  <p data-rate-status role="status">{% translate "TCMB döviz alış kurları yükleniyor..." %}</p>
+  <button type="button" data-load-rates>{% translate "Döviz kurlarını göster" %}</button>
+  <p data-rate-status role="status" hidden></p>
   <div class="room-rate-list" data-rate-list></div>
 </section>
 <script src="{% static 'hotel/room_rates.js' %}" defer></script>
