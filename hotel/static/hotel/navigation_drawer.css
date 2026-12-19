@@ -156,3 +156,19 @@
     font-size: 1.55em;
   }
 }
+
+
+/* Mobile drawer: enlarge labels and icons together. */
+@media (max-width: 760px) {
+  .workspace-navigation .workspace-primary-row > :is(a, button, details),
+  .workspace-navigation .workspace-primary-row > details > summary,
+  .workspace-navigation .workspace-primary-row > a {
+    font-size: 16px;
+  }
+  .workspace-navigation .workspace-primary-row .nav-icon {
+    width: 1.7em;
+    min-width: 1.7em;
+    font-size: 1.7em;
+    margin-right: 9px;
+  }
+}
