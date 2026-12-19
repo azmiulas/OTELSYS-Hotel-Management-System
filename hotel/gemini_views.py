@@ -147,7 +147,7 @@ def gemini_live_token(request):
                 "expire_time": (now + datetime.timedelta(minutes=30)).isoformat(),
                 "new_session_expire_time": (now + datetime.timedelta(minutes=1)).isoformat(),
                 "live_connect_constraints": {
-                    "model": "models/" + model,
+                    "model": model,
                     "config": {
                         "response_modalities": ["AUDIO"],
                         "speech_config": {
