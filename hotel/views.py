@@ -5698,8 +5698,24 @@ def reservation_screen(request, pk):
             field.disabled = True
     if reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CANCELLED):
         status_form.fields["booking_status"].disabled = True
+    folio_room_rows = []
+    folio_master_row = None
+    if reservation.room_count > 1:
+        room_plans = reservation.room_plans.select_related("room").order_by("position")
+        folio_room_rows = [
+            {
+                "plan": plan,
+                "balance": room_plan_balance(plan),
+                "guest_count": _room_plan_guest_queryset(plan).count(),
+            }
+            for plan in room_plans if plan.room_id
+        ]
+        # The MASTER row is shown only when its folio record actually exists.
+        # Do not create a MASTER folio as a side effect of opening this tab.
+        folio_master_row = reservation.folios.filter(kind="master").first()
     return render(request, "hotel/reservation_form.html", {
         "form": form, "reservation": reservation, "status_form": status_form, "modal": modal,
+        "folio_room_rows": folio_room_rows, "folio_master_row": folio_master_row,
         "booking_cancelled": (
             reservation.status == Reservation.Status.CANCELLED
             or reservation.booking_status == Reservation.BookingStatus.CANCELLED

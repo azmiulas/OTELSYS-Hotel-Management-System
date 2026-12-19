@@ -5693,6 +5693,42 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "Müşteri Soyad")
         self.assertContains(response, "(Tümünü Göster)")
 
+    def test_multi_room_reservation_folio_tab_lists_each_room_folio_and_only_existing_master(self):
+        reservation = self.create_reservation(room_count=2, guest_count=2)
+        second_room = Room.objects.get(number="100B")
+        ReservationAdditionalRoom.objects.create(reservation=reservation, room=second_room)
+        first, second = reservation.room_plans.select_related("room").order_by("position")
+        reservation.folios.filter(kind=ReservationFolio.Kind.MASTER).delete()
+
+        response = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [row["plan"].pk for row in response.context["folio_room_rows"]],
+            [first.pk, second.pk],
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("room_folio", args=[reservation.pk])}?room_plan={first.pk}"',
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("room_folio", args=[reservation.pk])}?room_plan={second.pk}"',
+        )
+        self.assertContains(response, "100A")
+        self.assertContains(response, "100B")
+        self.assertNotContains(response, "?folio=master")
+
+        master = ReservationFolio.objects.create(
+            reservation=reservation, kind=ReservationFolio.Kind.MASTER,
+            room_plan=None, agency=reservation.agency,
+        )
+        response_with_master = self.client.get(
+            reverse("reservation_screen", args=[reservation.pk]),
+        )
+        self.assertEqual(response_with_master.context["folio_master_row"].pk, master.pk)
+        self.assertContains(response_with_master, "?folio=master")
+
     def test_reserved_screen_preserves_legacy_room_type_and_enables_editing(self):
         reservation = self.create_reservation(room_type="LEGACY")
         response = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
