@@ -7745,3 +7745,55 @@ class GeminiAuditContextTests(TestCase):
             context = build_night_audit_context(day, snapshot)
         self.assertTrue(context["local_date_guard"]["can_start_audit_by_date_rule"])
         self.assertIsNone(context["local_date_guard"]["message_if_blocked"])
+
+
+class RoomFinancialStatisticsTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="statistics-user", password="secure-pass-123",
+        )
+        self.client.force_login(self.user)
+        self.business_date = current_business_day().date
+        self.room = Room.objects.get(number="100A")
+
+    def test_financial_statistics_returns_realized_room_revenue_and_booking_value(self):
+        reservation = Reservation.objects.create(
+            reservation_id="STAT-1001",
+            guest_first_name="Ada",
+            guest_last_name="Yilmaz",
+            room=self.room,
+            room_type=self.room.room_type,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+            price=Decimal("100.00"),
+            currency="TRY",
+            exchange_rate=Decimal("1"),
+        )
+        audit = NightAudit.objects.create(
+            date=self.business_date,
+            completed_by=self.user,
+        )
+        NightAuditPosting.objects.create(
+            audit=audit,
+            reservation=reservation,
+            room_count=1,
+            room_number=self.room.number,
+            guest_name=reservation.guest_name,
+            currency="TRY",
+            amount=Decimal("1500.00"),
+            exchange_rate=Decimal("1"),
+            total_try=Decimal("1500.00"),
+        )
+
+        response = self.client.get(
+            reverse("room_financial_statistics"),
+            {"currency": "TRY"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["room_revenue_try"], "1500.00")
+        self.assertEqual(payload["reservation_revenue_try"], "200.00")
+        self.assertEqual(payload["total_revenue_try"], "1700.00")
+        self.assertEqual(payload["average_room_rate_try"], "1500.00")
+        self.assertEqual(payload["sold_room_nights"], 1)
