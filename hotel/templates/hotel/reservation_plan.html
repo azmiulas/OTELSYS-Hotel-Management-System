@@ -7,7 +7,9 @@
   <header class="plan-heading">
     <div class="plan-heading-icon" aria-hidden="true">▦</div>
     <div><h1>{% translate "Tüm Rezervasyonlar" %}</h1><p>{% translate "Tarih aralığına göre doluluk ve rezervasyon hareketleri" %}</p></div>
+    <button class="plan-ai-mic" type="button" data-plan-ai-mic aria-label="OTELSYS sesli asistana başla" title="OTELSYS Sesli Asistan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"></rect><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-4 0h8"></path></svg></button>
   </header>
+  <section class="plan-ai-panel" data-plan-ai hidden aria-live="polite"><div class="plan-ai-top"><strong>OTELSYS Asistan</strong><button type="button" data-plan-ai-close aria-label="Asistanı kapat">×</button></div><p data-plan-ai-status>Sesli asistan hazır.</p><div class="plan-ai-results" data-plan-ai-results></div><div class="plan-ai-controls"><button type="button" data-plan-ai-start>Mikrofonu aç</button><button type="button" data-plan-ai-stop>Konuşmayı durdur</button></div></section>
   <form class="plan-filters" method="get">
     <div class="plan-date-fields">
       <label for="{{ date_form.start.id_for_label }}">{{ date_form.start.label }} {{ date_form.start }}</label>
@@ -122,6 +124,7 @@
 </section>
 <script src="{% static 'hotel/reservation_plan_pickers.js' %}" defer></script>
 <script src="{% static 'hotel/reservation_plan.js' %}?v=2" defer></script>
+<script src="{% static 'hotel/reservation_voice.js' %}?v=1" defer></script>
 <dialog class="reservation-day-dialog" aria-label="{% translate 'Günlük rezervasyonlar' %}">
   <iframe title="{% translate 'Günlük rezervasyonlar' %}" data-reservation-day-frame></iframe>
 </dialog>
