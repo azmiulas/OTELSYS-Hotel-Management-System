@@ -79,7 +79,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (message.setupComplete) {
       started = true;
       setStatus(greeting());
-      socket.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:greeting()}]}],turnComplete:true}}));
+      socket.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:"Begin with your configured greeting, then ask how you can help me."}]}],turnComplete:true}}));
       return;
     }
     const content = message.serverContent;
