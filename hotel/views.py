@@ -1348,6 +1348,12 @@ def check_in(request, pk):
                 messages.error(request, _("Rezervasyonun odası değişti; lütfen yeniden deneyin."))
                 return redirect("reservation_detail", pk=pk)
             reservation = locked_reservation
+            room_plan = ReservationRoomPlan.objects.select_for_update().filter(
+                reservation=reservation, room_id=reservation.room_id,
+            ).first()
+            if room_plan is None:
+                messages.error(request, _("Bu rezervasyon için oda planı bulunamadı."))
+                return redirect("reservation_detail", pk=pk)
             if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
                 messages.error(request, _("Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez."))
                 return redirect("reservation_detail", pk=pk)
@@ -1364,9 +1370,12 @@ def check_in(request, pk):
                 if form.cleaned_data:
                     guest = form.save(commit=False)
                     guest.reservation = reservation
+                    guest.room_plan = room_plan
                     guest.save()
                     saved_guests += 1
             if reservation.status == Reservation.Status.RESERVED:
+                room_plan.status = ReservationRoomPlan.Status.CHECKED_IN
+                room_plan.save(update_fields=["status"])
                 reservation.status = Reservation.Status.CHECKED_IN
                 reservation.checked_in_on = day.date
                 reservation.save(update_fields=["status", "checked_in_on"])
@@ -1455,11 +1464,20 @@ def group_check_in(request):
                     return redirect("group_check_in")
                 for group in groups:
                     reservation = locked[group["reservation"].pk]
+                    room_plan = ReservationRoomPlan.objects.select_for_update().filter(
+                        reservation=reservation, room_id=reservation.room_id,
+                    ).first()
+                    if room_plan is None:
+                        messages.error(request, _("Seçilen rezervasyonlardan biri için oda planı bulunamadı."))
+                        return redirect("group_check_in")
                     for form in group["formset"]:
                         if form.cleaned_data:
                             guest = form.save(commit=False)
                             guest.reservation = reservation
+                            guest.room_plan = room_plan
                             guest.save()
+                    room_plan.status = ReservationRoomPlan.Status.CHECKED_IN
+                    room_plan.save(update_fields=["status"])
                     reservation.status = Reservation.Status.CHECKED_IN
                     reservation.checked_in_on = day.date
                     reservation.save(update_fields=["status", "checked_in_on"])
@@ -1481,7 +1499,13 @@ def cancel_room_check_in(request, pk):
             messages.error(request, _("Rezervasyona atanmış oda bulunamadı."))
         else:
             Room.objects.select_for_update().get(pk=reservation.room_id)
-            reservation.guests.all().delete()
+            room_plan = ReservationRoomPlan.objects.select_for_update().filter(
+                reservation=reservation, room_id=reservation.room_id,
+            ).first()
+            if room_plan is not None:
+                room_plan.guests.all().delete()
+                room_plan.status = ReservationRoomPlan.Status.RESERVED
+                room_plan.save(update_fields=["status"])
             reservation.status = Reservation.Status.RESERVED
             reservation.checked_in_on = None
             reservation.checked_out_at = None
@@ -1513,6 +1537,7 @@ def cancel_room_plan_check_in(request, pk, room_plan_id):
         elif room_plan.payments.exists():
             messages.error(request, _("Ödemesi bulunan oda planının check-in işlemi iptal edilemez."))
         else:
+            room_plan.guests.all().delete()
             room_plan.status = ReservationRoomPlan.Status.RESERVED
             room_plan.save(update_fields=["status"])
 
