@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 function setup(fields, active) {
-  const body = {};
+  const body = {classList: {contains: () => false}, hasAttribute: () => false};
   const root = {querySelectorAll: () => fields};
   const listeners = {};
   const document = {
