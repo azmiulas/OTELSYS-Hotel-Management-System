@@ -115,7 +115,7 @@
       <section data-audit-panel="departures" hidden>
         <h2 class="audit-section-title">{% translate "Çıkış tarihi gelen odalar" %}</h2>
         <div class="audit-table-scroll"><table class="audit-grid">
-          <thead><tr><th>{% translate "Rez No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "Oda" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
+          <thead><tr><th aria-label="{% translate 'Satır seçimi' %}"></th><th>{% translate "Rez No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "Oda" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
           <tbody>
           {% for row in departure_rows %}{% with reservation=row.reservation %}
           <tr data-audit-row data-reservation-id="{{ reservation.pk }}" data-reservation-status="{{ reservation.status }}" data-has-payment="false" data-reservation-url="{% url 'reservation_edit' reservation.pk %}?return_to=night_audit">
