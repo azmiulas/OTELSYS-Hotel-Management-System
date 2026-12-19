@@ -83,7 +83,7 @@
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=hareketler-dovizli-raporu">Hareketler Dövizli Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=hareketler-doviz-detayli-raporu">Hareketler Döviz Detaylı Raporu</a>
         <a class="report-catalog-link{% if report_name == 'housekeeping' %} selected{% endif %}" href="{% url 'reports' %}?report=housekeeping"{% if report_name == 'housekeeping' %} aria-current="page"{% endif %}>Housekeeping Raporu</a>
-        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=icerdekiler-raporu">İçerdekiler Raporu</a>
+        <a class="report-catalog-link{% if report_name == "inside" %} selected{% endif %}" href="{% url 'reports' %}?report=inside">İçerd ekiler Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=musteri-listesi">Müşteri Listesi</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=is-emir-analiz-raporu">İş Emir Analiz Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=is-emir-log-raporu">İş Emir Log Raporu</a>
@@ -166,6 +166,14 @@
       </details>
     </aside>
     <section class="report-content" aria-label="{% translate 'Rapor görünümü' %}">
+
+      {% if report_name == "inside" and ran_report %}
+        <nav class="report-toolbar"><a href="{% url 'reports' %}?report=inside">Parametreler</a><a href="?{{ request.GET.urlencode }}&amp;export=csv">Excel'e Aktar</a><button type="button" onclick="window.print()">Yazdır</button><a href="{% url 'reports' %}">Kapat</a></nav>
+        <article class="report-paper aston-housekeeping-paper"><header class="aston-report-heading"><strong class="aston-hotel-name">OTELSYS</strong><h2>İçerd ekiler Raporu</h2><div class="aston-report-meta"><span><b>Tarih</b>{{ report_generated_at|date:"d.m.Y" }}</span><span><b>Saat</b>{{ report_generated_at|date:"H:i" }}</span><span><b>Kullanıcı</b>{{ request.user.get_username }}</span></div></header>
+        <div class="aston-main-table-wrap"><table class="aston-main-table"><thead><tr><th>Rez No</th><th>Misafir</th><th>Oda</th><th>Oda Tipi</th><th>Şirket</th><th>Şube</th><th>Ülke</th><th>Pansiyon</th><th>Fiyat Statüsü</th><th>Grup</th><th>Otopark</th><th>Check-in</th><th>Checkout</th>{% if not hide_prices %}<th>Fiyat</th><th>Döviz</th>{% endif %}</tr></thead><tbody>
+        {% for row in inside_rows %}<tr><td>{{ row.reservation.reservation_id }}</td><td>{{ row.reservation.guest_name }}</td><td>{{ row.room_number }}</td><td>{{ row.room_type }}</td><td>{{ row.reservation.agency }}</td><td>{{ row.reservation.get_source_display }}</td><td>{{ row.reservation.origin_country }}</td><td>{{ row.reservation.board }}</td><td>{{ row.reservation.get_booking_status_display }}</td><td>{{ row.reservation.get_reservation_group_display }}</td><td>{% if row.reservation.parking_used %}Evet{% else %}Hayır{% endif %}</td><td>{{ row.reservation.check_in|date:"d.m.Y" }}</td><td>{{ row.reservation.check_out|date:"d.m.Y" }}</td>{% if not hide_prices %}<td>{{ row.reservation.price|floatformat:2 }}</td><td>{{ row.reservation.currency }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="15" class="aston-empty">Kayıt bulunamadı.</td></tr>{% endfor %}
+        </tbody></table></div><footer class="aston-report-footer"><span>Toplam kayıt: {{ inside_rows|length }}</span><span>Page 1 of 1</span></footer></article>
+      {% elif ran_report %}
       {% if ran_report %}
         <nav class="report-toolbar" aria-label="{% translate 'Rapor işlemleri' %}">
           <a href="{% url 'reports' %}?report=housekeeping">{% translate "Parametreler" %}</a>
@@ -231,6 +239,19 @@
     </section>
   </div>
 </div>
+
+{% if report_name == "inside" and not ran_report %}
+<div class="report-dialog-backdrop"><section class="report-dialog" role="dialog" aria-modal="true" aria-labelledby="inside-report-title"><header><div><p class="eyebrow">GRUP: FRONTDESK</p><h2 id="inside-report-title">İçerd ekiler Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
+<form id="inside-report-form" method="get" action="{% url 'reports' %}"><input type="hidden" name="report" value="inside"><input type="hidden" name="run" value="1">
+{% for key,label,options in inside_filter_fields %}<label class="report-filter"><span>{{ label }}</span><select name="{{ key }}" multiple size="4">{% for value,text in options %}<option value="{{ value }}">{{ text }}</option>{% endfor %}</select></label>{% endfor %}
+<label class="report-filter"><span>Otopark Kullanıyor</span><select name="parking"><option value="">Tümü</option><option value="yes">Evet</option><option value="no">Hayır</option></select></label>
+<label class="report-filter"><span>Fiyat Gizle</span><input type="checkbox" name="hide_prices" value="1"></label>
+<div class="report-dialog-actions"><a class="button secondary" href="{% url 'reports' %}">Kapat</a><button class="button secondary" type="button" id="inside-save-filter">Kısıt Kaydet</button><button class="button secondary" type="button" id="inside-load-filter">Kısıt Yükle</button><button class="button primary" type="submit">Görüntüle</button></div></form></section></div>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{const f=document.getElementById("inside-report-form");if(!f)return;const key="otelsys-inside-report-filter";document.getElementById("inside-save-filter").addEventListener("click",()=>{const data={};for(const el of f.elements){if(!el.name||el.name==="report"||el.name==="run")continue;if(el.multiple)data[el.name]=[...el.selectedOptions].map(o=>o.value);else if(el.type==="checkbox")data[el.name]=el.checked;else data[el.name]=el.value;}localStorage.setItem(key,JSON.stringify(data));alert("Kısıt kaydedildi.");});document.getElementById("inside-load-filter").addEventListener("click",()=>{const raw=localStorage.getItem(key);if(!raw){alert("Kaydedilmiş kısıt bulunamadı.");return;}const data=JSON.parse(raw);for(const [name,value] of Object.entries(data)){const el=f.elements.namedItem(name);if(!el)continue;if(el.multiple){for(const o of el.options)o.selected=value.includes(o.value);}else if(el.type==="checkbox")el.checked=!!value;else el.value=value;}});});
+</script>
+{% endif %}
+
 {% if report_name == "housekeeping" and not ran_report %}
   <div class="report-dialog-backdrop">
     <section class="report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title">
