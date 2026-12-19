@@ -122,6 +122,7 @@ class Reservation(models.Model):
     booking_status = models.CharField(_("Rezervasyon Durum"), max_length=20, choices=BookingStatus.choices, blank=True)
     quota = models.BooleanField(_("Kontenjan"), default=False)
     free_apply = models.BooleanField(_("Ücretsiz Uygula"), default=False)
+    parking_used = models.BooleanField(_("Otopark kullanıyor"), default=False)
     early_discount_enabled = models.BooleanField(_("Erken indirim uygula"), default=False)
     early_discount_percent = models.DecimalField(
         _("Erken indirim yüzdesi"), max_digits=5, decimal_places=2, null=True, blank=True,
