@@ -15,6 +15,12 @@ document.addEventListener("DOMContentLoaded", () => {
   let socket = null, stream = null, audioContext = null, processor = null, source = null;
   let lastServerError = "";
   let nextPlayTime = 0, started = false, lastTranscript = "", setupTimer = null;
+  let connectionPhase = "idle", connectionStartedAt = 0, setupCompletedAt = 0;
+  let sentAudioChunks = 0, receivedAudioChunks = 0, firstAudioSent = false, firstAudioReceived = false;
+  const liveLog = (event, details = {}) => console.info("[OTELSYS Gemini Live]", event, {
+    phase: connectionPhase, elapsedMs: connectionStartedAt ? Math.round(performance.now() - connectionStartedAt) : 0,
+    sentAudioChunks, receivedAudioChunks, ...details
+  });
   const setStatus = message => { status.textContent = message; };
   const csrf = () => decodeURIComponent(document.cookie.split("; ").find(v => v.startsWith("csrftoken="))?.split("=").slice(1).join("=") || "");
   const bytesToBase64 = bytes => {
@@ -124,6 +130,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (message.setupComplete) {
       if (setupTimer) { clearTimeout(setupTimer); setupTimer = null; }
       started = true;
+      connectionPhase = "setup_complete";
+      setupCompletedAt = performance.now();
+      liveLog("setup_complete", {sessionId: message.setupComplete.sessionId || null, setupLatencyMs: Math.round(setupCompletedAt - connectionStartedAt)});
       setStatus(greeting());
       socket.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:"Begin with your configured greeting, then ask how you can help me."}]}],turnComplete:true}}));
       return;
@@ -140,7 +149,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     const parts = content.modelTurn?.parts || [];
     for (const part of parts) {
-      if (part.inlineData?.mimeType?.startsWith("audio/pcm")) playPcm24k(part.inlineData.data);
+      if (part.inlineData?.mimeType?.startsWith("audio/pcm")) {
+        receivedAudioChunks++;
+        if (!firstAudioReceived) {
+          firstAudioReceived = true;
+          connectionPhase = "first_audio_received";
+          liveLog("first_audio_received", {mimeType: part.inlineData.mimeType, base64Length: part.inlineData.data?.length || 0});
+        }
+        playPcm24k(part.inlineData.data);
+      }
       if (part.text) setStatus(part.text);
     }
     if (content.outputTranscription?.text) setStatus(content.outputTranscription.text);
@@ -157,6 +174,10 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     try {
+      connectionStartedAt = performance.now();
+      connectionPhase = "requesting_token";
+      sentAudioChunks = 0; receivedAudioChunks = 0; firstAudioSent = false; firstAudioReceived = false; setupCompletedAt = 0;
+      liveLog("token_request_started");
       setStatus("Güvenli Gemini Live bağlantısı hazırlanıyor…");
       const response = await fetch("/api/ai/gemini/live-token/", {
         method:"POST", credentials:"same-origin",
@@ -171,7 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
       stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=" + data.token;
       socket = new WebSocket(url);
-      socket.onopen = () => { setStatus("Gemini bağlantısı kuruldu, oturum doğrulanıyor…"); socket.send(JSON.stringify({setup:{
+      socket.onopen = () => { connectionPhase = "websocket_open"; liveLog("websocket_open"); setStatus("Gemini bağlantısı kuruldu, oturum doğrulanıyor…"); socket.send(JSON.stringify({setup:{
         model:"models/" + data.model,
         generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},
         inputAudioTranscription:{},
@@ -187,9 +208,10 @@ document.addEventListener("DOMContentLoaded", () => {
         setStatus("Gemini WebSocket hatası: " + detail + " Bağlantı ve oturum kurulumu denetleniyor…");
       };
       socket.onclose = event => {
-        console.warn("[OTELSYS Gemini Live] WebSocket closed", {
+        liveLog("websocket_closed", {
           code: event.code, reason: event.reason || "(boş)", wasClean: event.wasClean,
-          readyState: socket?.readyState, setupComplete: started
+          readyState: socket?.readyState, setupComplete: setupCompletedAt > 0,
+          firstAudioSent, firstAudioReceived, setupToCloseMs: setupCompletedAt ? Math.round(performance.now() - setupCompletedAt) : null
         });
         if (setupTimer) { clearTimeout(setupTimer); setupTimer = null; }
         started=false;
@@ -207,7 +229,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }, 12000);
       source = audioContext.createMediaStreamSource(stream);
-      processor = audioContext.createScriptProcessor(4096,1,1);
+      // 512 samples at 16 kHz = 32 ms per audio frame (Google recommends 20–40 ms).
+      processor = audioContext.createScriptProcessor(512,1,1);
       const muteOutput = audioContext.createGain();
       muteOutput.gain.value = 0;
       processor.onaudioprocess = event => {
@@ -218,6 +241,12 @@ document.addEventListener("DOMContentLoaded", () => {
         );
         const bytes = floatToPcm16(samples);
         socket.send(JSON.stringify({realtimeInput:{audio:{mimeType:"audio/pcm;rate=16000",data:bytesToBase64(bytes)}}}));
+        sentAudioChunks++;
+        if (!firstAudioSent) {
+          firstAudioSent = true;
+          connectionPhase = "first_audio_sent";
+          liveLog("first_audio_sent", {samples: samples.length, frameMs: Math.round(samples.length / 16000 * 1000), bytes: bytes.length});
+        }
       };
       source.connect(processor);
       processor.connect(muteOutput);
