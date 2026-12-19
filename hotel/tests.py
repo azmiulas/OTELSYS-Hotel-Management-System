@@ -3351,6 +3351,75 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.check_out, self.today)
         self.assertEqual(self.client.get(url).context["snapshot"]["departures"], [])
 
+    def test_reservation_1043_night_audit_extension_copies_room_type_nightly_rate(self):
+        old_checkout = self.business_date
+        reservation = self.create_reservation(
+            reservation_id="1043",
+            check_in=old_checkout - timedelta(days=2),
+            check_out=old_checkout,
+            status=Reservation.Status.CHECKED_IN,
+            price=Decimal("0.00"),
+        )
+        type_plan = ReservationRoomTypePlan.objects.create(
+            reservation=reservation,
+            position=1,
+            room_type=reservation.room_type,
+            room_count=1,
+            guest_count=1,
+            price=Decimal("180.00"),
+            currency="EUR",
+            daily_rate_enabled=True,
+        )
+        ReservationNightlyRate.objects.create(
+            reservation=reservation,
+            room_type_plan=type_plan,
+            service_date=old_checkout - timedelta(days=1),
+            amount=Decimal("195.00"),
+            currency="EUR",
+        )
+        # A reservation-level rate exists too; the room-type plan rate must win.
+        ReservationNightlyRate.objects.create(
+            reservation=reservation,
+            service_date=old_checkout - timedelta(days=1),
+            amount=Decimal("90.00"),
+            currency="TRY",
+        )
+
+        new_checkout = old_checkout + timedelta(days=2)
+        url = reverse("night_audit")
+        response = self.client.post(url, {
+            "action": "extend_stay",
+            "reservation": reservation.pk,
+            f"stay-{reservation.pk}-check_out": new_checkout.isoformat(),
+        }, follow=True)
+
+        self.assertContains(response, "Çıkış tarihi uzatıldı.")
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.check_out, new_checkout)
+        extension_rates = list(
+            ReservationNightlyRate.objects.filter(
+                reservation=reservation,
+                room_type_plan=type_plan,
+                service_date__gte=old_checkout,
+                service_date__lt=new_checkout,
+            ).order_by("service_date")
+        )
+        self.assertEqual(len(extension_rates), 2)
+        self.assertEqual(
+            [(rate.amount, rate.currency, rate.is_free) for rate in extension_rates],
+            [
+                (Decimal("195.00"), "EUR", False),
+                (Decimal("195.00"), "EUR", False),
+            ],
+        )
+        self.assertFalse(
+            ReservationNightlyRate.objects.filter(
+                reservation=reservation,
+                room_type_plan__isnull=True,
+                service_date__gte=old_checkout,
+            ).exists()
+        )
+
     def test_due_stay_can_be_extended_from_folio_using_business_day(self):
         day = self.business_date
         reservation = self.create_reservation(
