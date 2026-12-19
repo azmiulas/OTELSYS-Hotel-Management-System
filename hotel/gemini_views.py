@@ -116,7 +116,7 @@ def gemini_live_token(request):
     now = datetime.datetime.now(datetime.timezone.utc)
     model = os.environ.get(
         "GEMINI_LIVE_MODEL",
-        "gemini-3.8-live",
+        "gemini-live-1",
     ).strip()
     system_instruction = (
         "You are the voice assistant for OTELSYS hotel reservations. "
@@ -138,30 +138,14 @@ def gemini_live_token(request):
             api_key=api_key,
             http_options={"api_version": "v1alpha"},
         )
-        # Keep the ephemeral token configuration to fields accepted by the
-        # installed SDK. The browser supplies the Live session setup after
-        # connecting with this single-use, short-lived token.
+        # Mint a single-use token only. The browser sends the complete Live
+        # setup frame after connecting, matching Google's official ephemeral
+        # token WebSocket example.
         token = client.auth_tokens.create(
             config={
                 "uses": 1,
                 "expire_time": (now + datetime.timedelta(minutes=30)).isoformat(),
                 "new_session_expire_time": (now + datetime.timedelta(minutes=1)).isoformat(),
-                "live_connect_constraints": {
-                    "model": model,
-                    "config": {
-                        "response_modalities": ["AUDIO"],
-                        "speech_config": {
-                            "voice_config": {
-                                "prebuilt_voice_config": {"voice_name": "Aoede"}
-                            }
-                        },
-                        "input_audio_transcription": {},
-                        "output_audio_transcription": {},
-                        "system_instruction": {
-                            "parts": [{"text": system_instruction}]
-                        },
-                    },
-                },
             }
         )
         token_name = getattr(token, "name", None)
