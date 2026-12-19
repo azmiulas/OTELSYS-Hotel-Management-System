@@ -9,10 +9,11 @@ function setup(search = "") {
   let loadHandler;
   let loadOptions;
   let prints = 0;
-  const document = {querySelector: () => ({addEventListener: (event, callback) => {
+  const printButton = {addEventListener: (event, callback) => {
     assert.equal(event, "click");
     handler = callback;
-  }})};
+  }};
+  const document = {querySelector: selector => selector === "[data-print-folio]" ? printButton : null};
   const window = {
     location: {search},
     print: () => { prints++; },
