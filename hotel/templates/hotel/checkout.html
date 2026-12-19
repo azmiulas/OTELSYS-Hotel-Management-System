@@ -8,7 +8,7 @@
     <h1>{% translate "CHECKOUT EKRANI" %}</h1>
     <a href="{% url 'room_folio' reservation.pk %}{% if plan %}?room_plan={{ plan.pk }}{% endif %}" aria-label="{% translate 'Kapat' %}">×</a>
   </header>
-  <form method="post" action="{% if plan %}{% url 'room_plan_check_out' reservation.pk plan.pk %}{% else %}{% url 'check_out' reservation.pk %}{% endif %}{% if modal %}?modal=1{% endif %}">
+  <form method="post" action="{% if plan %}{% url 'room_plan_check_out' reservation.pk plan.pk %}{% else %}{% url 'check_out' reservation.pk %}{% endif %}{% if modal %}?modal=1{% elif return_to == "night_audit" %}?return_to=night_audit{% endif %}">
     {% csrf_token %}
     {% if not plan %}<fieldset class="checkout-print-options">
       <legend>{% translate "Checkout sonrası yazdırma" %}</legend>
