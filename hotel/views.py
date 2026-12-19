@@ -1524,6 +1524,66 @@ def room_financial_statistics(request):
     room_revenue_try = posting_totals["revenue_try"] or Decimal("0")
     sold_room_nights = posting_totals["sold_room_nights"] or 0
 
+    # Before the day-end posting exists, calculate today's room-night revenue
+    # from the saved nightly rate schedule for rooms actually staying today.
+    if not postings.exists():
+        active_stays = Reservation.objects.filter(
+            check_in__lte=business_date,
+            check_out__gt=business_date,
+        ).exclude(status=Reservation.Status.CANCELLED).prefetch_related(
+            "room_plans__room_type_plan__nightly_rates",
+            "room_type_plans__nightly_rates",
+            "nightly_rates",
+        )
+        for reservation in active_stays:
+            reservation_rate = reservation.exchange_rate or Decimal("1")
+            plans = list(reservation.room_plans.all())
+            if plans:
+                for room_plan in plans:
+                    if room_plan.effective_status == Reservation.Status.CANCELLED:
+                        continue
+                    if not (room_plan.effective_check_in <= business_date < room_plan.effective_check_out):
+                        continue
+                    type_plan = room_plan.room_type_plan
+                    nightly = None
+                    if type_plan:
+                        nightly = next(
+                            (rate for rate in type_plan.nightly_rates.all()
+                             if rate.service_date == business_date),
+                            None,
+                        )
+                    if nightly:
+                        amount = Decimal("0") if nightly.is_free else nightly.amount
+                    else:
+                        amount = type_plan.price if type_plan else reservation.price
+                    room_revenue_try += amount * reservation_rate
+                    sold_room_nights += 1
+            else:
+                type_plans = list(reservation.room_type_plans.all())
+                if type_plans:
+                    for type_plan in type_plans:
+                        nightly = next(
+                            (rate for rate in type_plan.nightly_rates.all()
+                             if rate.service_date == business_date),
+                            None,
+                        )
+                        amount = (
+                            Decimal("0") if nightly.is_free else nightly.amount
+                        ) if nightly else type_plan.price
+                        room_revenue_try += amount * max(1, type_plan.room_count) * reservation_rate
+                        sold_room_nights += max(1, type_plan.room_count)
+                else:
+                    nightly = next(
+                        (rate for rate in reservation.nightly_rates.all()
+                         if rate.service_date == business_date),
+                        None,
+                    )
+                    amount = (
+                        Decimal("0") if nightly.is_free else nightly.amount
+                    ) if nightly else reservation.price
+                    room_revenue_try += amount * max(1, reservation.room_count) * reservation_rate
+                    sold_room_nights += max(1, reservation.room_count)
+
     # Reservation value is the full value of bookings created on this business day.
     reservation_revenue_try = Decimal("0")
     new_reservations = Reservation.objects.filter(
