@@ -5146,6 +5146,7 @@ def reservation_edit(request, pk):
             Room.objects.select_for_update().order_by("pk").first()
             locked = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
             old_price, locked_currency, locked_status = locked.price, locked.currency, locked.status
+            old_checkin = locked.check_in
             old_checkout = locked.check_out
             locked_room_count = locked.room_count
             if locked.status not in editable_statuses or locked.status != reservation.status:
@@ -5205,12 +5206,19 @@ def reservation_edit(request, pk):
                         old_snapshot=old_reservation_snapshot,
                     )
                     # Propagate reservation-level date edits to room plans that
-                    # still inherit the original reservation dates. Preserve any
-                    # room-specific dates that staff entered separately.
-                    if updated.check_in != locked.check_in:
-                        locked.room_plans.filter(check_in=locked.check_in).update(check_in=updated.check_in)
-                    if updated.check_out != locked.check_out:
-                        locked.room_plans.filter(check_out=locked.check_out).update(check_out=updated.check_out)
+                    # still inherit the original reservation dates. Capture the old
+                    # dates before form.save(): it mutates the same locked instance
+                    # that is returned as updated. Compare against the snapshots,
+                    # not the already-updated model instance. Keep explicit room-level
+                    # date overrides intact; NULL dates inherit the reservation dates.
+                    if updated.check_in != old_checkin:
+                        locked.room_plans.filter(
+                            Q(check_in=old_checkin) | Q(check_in__isnull=True)
+                        ).update(check_in=updated.check_in)
+                    if updated.check_out != old_checkout:
+                        locked.room_plans.filter(
+                            Q(check_out=old_checkout) | Q(check_out__isnull=True)
+                        ).update(check_out=updated.check_out)
                     if updated.booking_status != Reservation.BookingStatus.CANCELLED:
                         _save_room_type_plans(updated, room_type_rows)
                         if updated.check_out > old_checkout:
