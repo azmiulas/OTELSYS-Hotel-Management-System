@@ -23,7 +23,7 @@ from .forms import (
     GuestForm, ReservationForm, RoomTypeRateForm,
 )
 from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
-from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate_for_date, get_tcmb_rates
+from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate_for_date, get_tcmb_rates, refresh_tcmb_rates_in_background
 from .models import (
     BusinessDay, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
     ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan, Room, RoomDateLock,
@@ -110,6 +110,29 @@ class TCMBRateServiceTests(TestCase):
         self.assertEqual(result["rates"]["USD"], Decimal("42.1234"))
         self.assertTrue(result["is_fallback"])
         fetch.assert_not_called()
+
+    def test_background_refresh_is_scheduled_without_blocking(self):
+        with patch("hotel.exchange_rates.Thread") as thread_class, patch(
+            "hotel.exchange_rates.get_tcmb_rates"
+        ) as fetch:
+            scheduled = refresh_tcmb_rates_in_background()
+            self.assertTrue(scheduled)
+            thread_class.assert_called_once()
+            fetch.assert_not_called()
+            thread_class.call_args.kwargs["target"]()
+            fetch.assert_called_once_with(force_refresh=True)
+
+        self.assertIsNone(cache.get("tcmb_rates_background_refresh_lock"))
+
+    def test_background_refresh_is_not_scheduled_when_today_is_cached(self):
+        cache.set(
+            f"tcmb_doviz_alis_{timezone.localdate().isoformat()}",
+            {"rates": {"TRY": Decimal("1")}},
+            60,
+        )
+        with patch("hotel.exchange_rates.Thread") as thread_class:
+            self.assertFalse(refresh_tcmb_rates_in_background())
+        thread_class.assert_not_called()
 
     def test_historical_rate_uses_the_most_recent_available_archive_date(self):
         xml_data = (
@@ -7785,10 +7808,12 @@ class RoomFinancialStatisticsTests(TestCase):
             total_try=Decimal("1500.00"),
         )
 
-        response = self.client.get(
-            reverse("room_financial_statistics"),
-            {"currency": "TRY"},
-        )
+        with patch("hotel.views.refresh_tcmb_rates_in_background") as refresh:
+            response = self.client.get(
+                reverse("room_financial_statistics"),
+                {"currency": "TRY"},
+            )
+        refresh.assert_called_once_with()
 
         self.assertEqual(response.status_code, 200)
         payload = response.json()

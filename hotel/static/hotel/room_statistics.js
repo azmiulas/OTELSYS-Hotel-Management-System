@@ -29,13 +29,24 @@
     const url = new URL(dialog.dataset.financialUrl, window.location.origin);
     url.searchParams.set("currency", currency);
     try {
-      const response = await fetch(url, {
-        headers: { "X-Requested-With": "XMLHttpRequest" },
-        credentials: "same-origin",
-        cache: "no-store"
-      });
-      if (!response.ok) throw new Error("İstatistik verileri alınamadı.");
-      const data = await response.json();
+      let data = null;
+      // TCMB refresh runs server-side in the background. Poll briefly only while
+      // this statistics dialog is open; never hold up the room dashboard.
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const response = await fetch(url, {
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+        if (!response.ok) throw new Error("İstatistik verileri alınamadı.");
+        data = await response.json();
+        if (version !== requestVersion) return;
+        if (!data.rate_refresh_pending && !data.rate_is_fallback) break;
+        if (attempt < 3) {
+          setValue("exchange-rate", "TCMB kuru güncelleniyor...");
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+        }
+      }
       if (version !== requestVersion) return;
       setValue("room-revenue", format(data.room_revenue_try, "TRY"));
       setValue("reservation-revenue", format(data.reservation_revenue_try, "TRY"));
@@ -45,7 +56,13 @@
       setValue("average-room-rate", format(data.average_room_rate, currency));
       setValue("average-guest-rate-try", format(data.average_guest_rate_try, "TRY"));
       setValue("average-guest-rate", format(data.average_guest_rate, currency));
-      setValue("exchange-rate", data.exchange_rate ? format(data.exchange_rate, "TRY") : "Kur alınamadı");
+      const rateLabel = data.exchange_rate
+        ? format(data.exchange_rate, "TRY")
+        : "Kur alınamadı";
+      setValue(
+        "exchange-rate",
+        data.rate_is_fallback ? rateLabel + " · Son yayımlanan kur" : rateLabel
+      );
     } catch (error) {
       if (version !== requestVersion) return;
       [
