@@ -349,6 +349,7 @@ class ReservationForm(forms.ModelForm):
             "agency",
             "phone",
             "email",
+            "parking_used",
             "room",
             "room_type",
             "room_count",
