@@ -6,6 +6,14 @@ const vm = require("node:vm");
 
 function setup() {
   const handlers = {};
+  const documentListeners = {};
+  class Element { static [Symbol.hasInstance](value) { return value?.isElement === true; } }
+  const dispatch = (name, event = {}) => {
+    for (const callback of documentListeners[name] || []) {
+      callback(event);
+      if (event.stopped) break;
+    }
+  };
   const element = () => ({
     handlers: {},
     addEventListener(name, callback) { this.handlers[name] = callback; },
@@ -22,12 +30,13 @@ function setup() {
     {number: "100B", occupied: false},
   ].map((data) => {
     const card = element();
+    card.isElement = true;
     const trigger = element();
     trigger.visible = true;
     trigger.getClientRects = () => trigger.visible ? [{}] : [];
     trigger.focus = () => { focused = trigger; };
     card.focus = () => { focused = card; };
-    const panel = {style: {}, getBoundingClientRect: () => ({width: 130, height: 300})};
+    const panel = {style: {}, querySelector: () => null, contains: () => false, getBoundingClientRect: () => ({width: 130, height: 300})};
     const info = {
       hidden: true, style: {},
       getBoundingClientRect() {
@@ -69,7 +78,7 @@ function setup() {
       return {
         "[data-room-selection-status]": status,
         "[data-posting-shortcut]": shortcut,
-        ".room-card.is-selected": selected,
+        ".room-card.is-selected": selected ? [selected] : [],
       }[selector] || null;
     },
     querySelectorAll(selector) {
@@ -77,7 +86,7 @@ function setup() {
       if (selector === ".room-actions") return rooms.map(({menu}) => menu);
       return [];
     },
-    addEventListener(name, callback) { handlers[name] = callback; },
+    addEventListener(name, callback) { (documentListeners[name] ||= []).push(callback); },
   };
   const window = {
     innerWidth: 390, innerHeight: 844,
@@ -88,15 +97,13 @@ function setup() {
   };
   const script = fs.readFileSync(path.join(__dirname, "../static/hotel/room_actions.js"), "utf8");
   vm.runInNewContext(script, {
-    document, window, Date,
+    document, window, Date, Element,
     setTimeout(callback) { timer = callback; return 1; },
     clearTimeout() { timer = null; },
   });
   const tap = ({card}) => {
-    card.handlers.pointerenter({pointerType: "touch"});
-    card.handlers.pointerdown({pointerType: "touch"});
-    card.handlers.click({detail: 1, button: 0, preventDefault() {}});
-    handlers.click({target: card});
+    dispatch("pointerdown", {target: card, pointerType: "touch", button: 0});
+    dispatch("click", {target: card, detail: 1, button: 0, preventDefault() {}, stopImmediatePropagation() { this.stopped = true; }});
   };
   const tapMenu = ({trigger}) => {
     trigger.handlers.click({preventDefault() {}});
@@ -135,7 +142,7 @@ test("the three-dot control toggles the menu and switches rooms independently of
   tap(rooms[0]);
   assert.deepEqual(navigations, []);
   tapMenu(rooms[0]);
-  handlers.click({target: {}});
+  dispatch("click", {target: {}, preventDefault() {}, stopImmediatePropagation() { this.stopped = true; }});
   assert.equal(rooms[0].menu.open, false);
 });
 
@@ -155,7 +162,7 @@ test("the menu avoids covering its control when it cannot fit beside the room", 
 
 test("a touch-generated context menu does not open the actions menu", () => {
   const {rooms} = setup();
-  rooms[0].card.handlers.pointerdown({pointerType: "touch"});
+  rooms[0].dispatch("pointerdown", {target: card, pointerType: "touch", button: 0});
   rooms[0].room.handlers.contextmenu({preventDefault() {}});
   assert.equal(rooms[0].menu.open, false);
 });
@@ -163,7 +170,7 @@ test("a touch-generated context menu does not open the actions menu", () => {
 test("Escape returns focus to the visible menu trigger or the room card", () => {
   const {rooms, tapMenu, handlers, getFocused} = setup();
   tapMenu(rooms[0]);
-  handlers.keydown({key: "Escape"});
+  dispatch("keydown", {key: "Escape"});
   assert.equal(getFocused(), rooms[0].trigger);
 
   rooms[0].trigger.visible = false;
@@ -187,8 +194,8 @@ test("two taps open the existing folio or reservation dialog", () => {
 test("double-click still opens the room or reservation", () => {
   const {rooms, navigations, dialogOpens} = setup();
   for (const {card} of rooms) {
-    card.handlers.pointerdown({pointerType: "mouse"});
-    card.handlers.dblclick({button: 0, preventDefault() {}});
+    dispatch("pointerdown", {target: card, pointerType: "mouse", button: 0});
+    dispatch("dblclick", {target: card, button: 0, preventDefault() {}, stopImmediatePropagation() { this.stopped = true; }});
   }
   assert.deepEqual(navigations, ["/room/100A"]);
   assert.deepEqual(dialogOpens, ["/room/100B"]);
