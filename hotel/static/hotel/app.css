@@ -1657,7 +1657,12 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
     max-height: none;
     overflow: visible;
   }
+  .rooms-view .topbar {
+    padding-bottom: 22px;
+  }
   .rooms-view .account .business-day-label {
+    position: relative;
+    top: 8px;
     transform: none;
   }
   .page.rooms-page {
