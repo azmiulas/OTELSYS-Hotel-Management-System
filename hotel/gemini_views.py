@@ -166,15 +166,28 @@ def _room_guest_names(room, day):
 
 def _staff_room_lookup(message, request):
     normalized = _reservation_search_text(message)
+    # Recover common keyboard/voice transcription substitutions inside a 3-digit room number.
+    raw_room_match = re.search(r"(?<!\d)(\d[0-9a-zA-ZüÜöÖıİşŞçÇğĞ]{1}\d[a-zA-Z]?)(?!\d)", str(message or ""))
+    room_candidate = None
+    if raw_room_match:
+        raw = raw_room_match.group(1).casefold()
+        middle = raw[1].translate(str.maketrans({"u": "0", "ü": "0", "o": "0", "ö": "0", "l": "1", "i": "1", "ı": "1", "s": "5"}))
+        room_candidate = raw[0] + middle + raw[2:]
     room_match = re.search(r"\b(\d{3}[a-z]?)\b", normalized)
-    if room_match and (
-        normalized.strip() == room_match.group(1)
+    if room_candidate and room_candidate[:3].isdigit():
+        room_number = room_candidate
+    elif room_match:
+        room_number = room_match.group(1)
+    else:
+        room_number = None
+    if room_number and (
+        len(normalized.split()) <= 5
         or any(term in normalized for term in (
             "kim kaliyor", "kim var", "kim konakliyor", "odada kim", "kimler kaliyor", "durumu ne", "ne durumda", "oda durumu", "bakiye", "cikis", "check-out",
         ))
         or re.search(r"\b\d{3}[a-z]?\s*(?:te|ta|de|da)\s+kaliyor\b", normalized)
     ):
-        room = Room.objects.filter(number__iexact=room_match.group(1)).first()
+        room = Room.objects.filter(number__iexact=room_number).first()
         if not room:
             return "Bu oda numarasını OTELSYS oda listesinde bulamadım."
         # The room-status formatter already includes the authoritative guest name.
