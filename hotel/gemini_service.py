@@ -2,14 +2,17 @@
 import json
 import logging
 import os
-from datetime import date
+import re
+from datetime import date, timedelta
 from django.conf import settings
 from collections import Counter
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Room
-from .room_inventory import ROOM_TYPE_RANKS, availability_options, ROOM_TYPE_PROFILES
+from django.db.models import Q
+
+from .models import Reservation, Room, RoomDateLock, WorkOrder
+from .room_inventory import ROOM_TYPE_RANKS, availability_options, ROOM_TYPE_PROFILES, _room_plan_occupies
 
 
 class GeminiUnavailable(Exception):
@@ -405,6 +408,58 @@ def parse_availability_request(message):
             "in suitable_room_types and available_count."
         ),
     }
+
+
+def extract_room_number(message):
+    """Extract an explicit room number without asking Gemini to interpret it as a room type."""
+    text = str(message or "")
+    patterns = (
+        r"\\boda\\s*(?:(?:no|numara(?:lı|si)?)\\s*)?[:#-]?\\s*([A-Z0-9]{1,10})\\b",
+        r"\\b([A-Z0-9]{1,10})\\s*numaral[ıi]\\s*oda\\b",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if match:
+            return match.group(1).upper()
+    return None
+
+
+def answer_room_status_request(room_number, *, service_date=None):
+    """Return the real operational status of one room from OTELSYS records."""
+    service_date = service_date or timezone.localdate()
+    room = Room.objects.filter(number__iexact=room_number).first()
+    if room is None:
+        return f"{room_number} numaralı oda OTELSYS oda listesinde bulunamadı."
+
+    reservations = Reservation.objects.filter(
+        Q(room=room) | Q(additional_room_assignments__room=room),
+        status__in=(Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN),
+        check_in__lte=service_date,
+        check_out__gt=service_date,
+    ).distinct().prefetch_related("room_plans")
+    for reservation in reservations:
+        plan = next((item for item in reservation.room_plans.all() if item.room_id == room.pk), None)
+        if plan is not None:
+            if not _room_plan_occupies(plan, service_date):
+                continue
+            status = plan.effective_status
+        else:
+            status = reservation.status
+        if status == Reservation.Status.CHECKED_IN:
+            return f"Evet. {room.number} numaralı oda şu anda konaklamada."
+        if status == Reservation.Status.RESERVED:
+            return f"Hayır. {room.number} numaralı oda bugün rezervasyonlu."
+
+    if RoomDateLock.objects.filter(room=room, date=service_date).exists() or WorkOrder.objects.filter(
+        room=room, completed=False, start_date__lte=service_date, end_date__gte=service_date,
+    ).exists():
+        return f"Hayır. {room.number} numaralı oda bugün servis dışı."
+
+    if room.housekeeping_status == Room.HousekeepingStatus.DIRTY:
+        return f"Hayır. {room.number} numaralı oda bugün kirli; temizlenmesi gerekiyor."
+    if room.housekeeping_status == Room.HousekeepingStatus.DND:
+        return f"Hayır. {room.number} numaralı oda DND durumunda."
+    return f"Evet. {room.number} numaralı oda bugün müsait."
 
 
 def availability_query_requested(message):
