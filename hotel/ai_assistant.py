@@ -8,7 +8,7 @@ from django.conf import settings
 from django.utils.translation import gettext as _
 
 from .help_agent import _availability_reply, _room_move_request, normalize_message, process_message
-from .models import Reservation
+from .models import Reservation, Room
 from .room_inventory import ROOM_TYPE_RANKS
 
 
@@ -101,7 +101,56 @@ def _mentioned_identifier(value, message, max_length):
     return value
 
 
+def _room_occupants_reply(room_number):
+    room = Room.objects.filter(number__iexact=room_number).first()
+    if room is None:
+        return _("%(number)s numaralı odayı bulamadım.") % {"number": room_number}
+
+    reservations = list(
+        Reservation.objects.filter(
+            room=room, status=Reservation.Status.CHECKED_IN,
+        ).prefetch_related("guests").order_by("-checked_in_on", "-pk")
+    )
+    if not reservations:
+        return _("Oda %(room)s' te şu anda aktif Check-in kaydı bulunmuyor.") % {
+            "room": room.number,
+        }
+
+    replies = []
+    for reservation in reservations:
+        names = []
+        for guest in reservation.guests.all():
+            if guest.room_id == room.pk:
+                name = " ".join(part for part in (guest.first_name, guest.last_name) if part).strip()
+                if name and name not in names:
+                    names.append(name)
+        if not names:
+            name = " ".join(
+                part for part in (reservation.guest_first_name, reservation.guest_last_name) if part
+            ).strip()
+            if name:
+                names.append(name)
+        if names:
+            replies.append(", ".join(names))
+
+    if not replies:
+        return _("Oda %(room)s Check-in durumda; ancak misafir adı kaydı bulunamadı.") % {
+            "room": room.number,
+        }
+    return _("Oda %(room)s: %(guests)s.") % {
+        "room": room.number, "guests": "; ".join(replies),
+    }
+
+
 def process_ai_message(message, session, business_date):
+    normalized = normalize_message(message)
+    occupancy_match = re.search(
+        r"(?<![0-9])([0-9]{1,3}[a-z]?)(?:['’]?\s*(?:te|ta|de|da))?\s*kim\s*n?\s*kaliyor",
+        normalized,
+    )
+    if occupancy_match:
+        return _room_occupants_reply(occupancy_match.group(1))
+
     result = interpret_message(message, business_date)
     intent = result["intent"]
     reservation_id = _mentioned_identifier(result.get("reservation_id"), message, 30)
