@@ -36,6 +36,7 @@
     .gemini-disabled-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
     .gemini-disabled-item{padding:11px 12px;border:1px solid #e1e4ee;border-radius:13px;background:#f4f5f9;color:#8a91a3;font-size:12px}
     .gemini-disabled-item strong{display:block;margin-bottom:3px;color:#747d91;font-size:13px}
+    .gemini-enabled-item{display:block;text-decoration:none;background:#fff;border-color:#c8d4ff;color:#273c87;cursor:pointer}.gemini-enabled-item strong{color:#273c87}
     .gemini-dialog-note{margin:14px 2px 0;color:#6d7892;font-size:12px;line-height:1.5}
     @media(max-width:700px){.topbar{gap:6px}.gemini-launch{flex:0 0 38px;width:38px;height:38px;min-width:38px;margin-left:auto;padding:0;justify-content:center;gap:0;border-radius:50%;font-size:0}.gemini-launch .gemini-spark{font-size:19px}.gemini-launch .gemini-dot{display:none}.account{min-width:0;flex:1}.business-day-label{white-space:nowrap;font-size:11px}.gemini-dialog-inner{padding:16px}.gemini-disabled-list{grid-template-columns:1fr 1fr}}
   </style>
@@ -67,9 +68,9 @@
         <span>Gün Sonu Desteği<small>Kontroller, kapanış kuralları ve hata analizi</small></span>
         <span aria-hidden="true">→</span>
       </a>
-      <a class="gemini-active-link" href="{% url 'reservation_plan' %}" style="margin-top:9px"><span class="gemini-link-icon" aria-hidden="true">▣</span><span>Oda / Rezervasyon<small>Müsaitlik ve rezervasyon soruları</small></span><span aria-hidden="true">→</span></a>
       <div class="gemini-disabled-list" aria-label="Henüz etkin olmayan özellikler">
         <div class="gemini-disabled-item"><strong>Sistem Performansı</strong>Yakında etkinleşecek</div>
+        <a class="gemini-disabled-item gemini-enabled-item" href="{% url 'reservation_plan' %}"><strong>Oda / Rezervasyon</strong>Müsaitlik ve rezervasyon soruları</a>
         
         <div class="gemini-disabled-item"><strong>Render &amp; Bağlantı</strong>Geliştirme aşamasında</div>
         <div class="gemini-disabled-item"><strong>Yenileme ve Donma</strong>Geliştirme aşamasında</div>
