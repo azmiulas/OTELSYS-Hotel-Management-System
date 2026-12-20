@@ -2,10 +2,14 @@
 import json
 import logging
 import os
+from datetime import date
 from django.conf import settings
 from collections import Counter
 from django.urls import reverse
 from django.utils import timezone
+
+from .models import Room
+from .room_inventory import ROOM_TYPE_RANKS, availability_options
 
 
 class GeminiUnavailable(Exception):
@@ -273,6 +277,150 @@ def _backup_knowledge_for_user(user):
         ],
     }
 
+
+
+def parse_availability_request(message):
+    """Use Gemini only to extract a structured stay request; never let it invent inventory."""
+    today = timezone.localdate()
+    schema = {
+        "type": "OBJECT",
+        "properties": {
+            "check_in": {"type": "STRING"},
+            "check_out": {"type": "STRING"},
+            "room_type": {"type": "STRING"},
+            "room_count": {"type": "INTEGER"},
+            "room_count_assumed": {"type": "BOOLEAN"},
+            "adults": {"type": "INTEGER"},
+            "children": {"type": "INTEGER"},
+        },
+        "required": [
+            "check_in", "check_out", "room_type", "room_count",
+            "room_count_assumed", "adults", "children",
+        ],
+    }
+    instruction = (
+        "Extract the hotel availability request from Turkish or other natural language. "
+        "Return only the requested JSON schema. Convert dates to YYYY-MM-DD. "
+        f"Today's hotel local date is {today.isoformat()}. "
+        "If a year is omitted, use the next upcoming occurrence of that month/day. "
+        "If room count is omitted, use 1 and set room_count_assumed=true. "
+        "If room type is omitted, return an empty string. "
+        "If the user gives only total people, set adults to that number and children to 0. "
+        "If adult and child counts are explicit, preserve them exactly. "
+        "Do not infer a room type or a room capacity."
+    )
+    raw = ask_gemini(
+        message,
+        system_instruction=instruction,
+        response_schema=schema,
+    )
+    try:
+        data = json.loads(raw)
+    except (TypeError, json.JSONDecodeError) as exc:
+        raise GeminiUnavailable("Tarih ve kişi bilgileri anlaşılamadı. Lütfen giriş ve çıkış tarihlerini açıkça yazın.") from exc
+
+    try:
+        check_in = date.fromisoformat(str(data.get("check_in", "")))
+        check_out = date.fromisoformat(str(data.get("check_out", "")))
+    except ValueError as exc:
+        raise GeminiUnavailable("Giriş ve çıkış tarihlerini gün/ay/yıl şeklinde belirtin.") from exc
+    if check_out <= check_in:
+        raise GeminiUnavailable("Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+    if check_in < today:
+        raise GeminiUnavailable("Geçmiş bir giriş tarihi için müsaitlik sorgulanamaz. Lütfen ileri bir tarih seçin.")
+
+    room_count = data.get("room_count", 1)
+    adults = data.get("adults", 0)
+    children = data.get("children", 0)
+    if any(not isinstance(value, int) or isinstance(value, bool) or value < 0 for value in (room_count, adults, children)):
+        raise GeminiUnavailable("Oda ve kişi adetleri geçerli tam sayılar olmalıdır.")
+    if room_count < 1 or room_count > 50 or adults + children < 1 or adults + children > 200:
+        raise GeminiUnavailable("Oda veya kişi sayısı geçerli aralıkta değil.")
+
+    room_type = str(data.get("room_type") or "").strip().upper()
+    known_types = set(Room.objects.values_list("room_type", flat=True).distinct())
+    if room_type and room_type not in known_types:
+        raise GeminiUnavailable("İstenen oda tipi OTELSYS oda listesinde bulunamadı.")
+
+    if not known_types:
+        raise GeminiUnavailable("OTELSYS oda listesinde sorgulanabilecek oda bulunamadı.")
+    search_type = room_type or min(
+        known_types,
+        key=lambda value: (ROOM_TYPE_RANKS.get(value.upper(), 0), value),
+    )
+    inventory = availability_options(
+        search_type, check_in, check_out, include_tariffs=False,
+    )
+    options = []
+    for option in inventory["options"]:
+        if room_type and option["room_type"].upper() != room_type and room_type not in [
+            value.upper() for value in option["compatible_types"]
+        ]:
+            continue
+        options.append({
+            "room_type": option["room_type"],
+            "compatible_types": option["compatible_types"],
+            "available_count": option["available_count"],
+            "room_numbers": option["room_numbers"],
+            "enough_for_requested_rooms": option["available_count"] >= room_count,
+        })
+
+    return {
+        "read_only": True,
+        "source": "OTELSYS reservation availability_options (same inventory calculation used by reservation room search)",
+        "check_in": check_in.isoformat(),
+        "check_out": check_out.isoformat(),
+        "nights": (check_out - check_in).days,
+        "room_type_requested": room_type or None,
+        "room_count_requested": room_count,
+        "room_count_assumed": bool(data.get("room_count_assumed", False)),
+        "adults": adults,
+        "children": children,
+        "total_guests": adults + children,
+        "options": options,
+        "shortages_by_day": [
+            {"date": row["date"].isoformat(), "shortages": row["shortages"]}
+            for row in inventory["shortages_by_day"]
+        ],
+        "occupancy_limit_verified": False,
+        "occupancy_note": (
+            "Room records do not contain a maximum guest-capacity field. "
+            "Availability confirms rooms for the dates, but cannot certify that "
+            "the requested adults/children fit the legal or configured capacity of a room."
+        ),
+    }
+
+
+def availability_query_requested(message):
+    """Recognize availability intent without sending unrelated chat to the inventory path."""
+    normalized = (message or "").casefold()
+    terms = (
+        "müsait", "musait", "müsaitlik", "musaitlik", "boş oda", "bos oda",
+        "oda var mı", "oda varmi", "yer var mı", "yer varmi",
+        "availability", "available room", "room available",
+    )
+    return any(term in normalized for term in terms)
+
+
+def answer_availability_request(message, *, availability_context):
+    instruction = (
+        "Sen OTELSYS rezervasyon müsaitlik asistanısın. Türkçe, kısa ve net yanıt ver. "
+        "Yalnızca verilen OTELSYS availability_context kayıtlarını kullan. "
+        "Bu veriler rezervasyon ekranının kullandığı aynı oda müsaitlik hesaplamasından gelir. "
+        "Her oda tipi için mevcut oda adedini ve mümkünse oda numaralarını açıkla. "
+        "İstenen oda sayısı kadar oda bulunmuyorsa bunu açıkça belirt; başka oda tipindeki "
+        "uygun seçenekleri yalnızca bağlamda varsa alternatif olarak sun. "
+        "Giriş tarihi dahil, çıkış tarihi hariç konaklama gecelerini esas al. "
+        "room_count_assumed true ise bir oda varsayıldığını açıkça söyle. "
+        "Yetişkin/çocuk sayılarını tekrar et; ancak occupancy_limit_verified false olduğu için "
+        "kişi kapasitesinin doğrulanmadığını ve oda kapasitesi alanı bulunmadığını belirt. "
+        "Fiyat, müsaitlik garantisi veya oda kapasitesi uydurma. Kayıt değiştirme veya rezervasyon oluşturma."
+    )
+    return ask_gemini(
+        message,
+        system_instruction=instruction,
+        audit_context=availability_context,
+    )
 
 def ask_gemini(message, *, system_instruction=None, audit_context=None, response_schema=None):
     api_key = settings.GEMINI_API_KEY.strip()
