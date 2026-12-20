@@ -426,13 +426,12 @@ def extract_room_number(message):
 
 
 def answer_room_status_request(room_number, *, service_date=None):
-    """Return room operations and signed folio balance from authoritative OTELSYS records."""
+    """Return a concise, deterministic room-status answer from authoritative OTELSYS records."""
     service_date = service_date or timezone.localdate()
     room = Room.objects.filter(number__iexact=room_number).first()
     if room is None:
         return f"{room_number} numaralı oda OTELSYS oda listesinde bulunamadı."
 
-    # A checked-in room remains occupied until an actual checkout.
     reservations = Reservation.objects.filter(
         Q(room=room) | Q(additional_room_assignments__room=room) | Q(room_plans__room=room),
         status__in=(Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT),
@@ -441,61 +440,72 @@ def answer_room_status_request(room_number, *, service_date=None):
         plan = next((item for item in reservation.room_plans.all() if item.room_id == room.pk), None)
         if plan is not None:
             status = plan.effective_status
+            planned_checkout = plan.effective_check_out
             if status == Reservation.Status.CHECKED_IN:
                 balance = room_plan_balance(plan)
-                status_text = "konaklamada; gerçek Check-out henüz yapılmamış"
             elif status == Reservation.Status.CHECKED_OUT:
                 balance = room_plan_balance(plan)
-                status_text = "Check-out işlemi yapılmış; oda misafir açısından kapanmış"
-            elif status == Reservation.Status.RESERVED and (plan.effective_check_in is None or plan.effective_check_in <= service_date) and (plan.effective_check_out is None or plan.effective_check_out > service_date):
+            elif status == Reservation.Status.RESERVED and (plan.effective_check_in is None or plan.effective_check_in <= service_date) and (planned_checkout is None or planned_checkout > service_date):
                 balance = room_plan_balance(plan)
-                status_text = "bugün rezervasyonlu; Check-in yapılmamış"
             else:
                 continue
         else:
             status = reservation.status
-            if status == Reservation.Status.CHECKED_IN:
+            planned_checkout = reservation.check_out
+            if status in (Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT):
                 balance = reservation_balance(reservation)
-                status_text = "konaklamada; gerçek Check-out henüz yapılmamış"
-            elif status == Reservation.Status.CHECKED_OUT:
-                balance = reservation_balance(reservation)
-                status_text = "Check-out işlemi yapılmış; oda misafir açısından kapanmış"
             elif status == Reservation.Status.RESERVED and reservation.check_in <= service_date < reservation.check_out:
                 balance = reservation_balance(reservation)
-                status_text = "bugün rezervasyonlu; Check-in yapılmamış"
             else:
                 continue
 
-        if balance is None:
-            balance_text = "Folyo açılış bakiyesi henüz doğrulanamadı."
-            reminder = "Bakiye kontrolünü yapın."
-        elif balance > 0:
-            balance_text = f"Misafirin ödemesi gereken bakiye {balance:,.2f} TL."
-            reminder = "Ödemeyi almayı unutmayın."
-        elif balance < 0:
-            balance_text = f"Misafir lehine fazla ödeme/alacak bakiyesi {abs(balance):,.2f} TL bulunuyor."
-            reminder = "Fazla bakiyenin iade veya devir işlemini kontrol edin."
-        else:
-            balance_text = "Ödenmemiş bakiye yok; folyo bakiyesi sıfır."
-            reminder = "Ödeme açısından açık bakiye görünmüyor."
-
-        departure_text = ""
-        planned_checkout = plan.effective_check_out if plan is not None else reservation.check_out
-        if status == Reservation.Status.CHECKED_IN and planned_checkout:
-            if planned_checkout <= service_date:
-                departure_text = f" Planlanan çıkış tarihi {planned_checkout:%d.%m.%Y}; çıkış işlemi henüz yapılmamış."
-                reminder += " Otel çıkış saati 12:00. Misafir uzatacak mı, yoksa Check-out işlemi mi yapılacak, hemen teyit edin."
+        if status == Reservation.Status.CHECKED_IN:
+            status_line = "Konaklayan"
+            if planned_checkout and planned_checkout <= service_date:
+                after_checkout_time = timezone.localtime().hour >= 12
+                checkout_line = "Bugün (Hâlâ çıkış yapılmamış)"
             else:
-                departure_text = f" Planlanan çıkış tarihi {planned_checkout:%d.%m.%Y}."
-        return f"Oda {room.number}: {status_text}.{departure_text} {balance_text} {reminder}"
+                after_checkout_time = False
+                checkout_line = f"{planned_checkout:%d.%m.%Y}" if planned_checkout else "Tarih doğrulanamadı"
+        elif status == Reservation.Status.CHECKED_OUT:
+            status_line = "Konaklayan"
+            checkout_line = "Check-out yapılmış"
+            after_checkout_time = False
+        else:
+            status_line = "Rezervasyon"
+            checkout_line = f"{planned_checkout:%d.%m.%Y}" if planned_checkout else "Tarih doğrulanamadı"
+            after_checkout_time = False
+
+        guest_name = (reservation.guest_name or "").strip() or "Misafir adı kayıtlı değil"
+        if balance is None:
+            balance_line = "Bakiye: Doğrulanamadı"
+        elif balance > 0:
+            balance_line = f"Bakiye: +{balance:,.2f} TL (Ödeme alınmalı ⚠️)"
+        elif balance < 0:
+            balance_line = f"Bakiye: -{abs(balance):,.2f} TL (Misafir alacaklı; iade/devir kontrol edilmeli)"
+        else:
+            balance_line = "Bakiye: 0,00 TL (Açık bakiye yok)"
+
+        lines = [
+            f"{status_line}: {guest_name}",
+            f"Çıkış: {checkout_line}",
+            balance_line,
+        ]
+        if after_checkout_time:
+            lines.append("")
+            lines.append("⚠️ Misafir çıkışta görünüyor. Hâlâ çıkış yapmadı mı? Ödemesi de var. Hemen odayı arayın.")
+        elif status == Reservation.Status.CHECKED_IN and planned_checkout and planned_checkout <= service_date:
+            lines.append("")
+            lines.append("Not: Çıkış saati 12:00. Misafir çıkacak mı, yoksa uzatacak mı? Odayı arayıp teyit edelim.")
+        return "\n".join(lines)
 
     if RoomDateLock.objects.filter(room=room, date=service_date).exists() or WorkOrder.objects.filter(room=room, completed=False, start_date__lte=service_date, end_date__gte=service_date).exists():
-        return f"Hayır. {room.number} numaralı oda bugün servis dışı."
+        return f"{room.number} numaralı oda bugün servis dışı."
     if room.housekeeping_status == Room.HousekeepingStatus.DIRTY:
-        return f"Hayır. {room.number} numaralı oda bugün kirli; temizlenmesi gerekiyor."
+        return f"{room.number} numaralı oda kirli; temizlenmesi gerekiyor."
     if room.housekeeping_status == Room.HousekeepingStatus.DND:
-        return f"Hayır. {room.number} numaralı oda DND durumunda."
-    return f"Evet. {room.number} numaralı oda bugün müsait; aktif konaklama veya rezervasyon kaydı bulunmuyor."
+        return f"{room.number} numaralı oda DND durumunda."
+    return f"{room.number} numaralı oda müsait; aktif konaklama veya rezervasyon kaydı bulunmuyor."
 
 def availability_query_requested(message):
     """Recognize Turkish availability intent independent of uppercase dotted-I spelling."""
