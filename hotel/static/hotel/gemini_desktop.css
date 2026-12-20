@@ -15,7 +15,7 @@
 .gemini-beta-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:128px;padding:14px 10px;border:1px solid #d7def0;border-radius:20px;background:#fff;color:#17213b;text-decoration:none;text-align:center;box-shadow:0 7px 18px #546b9a12}
 .gemini-beta-card strong{display:block;font-size:15px;line-height:1.22}.gemini-beta-card small{display:block;margin-top:2px;color:#68738a;font-size:12px;line-height:1.35}
 .gemini-beta-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:#f0f0ff;color:#6555df}.gemini-beta-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.gemini-beta-conversation{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto;margin-top:12px}
+.gemini-beta-conversation{display:flex;flex-direction:column;gap:8px;max-height:none;overflow:visible;margin-top:12px;scroll-margin-top:12px}
 .gemini-beta-message{max-width:88%;padding:10px 13px;border-radius:15px;background:#fff;color:#26344d;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .gemini-beta-message.user{align-self:flex-end;background:#e8e5ff}.gemini-beta-message.assistant{align-self:flex-start;border:1px solid #dfe3f2}
 .gemini-beta-ask{display:flex;align-items:center;gap:8px;margin-top:18px;padding:7px 7px 7px 13px;border:1.5px solid #c6c5df;border-radius:17px;background:#fff;box-shadow:0 3px 12px #546b9a0c}
