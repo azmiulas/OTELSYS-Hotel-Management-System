@@ -22,6 +22,91 @@ from .models import Reservation
 logger = logging.getLogger(__name__)
 
 
+def _reservation_name_matches(query, limit=8):
+    """Find likely reservation holders, tolerating reversed first/last names and typos."""
+    normalized = _reservation_search_text(query)
+    tokens = normalized.split()
+    if not tokens:
+        return []
+    ranked = []
+    reservations = Reservation.objects.select_related("room").order_by("-created_at")[:5000]
+    for reservation in reservations:
+        first = _reservation_search_text(reservation.guest_first_name)
+        last = _reservation_search_text(reservation.guest_last_name)
+        variants = [f"{first} {last}".strip(), f"{last} {first}".strip()]
+        full_score = max(SequenceMatcher(None, normalized, candidate).ratio() for candidate in variants)
+        name_tokens = [token for token in (first, last) if token]
+        token_score = sum(
+            max((SequenceMatcher(None, token, item).ratio() for item in name_tokens), default=0)
+            for token in tokens
+        ) / max(1, len(tokens))
+        score = max(full_score, token_score * 0.94)
+        if score >= 0.48:
+            ranked.append((score, reservation))
+    ranked.sort(key=lambda item: (item[0], item[1].created_at), reverse=True)
+    return [
+        {
+            "reservation_id": reservation.reservation_id,
+            "guest_name": reservation.guest_name,
+            "check_in": reservation.check_in.strftime("%d.%m.%Y"),
+            "check_out": reservation.check_out.strftime("%d.%m.%Y"),
+            "room": reservation.room.number if reservation.room_id else "Atanmamış",
+            "status": reservation.status,
+            "confidence": round(score, 2),
+        }
+        for score, reservation in ranked[:limit]
+    ]
+
+
+def _reservation_lookup_response(payload, message):
+    state = payload.get("reservation_lookup")
+    if not isinstance(state, dict):
+        return None
+    step = state.get("step")
+    if step == "name":
+        name = message.strip()
+        if len(name) > 200:
+            return JsonResponse({"ok": False, "error": "İsim Soyisim 200 karakterden kısa olmalıdır."}, status=400)
+        matches = _reservation_name_matches(name)
+        if not matches:
+            return JsonResponse({
+                "ok": True, "mode": "reservation_lookup", "lookup_step": "name",
+                "answer": "Bu isimle eşleşen bir rezervasyon bulamadım. İsim ve soyisminizi tekrar yazar mısınız?",
+                "lookup_state": {"step": "name"},
+            })
+        return JsonResponse({
+            "ok": True, "mode": "reservation_lookup", "lookup_step": "number",
+            "answer": "Teşekkür ederim. En yakın isim eşleşmelerini aşağıda gösteriyorum. Tarih farklı girilmiş olabileceği için rezervasyon numaranızı da alabilir miyim?",
+            "matches": matches,
+            "lookup_state": {"step": "number", "guest_name": name},
+        })
+    if step == "number":
+        number = message.strip().upper()
+        guest_name = str(state.get("guest_name") or "").strip()
+        matches = _reservation_name_matches(guest_name)
+        match = next((item for item in matches if item["reservation_id"].casefold() == number.casefold()), None)
+        if not match:
+            return JsonResponse({
+                "ok": True, "mode": "reservation_lookup", "lookup_step": "number",
+                "answer": "Bu rezervasyon numarası verdiğiniz isimle eşleşmedi. Lütfen rezervasyon numarasını tekrar kontrol edip yazar mısınız?",
+                "matches": matches,
+                "lookup_state": {"step": "number", "guest_name": guest_name},
+            })
+        reservation = Reservation.objects.select_related("room").get(reservation_id=match["reservation_id"])
+        return JsonResponse({
+            "ok": True, "mode": "reservation_lookup", "lookup_step": "confirmed",
+            "answer": (
+                f"Rezervasyon kaydınızı buldum. Rezervasyon No: {reservation.reservation_id}. "
+                f"Misafir: {reservation.guest_name}. Gerçek giriş tarihi: {reservation.check_in:%d.%m.%Y}; "
+                f"çıkış tarihi: {reservation.check_out:%d.%m.%Y}. "
+                f"Oda: {reservation.room.number if reservation.room_id else 'Henüz atanmadı'}. "
+                f"Durum: {reservation.status}."
+            ),
+            "lookup_state": None,
+        })
+    return JsonResponse({"ok": False, "error": "Rezervasyon doğrulama adımı geçersiz."}, status=400)
+
+
 @login_required
 @csrf_protect
 @require_POST
@@ -34,6 +119,23 @@ def gemini_chat(request):
     message = payload.get("message", "")
     if not isinstance(message, str) or not message.strip() or len(message) > 4000:
         return JsonResponse({"error": "Mesaj 1–4000 karakter olmalıdır."}, status=400)
+
+    lookup_state = payload.get("reservation_lookup")
+    if isinstance(lookup_state, dict):
+        return _reservation_lookup_response(payload, message)
+
+    normalized_message = _reservation_search_text(message)
+    reservation_lookup_intent = any(term in normalized_message for term in (
+        "rezervasyonumu kontrol", "rezervasyon kontrol", "rezervasyon yapmistim",
+        "rezervasyon yaptirmistim", "rezervasyonum var", "rezervasyonumu bul",
+        "rezervasyon kaydimi kontrol",
+    ))
+    if reservation_lookup_intent:
+        return JsonResponse({
+            "ok": True, "mode": "reservation_lookup", "lookup_step": "name",
+            "answer": "Elbette, kontrol edelim. İsim Soyisim alabilir miyim?",
+            "lookup_state": {"step": "name"},
+        })
 
     if availability_query_requested(message):
         try:
