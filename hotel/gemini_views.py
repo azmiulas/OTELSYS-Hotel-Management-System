@@ -161,10 +161,13 @@ def _room_guest_names(room, day):
 
 def _staff_room_lookup(message, request):
     normalized = _reservation_search_text(message)
-    room_match = re.search(r"\b(\d{3}[a-z]?)\b", normalized)
-    if room_match and any(term in normalized for term in (
-        "kim kaliyor", "kim var", "kim konakliyor", "odada kim", "kimler kaliyor",
-    )):
+    room_match = re.search(r"\\b(\\d{3}[a-z]?)\\b", normalized)
+    if room_match and (
+        any(term in normalized for term in (
+            "kim kaliyor", "kim var", "kim konakliyor", "odada kim", "kimler kaliyor",
+        ))
+        or re.search(r"\\b\\d{3}[a-z]?\\s*(?:te|ta|de|da)\\s+kaliyor\\b", normalized)
+    ):
         room = Room.objects.filter(number__iexact=room_match.group(1)).first()
         if not room:
             return "Bu oda numarasını OTELSYS oda listesinde bulamadım."
@@ -199,8 +202,11 @@ def _staff_room_lookup(message, request):
             return "Soyadını tekrar yazar mısınız?"
         first_name = state.get("first_name", "")
         candidates = Guest.objects.filter(
-            reservation__status=Reservation.Status.CHECKED_IN,
-        ).select_related("room", "room_plan__room", "reservation").order_by("-created_at")[:5000]
+            reservation__check_in__lte=today,
+            reservation__check_out__gt=today,
+        ).select_related(
+            "room", "room_plan__room", "reservation",
+        ).order_by("-created_at")[:5000]
         matches = []
         today = current_business_day().date
         for guest in candidates:
@@ -210,10 +216,18 @@ def _staff_room_lookup(message, request):
             surname_score = SequenceMatcher(
                 None, _reservation_search_text(guest.last_name), surname,
             ).ratio()
-            room = guest.room or (guest.room_plan.room if guest.room_plan_id else None)
-            if (
-                first_score >= 0.72 and surname_score >= 0.72 and room
-                and guest.reservation.check_in <= today < guest.reservation.check_out
+            plan = guest.room_plan if guest.room_plan_id else None
+            room = guest.room or (plan.room if plan else None)
+            plan_is_active = bool(
+                plan and plan.room_id and plan.effective_status == Reservation.Status.CHECKED_IN
+                and (plan.effective_check_in is None or plan.effective_check_in <= today)
+                and (plan.effective_check_out is None or today < plan.effective_check_out)
+            )
+            legacy_is_active = bool(
+                not plan and guest.reservation.status == Reservation.Status.CHECKED_IN
+            )
+            if first_score >= 0.72 and surname_score >= 0.72 and room and (
+                plan_is_active or legacy_is_active
             ):
                 matches.append((guest, room))
         if not matches:
