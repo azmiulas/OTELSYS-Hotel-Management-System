@@ -240,8 +240,6 @@ def _backup_knowledge_for_user(user):
             and item["encrypted"]
             and item["sha256"]
             and item["archive_size_bytes"]
-            and item["destination"]
-            and item["destination"] != "database_staging"
             for item in history
         )
     )
