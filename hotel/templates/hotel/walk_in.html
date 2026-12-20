@@ -15,7 +15,7 @@
   {% csrf_token %}
   <header class="walk-in-title"><strong>{% translate "WALK-IN EKRANI" %}</strong><a href="{% url 'rooms' %}" data-walk-in-close aria-label="{% translate 'Kapat' %}">×</a></header>
   <nav class="walk-in-toolbar" aria-label="{% translate 'Walk-in işlemleri' %}">
-    <button type="submit">{% translate "▣ Onayla/Kapat" %}</button>
+    <button type="submit" name="action" value="quick_hold">{% translate "▣ Onayla/Kapat" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "▣ Yemek Planı" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "⌕ Onayla / Rapor" %}</button>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">▤ {% translate "Not" %}</button>
