@@ -121,21 +121,20 @@ def _mentioned_identifier(value, message, max_length):
 
 
 
-def _room_occupants_reply(message):
-    """Answer room-occupancy questions from current OTELSYS records, not Gemini guesses."""
+def _room_occupants_reply(message, business_date):
+    """List current, departing and upcoming guests for a room from OTELSYS records."""
     text = normalize_message(message)
-    occupancy_question = re.search(
-        r"\b(kim kaliyor|kim konakliyor|kim var|hangi misafir|misafirler kim)\b",
+    if not re.search(
+        r"\\b(kim kaliyor|kim konakliyor|kim var|hangi misafir|misafirler kim)\\b",
         text,
-    )
-    if not occupancy_question:
+    ):
         return None
 
     room_match = re.search(
-        r"\boda\s*(?:(?:no|numara(?:si)?)\s*)?[:#]?\s*(\d{1,3}[a-z]?)\b"
-        r"|\b(\d{1,3}[a-z]?)(?:\s*['’]?\s*(?:te|ta|de|da))?\b"
-        r"|\b(\d{1,3}[a-z]?)\s+numarada\b"
-        r"|\b(\d{1,3}[a-z]?)\s+numarali\s+oda\b",
+        r"\\boda\\s*(?:(?:no|numara(?:si)?)\\s*)?[:#]?\\s*(\\d{1,3}[a-z]?)\\b"
+        r"|\\b(\\d{1,3}[a-z]?)(?:\\s*['’]?\\s*(?:te|ta|de|da))?\\b"
+        r"|\\b(\\d{1,3}[a-z]?)\\s+numarada\\b"
+        r"|\\b(\\d{1,3}[a-z]?)\\s+numarali\\s+oda\\b",
         text,
     )
     if not room_match:
@@ -147,55 +146,85 @@ def _room_occupants_reply(message):
             "number": room_number,
         }
 
-    reservations = list(
-        Reservation.objects.filter(
-            status=Reservation.Status.CHECKED_IN,
-            room_plans__room=room,
-            room_plans__status=ReservationRoomPlan.Status.CHECKED_IN,
-        ).distinct().prefetch_related("guests")
+    plans = list(
+        ReservationRoomPlan.objects.filter(room=room)
+        .select_related("reservation")
+        .prefetch_related("reservation__guests")
     )
-    legacy_reservations = Reservation.objects.filter(
-        status=Reservation.Status.CHECKED_IN,
-        room=room,
-        room_plans__isnull=True,
-    ).prefetch_related("guests")
-    reservations.extend(legacy_reservations)
+    categories = {"inside": [], "departed": [], "upcoming": []}
+    planned_reservation_ids = set()
 
-    if not reservations:
-        return _("Oda %(number)s şu anda check-in yapılmış görünmüyor.") % {
-            "number": room.number,
-        }
-
-    names = []
-    seen = set()
-    for reservation in reservations:
+    def guest_names(reservation):
         guests = list(reservation.guests.all())
-        if guests:
-            for guest in guests:
-                name = f"{guest.first_name} {guest.last_name}".strip()
-                key = normalize_message(name)
-                if name and key not in seen:
-                    names.append(name)
-                    seen.add(key)
-        else:
-            name = reservation.guest_name.strip()
-            key = normalize_message(name)
-            if name and key not in seen:
-                names.append(name)
-                seen.add(key)
+        names = [
+            f"{guest.first_name} {guest.last_name}".strip()
+            for guest in guests
+            if f"{guest.first_name} {guest.last_name}".strip()
+        ]
+        if not names and reservation.guest_name.strip():
+            names = [reservation.guest_name.strip()]
+        return list(dict.fromkeys(names))
 
-    if not names:
-        return _("Oda %(number)s için kayıtlı misafir adı bulunamadı.") % {
-            "number": room.number,
-        }
-    return _("Oda %(number)s'de konaklayan misafirler: %(names)s") % {
-        "number": room.number,
-        "names": ", ".join(names),
-    }
+    def add(category, reservation):
+        names = guest_names(reservation)
+        label = ", ".join(names) if names else _("Misafir adı girilmemiş")
+        item = f"{label} ({reservation.check_in:%d.%m.%Y}–{reservation.check_out:%d.%m.%Y})"
+        if item not in categories[category]:
+            categories[category].append(item)
 
+    for plan in plans:
+        reservation = plan.reservation
+        planned_reservation_ids.add(reservation.pk)
+        if plan.status == ReservationRoomPlan.Status.CHECKED_IN:
+            add("inside", reservation)
+        elif (
+            plan.status == ReservationRoomPlan.Status.CHECKED_OUT
+            and reservation.check_out == business_date
+        ):
+            add("departed", reservation)
+        elif (
+            plan.status == ReservationRoomPlan.Status.RESERVED
+            and reservation.check_in >= business_date
+            and reservation.status != Reservation.Status.CANCELLED
+            and not reservation.no_show
+        ):
+            add("upcoming", reservation)
 
+    # Older single-room reservations may not have a ReservationRoomPlan.
+    legacy = (
+        Reservation.objects.filter(room=room, room_plans__isnull=True)
+        .prefetch_related("guests")
+    )
+    for reservation in legacy:
+        if reservation.status == Reservation.Status.CHECKED_IN:
+            add("inside", reservation)
+        elif (
+            reservation.status == Reservation.Status.CHECKED_OUT
+            and reservation.check_out == business_date
+        ):
+            add("departed", reservation)
+        elif (
+            reservation.status == Reservation.Status.RESERVED
+            and reservation.check_in >= business_date
+            and not reservation.no_show
+        ):
+            add("upcoming", reservation)
+
+    lines = [
+        _("Oda %(number)s") % {"number": room.number},
+        _("İçerideki: %(items)s") % {
+            "items": " | ".join(categories["inside"]) if categories["inside"] else _("Yok")
+        },
+        _("Çıkan: %(items)s") % {
+            "items": " | ".join(categories["departed"]) if categories["departed"] else _("Yok")
+        },
+        _("Gelecek: %(items)s") % {
+            "items": " | ".join(categories["upcoming"]) if categories["upcoming"] else _("Yok")
+        },
+    ]
+    return "\\n\\n".join(lines)
 def process_ai_message(message, session, business_date):
-    occupancy_reply = _room_occupants_reply(message)
+    occupancy_reply = _room_occupants_reply(message, business_date)
     if occupancy_reply is not None:
         return occupancy_reply
 
