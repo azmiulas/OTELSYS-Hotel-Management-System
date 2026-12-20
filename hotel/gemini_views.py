@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_protect
 
-from .gemini_service import GeminiUnavailable, ask_gemini, build_night_audit_context
+from .gemini_service import (\n    GeminiUnavailable, ask_gemini, build_night_audit_context,\n    availability_query_requested, parse_availability_request, answer_availability_request,\n)
 from .night_audit import audit_snapshot, current_business_day
 from .models import Reservation
 
@@ -31,6 +31,27 @@ def gemini_chat(request):
     message = payload.get("message", "")
     if not isinstance(message, str) or not message.strip() or len(message) > 4000:
         return JsonResponse({"error": "Mesaj 1–4000 karakter olmalıdır."}, status=400)
+
+    if availability_query_requested(message):
+        try:
+            availability_context = parse_availability_request(message.strip())
+            answer = answer_availability_request(
+                message.strip(), availability_context=availability_context,
+            )
+        except GeminiUnavailable as exc:
+            return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+        except Exception:
+            logger.exception("Gemini OTELSYS müsaitlik sorgusu başarısız")
+            return JsonResponse(
+                {"ok": False, "error": "Rezervasyon müsaitlik bilgileri okunamadı. Lütfen tekrar deneyin."},
+                status=503,
+            )
+        return JsonResponse({
+            "ok": True,
+            "provider": "gemini",
+            "mode": "reservation_availability",
+            "answer": answer,
+        })
 
     try:
         day = current_business_day()
