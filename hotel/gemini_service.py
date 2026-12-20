@@ -336,6 +336,8 @@ def parse_availability_request(message):
         raise GeminiUnavailable("Oda ve kişi adetleri geçerli tam sayılar olmalıdır.")
     if room_count < 1 or room_count > 50 or adults + children < 1 or adults + children > 200:
         raise GeminiUnavailable("Oda veya kişi sayısı geçerli aralıkta değil.")
+    if not isinstance(data.get("room_count_assumed"), bool):
+        raise GeminiUnavailable("Oda sayısı bilgisi doğrulanamadı.")
 
     room_type = str(data.get("room_type") or "").strip().upper()
     known_types = set(Room.objects.values_list("room_type", flat=True).distinct())
@@ -412,11 +414,12 @@ def answer_availability_request(message, *, availability_context):
         "kişi kapasitesinin doğrulanmadığını ve oda kapasitesi alanı bulunmadığını belirt. "
         "Fiyat, müsaitlik garantisi veya oda kapasitesi uydurma. Kayıt değiştirme veya rezervasyon oluşturma."
     )
-    return ask_gemini(
-        message,
-        system_instruction=instruction,
-        audit_context=availability_context,
+    prompt = (
+        "KULLANICI SORUSU:\\n" + message
+        + "\\n\\nOTELSYS REZERVASYON MÜSAİTLİK KAYITLARI (salt okunur):\\n"
+        + json.dumps(availability_context, ensure_ascii=False)
     )
+    return ask_gemini(prompt, system_instruction=instruction)
 
 def ask_gemini(message, *, system_instruction=None, audit_context=None, response_schema=None):
     api_key = settings.GEMINI_API_KEY.strip()
