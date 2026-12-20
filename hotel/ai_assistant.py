@@ -8,7 +8,7 @@ from django.conf import settings
 from django.utils.translation import gettext as _
 
 from .help_agent import _availability_reply, _room_move_request, normalize_message, process_message
-from .models import Reservation, Room
+from .models import Reservation, ReservationActivityLog, Room
 from .room_inventory import ROOM_TYPE_RANKS
 
 
@@ -194,6 +194,31 @@ def _room_occupants_reply(room_number, business_date):
         lines.append(
             "%s: %s" % (label, "; ".join(groups[status]) if groups[status] else _("Yok"))
         )
+    # Show room moves made on the queried business day. The immutable activity
+    # log stores the old room in old_value and the new room in new_value.
+    from django.db.models import Q
+
+    moves = ReservationActivityLog.objects.filter(
+        activity_code="room_changed",
+        created_at__date=business_date,
+    ).filter(
+        Q(old_value=room.number) | Q(new_value=room.number) | Q(room_number=room.number)
+    ).order_by("created_at", "pk")
+    move_lines = []
+    for move in moves:
+        old_room = (move.old_value or "").strip()
+        new_room = (move.new_value or "").strip()
+        if old_room and new_room and old_room != new_room:
+            guest_label = move.description.strip()
+            move_lines.append(
+                _("%(old)s → %(new)s%(guest)s") % {
+                    "old": old_room,
+                    "new": new_room,
+                    "guest": f" · {guest_label}" if guest_label else "",
+                }
+            )
+    if move_lines:
+        lines.append(_("Oda Değişiklikleri: ") + "; ".join(move_lines))
     return "\\n".join(lines)
 
 def process_ai_message(message, session, business_date):
