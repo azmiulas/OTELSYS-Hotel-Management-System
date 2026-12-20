@@ -39,6 +39,32 @@
     .gemini-enabled-item{display:block;text-decoration:none;background:#fff;border-color:#c8d4ff;color:#273c87;cursor:pointer}.gemini-enabled-item strong{color:#273c87}
     .gemini-dialog-note{margin:14px 2px 0;color:#6d7892;font-size:12px;line-height:1.5}
     @media(max-width:700px){.topbar{gap:6px}.gemini-launch{flex:0 0 38px;width:38px;height:38px;min-width:38px;margin-left:auto;padding:0;justify-content:center;gap:0;border-radius:50%;font-size:0}.gemini-launch .gemini-spark{font-size:19px}.gemini-launch .gemini-dot{display:none}.account{min-width:0;flex:1}.business-day-label{white-space:nowrap;font-size:11px}.gemini-dialog-inner{padding:16px}.gemini-disabled-list{grid-template-columns:1fr 1fr}}
+
+    .gemini-beta-inner{padding:22px}
+    .gemini-beta-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .gemini-beta-brand{display:flex;align-items:center;gap:10px;min-width:0}
+    .gemini-beta-brand>span:first-child{font-size:25px;color:#6d5ce8}
+    .gemini-beta-brand>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+    .gemini-beta-brand strong{font-size:20px;font-weight:800}
+    .gemini-beta-brand small{font-size:13px;color:#68738a}
+    .gemini-beta-pill{padding:4px 9px;border-radius:999px;background:#e9e8ff;color:#6256d8;font-size:11px;font-weight:700}
+    .gemini-beta-status{display:flex;align-items:center;gap:10px;margin:14px 0;padding:12px 14px;border-radius:15px;background:#eef3ff;color:#26344d}
+    .gemini-beta-status>div{display:flex;flex-direction:column;gap:2px;flex:1}
+    .gemini-beta-status small{color:#68738a;font-size:12px}
+    .gemini-beta-bolt{font-size:22px;color:#416fe8}
+    .gemini-beta-normal{padding:5px 9px;border-radius:20px;background:#dcf7e7;color:#18834b;font-size:12px;font-weight:700}
+    .gemini-beta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+    .gemini-beta-card{display:flex;align-items:center;gap:14px;min-width:0;min-height:112px;padding:16px;border:1px solid #cbd5ea;border-radius:20px;background:#fff;color:#273c87;text-decoration:none}
+    .gemini-beta-card strong{display:block;font-size:17px;line-height:1.25}
+    .gemini-beta-card small{display:block;margin-top:5px;color:#68738a;font-size:13px;line-height:1.35}
+    .gemini-beta-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:16px;background:#f0f0ff;color:#6555df}
+    .gemini-beta-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+    .gemini-beta-ask{display:flex;align-items:center;gap:8px;margin-top:18px;padding:7px 7px 7px 13px;border:1.5px solid #bcb2ff;border-radius:16px;background:#fff}
+    .gemini-beta-ask input{flex:1;min-width:0;border:0;outline:0;padding:10px 2px;background:transparent;color:#26344d;font:inherit;font-size:14px}
+    .gemini-beta-ask input::placeholder{color:#7b8497}
+    .gemini-beta-ask button{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:0;border-radius:12px;background:#6d5ce8;color:#fff;font-size:22px;cursor:pointer}
+    .gemini-beta-note{margin:8px 4px 0;color:#68738a;font-size:12px}
+    @media(max-width:700px){.gemini-beta-inner{padding:18px}.gemini-beta-brand strong{font-size:17px}.gemini-beta-brand small{font-size:11px}.gemini-beta-grid{grid-template-columns:1fr;gap:10px}.gemini-beta-card{min-height:88px;padding:13px}.gemini-beta-card strong{font-size:16px}.gemini-beta-card small{font-size:12px}.gemini-beta-ask{margin-top:16px}.gemini-dialog{max-height:88dvh}}
   </style>
   <dialog class="gemini-dialog gemini-beta-dialog" id="otelsys-gemini-dialog" aria-labelledby="otelsys-gemini-title">
     <div class="gemini-beta-inner">
@@ -49,11 +75,7 @@
       <div class="gemini-beta-status"><span class="gemini-beta-bolt">ϟ</span><div><strong>Gemini asistanı</strong><small>OTELSYS destek paneli · Yenileme aralığı: 10 sn</small></div><span class="gemini-beta-normal">Hazır</span></div>
       <div class="gemini-beta-grid">
         <a class="gemini-beta-card" href="{% url 'night_audit' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="9" y="10" width="30" height="29" rx="4"/><path d="M16 6v8m16-8v8M9 19h30M17 25h3m7 0h3m-13 7h3m7 0h3"/></svg></span><strong>Gün Sonu Desteği</strong><small>Kapanış kuralları, kontroller ve hata analizi</small></a>
-        <div class="gemini-beta-card is-disabled" aria-disabled="true"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 34a16 16 0 1 1 32 0"/><path d="M24 24 34 15"/><path d="M12 34h24"/></svg></span><strong>Sistem Performansı</strong><small>Gecikme, yanıt süresi, yük durumu</small></div>
-        <a class="gemini-beta-card" href="{% url 'reservation_plan' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><ellipse cx="24" cy="11" rx="15" ry="6"/><path d="M9 11v26c0 3 7 6 15 6s15-3 15-6V11M9 24c0 3 7 6 15 6s15-3 15-6"/></svg></span><strong>Oda / Rezervasyon</strong><small>Müsaitlik ve rezervasyon soruları</small></a>
-        <div class="gemini-beta-card is-disabled" aria-disabled="true"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M12 35h25a8 8 0 0 0 1-16 14 14 0 0 0-27-2 9 9 0 0 0 1 18Z"/></svg></span><strong>Render &amp; Bağlantı</strong><small>Açılış gecikmesi, uyku modu, çözüm yolları</small></div>
-        <div class="gemini-beta-card is-disabled" aria-disabled="true"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="7"/><path d="M24 5v5m0 28v5M5 24h5m28 0h5M10.6 10.6l3.6 3.6m19.6 19.6 3.6 3.6m0-26.8-3.6 3.6m-19.6 19.6-3.6 3.6"/><path d="m18 7 2-3h8l2 3 4 2 4-1 4 7-3 4v4l3 4-4 7-5-1-4 2-2 4h-8l-2-4-4-2-5 1-4-7 3-4v-4l-3-4 4-7 5 1z" opacity=".0"/></svg></span><strong>Yenileme (Oda Ekranı)</strong><small>Otomatik yenileme, donma ve optimizasyon</small></div>
-        <div class="gemini-beta-card is-disabled" aria-disabled="true"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="18"/><path d="M19 18a5 5 0 1 1 8 4c-2 1-3 2-3 5m0 6h.01"/></svg></span><strong>Genel Yardım</strong><small>OTELSYS kullanımı, iş kuralları ve ipuçları</small></div>
+        <a class="gemini-beta-card" href="{% url 'reservation_plan' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="9" y="9" width="30" height="30" rx="4"/><path d="M16 16h16v16H16z"/></svg></span><strong>Oda / Rezervasyon</strong><small>Müsaitlik ve rezervasyon soruları</small></a>
       </div>
       <form class="gemini-beta-ask" data-gemini-ask-form>
         <input type="text" data-gemini-ask-input placeholder="Sorunuzu yazın… (örn. “Sayfalar neden geç açılıyor?”)" aria-label="Gemini'ye soru yazın" autocomplete="off">
