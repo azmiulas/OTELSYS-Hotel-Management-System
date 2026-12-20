@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from .models import Reservation, ReservationNightlyRate, Room, RoomDateLock
+from .models import Reservation, ReservationActivityLog, ReservationNightlyRate, Room, RoomDateLock
 from .night_audit import lock_business_day
 from .room_inventory import (
     ACTIVE_STATUSES, ROOM_TYPE_RANKS, availability_options, room_available_for_stay, tariff_schedule,
@@ -483,9 +483,22 @@ def confirm_pending_action(pending, decision="confirm"):
             elif decision not in ("confirm", "confirm_paid"):
                 return _("Oda değişikliği onayı geçersiz; işlem yapılmadı.")
 
+            previous_room = reservation.room
             reservation.room = target_room
             reservation.room_type = target_room.room_type
             reservation.save(update_fields=["room", "room_type", "price"])
+            if previous_room is not None and previous_room.pk != target_room.pk:
+                ReservationActivityLog.objects.create(
+                    reservation=reservation,
+                    reservation_number=reservation.reservation_id,
+                    room=target_room,
+                    room_number=target_room.number,
+                    activity_code="room_changed",
+                    description=reservation.guest_name,
+                    old_value=previous_room.number,
+                    new_value=target_room.number,
+                    reason=_("Gemini asistanı üzerinden onaylı oda değişikliği"),
+                )
             if difference is not None and difference > 0:
                 if decision == "confirm_paid":
                     return (
