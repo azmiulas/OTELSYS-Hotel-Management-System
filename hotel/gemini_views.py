@@ -413,8 +413,9 @@ def _staff_operational_answer(message, request):
         rows = _staff_missing_guest_rooms(day)
         if not rows:
             return "Bugün check-in yapan odalarda eksik misafir kaydı görünmüyor."
-        return "Bugün eksik misafir kaydı olan odalar: " + ", ".join(
-            f"{room} ({registered}/{expected} kişi)" for room, registered, expected in rows
+        return "Bugün eksik misafir bulunan odalar: " + "; ".join(
+            f"Oda {room}: {registered}/{expected} kişi kayıtlı, {expected - registered} kişi eksik"
+            for room, registered, expected in rows
         ) + "."
 
     if any(term in normalized for term in (
