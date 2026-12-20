@@ -177,10 +177,10 @@ def _staff_room_lookup(message, request):
         if not room:
             return "Bu oda numarasını OTELSYS oda listesinde bulamadım."
         names = _room_guest_names(room, current_business_day().date)
-        return (
-            f"Oda {room.number}: " + ", ".join(names) + "."
-            if names else f"Oda {room.number} için bugün aktif misafir kaydı bulunmuyor."
-        )
+        room_status = answer_room_status_request(room.number)
+        if names:
+            return f"Oda {room.number}: Şu anda konaklayan misafir(ler): " + ", ".join(names) + ". " + room_status
+        return room_status
 
     guest_match = re.search(
         r"\b([a-z0-9]+)\s+(?:hangi|nerede)\s+odada\s+(?:kaliyor|konakliyor)\b",
