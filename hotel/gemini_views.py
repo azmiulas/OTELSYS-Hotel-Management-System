@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_protect
+from django.utils import timezone
 
 from .gemini_service import (
     GeminiUnavailable, ask_gemini, build_night_audit_context,
@@ -19,7 +20,7 @@ from .gemini_service import (
     extract_room_number, answer_room_status_request,
 )
 from .night_audit import audit_snapshot, current_business_day
-from .models import Guest, Reservation, ReservationRoomPlan, Room
+from .models import Guest, Reservation, ReservationRoomPlan, ReservationActivityLog, Room, WorkOrder
 from .room_inventory import room_available_for_stay
 from .night_audit import reservation_balance, room_plan_balance
 
@@ -430,9 +431,90 @@ def _staff_walkin_flow(message, request):
     request.session.pop("gemini_walkin_flow", None)
     return None
 
+
+def _staff_shift_handover_report():
+    """Build a read-only, database-grounded handover report for any shift."""
+    day = current_business_day().date
+    notes = []
+
+    # Recently recorded operational activity is the available logbook source.
+    since = timezone.now() - timedelta(hours=24)
+    activity = ReservationActivityLog.objects.filter(
+        created_at__gte=since,
+    ).order_by("-created_at", "-pk")[:20]
+    for item in activity:
+        detail = item.description or item.reason or item.activity_code
+        if detail:
+            place = f"Oda {item.room_number}" if item.room_number else ""
+            reservation = f"Rez. {item.reservation_number}" if item.reservation_number else ""
+            prefix = " · ".join(part for part in (place, reservation) if part)
+            stamp = timezone.localtime(item.created_at).strftime("%d.%m %H:%M")
+            notes.append(f"{stamp} {prefix + ': ' if prefix else ''}{detail}".strip())
+
+    # Outstanding work orders remain follow-up items until explicitly completed.
+    for item in WorkOrder.objects.filter(completed=False).select_related("room").order_by(
+        "-priority", "start_date", "pk"
+    )[:30]:
+        detail = item.description or item.work_type or item.service_status
+        notes.append(
+            f"Oda {item.room.number} · {item.department or 'Operasyon'} · "
+            f"{item.priority}: {detail} (İş emri #{item.pk}, tamamlanmadı)"
+        )
+
+    # Guests whose planned departure date has arrived or passed still require
+    # an explicit checkout/extension decision; date alone never checks them out.
+    departures = Reservation.objects.filter(
+        status=Reservation.Status.CHECKED_IN,
+        check_out__lte=day,
+    ).select_related("room").order_by("check_out", "pk")[:40]
+    for reservation in departures:
+        room = reservation.room.number if reservation.room_id else "Atanmamış"
+        overdue = reservation.check_out < day
+        label = "gecikmiş çıkış" if overdue else "bugün çıkış"
+        notes.append(
+            f"⚠️ Oda {room} · {reservation.guest_name} · {label} "
+            f"({reservation.check_out:%d.%m.%Y}); çıkış mı uzatma mı teyit edilmeli."
+        )
+
+    # Positive balances are surfaced as follow-up, but never treated as a
+    # checkout blocker: OTELSYS carries unpaid balances forward.
+    for room, balance in _staff_unpaid_rooms(day):
+        notes.append(f"⚠️ Oda {room} · Ödenmemiş bakiye: {balance}; folyo/ödeme takibi yapılmalı.")
+
+    dirty_rooms = list(Room.objects.filter(
+        housekeeping_status=Room.HousekeepingStatus.DIRTY,
+    ).values_list("number", flat=True)[:50])
+    dnd_rooms = list(Room.objects.filter(
+        housekeeping_status=Room.HousekeepingStatus.DND,
+    ).values_list("number", flat=True)[:50])
+    if dirty_rooms:
+        notes.append("Temizlik bekleyen odalar: " + ", ".join(dirty_rooms) + ".")
+    if dnd_rooms:
+        notes.append("DND işaretli odalar: " + ", ".join(dnd_rooms) + ".")
+
+    # Preserve order while avoiding duplicate lines from overlapping sources.
+    unique_notes = list(dict.fromkeys(note for note in notes if note))
+    if not unique_notes:
+        unique_notes = ["Kayıtlarda son 24 saatte açık işlem, takip gerektiren çıkış/ödeme veya bekleyen iş emri görünmüyor."]
+    return "SHIFT HANDOVER\n\n" + "\n\n".join(f"- {note}" for note in unique_notes)
+
+
+def _is_shift_handover_request(normalized):
+    tokens = set(normalized.split())
+    return bool(tokens.intersection({"handover", "logbook", "takip"})) or any(
+        phrase in normalized for phrase in (
+            "shift handover", "vardiya devir", "vardiya notu",
+            "onceki vardiya", "onceki vardiyadan", "devir raporu",
+            "takip edilmesi gereken", "takip edilecekler",
+        )
+    )
+
+
 def _staff_operational_answer(message, request):
     normalized = _reservation_search_text(message)
     day = current_business_day().date
+    if _is_shift_handover_request(normalized):
+        return _staff_shift_handover_report()
     room_answer = _staff_room_lookup(message, request)
     if room_answer is not None:
         return room_answer
