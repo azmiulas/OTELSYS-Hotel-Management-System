@@ -227,8 +227,13 @@ def _staff_room_lookup(message, request):
                 and (plan.effective_check_in is None or plan.effective_check_in <= today)
                 and (plan.effective_check_out is None or today < plan.effective_check_out)
             )
+            # A direct Guest.room assignment is an explicit guest-to-room
+            # link. It remains usable when the parent reservation has room
+            # plans whose individual status has not been synchronized yet.
             legacy_is_active = bool(
-                not plan and guest.reservation.status == Reservation.Status.CHECKED_IN
+                guest.reservation.status == Reservation.Status.CHECKED_IN
+                and guest.reservation.check_in <= today < guest.reservation.check_out
+                and (not plan or guest.room_id)
             )
             if first_score >= 0.72 and surname_score >= 0.72 and room and (
                 plan_is_active or legacy_is_active
@@ -477,6 +482,29 @@ def gemini_chat(request):
             "ok": True, "mode": "reservation_lookup", "lookup_step": "name",
             "answer": "Elbette, kontrol edelim. İsim Soyisim alabilir miyim?",
             "lookup_state": {"step": "name"},
+        })
+
+    # Routine conversational turns should not pay the latency cost of an
+    # external model request.
+    if normalized_message in {
+        "merhaba", "selam", "gunaydin", "iyi gunler", "iyi aksamlar",
+        "iyi geceler", "tesekkurler", "tesekkur ederim", "sag ol", "sagol",
+    }:
+        replies = {
+            "merhaba": "Merhaba! Nasıl yardımcı olayım?",
+            "selam": "Selam! Nasıl yardımcı olayım?",
+            "gunaydin": "Günaydın! Nasıl yardımcı olayım?",
+            "iyi gunler": "İyi günler! Nasıl yardımcı olayım?",
+            "iyi aksamlar": "İyi akşamlar! Nasıl yardımcı olayım?",
+            "iyi geceler": "İyi geceler!",
+            "tesekkurler": "Rica ederim.",
+            "tesekkur ederim": "Rica ederim.",
+            "sag ol": "Her zaman. Başka nasıl yardımcı olayım?",
+            "sagol": "Her zaman. Başka nasıl yardımcı olayım?",
+        }
+        return JsonResponse({
+            "ok": True, "provider": "otelsys", "mode": "smalltalk",
+            "answer": replies[normalized_message],
         })
 
     try:
