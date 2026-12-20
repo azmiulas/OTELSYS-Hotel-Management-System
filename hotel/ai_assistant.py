@@ -8,7 +8,7 @@ from django.conf import settings
 from django.utils.translation import gettext as _
 
 from .help_agent import _availability_reply, _room_move_request, normalize_message, process_message
-from .models import Reservation
+from .models import Reservation, ReservationRoomPlan, Room
 from .room_inventory import ROOM_TYPE_RANKS
 
 
@@ -120,7 +120,85 @@ def _mentioned_identifier(value, message, max_length):
     return value
 
 
+
+def _room_occupants_reply(message):
+    """Answer room-occupancy questions from current OTELSYS records, not Gemini guesses."""
+    text = normalize_message(message)
+    occupancy_question = re.search(
+        r"\b(kim kaliyor|kim konakliyor|kim var|hangi misafir|misafirler kim)\b",
+        text,
+    )
+    if not occupancy_question:
+        return None
+
+    room_match = re.search(
+        r"\boda\s*(?:(?:no|numara(?:si)?)\s*)?[:#]?\s*(\d{1,3}[a-z]?)\b"
+        r"|\b(\d{1,3}[a-z]?)(?:\s*['’]?\s*(?:te|ta|de|da))?\b"
+        r"|\b(\d{1,3}[a-z]?)\s+numarada\b"
+        r"|\b(\d{1,3}[a-z]?)\s+numarali\s+oda\b",
+        text,
+    )
+    if not room_match:
+        return _("Hangi oda numarasını kontrol edeyim?")
+    room_number = next((value for value in room_match.groups() if value), None)
+    room = Room.objects.filter(number__iexact=room_number).first()
+    if room is None:
+        return _("%(number)s numaralı oda OTELSYS kayıtlarında bulunamadı.") % {
+            "number": room_number,
+        }
+
+    reservations = list(
+        Reservation.objects.filter(
+            status=Reservation.Status.CHECKED_IN,
+            room_plans__room=room,
+            room_plans__status=ReservationRoomPlan.Status.CHECKED_IN,
+        ).distinct().prefetch_related("guests")
+    )
+    legacy_reservations = Reservation.objects.filter(
+        status=Reservation.Status.CHECKED_IN,
+        room=room,
+        room_plans__isnull=True,
+    ).prefetch_related("guests")
+    reservations.extend(legacy_reservations)
+
+    if not reservations:
+        return _("Oda %(number)s şu anda check-in yapılmış görünmüyor.") % {
+            "number": room.number,
+        }
+
+    names = []
+    seen = set()
+    for reservation in reservations:
+        guests = list(reservation.guests.all())
+        if guests:
+            for guest in guests:
+                name = f"{guest.first_name} {guest.last_name}".strip()
+                key = normalize_message(name)
+                if name and key not in seen:
+                    names.append(name)
+                    seen.add(key)
+        else:
+            name = reservation.guest_name.strip()
+            key = normalize_message(name)
+            if name and key not in seen:
+                names.append(name)
+                seen.add(key)
+
+    if not names:
+        return _("Oda %(number)s için kayıtlı misafir adı bulunamadı.") % {
+            "number": room.number,
+        }
+    return _("Oda %(number)s'de konaklayan misafirler: %(names)s") % {
+        "number": room.number,
+        "names": ", ".join(names),
+    }
+
+
 def process_ai_message(message, session, business_date):
+    occupancy_reply = _room_occupants_reply(message)
+    if occupancy_reply is not None:
+        return occupancy_reply
+
     result = interpret_message(message, business_date)
     intent = result["intent"]
     reservation_id = _mentioned_identifier(result.get("reservation_id"), message, 30)

@@ -243,6 +243,68 @@ class AssistantAITests(TestCase):
                 self.assertNotContains(response, "do-not-show")
                 self.assertNotIn("help_agent_pending", self.client.session)
 
+    def test_room_occupancy_question_returns_all_registered_guests_without_calling_gemini(self):
+        room = self.room
+        reservation = Reservation.objects.create(
+            reservation_id="OCC-105",
+            guest_first_name="Hicran",
+            guest_last_name="Ulas",
+            room=room,
+            room_type="STD",
+            check_in=date(2030, 1, 1),
+            check_out=date(2030, 1, 5),
+            status=Reservation.Status.CHECKED_IN,
+        )
+        ReservationRoomPlan.objects.create(
+            reservation=reservation,
+            room=room,
+            room_type="STD",
+            status=ReservationRoomPlan.Status.CHECKED_IN,
+        )
+        guest_defaults = {
+            "reservation": reservation,
+            "citizenship": Guest.Citizenship.FOREIGN,
+            "nationality": "DEU",
+            "document_type": "Passport",
+            "title": "Ms",
+            "birth_date": date(1990, 1, 1),
+            "marital_status": "Single",
+            "gender": "Female",
+        }
+        Guest.objects.create(
+            **guest_defaults, document_number="OCC-GUEST-1",
+            first_name="Hicran", last_name="Ulas",
+        )
+        Guest.objects.create(
+            **guest_defaults, document_number="OCC-GUEST-2",
+            first_name="Mina", last_name="Kaya",
+        )
+
+        with patch("hotel.ai_assistant.interpret_message", side_effect=AssertionError("Gemini must not be called")):
+            reply = process_ai_message("100A'da kim kaliyor", {}, date(2030, 1, 2))
+
+        self.assertIn(f"Oda {room.number}", reply)
+        self.assertIn("Hicran Ulas", reply)
+        self.assertIn("Mina Kaya", reply)
+
+    def test_room_occupancy_question_uses_reservation_holder_when_guest_cards_are_missing(self):
+        room = Room.objects.get(number="100B")
+        Reservation.objects.create(
+            reservation_id="OCC-106",
+            guest_first_name="Deniz",
+            guest_last_name="Yilmaz",
+            room=room,
+            room_type="STD",
+            check_in=date(2030, 1, 1),
+            check_out=date(2030, 1, 5),
+            status=Reservation.Status.CHECKED_IN,
+        )
+
+        with patch("hotel.ai_assistant.interpret_message", side_effect=AssertionError("Gemini must not be called")):
+            reply = process_ai_message("100B'de kim kaliyor", {}, date(2030, 1, 2))
+
+        self.assertIn("Deniz Yilmaz", reply)
+
     def test_malformed_provider_output_is_rejected(self):
         malformed = {**self.result, "status": ["clean"]}
         with patch("hotel.ai_assistant.urlopen", return_value=self.response(malformed)):
