@@ -22,7 +22,6 @@
   <style>
 
   </style>
-  {% if not modal %}
   <div class="workspace-navigation" id="workspace-drawer" aria-label="{% translate 'Ana menü' %}">
     <div class="workspace-inner">
     <div class="drawer-heading"><strong>OTELSYS</strong><button type="button" aria-label="{% translate 'Menüyü kapat' %}" data-drawer-close>×</button></div>
@@ -86,7 +85,6 @@
     <div class="drawer-account"><span>{{ request.user.get_username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış yap" %}</button></form></div>
     </div>
   </div>
-  {% endif %}
   <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'room_invoice' %} invoice-page{% elif request.resolver_match.url_name == 'room_block' %} room-block-page{% elif request.resolver_match.url_name == 'room_transfer' %} room-transfer-page{% elif request.resolver_match.url_name == 'reservation_day_list' %} reservation-day-main{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' or request.resolver_match.url_name == 'reservation_edit' %} reservation-entry-page{% elif request.resolver_match.url_name == 'guests_dashboard' %} guests-page{% endif %}">
     {% if messages %}
       <div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>
