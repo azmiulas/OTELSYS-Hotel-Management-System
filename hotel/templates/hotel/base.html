@@ -125,7 +125,7 @@
   <dialog class="gemini-dialog" id="otelsys-gemini-dialog" aria-labelledby="otelsys-gemini-title">
     <div class="gemini-beta-inner">
       <div class="gemini-beta-head">
-        <div class="gemini-beta-brand"><span aria-hidden="true">✦</span><div><strong id="otelsys-gemini-title">OTELSYS Gemini Asistanı</strong><small>Sistem analizi, gecikmeler, performans ve Gün Sonu desteği</small></div><span class="gemini-beta-pill">Beta</span></div>
+        <div class="gemini-beta-brand"><span aria-hidden="true">✦</span><div><strong id="otelsys-gemini-title">OTELSYS Gemini Asistanı</strong><small>Gün Sonu ve rezervasyon müsaitlik desteği</small></div><span class="gemini-beta-pill">Beta</span></div>
         <button class="gemini-dialog-close" type="button" data-gemini-close aria-label="{% translate 'Kapat' %}">×</button>
       </div>
       <div class="gemini-question-slot">
@@ -137,12 +137,12 @@
       <div class="gemini-beta-conversation" data-gemini-conversation aria-live="polite"></div>
       <p class="gemini-beta-note" data-gemini-ask-note role="status" hidden></p>
       <div class="gemini-beta-grid">
-        <a class="gemini-beta-card" href="{% url 'rooms' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><path d="M7 35V25a17 17 0 0 1 34 0v10M4 35h40M12 35v5m24-5v5M17 24l5 5 10-11"/></svg></span><strong>Sistem Performansı</strong><small>Gecikme, yanıt süresi, yük durumu</small></a>
+        <div class="gemini-beta-card is-disabled" aria-disabled="true"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><path d="M7 35V25a17 17 0 0 1 34 0v10M4 35h40M12 35v5m24-5v5M17 24l5 5 10-11"/></svg></span><strong>Sistem Performansı</strong><small>Gecikme, yanıt süresi, yük durumu</small></div>
         <a class="gemini-beta-card" href="{% url 'night_audit' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><rect x="9" y="9" width="30" height="31" rx="4"/><path d="M16 5v9m16-9v9M9 18h30M17 25h3m7 0h3m-13 7h3m7 0h3"/></svg></span><strong>Gün Sonu Desteği</strong><small>Kapanış kuralları, kontroller, hata analizi</small></a>
-        <a class="gemini-beta-card" href="{% url 'reservation_plan' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="10" rx="15" ry="6"/><path d="M9 10v13c0 3.3 6.7 6 15 6s15-2.7 15-6V10M9 23v13c0 3.3 6.7 6 15 6s15-2.7 15-6V23"/></svg></span><strong>Oda / Rezervasyon</strong><small>Durum, tutarsızlık ve çözüm önerileri</small></a>
-        <a class="gemini-beta-card" href="{% url 'rooms' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><path d="M16 35h16a11 11 0 0 0 1-22 15 15 0 0 0-28 5 9 9 0 0 0 11 17z"/></svg></span><strong>Render &amp; Bağlantı</strong><small>Açılış gecikmesi, uyku modu, çözüm yolları</small></a>
-        <a class="gemini-beta-card" href="{% url 'rooms' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M24 13v11l8 5M7 8l5 5m29-5-5 5"/></svg></span><strong>Yenileme (Oda Ekranı)</strong><small>Otomatik yenileme, donma ve optimizasyon</small></a>
-        <a class="gemini-beta-card" href="{% url 'help_assistant' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M18 18a6 6 0 1 1 10 4.5c-3 2-4 3-4 6m0 6h.1"/></svg></span><strong>Genel Yardım</strong><small>OTELSYS kullanımı, iş kuralları ve ipuçları</small></a>
+        <a class="gemini-beta-card" href="#" data-gemini-quick-prompt="Giriş ve çıkış tarihlerinde 2 yetişkin ve 2 çocuk için 1 oda müsait mi?"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="10" rx="15" ry="6"/><path d="M9 10v13c0 3.3 6.7 6 15 6s15-2.7 15-6V10M9 23v13c0 3.3 6.7 6 15 6s15-2.7 15-6V23"/></svg></span><strong>Müsaitlik Sorgula</strong><small>Rezervasyon ekranındaki gerçek oda müsaitliği</small></a>
+        <div class="gemini-beta-card is-disabled" aria-disabled="true"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><path d="M16 35h16a11 11 0 0 0 1-22 15 15 0 0 0-28 5 9 9 0 0 0 11 17z"/></svg></span><strong>Render &amp; Bağlantı</strong><small>Açılış gecikmesi, uyku modu, çözüm yolları</small></div>
+        <div class="gemini-beta-card is-disabled" aria-disabled="true"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M24 13v11l8 5M7 8l5 5m29-5-5 5"/></svg></span><strong>Yenileme (Oda Ekranı)</strong><small>Otomatik yenileme, donma ve optimizasyon</small></div>
+        <div class="gemini-beta-card is-disabled" aria-disabled="true"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M18 18a6 6 0 1 1 10 4.5c-3 2-4 3-4 6m0 6h.1"/></svg></span><strong>Genel Yardım</strong><small>OTELSYS kullanımı, iş kuralları ve ipuçları</small></div>
       </div>
     </div>
   </dialog>
