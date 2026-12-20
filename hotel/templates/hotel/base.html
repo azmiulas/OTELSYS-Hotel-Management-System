@@ -19,12 +19,33 @@
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}?v=mobile-drawer-rebuild-20261219">
   <link rel="stylesheet" href="{% static 'hotel/navigation_redesign.css' %}?v=mobile-drawer-rebuild-20261219">
+  <style>
+    .gemini-launch{display:inline-flex;align-items:center;gap:8px;margin-left:14px;padding:9px 15px;border:1px solid #a99aff;border-radius:999px;background:linear-gradient(120deg,#f7f1ff,#eef3ff);color:#27345b;font-weight:700;box-shadow:0 3px 12px #7765df20;cursor:pointer;white-space:nowrap}
+    .gemini-launch .gemini-spark{font-size:20px;color:#7664f5}
+    .gemini-launch .gemini-dot{width:8px;height:8px;border-radius:50%;background:#25ad63}
+    .gemini-dialog{width:min(620px,calc(100% - 24px));max-height:min(82dvh,760px);padding:0;border:1px solid #c8b8ff;border-radius:26px;background:linear-gradient(145deg,#fbf7ff,#f1f5ff);color:#1d2945;box-shadow:0 24px 80px #101b3b55}
+    .gemini-dialog::backdrop{background:#11182c80;backdrop-filter:blur(5px)}
+    .gemini-dialog-inner{padding:20px}
+    .gemini-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .gemini-dialog-title{font-size:19px;font-weight:800}
+    .gemini-dialog-subtitle{margin:5px 0 18px;color:#65708a;font-size:13px}
+    .gemini-dialog-close{width:38px;height:38px;border:0;border-radius:50%;background:#fff;color:#33405c;font-size:25px;cursor:pointer}
+    .gemini-active-link{display:flex;align-items:center;gap:14px;padding:17px;border:1px solid #c8d4ff;border-radius:18px;background:#fff;color:#273c87;text-decoration:none;font-weight:750}
+    .gemini-active-link .gemini-link-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#eef0ff;color:#6557e8;font-size:23px}
+    .gemini-active-link small{display:block;margin-top:4px;color:#6d7892;font-weight:500}
+    .gemini-disabled-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+    .gemini-disabled-item{padding:11px 12px;border:1px solid #e1e4ee;border-radius:13px;background:#f4f5f9;color:#8a91a3;font-size:12px}
+    .gemini-disabled-item strong{display:block;margin-bottom:3px;color:#747d91;font-size:13px}
+    .gemini-dialog-note{margin:14px 2px 0;color:#6d7892;font-size:12px;line-height:1.5}
+    @media(max-width:700px){.topbar{gap:8px}.gemini-launch{margin-left:auto;padding:8px 11px;font-size:12px}.gemini-dialog-inner{padding:16px}.gemini-disabled-list{grid-template-columns:1fr 1fr}}
+  </style>
 </head>
 <body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" %} class="folio-view{% if modal %} folio-modal-view{% endif %}"{% elif request.resolver_match.url_name == "desk_folio_detail" %} class="folio-view desk-folio-view"{% elif request.resolver_match.url_name == "room_block" %} class="room-block-view"{% elif request.resolver_match.url_name == "check_in" or request.resolver_match.url_name == "room_plan_check_in" %} class="checkin-view{% if modal %} checkin-modal-view{% endif %}"{% elif request.resolver_match.url_name == "reservation_create" and request.GET.room %} class="walkin-view"{% elif request.resolver_match.url_name == "room_transfer" %} class="room-transfer-view"{% elif request.resolver_match.url_name == "night_audit" %} class="night-audit-view"{% elif request.resolver_match.url_name == "reservation_list" %} class="reservation-list-view"{% elif request.resolver_match.url_name == "reservation_day_list" %} class="reservation-day-view"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" or request.resolver_match.url_name == "reservation_edit" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% elif request.resolver_match.url_name == "guests_dashboard" %} class="guests-page"{% elif request.resolver_match.url_name == "active_folios" %} class="active-folios-view"{% elif request.resolver_match.url_name == "cash_dashboard" %} class="cash-page{% if modal %} cash-modal-view{% endif %}"{% endif %}>
   {% if not modal %}
   <header class="topbar">
     <button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>
     <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}">OTELSYS <span>{% translate "ÖN BÜRO" %}</span></a>
+    <button class="gemini-launch" type="button" data-gemini-open aria-haspopup="dialog" aria-controls="otelsys-gemini-dialog"><span class="gemini-spark" aria-hidden="true">✦</span> Gemini <span class="gemini-dot" aria-hidden="true"></span></button>
 
     <div class="account">
       <span class="business-day-label">{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }} · {% translate "Saat" %}: {{ local_datetime|date:"H:i" }}</span>
@@ -34,6 +55,28 @@
     </div>
   </header>
   <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
+  <dialog class="gemini-dialog" id="otelsys-gemini-dialog" aria-labelledby="otelsys-gemini-title">
+    <div class="gemini-dialog-inner">
+      <div class="gemini-dialog-head">
+        <div class="gemini-dialog-title" id="otelsys-gemini-title"><span class="gemini-spark" aria-hidden="true">✦</span> OTELSYS Gemini Asistanı</div>
+        <button class="gemini-dialog-close" type="button" data-gemini-close aria-label="{% translate 'Kapat' %}">×</button>
+      </div>
+      <p class="gemini-dialog-subtitle">Gün Sonu kontrolleri ve kapanış desteği</p>
+      <a class="gemini-active-link" href="{% url 'night_audit' %}">
+        <span class="gemini-link-icon" aria-hidden="true">▦</span>
+        <span>Gün Sonu Desteği<small>Kontroller, kapanış kuralları ve hata analizi</small></span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <div class="gemini-disabled-list" aria-label="Henüz etkin olmayan özellikler">
+        <div class="gemini-disabled-item"><strong>Sistem Performansı</strong>Yakında etkinleşecek</div>
+        <div class="gemini-disabled-item"><strong>Oda / Rezervasyon</strong>Geliştirme aşamasında</div>
+        <div class="gemini-disabled-item"><strong>Render &amp; Bağlantı</strong>Geliştirme aşamasında</div>
+        <div class="gemini-disabled-item"><strong>Yenileme ve Donma</strong>Geliştirme aşamasında</div>
+        <div class="gemini-disabled-item"><strong>Genel Yardım</strong>Yakında etkinleşecek</div>
+      </div>
+      <p class="gemini-dialog-note">Diğer başlıklar, ilgili OTELSYS özellikleri tamamlanıp test edildikten sonra açılacaktır.</p>
+    </div>
+  </dialog>
   <div class="workspace-navigation" id="workspace-drawer" aria-label="{% translate 'Ana menü' %}">
     <div class="workspace-inner">
     <div class="drawer-heading"><strong>OTELSYS</strong><button type="button" aria-label="{% translate 'Menüyü kapat' %}" data-drawer-close>×</button></div>
@@ -131,6 +174,19 @@
   {% elif request.resolver_match.url_name != "cash_dashboard" %}
   <script src="{% static 'hotel/reservation_modal.js' %}" defer></script>
   {% endif %}
+  <script>
+    (() => {
+      const dialog = document.getElementById("otelsys-gemini-dialog");
+      const open = document.querySelector("[data-gemini-open]");
+      const close = document.querySelector("[data-gemini-close]");
+      if (!dialog || !open || !close) return;
+      open.addEventListener("click", () => dialog.showModal());
+      close.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+      });
+    })();
+  </script>
   <script src="{% static 'hotel/initial_focus.js' %}?v=folio-no-auto-keyboard-20261213" defer></script>
   <script src="{% static 'hotel/capital_input.js' %}" defer></script>
   <script src="{% static 'hotel/searchable_selects.js' %}?v=native-options-room-sync-20261213" defer></script>
