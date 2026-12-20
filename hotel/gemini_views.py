@@ -3,6 +3,7 @@ import json
 import logging
 import re
 import unicodedata
+from datetime import timedelta
 from difflib import SequenceMatcher
 
 from django.http import JsonResponse
@@ -19,6 +20,7 @@ from .gemini_service import (
 )
 from .night_audit import audit_snapshot, current_business_day
 from .models import Guest, Reservation, ReservationRoomPlan, Room
+from .room_inventory import room_available_for_stay
 from .night_audit import reservation_balance, room_plan_balance
 
 
@@ -270,6 +272,99 @@ def _staff_unpaid_rooms(day):
     return rows
 
 
+
+def _staff_walkin_flow(message, request):
+    normalized = _reservation_search_text(message)
+    state = request.session.get("gemini_walkin_flow")
+    if state is None and (
+        "rezervasyon yap" in normalized or "walkin yap" in normalized
+        or "walk in yap" in normalized
+    ) and ("iki kisilik" in normalized or "2 kisilik" in normalized):
+        request.session["gemini_walkin_flow"] = {"step": "view"}
+        return ("Manzara tercihiniz nedir? Deniz manzarası, park manzarası veya fark etmez?", None)
+
+    if not state:
+        return None
+
+    if state.get("step") == "view":
+        if "park" in normalized:
+            state["view"] = "park"
+            state["step"] = "room_type"
+            request.session["gemini_walkin_flow"] = state
+            return ("Twin mi Studio mu tercih edersiniz?", None)
+        if "deniz" in normalized:
+            state["view"] = "sea"
+            state["room_type"] = "PENTHOUSE"
+            state["step"] = "guest_name"
+            request.session["gemini_walkin_flow"] = state
+            return ("Deniz manzaralı Penthouse önerebilirim. Misafirin adı soyadı nedir? Önceki konaklamasını da kontrol edeyim.", None)
+        if any(term in normalized for term in ("farketmez", "onemli degil", "manzara istemem")):
+            state["view"] = "any"
+            state["step"] = "room_type"
+            request.session["gemini_walkin_flow"] = state
+            return ("Twin mi Studio mu tercih edersiniz?", None)
+        return ("Deniz manzarası mı, park manzarası mı, yoksa fark etmez mi?", None)
+
+    if state.get("step") == "room_type":
+        if "studio" in normalized or "studyo" in normalized:
+            state["room_type"] = "STUDIO"
+        elif "twin" in normalized:
+            state["room_type"] = "TWIN"
+        else:
+            return ("Twin mi Studio mu? Lütfen oda tipini belirtin.", None)
+        state["step"] = "guest_name"
+        request.session["gemini_walkin_flow"] = state
+        return ("Misafirin adı soyadı nedir? Önceki konaklamasını kontrol edip uygun odayı seçeyim.", None)
+
+    if state.get("step") == "guest_name":
+        tokens = normalized.split()
+        if len(tokens) < 2:
+            return ("Misafirin adını ve soyadını birlikte yazar mısınız?", None)
+        first_name, last_name = tokens[0], " ".join(tokens[1:])
+        day = current_business_day().date
+        check_out = day + timedelta(days=1)
+        rooms = list(Room.objects.filter(room_type__iexact=state["room_type"]).order_by("number"))
+        if state.get("view") == "park":
+            rooms = [room for room in rooms if str(room.number).upper().endswith("2")]
+        available = [
+            room for room in rooms
+            if room_available_for_stay(room, day, check_out)
+        ]
+        if not available:
+            request.session.pop("gemini_walkin_flow", None)
+            return ("Bugün için bu manzara ve oda tipinde müsait oda bulamadım. Başka bir oda tipi deneyelim.", None)
+
+        history = Guest.objects.filter(
+            first_name__icontains=first_name,
+            last_name__icontains=last_name,
+        ).select_related("room", "room_plan__room").order_by("-created_at")[:100]
+        history_counts = {}
+        for guest in history:
+            previous_room = guest.room or (guest.room_plan.room if guest.room_plan_id else None)
+            if previous_room:
+                key = previous_room.number
+                history_counts[key] = history_counts.get(key, 0) + 1
+        preferred = next(
+            (room for room in available if history_counts.get(room.number, 0)),
+            available[0],
+        )
+        previous = sorted(history_counts.items(), key=lambda item: item[1], reverse=True)
+        request.session.pop("gemini_walkin_flow", None)
+        answer = (
+            f"{first_name.title()} {last_name.title()} için bugün {state['room_type']} "
+            f"tipinde {preferred.number} numaralı oda müsait."
+        )
+        if previous:
+            answer += f" Önceki konaklamalarında en sık {previous[0][0]} numaralı oda kullanılmış."
+        else:
+            answer += " Önceki oda tercihi kaydı bulunamadı."
+        answer += " Walk-in ekranını açın; misafir bilgilerini tamamlayıp Onayla ve Kapat ile kaydedin."
+        url = reverse("reservation_create") + f"?room={preferred.pk}"
+        return (answer, {"url": url, "label": "Walk-in ekranını aç"})
+
+    request.session.pop("gemini_walkin_flow", None)
+    return None
+
 def _staff_operational_answer(message, request):
     normalized = _reservation_search_text(message)
     day = current_business_day().date
@@ -329,6 +424,21 @@ def gemini_chat(request):
             "ok": True, "mode": "reservation_lookup", "lookup_step": "name",
             "answer": "Elbette, kontrol edelim. İsim Soyisim alabilir miyim?",
             "lookup_state": {"step": "name"},
+        })
+
+    try:
+        walkin_result = _staff_walkin_flow(message, request)
+    except Exception:
+        logger.exception("Gemini walk-in öneri akışı başarısız")
+        return JsonResponse(
+            {"ok": False, "error": "Walk-in oda önerisi OTELSYS kayıtlarından hazırlanamadı."},
+            status=503,
+        )
+    if walkin_result is not None:
+        answer, action = walkin_result
+        return JsonResponse({
+            "ok": True, "provider": "otelsys", "mode": "walkin_assist",
+            "answer": answer, "action": action,
         })
 
     try:
