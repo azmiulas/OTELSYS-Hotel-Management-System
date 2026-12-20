@@ -438,6 +438,28 @@ def _staff_operational_answer(message, request):
         return room_answer
 
     if any(term in normalized for term in (
+        "bugun kac oda dolu", "bugun dolu oda sayisi", "kac oda dolu",
+        "dolu oda sayisi", "konaklayan oda sayisi", "kac oda konakliyor",
+    )):
+        # Count distinct physical rooms with an active checked-in room plan.
+        active_plans = ReservationRoomPlan.objects.select_related("reservation").filter(
+            status=Reservation.Status.CHECKED_IN,
+            room__isnull=False,
+        ).filter(
+            Q(check_in__lte=day) | Q(check_in__isnull=True, reservation__check_in__lte=day),
+            Q(check_out__gt=day) | Q(check_out__isnull=True, reservation__check_out__gt=day),
+        )
+        occupied_room_ids = set(active_plans.values_list("room_id", flat=True))
+        legacy_room_ids = Reservation.objects.filter(
+            status=Reservation.Status.CHECKED_IN,
+            room__isnull=False,
+            check_in__lte=day,
+            check_out__gt=day,
+        ).values_list("room_id", flat=True)
+        occupied_room_ids.update(legacy_room_ids)
+        return f"Bugün {len(occupied_room_ids)} oda konaklamada."
+
+    if any(term in normalized for term in (
         "ikinci kisi", "diger kisisi gelmeyen", "gelmeyen misafir",
         "misafiri gelmeyen", "eksik misafir", "kac kisi gelmedi",
     )):
