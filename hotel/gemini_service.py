@@ -459,7 +459,11 @@ def answer_availability_request(message, *, availability_context):
             sofa_note.append("Studio 4 kişi (sofa dahil; sofa 1 çocuk için uygundur)")
         if "SUIT" in sofa_types:
             sofa_note.append("Suit 5 kişi (sofa dahil)")
-        lines.append("Not: " + "; ".join(sofa_note) + ".")
+        lines.append("")
+        if "STUDIO" in sofa_types:
+            lines.append("Not: Studio 4 kişi (sofa dahil; sofa 1 çocuk için uygundur).")
+        if "SUIT" in sofa_types:
+            lines.append("Not: Suit 5 kişi (sofa dahil).")
     return "\n".join(lines)
 
 def ask_gemini(message, *, system_instruction=None, audit_context=None, response_schema=None):
