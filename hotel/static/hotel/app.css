@@ -1593,3 +1593,7 @@ body.walkin-view .page{padding:0!important;margin:0!important;max-width:none!imp
 
 /* Rooms page: remove the now-unused third navigation card entirely. */
 body.rooms-view .workspace-flow .workspace-actions-row { display: none !important; }
+/* Desktop header: keep the business date visible without the legacy quick links. */
+@media (min-width: 761px) {
+  .topbar > nav { display: none; }
+}
