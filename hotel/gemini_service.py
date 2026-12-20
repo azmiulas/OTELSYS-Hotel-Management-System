@@ -181,7 +181,8 @@ def _backup_knowledge_for_user(user):
     authority = bool(
         user and getattr(user, "is_authenticated", False)
         and (
-            getattr(user, "is_superuser", False)
+            getattr(user, "is_staff", False)
+            or getattr(user, "is_superuser", False)
             or (
                 getattr(user, "has_perm", lambda _perm: False)("hotel.view_backupconfiguration")
                 and getattr(user, "has_perm", lambda _perm: False)("hotel.view_backuprecord")
