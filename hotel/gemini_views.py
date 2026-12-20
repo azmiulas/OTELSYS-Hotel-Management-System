@@ -447,7 +447,7 @@ def _staff_walkin_flow(message, request):
 
 
 def _staff_capture_handover_note(message, request):
-    """Persist explicit operational room notes in the append-only activity log."""
+    """Persist staff-entered room operations and material movements as logbook notes."""
     normalized = _reservation_search_text(message)
     note_intent = any(term in normalized for term in (
         "not et", "not ekle", "takibe ekle", "handover a ekle", "handover'a ekle",
@@ -457,6 +457,10 @@ def _staff_capture_handover_note(message, request):
         "klima", "klimasi", "isitma", "sogutma", "teknik", "tamir", "bakim",
         "bebek yatagi", "ek yatak", "oda hazir", "temizlik", "minibar",
         "su siz", "lamba", "televizyon", "tv ", "perde", "kasa",
+        "yastik", "carsaf", "nevresim", "havlu", "battaniye", "su alindi",
+        "malzeme", "esya", "urun", "goturuldu", "getirildi", "verildi",
+        "gonderildi", "aktarildi", "tasindi", "birakildi", "teslim edildi",
+        "odadan alindi", "odaya verildi", "odaya gonderildi",
     ))
     if not note_intent and not operational_detail:
         return None
@@ -466,12 +470,16 @@ def _staff_capture_handover_note(message, request):
         room_number = request.session.get("gemini_last_room_number")
     room = Room.objects.filter(number__iexact=str(room_number)).first() if room_number else None
     if room is None:
-        return "Notu vardiya takibine kaydedebilmem için oda numarasını da söyler misiniz?"
+        return "Logbook notunu doğru odaya bağlayabilmem için oda numarasını da söyler misiniz?"
 
     note = str(message or "").strip()
-    note = re.sub(r"^.*?\\b(?:not et|not ekle|takibe ekle|hatirla)\\b[:\\s,-]*", "", note, flags=re.IGNORECASE).strip()
-    if not note:
-        note = str(message or "").strip()
+    note = re.sub(
+        r"^.*?\b(?:not et|not ekle|takibe ekle|hatirla)\b[:\s,-]*",
+        "",
+        note,
+        flags=re.IGNORECASE,
+    ).strip() or str(message or "").strip()
+
     ReservationActivityLog.objects.create(
         room=room,
         activity_code="GEMINI_HANDOVER_NOTE",
@@ -480,8 +488,7 @@ def _staff_capture_handover_note(message, request):
         username=request.user.get_username(),
     )
     request.session["gemini_last_room_number"] = room.number
-    return f"Oda {room.number} için vardiya notunu kaydettim: {note}"
-
+    return f"Oda {room.number} için logbook notunu kaydettim. Handover raporunda ayrı bir satır olarak görünecek: {note}"
 
 def _staff_shift_handover_report():
     """Build a read-only, database-grounded handover report for any shift."""
