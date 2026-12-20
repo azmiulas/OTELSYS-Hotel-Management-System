@@ -1019,3 +1019,73 @@ class CashVoucher(models.Model):
 
     def __str__(self):
         return f"{self.business_date} · {self.direction} · {self.amount} {self.currency}"
+
+
+class BackupConfiguration(models.Model):
+    """Persistent, non-secret backup policy and destination configuration."""
+    class Destination(models.TextChoices):
+        DATABASE_STAGING = "database_staging", _("Mevcut PostgreSQL alanı (geçici)")
+        PRIVATE_OBJECT_STORAGE = "private_object_storage", _("Özel bulut depolama")
+        COMPANY_SFTP = "company_sftp", _("Firma sunucusu (SFTP)")
+        BOTH_EXTERNAL = "both_external", _("Bulut ve firma sunucusu")
+
+    enabled = models.BooleanField(_("Yedekleme etkin"), default=False)
+    destination = models.CharField(
+        _("Yedek hedefi"), max_length=32, choices=Destination.choices,
+        default=Destination.DATABASE_STAGING,
+    )
+    retention_days = models.PositiveSmallIntegerField(_("Saklama süresi (gün)"), default=30)
+    schedule = models.CharField(_("Plan"), max_length=80, default="Günlük")
+    destination_label = models.CharField(_("Hedef açıklaması"), max_length=160, blank=True)
+    company_server_host = models.CharField(_("Firma sunucusu adresi"), max_length=255, blank=True)
+    company_server_username = models.CharField(_("SFTP kullanıcı adı"), max_length=128, blank=True)
+    secret_reference = models.CharField(
+        _("Gizli anahtar referansı"), max_length=160, blank=True,
+        help_text=_("Parola veya anahtarın kendisi değil; sunucu ortamındaki secret değişkeninin adı."),
+    )
+    updated_at = models.DateTimeField(_("Son güncelleme"), auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="updated_backup_configurations",
+    )
+
+    class Meta:
+        verbose_name = _("Yedekleme yapılandırması")
+        verbose_name_plural = _("Yedekleme yapılandırması")
+
+    def __str__(self):
+        return f"{self.get_destination_display()} · {'Etkin' if self.enabled else 'Hazırlanıyor'}"
+
+
+class BackupRecord(models.Model):
+    """Durable audit metadata for backup jobs; archive bytes are stored separately."""
+    class Status(models.TextChoices):
+        RUNNING = "running", _("Devam ediyor")
+        SUCCEEDED = "succeeded", _("Başarılı")
+        FAILED = "failed", _("Başarısız")
+        RESTORE_TESTED = "restore_tested", _("Geri yükleme test edildi")
+
+    created_at = models.DateTimeField(_("Başlangıç"), default=timezone.now, db_index=True)
+    completed_at = models.DateTimeField(_("Tamamlanma"), null=True, blank=True)
+    status = models.CharField(_("Durum"), max_length=20, choices=Status.choices, default=Status.RUNNING, db_index=True)
+    destination_label = models.CharField(_("Hedef"), max_length=160, blank=True)
+    archive_name = models.CharField(_("Arşiv dosyası"), max_length=255, blank=True)
+    archive_size_bytes = models.PositiveBigIntegerField(_("Boyut (bayt)"), null=True, blank=True)
+    sha256 = models.CharField(_("SHA-256"), max_length=64, blank=True)
+    encrypted = models.BooleanField(_("Şifreli"), default=False)
+    storage_object_key = models.CharField(_("Depolama nesne anahtarı"), max_length=512, blank=True)
+    restore_tested_at = models.DateTimeField(_("Son geri yükleme testi"), null=True, blank=True)
+    error_code = models.CharField(_("Hata kodu"), max_length=80, blank=True)
+    error_summary = models.TextField(_("Hata özeti"), blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="created_backup_records",
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = _("Veritabanı yedeği")
+        verbose_name_plural = _("Veritabanı yedekleri")
+
+    def __str__(self):
+        return f"{self.created_at:%Y-%m-%d %H:%M} · {self.get_status_display()}"
