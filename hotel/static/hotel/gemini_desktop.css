@@ -39,3 +39,6 @@
 .gemini-question-slot{display:block;margin:18px 0 22px;padding:12px 0 16px;min-height:72px;}
 .gemini-question-slot .gemini-beta-ask{width:100%;min-height:58px;margin:0;box-sizing:border-box;}
 .gemini-question-slot .gemini-beta-ask input{font-size:15px;}
+
+.gemini-beta-card.is-disabled{opacity:.48;cursor:not-allowed;pointer-events:none;filter:grayscale(.25)}
+.gemini-beta-card[data-gemini-quick-prompt]{cursor:pointer}
