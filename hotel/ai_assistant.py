@@ -106,21 +106,49 @@ def _room_occupants_reply(room_number):
     if room is None:
         return _("%(number)s numaralı odayı bulamadım.") % {"number": room_number}
 
-    reservations = list(
-        Reservation.objects.filter(
-            room=room, status=Reservation.Status.CHECKED_IN,
-        ).prefetch_related("guests").order_by("-checked_in_on", "-pk")
-    )
-    if not reservations:
-        return _("Oda %(room)s' te şu anda aktif Check-in kaydı bulunmuyor.") % {
-            "room": room.number,
-        }
-
     replies = []
-    for reservation in reservations:
+    seen_reservations = set()
+
+    # Room-plan status is authoritative for multi-room reservations. The
+    # reservation's aggregate room/status can point elsewhere or represent
+    # another room in the same group.
+    room_plans = room.reservation_room_plans.select_related("reservation").prefetch_related(
+        "guests", "reservation__guests",
+    ).order_by("-checked_in_on", "-pk")
+    for plan in room_plans:
+        reservation = plan.reservation
+        if plan.effective_status != Reservation.Status.CHECKED_IN:
+            continue
+        seen_reservations.add(reservation.pk)
+        names = []
+        for guest in plan.guests.all():
+            name = " ".join(part for part in (guest.first_name, guest.last_name) if part).strip()
+            if name and name not in names:
+                names.append(name)
+        if not names:
+            for guest in reservation.guests.all():
+                if guest.room_id == room.pk or guest.room_plan_id == plan.pk:
+                    name = " ".join(part for part in (guest.first_name, guest.last_name) if part).strip()
+                    if name and name not in names:
+                        names.append(name)
+        if not names:
+            name = " ".join(
+                part for part in (reservation.guest_first_name, reservation.guest_last_name) if part
+            ).strip()
+            if name:
+                names.append(name)
+        if names:
+            replies.extend(names)
+
+    # Backward compatibility for older single-room records that predate
+    # room-plan guest assignment.
+    legacy_reservations = Reservation.objects.filter(
+        room=room, status=Reservation.Status.CHECKED_IN,
+    ).exclude(pk__in=seen_reservations).prefetch_related("guests").order_by("-checked_in_on", "-pk")
+    for reservation in legacy_reservations:
         names = []
         for guest in reservation.guests.all():
-            if guest.room_id == room.pk:
+            if guest.room_id in (None, room.pk) and guest.room_plan_id is None:
                 name = " ".join(part for part in (guest.first_name, guest.last_name) if part).strip()
                 if name and name not in names:
                     names.append(name)
@@ -130,15 +158,13 @@ def _room_occupants_reply(room_number):
             ).strip()
             if name:
                 names.append(name)
-        if names:
-            replies.append(", ".join(names))
+        replies.extend(names)
 
-    if not replies:
-        return _("Oda %(room)s Check-in durumda; ancak misafir adı kaydı bulunamadı.") % {
-            "room": room.number,
-        }
+    unique_names = list(dict.fromkeys(replies))
+    if not unique_names:
+        return _("Oda %(room)s için aktif Check-in kaydı bulunamadı.") % {"room": room.number}
     return _("Oda %(room)s: %(guests)s.") % {
-        "room": room.number, "guests": "; ".join(replies),
+        "room": room.number, "guests": ", ".join(unique_names),
     }
 
 
