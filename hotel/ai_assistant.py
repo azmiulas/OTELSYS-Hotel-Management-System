@@ -126,7 +126,7 @@ def _room_occupants_reply(message):
     """Answer room-occupancy questions from current OTELSYS records, not Gemini guesses."""
     text = normalize_message(message)
     occupancy_question = re.search(
-        r"\\b(kim kaliyor|kim konakliyor|kim var|hangi misafir|misafirler kim)\\b",
+        r"\b(kim kaliyor|kim konakliyor|kim var|hangi misafir|misafirler kim)\b",
         text,
     )
     if not occupancy_question:
