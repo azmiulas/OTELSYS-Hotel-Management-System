@@ -29,7 +29,7 @@
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || !input.name.endsWith("-turkish_identity_number")) return;
     const identityNumber = input.value.trim();
-    if (!/^\\d{11}$/.test(identityNumber)) return;
+    if (!/^\d{11}$/.test(identityNumber)) return;
 
     const formset = input.closest("[data-identity-lookup-url]");
     const guestForm = input.closest(".guest-fields");
