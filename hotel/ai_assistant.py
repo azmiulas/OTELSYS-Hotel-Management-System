@@ -120,6 +120,66 @@ def _mentioned_identifier(value, message, max_length):
     return value
 
 
+def _room_guest_status_reply(room, business_date):
+    """Summarize current, departed and upcoming guests assigned to one room."""
+    groups = {"inside": [], "departed": [], "upcoming": []}
+
+    def add_reservation(reservation, status):
+        if status == "checked_in":
+            key = "inside"
+        elif status == "checked_out":
+            key = "departed"
+        elif status == "reserved" and reservation.check_in >= business_date:
+            key = "upcoming"
+        else:
+            return
+
+        names = [reservation.guest_name]
+        names.extend(
+            f"{first_name} {last_name}".strip()
+            for first_name, last_name in reservation.guests.values_list("first_name", "last_name")
+        )
+        unique_names = list(dict.fromkeys(name for name in names if name))
+        groups[key].append(
+            _("%(names)s · Rez. #%(number)s · %(dates)s") % {
+                "names": ", ".join(unique_names),
+                "number": reservation.reservation_id,
+                "dates": f"{reservation.check_in:%d.%m.%Y}–{reservation.check_out:%d.%m.%Y}",
+            }
+        )
+
+    plans = list(
+        room.reservation_room_plans.select_related("reservation")
+        .filter(status__in=("checked_in", "checked_out", "reserved"))
+        .order_by("reservation__check_in", "reservation__reservation_id")
+    )
+    plan_reservation_ids = set()
+    for plan in plans:
+        plan_reservation_ids.add(plan.reservation_id)
+        add_reservation(plan.reservation, plan.status)
+
+    # Include legacy/single-room reservations that do not have a room plan for this room.
+    reservations = room.reservations.exclude(
+        pk__in=plan_reservation_ids
+    ).exclude(status=Reservation.Status.CANCELLED).order_by("check_in", "reservation_id")
+    for reservation in reservations:
+        add_reservation(reservation, {
+            Reservation.Status.CHECKED_IN: "checked_in",
+            Reservation.Status.CHECKED_OUT: "checked_out",
+            Reservation.Status.RESERVED: "reserved",
+        }.get(reservation.status))
+
+    def section(label, key):
+        values = groups[key]
+        return f"{label}: " + ("; ".join(values) if values else _("Yok"))
+
+    return "\\n".join((
+        section(_("İçerideki"), "inside"),
+        section(_("Çıkan"), "departed"),
+        section(_("Gelecek"), "upcoming"),
+    ))
+
+
 def process_ai_message(message, session, business_date):
     result = interpret_message(message, business_date)
     intent = result["intent"]
@@ -165,7 +225,10 @@ def process_ai_message(message, session, business_date):
             if not status:
                 return _("Oda için temiz, kirli veya DND durumunu belirtin.")
             return process_message(f"oda {room_number} {status}", session)
-        return process_message(f"oda {room_number}", session)
+        room = Room.objects.filter(number__iexact=room_number).first()
+        if room is None:
+            return _("%(number)s numaralı odayı bulamadım.") % {"number": room_number}
+        return _room_guest_status_reply(room, business_date)
 
     if intent == "dirty_rooms":
         return process_message("kirli odalar", session)
