@@ -11,7 +11,10 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_protect
 
-from .gemini_service import (\n    GeminiUnavailable, ask_gemini, build_night_audit_context,\n    availability_query_requested, parse_availability_request, answer_availability_request,\n)
+from .gemini_service import (
+    GeminiUnavailable, ask_gemini, build_night_audit_context,
+    availability_query_requested, parse_availability_request, answer_availability_request,
+)
 from .night_audit import audit_snapshot, current_business_day
 from .models import Reservation
 
