@@ -8016,23 +8016,66 @@ def customer_identity_lookup(request):
     document_type = (request.GET.get("document_type") or "").strip()
     nationality = (request.GET.get("nationality") or "").strip()
     customer = None
+    guest = None
     if len(identity_number) == 11 and identity_number.isascii() and identity_number.isdigit():
         customer = Customer.objects.filter(turkish_identity_number=identity_number).first()
-    if customer is None and len(document_number) >= 3 and document_type and nationality:
+        if customer is None:
+            guest = (
+                Guest.objects.select_related("customer")
+                .filter(turkish_identity_number=identity_number)
+                .order_by("-created_at", "-pk")
+                .first()
+            )
+            if guest and guest.customer_id:
+                customer = guest.customer
+    if customer is None and guest is None and len(document_number) >= 3 and document_type and nationality:
         customer = Customer.objects.filter(
             document_number__iexact=document_number,
             document_type=document_type,
             nationality=nationality,
         ).first()
-    if customer is None:
+        if customer is None:
+            guest = (
+                Guest.objects.select_related("customer")
+                .filter(
+                    document_number__iexact=document_number,
+                    document_type=document_type,
+                    nationality=nationality,
+                )
+                .order_by("-created_at", "-pk")
+                .first()
+            )
+            if guest and guest.customer_id:
+                customer = guest.customer
+    if customer is None and guest is None:
         return JsonResponse({"found": False})
     values = {}
-    for field in Customer._meta.concrete_fields:
-        if field.name in ("id",):
-            continue
-        value = getattr(customer, field.name)
-        values[field.name] = value.isoformat() if hasattr(value, "isoformat") else value
-    return JsonResponse({"found": True, "customer_id": customer.pk, "values": values})
+    source = customer or guest
+    for field_name in (
+        "first_name", "last_name", "turkish_identity_number", "document_number",
+        "document_type", "nationality", "title", "birth_date", "marital_status",
+        "gender", "residence_address", "birthplace", "registry_province",
+        "registry_district",
+    ):
+        value = getattr(source, field_name, "")
+        values[field_name] = value.isoformat() if hasattr(value, "isoformat") else value
+    # Guest stay details are the best source for registration-form fields when
+    # the customer master record is incomplete or has older information.
+    if guest is not None:
+        for field_name in (
+            "first_name", "last_name", "turkish_identity_number", "document_number",
+            "document_type", "nationality", "title", "birth_date", "marital_status",
+            "gender", "residence_address", "birthplace", "registry_province",
+            "registry_district",
+        ):
+            value = getattr(guest, field_name, "")
+            if value not in (None, ""):
+                values[field_name] = value.isoformat() if hasattr(value, "isoformat") else value
+    return JsonResponse({
+        "found": True,
+        "customer_id": customer.pk if customer else None,
+        "values": values,
+    })
 
 
 @xframe_options_sameorigin
