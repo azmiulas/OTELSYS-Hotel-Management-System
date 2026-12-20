@@ -130,17 +130,21 @@ def _active_today_room_plans(day):
 
 
 def _room_guest_names(room, day):
-    plans = list(_active_today_room_plans(day).filter(room=room))
+    # Room-plan status is authoritative for multi-room reservations. Do not
+    # discard a checked-in room plan merely because its parent reservation
+    # retains a different aggregate status.
+    plans = [
+        plan for plan in room.reservation_room_plans.select_related("reservation")
+        .prefetch_related("guests").all()
+        if plan.effective_status == Reservation.Status.CHECKED_IN
+        and (plan.effective_check_in is None or plan.effective_check_in <= day)
+        and (plan.effective_check_out is None or day < plan.effective_check_out)
+    ]
     guests = Guest.objects.filter(
-        reservation__status=Reservation.Status.CHECKED_IN,
-    ).filter(
-        # Both legacy direct room links and current room-plan links are valid.
-        # A room plan must itself be active today to avoid stale assignments.
-        Q(room=room) | Q(room_plan__in=plans)
-    ).filter(
+        Q(room=room) | Q(room_plan__in=plans),
         reservation__check_in__lte=day,
         reservation__check_out__gt=day,
-    ).select_related("reservation").order_by("created_at", "pk")
+    ).select_related("reservation", "room_plan").order_by("created_at", "pk")
     names = list(dict.fromkeys(
         f"{guest.first_name} {guest.last_name}".strip()
         for guest in guests
