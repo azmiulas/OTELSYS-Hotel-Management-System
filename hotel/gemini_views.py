@@ -6,6 +6,7 @@ import unicodedata
 from difflib import SequenceMatcher
 
 from django.http import JsonResponse
+from django.db.models import Q
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
@@ -115,7 +116,7 @@ def _active_today_room_plans(day):
     plans = ReservationRoomPlan.objects.select_related(
         "reservation", "room",
     ).filter(
-        status=Reservation.Status.CHECKED_IN,
+        status__in=[Reservation.Status.CHECKED_IN, None],
         check_in__lte=day,
         check_out__gt=day,
         room__isnull=False,
@@ -131,8 +132,7 @@ def _room_guest_names(room, day):
     ).filter(
         # Both legacy direct room links and current room-plan links are valid.
         # A room plan must itself be active today to avoid stale assignments.
-        __import__("django").db.models.Q(room=room)
-        | __import__("django").db.models.Q(room_plan__in=plans)
+        Q(room=room) | Q(room_plan__in=plans)
     ).select_related("reservation").order_by("created_at", "pk")
     names = list(dict.fromkeys(
         f"{guest.first_name} {guest.last_name}".strip()
@@ -192,15 +192,22 @@ def _staff_room_lookup(message, request):
             return "Soyadını tekrar yazar mısınız?"
         first_name = state.get("first_name", "")
         candidates = Guest.objects.filter(
-            first_name__icontains=first_name,
-            last_name__icontains=surname,
             reservation__status=Reservation.Status.CHECKED_IN,
-        ).select_related("room", "room_plan__room", "reservation").order_by("-created_at")[:30]
+        ).select_related("room", "room_plan__room", "reservation").order_by("-created_at")[:5000]
         matches = []
         today = current_business_day().date
         for guest in candidates:
+            first_score = SequenceMatcher(
+                None, _reservation_search_text(guest.first_name), first_name,
+            ).ratio()
+            surname_score = SequenceMatcher(
+                None, _reservation_search_text(guest.last_name), surname,
+            ).ratio()
             room = guest.room or (guest.room_plan.room if guest.room_plan_id else None)
-            if room and guest.reservation.check_in <= today < guest.reservation.check_out:
+            if (
+                first_score >= 0.72 and surname_score >= 0.72 and room
+                and guest.reservation.check_in <= today < guest.reservation.check_out
+            ):
                 matches.append((guest, room))
         request.session.pop("gemini_guest_room_lookup", None)
         if not matches:
