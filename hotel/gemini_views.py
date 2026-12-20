@@ -216,6 +216,24 @@ def _staff_room_lookup(message, request):
                 and guest.reservation.check_in <= today < guest.reservation.check_out
             ):
                 matches.append((guest, room))
+        if not matches:
+            reservations = Reservation.objects.filter(
+                status=Reservation.Status.CHECKED_IN,
+                check_in__lte=today,
+                check_out__gt=today,
+            ).select_related("room").prefetch_related("room_plans__room")[:5000]
+            for reservation in reservations:
+                first_score = SequenceMatcher(
+                    None, _reservation_search_text(reservation.guest_first_name), first_name,
+                ).ratio()
+                last_score = SequenceMatcher(
+                    None, _reservation_search_text(reservation.guest_last_name), surname,
+                ).ratio()
+                if first_score < 0.72 or last_score < 0.72:
+                    continue
+                assigned = list(reservation.assigned_rooms)
+                for room in assigned:
+                    matches.append((reservation, room))
         request.session.pop("gemini_guest_room_lookup", None)
         if not matches:
             return f"{first_name.title()} {surname.title()} adına bugün aktif konaklama kaydı bulamadım."
