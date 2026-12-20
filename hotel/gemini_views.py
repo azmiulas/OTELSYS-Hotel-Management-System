@@ -169,7 +169,7 @@ def _staff_room_lookup(message, request):
     room_match = re.search(r"\b(\d{3}[a-z]?)\b", normalized)
     if room_match and (
         any(term in normalized for term in (
-            "kim kaliyor", "kim var", "kim konakliyor", "odada kim", "kimler kaliyor",
+            "kim kaliyor", "kim var", "kim konakliyor", "odada kim", "kimler kaliyor", "durumu ne", "ne durumda", "oda durumu", "bakiye", "cikis", "check-out",
         ))
         or re.search(r"\b\d{3}[a-z]?\s*(?:te|ta|de|da)\s+kaliyor\b", normalized)
     ):
