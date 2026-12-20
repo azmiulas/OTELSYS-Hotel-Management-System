@@ -181,6 +181,19 @@ def _staff_room_lookup(message, request):
         room_number = room_match.group(1)
     else:
         room_number = None
+    # Short follow-ups inherit only the last explicitly checked room.
+    # Room facts are always re-read from OTELSYS, never cached in session.
+    follow_up_terms = (
+        "bakiye", "odeme", "temiz", "kirli", "dnd", "cikis", "check out",
+        "uzatacak", "uzatma", "misafir", "durumu", "kim kaliyor",
+    )
+    if not room_number and len(normalized.split()) <= 5 and any(
+        term in normalized for term in follow_up_terms
+    ):
+        previous_room = request.session.get("gemini_last_room_number")
+        if previous_room:
+            room_number = str(previous_room)
+
     if room_number and (
         len(normalized.split()) <= 5
         or any(term in normalized for term in (
@@ -191,6 +204,7 @@ def _staff_room_lookup(message, request):
         room = Room.objects.filter(number__iexact=room_number).first()
         if not room:
             return "Bu oda numarasını OTELSYS oda listesinde bulamadım."
+        request.session["gemini_last_room_number"] = room.number
         # The room-status formatter already includes the authoritative guest name.
         # Do not prepend a second guest-name sentence here.
         return answer_room_status_request(room.number)
