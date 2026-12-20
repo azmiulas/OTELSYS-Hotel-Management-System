@@ -1163,6 +1163,10 @@ class ReservationWorkflowTests(TestCase):
         self.room.refresh_from_db()
         self.assertEqual(self.room.housekeeping_status, Room.HousekeepingStatus.DIRTY)
 
+    def test_housekeeping_endpoint_get_redirects_to_room_dashboard(self):
+        response = self.client.get(reverse("room_housekeeping_status", args=[self.room.pk]))
+        self.assertRedirects(response, reverse("rooms"))
+
     def test_english_folio_extension_and_payment_keep_business_date(self):
         day = self.business_date
         reservation = self.create_reservation(
