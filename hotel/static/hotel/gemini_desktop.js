@@ -1,0 +1,28 @@
+(() => {
+  "use strict";
+  const dialog=document.getElementById("otelsys-gemini-dialog");
+  const opener=document.querySelector("[data-gemini-open]");
+  if(!dialog||!opener) return;
+  const closer=dialog.querySelector("[data-gemini-close]");
+  const form=dialog.querySelector("[data-gemini-ask-form]");
+  const input=dialog.querySelector("[data-gemini-ask-input]");
+  const conversation=dialog.querySelector("[data-gemini-conversation]");
+  const note=dialog.querySelector("[data-gemini-ask-note]");
+  const csrf=(document.cookie.split("; ").find(v=>v.startsWith("csrftoken="))||"").slice(10);
+  const add=(role,value)=>{const el=document.createElement("div");el.className="gemini-beta-message "+role;el.textContent=value;conversation.appendChild(el);conversation.scrollTop=conversation.scrollHeight;};
+  opener.addEventListener("click",()=>dialog.showModal());
+  closer.addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();const message=input.value.trim();if(!message)return;
+    add("user",message);input.value="";note.hidden=false;note.textContent="Gemini yanıtı hazırlanıyor…";
+    const send=form.querySelector("button");send.disabled=true;
+    try{
+      const response=await fetch(form.dataset.endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":decodeURIComponent(csrf)},body:JSON.stringify({message})});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.error||"Gemini yanıt veremedi.");
+      add("assistant",data.answer);note.hidden=true;
+    }catch(err){note.textContent=err.message||"Gemini bağlantısı kurulamadı.";}
+    finally{send.disabled=false;input.focus();}
+  });
+})();
