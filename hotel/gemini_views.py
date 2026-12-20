@@ -144,8 +144,6 @@ def _room_guest_names(room, day):
         room=room,
         room_plan__isnull=True,
         reservation__status=Reservation.Status.CHECKED_IN,
-        reservation__check_in__lte=day,
-        reservation__check_out__gt=day,
     ).select_related("reservation").order_by("created_at", "pk")
     guests = list(plan_guests) + list(direct_room_guests)
     names = list(dict.fromkeys(
