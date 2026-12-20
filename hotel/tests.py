@@ -8070,3 +8070,18 @@ class RoomTypeOccupancyProfileTests(TestCase):
         self.assertEqual(ROOM_TYPE_PROFILES["SUIT"]["capacity"], 5)
         self.assertEqual(ROOM_TYPE_PROFILES["PENTHOUSE"]["capacity"], 3)
         self.assertIn("deniz manzaralı", ROOM_TYPE_PROFILES["PENTHOUSE"]["description"])
+
+
+class GeminiAvailabilityIntentNormalizationTests(TestCase):
+    def test_uppercase_turkish_dotted_i_availability_is_detected(self):
+        from .gemini_service import availability_query_requested
+
+        self.assertTrue(availability_query_requested(
+            "27-30 ARALIK ARASINDA 4 KİŞİ (2 YETİŞKİN, 2 ÇOCUK) MÜSAİTLİK VAR MI?"
+        ))
+
+    def test_plain_turkish_and_ascii_availability_are_detected(self):
+        from .gemini_service import availability_query_requested
+
+        self.assertTrue(availability_query_requested("27-30 Aralık müsaitlik var mı?"))
+        self.assertTrue(availability_query_requested("27-30 Aralık musaitlik var mi?"))
