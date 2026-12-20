@@ -20,7 +20,12 @@
     add("user",message);input.value="";note.hidden=false;note.textContent="Gemini yanıtı hazırlanıyor…";
     const send=form.querySelector("button");send.disabled=true;
     try{
-      const response=await fetch(form.dataset.endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":decodeURIComponent(csrf)},body:JSON.stringify({message,...(reservationLookupState?{reservation_lookup:reservationLookupState}:{})})});
+      const controller=new AbortController();
+      const timeoutId=setTimeout(()=>controller.abort(),12000);
+      let response;
+      try{
+        response=await fetch(form.dataset.endpoint,{method:"POST",credentials:"same-origin",signal:controller.signal,headers:{"Content-Type":"application/json","X-CSRFToken":decodeURIComponent(csrf)},body:JSON.stringify({message,...(reservationLookupState?{reservation_lookup:reservationLookupState}:{})})});
+      }finally{clearTimeout(timeoutId)}
       const data=await response.json();
       if(!response.ok||!data.ok)throw new Error(data.error||"Gemini yanıt veremedi.");
       const answer=add("assistant",data.answer);
@@ -45,7 +50,7 @@
       }
       note.hidden=true;
       requestAnimationFrame(()=>answer.scrollIntoView({block:"start",behavior:"smooth"}));
-    }catch(err){note.textContent=err.message||"Gemini bağlantısı kurulamadı.";}
+    }catch(err){note.textContent=err.name==="AbortError"?"Yanıt gecikti. Soruyu tekrar deneyin; OTELSYS kayıtları değişmedi.":(err.message||"Gemini bağlantısı kurulamadı.");}
     finally{send.disabled=false;}
   });
 })();
