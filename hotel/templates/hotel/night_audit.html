@@ -204,13 +204,6 @@
       <div><strong>OTELSYS AI · Gün Sonu Asistanı</strong><small>Gün Sonu kontrollerini analiz eder, çözüm adımlarını açıklar.</small></div>
       <span class="audit-ai-status">Gemini</span>
     </div>
-    {% if backup_reminder %}
-    <aside class="audit-notice audit-backup-reminder" role="status">
-      <strong>{% translate "Yedekleme hatırlatması" %}</strong>
-      <p>{% translate "OTELSYS için harici yedekleme henüz etkin değil. Bu bilgilendirme isteğe bağlıdır; Gün Sonu işlemini hiçbir şekilde engellemez." %}</p>
-      <p>{% translate "Ücretsiz hesap seçenekleri: " %}<a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener noreferrer">Cloudflare R2 (10 GB)</a> · <a href="https://drive.google.com/" target="_blank" rel="noopener noreferrer">Google Drive (15 GB)</a> · <a href="https://www.dropbox.com/register" target="_blank" rel="noopener noreferrer">Dropbox (2 GB)</a></p>
-    </aside>
-    {% endif %}
     <div class="audit-ai-messages" data-ai-messages aria-live="polite">
 
     <form class="audit-ai-form" data-ai-form>
@@ -219,6 +212,13 @@
     </form>
     <small class="audit-ai-disclaimer">AI kayıtları değiştirmez. Misafir, folyo ve ödeme işlemlerini siz onaylayıp ilgili ekranda yaparsınız.</small>
   </section>
+  {% if backup_reminder %}
+  <aside class="audit-notice audit-backup-reminder" role="status">
+    <strong>{% translate "Yedekleme hatırlatması" %}</strong>
+    <p>{% translate "OTELSYS için harici yedekleme henüz etkin değil. Bu bilgilendirme isteğe bağlıdır; Gün Sonu işlemini hiçbir şekilde engellemez." %}</p>
+    <p>{% translate "Ücretsiz hesap seçenekleri: " %}<a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener noreferrer">Cloudflare R2 (10 GB)</a> · <a href="https://drive.google.com/" target="_blank" rel="noopener noreferrer">Google Drive (15 GB)</a> · <a href="https://www.dropbox.com/register" target="_blank" rel="noopener noreferrer">Dropbox (2 GB)</a></p>
+  </aside>
+  {% endif %}
   <script>
   (() => {
     const root = document.querySelector("[data-audit-ai]");
