@@ -461,6 +461,10 @@ def _staff_capture_handover_note(message, request):
         "malzeme", "esya", "urun", "goturuldu", "getirildi", "verildi",
         "gonderildi", "aktarildi", "tasindi", "birakildi", "teslim edildi",
         "odadan alindi", "odaya verildi", "odaya gonderildi",
+        "eksik malzeme", "malzeme tamamlandi", "eksikler tamamlandi",
+        "eksik tamamlandi", "malzemeler tamamlandi", "stok tamamlandi",
+        "malzeme yenilendi", "malzeme takviye edildi", "tamamlandi",
+        "restock", "replenished", "supplies replenished",
     ))
     if not note_intent and not operational_detail:
         return None
