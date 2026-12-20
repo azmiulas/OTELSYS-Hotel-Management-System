@@ -116,9 +116,9 @@ def _active_today_room_plans(day):
     plans = ReservationRoomPlan.objects.select_related(
         "reservation", "room",
     ).filter(
-        status__in=[Reservation.Status.CHECKED_IN, None],
-        check_in__lte=day,
-        check_out__gt=day,
+        Q(status=Reservation.Status.CHECKED_IN) | Q(status__isnull=True),
+        Q(check_in__lte=day) | Q(check_in__isnull=True),
+        Q(check_out__gt=day) | Q(check_out__isnull=True),
         room__isnull=False,
         reservation__status=Reservation.Status.CHECKED_IN,
     ).order_by("room__number", "pk")
@@ -231,7 +231,7 @@ def _staff_missing_guest_rooms(day):
             expected = plan.reservation.guest_count if plan.reservation.room_count == 1 else None
         if expected is None:
             continue
-        registered = plan.guests.count()
+        registered = Guest.objects.filter(Q(room_plan=plan) | Q(room=plan.room)).distinct().count()
         if registered < expected:
             rows.append((plan.room.number, registered, expected))
     if not plans:
