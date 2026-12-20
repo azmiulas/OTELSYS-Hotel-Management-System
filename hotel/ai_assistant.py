@@ -101,27 +101,41 @@ def _mentioned_identifier(value, message, max_length):
     return value
 
 
-def _room_occupants_reply(room_number):
+def _room_occupants_reply(room_number, business_date):
     room = Room.objects.filter(number__iexact=room_number).first()
     if room is None:
         return _("%(number)s numaralı odayı bulamadım.") % {"number": room_number}
 
-    allowed_statuses = (
-        Reservation.Status.CHECKED_IN,
-        Reservation.Status.CHECKED_OUT,
-    )
-    entries = []
+    groups = {
+        Reservation.Status.CHECKED_IN: [],
+        Reservation.Status.CHECKED_OUT: [],
+        Reservation.Status.RESERVED: [],
+    }
     seen_reservations = set()
 
-    # Room-plan status is authoritative for multi-room reservations.
+    def add_entry(reservation, status, check_in, check_out, names):
+        if status == Reservation.Status.RESERVED and (check_in is None or check_in < business_date):
+            return
+        if status not in groups:
+            return
+        unique_names = list(dict.fromkeys(name for name in names if name))
+        if not unique_names:
+            return
+        groups[status].append(
+            _("%(names)s · #%(number)s · %(dates)s") % {
+                "names": ", ".join(unique_names),
+                "number": reservation.reservation_id,
+                "dates": f"{check_in:%d.%m.%Y}–{check_out:%d.%m.%Y}" if check_in and check_out else _("Tarih belirtilmemiş"),
+            }
+        )
+
+    # Room-plan status and dates are authoritative for multi-room reservations.
     room_plans = room.reservation_room_plans.select_related("reservation").prefetch_related(
         "guests", "reservation__guests",
-    ).order_by("-checked_in_on", "-checked_out_at", "-pk")
+    ).order_by("check_in", "-pk")
     for plan in room_plans:
         reservation = plan.reservation
         status = plan.effective_status
-        if status not in allowed_statuses:
-            continue
         seen_reservations.add(reservation.pk)
         names = []
         for guest in plan.guests.all():
@@ -140,14 +154,20 @@ def _room_occupants_reply(room_number):
             ).strip()
             if name:
                 names.append(name)
-        if names:
-            entries.append((status, names))
+        add_entry(
+            reservation, status, plan.effective_check_in, plan.effective_check_out, names,
+        )
 
-    # Backward compatibility for older single-room records without room plans.
+    # Include legacy single-room reservations without a room plan.
     legacy_reservations = Reservation.objects.filter(
-        room=room, status__in=allowed_statuses,
+        room=room,
+        status__in=(
+            Reservation.Status.RESERVED,
+            Reservation.Status.CHECKED_IN,
+            Reservation.Status.CHECKED_OUT,
+        ),
     ).exclude(pk__in=seen_reservations).prefetch_related("guests").order_by(
-        "-checked_in_on", "-checked_out_at", "-pk",
+        "check_in", "-checked_out_at", "-pk",
     )
     for reservation in legacy_reservations:
         names = []
@@ -162,26 +182,19 @@ def _room_occupants_reply(room_number):
             ).strip()
             if name:
                 names.append(name)
-        if names:
-            entries.append((reservation.status, names))
+        add_entry(reservation, reservation.status, reservation.check_in, reservation.check_out, names)
 
-    if not entries:
-        return _("Oda %(room)s için Check-in veya Check-out misafir kaydı bulunamadı.") % {
-            "room": room.number,
-        }
-
+    labels = (
+        (_("İçerideki"), Reservation.Status.CHECKED_IN),
+        (_("Çıkan"), Reservation.Status.CHECKED_OUT),
+        (_("Gelecek"), Reservation.Status.RESERVED),
+    )
     lines = []
-    seen = set()
-    for status, names in entries:
-        label = _("Konaklıyor") if status == Reservation.Status.CHECKED_IN else _("Çıkış yaptı")
-        for name in names:
-            key = (label, name.casefold())
-            if key not in seen:
-                seen.add(key)
-                lines.append("%s (%s)" % (name, label))
-    return _("Oda %(room)s: %(guests)s.") % {
-        "room": room.number, "guests": ", ".join(lines),
-    }
+    for label, status in labels:
+        lines.append(
+            "%s: %s" % (label, "; ".join(groups[status]) if groups[status] else _("Yok"))
+        )
+    return "\\n".join(lines)
 
 def process_ai_message(message, session, business_date):
     normalized = normalize_message(message)
@@ -190,7 +203,7 @@ def process_ai_message(message, session, business_date):
         normalized,
     )
     if occupancy_match:
-        return _room_occupants_reply(occupancy_match.group(1))
+        return _room_occupants_reply(occupancy_match.group(1), business_date)
 
     result = interpret_message(message, business_date)
     intent = result["intent"]
