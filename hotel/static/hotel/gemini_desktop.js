@@ -12,6 +12,7 @@
   const add=(role,value)=>{const el=document.createElement("div");el.className="gemini-beta-message "+role;el.textContent=value;conversation.appendChild(el);return el;};
   opener.addEventListener("click",()=>dialog.showModal());
   closer.addEventListener("click",()=>dialog.close());
+  dialog.querySelectorAll("[data-gemini-quick-prompt]").forEach(card=>card.addEventListener("click",e=>{e.preventDefault();input.value=card.dataset.geminiQuickPrompt||"";input.focus();}));
   dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
   form.addEventListener("submit",async e=>{
     e.preventDefault();const message=input.value.trim();if(!message)return;
