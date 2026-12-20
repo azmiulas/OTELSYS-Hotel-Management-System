@@ -57,19 +57,18 @@ async function syncHousekeeping() {
 
 
 let dashboardSyncing = false;
-let dashboardRefreshQueued = false;
 
 async function syncRoomDashboard() {
   if (!roomDashboardContainer || document.hidden) return;
-  if (dashboardSyncing) {
-    dashboardRefreshQueued = true;
-    return;
-  }
+  if (dashboardSyncing) return;
   dashboardSyncing = true;
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 8000);
   try {
     const response = await fetch(roomDashboardContainer.dataset.roomDashboardSync, {
       cache: "no-store",
       headers: {Accept: "application/json"},
+      signal: controller.signal,
     });
     if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
       throw new Error("Oda panosu güncellenemedi");
@@ -115,11 +114,8 @@ async function syncRoomDashboard() {
       syncError.hidden = false;
     }
   } finally {
+    window.clearTimeout(timeoutId);
     dashboardSyncing = false;
-    if (dashboardRefreshQueued) {
-      dashboardRefreshQueued = false;
-      window.setTimeout(syncRoomDashboard, 0);
-    }
   }
 }
 
