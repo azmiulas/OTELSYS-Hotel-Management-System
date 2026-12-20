@@ -176,11 +176,9 @@ def _staff_room_lookup(message, request):
         room = Room.objects.filter(number__iexact=room_match.group(1)).first()
         if not room:
             return "Bu oda numarasını OTELSYS oda listesinde bulamadım."
-        names = _room_guest_names(room, current_business_day().date)
-        room_status = answer_room_status_request(room.number)
-        if names:
-            return f"Oda {room.number}: Şu anda konaklayan misafir(ler): " + ", ".join(names) + ". " + room_status
-        return room_status
+        # The room-status formatter already includes the authoritative guest name.
+        # Do not prepend a second guest-name sentence here.
+        return answer_room_status_request(room.number)
 
     guest_match = re.search(
         r"\b([a-z0-9]+)\s+(?:hangi|nerede)\s+odada\s+(?:kaliyor|konakliyor)\b",
