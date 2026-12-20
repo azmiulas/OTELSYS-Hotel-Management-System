@@ -675,6 +675,9 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
     position: relative;
     width: 100%;
   }
+  .rooms-view .account .business-day-label {
+    transform: translateY(5px);
+  }
   .rooms-view .workspace-navigation {
     position: relative;
     width: 100%;
