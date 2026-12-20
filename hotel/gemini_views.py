@@ -123,8 +123,6 @@ def _active_today_room_plans(day):
         Q(check_out__gt=day) | Q(check_out__isnull=True),
         room__isnull=False,
         reservation__status=Reservation.Status.CHECKED_IN,
-        reservation__check_in__lte=day,
-        reservation__check_out__gt=day,
     ).order_by("room__number", "pk")
     return plans
 
@@ -138,7 +136,6 @@ def _room_guest_names(room, day):
         .prefetch_related("guests").all()
         if plan.effective_status == Reservation.Status.CHECKED_IN
         and (plan.effective_check_in is None or plan.effective_check_in <= day)
-        and (plan.effective_check_out is None or day < plan.effective_check_out)
     ]
     plan_guests = Guest.objects.filter(
         room_plan__in=plans,
@@ -161,8 +158,6 @@ def _room_guest_names(room, day):
         reservations = Reservation.objects.filter(
             status=Reservation.Status.CHECKED_IN,
             room=room,
-            check_in__lte=day,
-            check_out__gt=day,
         )
         names = list(dict.fromkeys(
             f"{item.guest_first_name} {item.guest_last_name}".strip()
@@ -215,8 +210,6 @@ def _staff_room_lookup(message, request):
         first_name = state.get("first_name", "")
         today = current_business_day().date
         candidates = Guest.objects.filter(
-            reservation__check_in__lte=today,
-            reservation__check_out__gt=today,
         ).select_related(
             "room", "room_plan__room", "reservation",
         ).order_by("-created_at")[:5000]
@@ -233,14 +226,13 @@ def _staff_room_lookup(message, request):
             plan_is_active = bool(
                 plan and plan.room_id and plan.effective_status == Reservation.Status.CHECKED_IN
                 and (plan.effective_check_in is None or plan.effective_check_in <= today)
-                and (plan.effective_check_out is None or today < plan.effective_check_out)
             )
             # A direct Guest.room assignment is an explicit guest-to-room
             # link. It remains usable when the parent reservation has room
             # plans whose individual status has not been synchronized yet.
             legacy_is_active = bool(
                 guest.reservation.status == Reservation.Status.CHECKED_IN
-                and guest.reservation.check_in <= today < guest.reservation.check_out
+                and (guest.reservation.check_in <= today)
                 and (not plan or guest.room_id)
             )
             if first_score >= 0.72 and surname_score >= 0.72 and room and (
@@ -250,8 +242,6 @@ def _staff_room_lookup(message, request):
         if not matches:
             reservations = Reservation.objects.filter(
                 status=Reservation.Status.CHECKED_IN,
-                check_in__lte=today,
-                check_out__gt=today,
             ).select_related("room").prefetch_related("room_plans__room")[:5000]
             for reservation in reservations:
                 first_score = SequenceMatcher(
@@ -448,7 +438,11 @@ def _staff_operational_answer(message, request):
         # its room-plan/reservation status. The planned checkout date alone
         # must never release the room: the guest may extend the stay.
         active_plans = ReservationRoomPlan.objects.filter(
-            status=Reservation.Status.CHECKED_IN,
+            Q(status=Reservation.Status.CHECKED_IN) | Q(
+                status__isnull=True,
+                reservation__status=Reservation.Status.CHECKED_IN,
+                reservation__room_count=1,
+            ),
             room__isnull=False,
         )
         occupied_room_ids = set(active_plans.values_list("room_id", flat=True))
