@@ -7092,7 +7092,7 @@ def extend_folio_stay(request, pk):
     return redirect("room_folio", pk=pk)
 
 
-def night_audit_context(day, *, stage="check", signature=None):
+def night_audit_context(day, *, stage="check", signature=None, user=None):
     snapshot = audit_snapshot(day)
     review_rows = []
     running_balances = {}
@@ -7160,9 +7160,16 @@ def night_audit_context(day, *, stage="check", signature=None):
         list(last_audit.postings.select_related("reservation").all())
         if last_audit else []
     )
+    from .gemini_service import _backup_knowledge_for_user
+    backup_knowledge = _backup_knowledge_for_user(user)
+    backup_reminder = (
+        backup_knowledge.get("access") != "restricted"
+        and not backup_knowledge.get("verified_external_backup", False)
+    )
     return {
         "day": day,
         "snapshot": snapshot,
+        "backup_reminder": backup_reminder,
         "stage": stage,
         "review_rows": review_rows,
         "has_unmapped_room_prices": any(not row["room_plans"] for row in review_rows),
@@ -7468,7 +7475,7 @@ def night_audit(request):
                         token = signing.dumps(expected, salt="hotel.night-audit")
                         return render(
                             request, "hotel/night_audit.html",
-                            night_audit_context(day, stage="review", signature=token),
+                            night_audit_context(day, stage="review", signature=token, user=request.user),
                         )
 
                     try:
@@ -7599,7 +7606,7 @@ def night_audit(request):
 
     with transaction.atomic():
         day = lock_business_day()
-    return render(request, "hotel/night_audit.html", night_audit_context(day))
+    return render(request, "hotel/night_audit.html", night_audit_context(day, user=request.user))
 
 
 def _initialize_room_statuses(reservation, plans):
