@@ -219,7 +219,7 @@ def _room_occupants_reply(room_number, business_date):
             )
     if move_lines:
         lines.append(_("Oda Değişiklikleri: ") + "; ".join(move_lines))
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def process_ai_message(message, session, business_date):
     normalized = normalize_message(message)
