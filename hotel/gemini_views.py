@@ -123,6 +123,8 @@ def _active_today_room_plans(day):
         Q(check_out__gt=day) | Q(check_out__isnull=True),
         room__isnull=False,
         reservation__status=Reservation.Status.CHECKED_IN,
+        reservation__check_in__lte=day,
+        reservation__check_out__gt=day,
     ).order_by("room__number", "pk")
     return plans
 
@@ -135,6 +137,9 @@ def _room_guest_names(room, day):
         # Both legacy direct room links and current room-plan links are valid.
         # A room plan must itself be active today to avoid stale assignments.
         Q(room=room) | Q(room_plan__in=plans)
+    ).filter(
+        reservation__check_in__lte=day,
+        reservation__check_out__gt=day,
     ).select_related("reservation").order_by("created_at", "pk")
     names = list(dict.fromkeys(
         f"{guest.first_name} {guest.last_name}".strip()
@@ -309,7 +314,7 @@ def _staff_walkin_flow(message, request):
         if "studio" in normalized or "studyo" in normalized:
             state["room_type"] = "STUDIO"
         elif "twin" in normalized:
-            state["room_type"] = "TWIN"
+            state["room_type"] = "TWN"
         else:
             return ("Twin mi Studio mu? Lütfen oda tipini belirtin.", None)
         state["step"] = "guest_name"
@@ -334,12 +339,19 @@ def _staff_walkin_flow(message, request):
             request.session.pop("gemini_walkin_flow", None)
             return ("Bugün için bu manzara ve oda tipinde müsait oda bulamadım. Başka bir oda tipi deneyelim.", None)
 
-        history = Guest.objects.filter(
-            first_name__icontains=first_name,
-            last_name__icontains=last_name,
-        ).select_related("room", "room_plan__room").order_by("-created_at")[:100]
+        history = Guest.objects.select_related(
+            "room", "room_plan__room",
+        ).order_by("-created_at")[:5000]
         history_counts = {}
         for guest in history:
+            first_score = SequenceMatcher(
+                None, _reservation_search_text(guest.first_name), first_name,
+            ).ratio()
+            last_score = SequenceMatcher(
+                None, _reservation_search_text(guest.last_name), last_name,
+            ).ratio()
+            if first_score < 0.72 or last_score < 0.72:
+                continue
             previous_room = guest.room or (guest.room_plan.room if guest.room_plan_id else None)
             if previous_room:
                 key = previous_room.number
