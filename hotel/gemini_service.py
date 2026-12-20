@@ -446,13 +446,27 @@ def answer_room_status_request(room_number, *, service_date=None):
         timezone.localtime(room.housekeeping_updated_at).strftime("%d.%m.%Y %H:%M")
         if room.housekeeping_updated_at else "Güncelleme zamanı kayıtlı değil"
     )
-    active_cleaning_orders = WorkOrder.objects.filter(
+    active_orders = WorkOrder.objects.filter(
         room=room,
         completed=False,
-        work_type=WorkOrder.WorkType.CLEANING,
         start_date__lte=service_date,
         end_date__gte=service_date,
     ).order_by("-created_at")
+    active_cleaning_orders = active_orders.filter(work_type=WorkOrder.WorkType.CLEANING)
+    active_ooo_orders = active_orders.filter(
+        service_status__in=(WorkOrder.ServiceStatus.OOO, WorkOrder.ServiceStatus.OOS)
+    )
+    active_room_lock = RoomDateLock.objects.filter(room=room, date=service_date).exists()
+    if active_ooo_orders.exists() or active_room_lock:
+        service_state = "Servis dışı (O.O.O/O.O.S veya tarih blokesi)"
+    elif active_cleaning_orders.exists():
+        service_state = "Temizlik iş emri açık; tamamlanması bekleniyor"
+    else:
+        service_state = "Servis engeli kaydı yok"
+    if room.housekeeping_status == Room.HousekeepingStatus.CLEAN and not active_ooo_orders.exists() and not active_room_lock and not active_cleaning_orders.exists():
+        housekeeping_summary = "Temiz ve kullanıma hazır"
+    else:
+        housekeeping_summary = f"{housekeeping_label}; kullanıma hazır olduğu doğrulanmadı"
 
     reservations = Reservation.objects.filter(
         Q(room=room) | Q(additional_room_assignments__room=room) | Q(room_plans__room=room),
@@ -511,7 +525,8 @@ def answer_room_status_request(room_number, *, service_date=None):
         lines = [
             f"{status_line}: {guest_name}",
             f"Çıkış: {checkout_line}",
-            f"Temizlik: {housekeeping_label} (OTELSYS Housekeeping kaydı)",
+            f"Temizlik: {housekeeping_summary} (Housekeeping kaydı: {housekeeping_label})",
+            f"Servis/OOO kontrolü: {service_state}",
             f"Temizlik kaydı son güncelleme: {housekeeping_updated}",
             balance_line,
         ]
