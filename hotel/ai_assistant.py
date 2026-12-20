@@ -135,7 +135,7 @@ def _room_occupants_reply(message):
     room_match = re.search(
         r"(?:\\boda\\s*(?:(?:no|numara(?:si)?)\\s*)?[:#]?\\s*)"
         r"(\\d{1,3}[a-z]?)"
-        r"|\\b(\\d{1,3}[a-z]?)\\s*['’]?\\s*(?:te|ta|de|da)\\b"
+        r"|\\b(\\d{1,3}[a-z]?)(?:\\s*['’]?\\s*(?:te|ta|de|da)\\b"
         r"|\\b(\\d{1,3}[a-z]?)\\s+numarada\\b"
         r"|\\b(\\d{1,3}[a-z]?)\\s+numarali\\s+oda\\b",
         text,
