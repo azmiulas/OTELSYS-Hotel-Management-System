@@ -8138,3 +8138,12 @@ class GeminiAvailabilityCompactAnswerTests(TestCase):
             answer_availability_request("müsaitlik?", availability_context={"options": []}),
             "Belirtilen tarihlerde uygun oda bulunamadı.",
         )
+
+
+class GeminiRoomNumberIntentTests(TestCase):
+    def test_extracts_room_number_from_turkish_room_question(self):
+        from .gemini_service import extract_room_number
+
+        self.assertEqual(extract_room_number("BUGÜN 105 NUMARALI ODA MÜSAİT Mİ?"), "105")
+        self.assertEqual(extract_room_number("Oda 100D bugün boş mu?"), "100D")
+        self.assertIsNone(extract_room_number("Bugün Studio oda müsait mi?"))
