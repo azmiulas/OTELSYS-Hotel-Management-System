@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import Room
-from .room_inventory import ROOM_TYPE_RANKS, availability_options
+from .room_inventory import ROOM_TYPE_RANKS, availability_options, ROOM_TYPE_PROFILES
 
 
 class GeminiUnavailable(Exception):
@@ -355,12 +355,27 @@ def parse_availability_request(message):
     )
     options = []
     for option in inventory["options"]:
+        profiles = [
+            {"code": code, **ROOM_TYPE_PROFILES[code]}
+            for code in option["compatible_types"]
+            if code in ROOM_TYPE_PROFILES
+        ]
+        suitable_profiles = [profile for profile in profiles if adults + children <= profile["capacity"]]
+        suitable_room_numbers = [
+            room.number for room in Room.objects.filter(
+                number__in=option["room_numbers"],
+                room_type__in=[profile["code"] for profile in suitable_profiles],
+            ).order_by("number")
+        ]
         options.append({
             "room_type": option["room_type"],
             "compatible_types": option["compatible_types"],
-            "available_count": option["available_count"],
-            "room_numbers": option["room_numbers"],
-            "enough_for_requested_rooms": option["available_count"] >= room_count,
+            "room_profiles": profiles,
+            "suitable_room_types": [profile["code"] for profile in suitable_profiles],
+            "available_count": len(suitable_room_numbers),
+            "room_numbers": suitable_room_numbers,
+            "enough_for_requested_rooms": len(suitable_room_numbers) >= room_count,
+            "capacity_verified": bool(profiles),
         })
 
     return {
@@ -380,11 +395,11 @@ def parse_availability_request(message):
             {"date": row["date"].isoformat(), "shortages": row["shortages"]}
             for row in inventory["shortages_by_day"]
         ],
-        "occupancy_limit_verified": False,
+        "occupancy_limit_verified": True,
         "occupancy_note": (
-            "Room records do not contain a maximum guest-capacity field. "
-            "Availability confirms rooms for the dates, but cannot certify that "
-            "the requested adults/children fit the legal or configured capacity of a room."
+            "Capacities and bed layouts are based on the hotel's configured room-type profiles. "
+            "Only room types whose configured capacity fits the total guest count are included "
+            "in suitable_room_types and available_count."
         ),
     }
 
@@ -410,9 +425,10 @@ def answer_availability_request(message, *, availability_context):
         "uygun seçenekleri yalnızca bağlamda varsa alternatif olarak sun. "
         "Giriş tarihi dahil, çıkış tarihi hariç konaklama gecelerini esas al. "
         "room_count_assumed true ise bir oda varsayıldığını açıkça söyle. "
-        "Yetişkin/çocuk sayılarını tekrar et; ancak occupancy_limit_verified false olduğu için "
-        "kişi kapasitesinin doğrulanmadığını ve oda kapasitesi alanı bulunmadığını belirt. "
-        "Fiyat, müsaitlik garantisi veya oda kapasitesi uydurma. Kayıt değiştirme veya rezervasyon oluşturma."
+        "Yetişkin/çocuk sayılarını tekrar et. Her oda tipi için room_profiles kapasite ve yatak "
+        "düzenini esas al; kişi sayısını aşan oda tiplerini uygun seçenek diye sunma. "
+        "available_count ve room_numbers yalnızca kişi kapasitesine uygun oda tiplerini içerir. "
+        "Fiyat veya müsaitlik garantisi uydurma. Kayıt değiştirme veya rezervasyon oluşturma."
     )
     prompt = (
         "KULLANICI SORUSU:\n" + message
