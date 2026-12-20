@@ -8085,3 +8085,26 @@ class GeminiAvailabilityIntentNormalizationTests(TestCase):
 
         self.assertTrue(availability_query_requested("27-30 Aralık müsaitlik var mı?"))
         self.assertTrue(availability_query_requested("27-30 Aralık musaitlik var mi?"))
+
+
+class GeminiAvailabilityIsolationTests(TestCase):
+    def test_availability_request_does_not_build_or_attach_day_end_context(self):
+        from unittest.mock import patch
+        from django.test import RequestFactory
+        from django.contrib.auth.models import AnonymousUser
+        from . import gemini_views
+
+        request = RequestFactory().post(
+            "/gemini/chat/",
+            data=json.dumps({"message": "27-30 Aralık 2 yetişkin 2 çocuk müsaitlik var mı?"}),
+            content_type="application/json",
+        )
+        request.user = AnonymousUser()
+        with patch.object(gemini_views, "availability_query_requested", return_value=True), \
+             patch.object(gemini_views, "parse_availability_request", return_value={"options": []}), \
+             patch.object(gemini_views, "answer_availability_request", return_value="Müsaitlik sonucu"), \
+             patch.object(gemini_views, "build_night_audit_context", side_effect=AssertionError("Gün Sonu verisi çağrılmamalı")):
+            response = gemini_views.gemini_chat.__wrapped__.__wrapped__.__wrapped__(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)["mode"], "reservation_availability")
+        self.assertNotIn("Gün Sonu", json.loads(response.content)["answer"])
