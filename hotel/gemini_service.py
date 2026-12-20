@@ -432,6 +432,12 @@ def answer_room_status_request(room_number, *, service_date=None):
     if room is None:
         return f"{room_number} numaralı oda OTELSYS oda listesinde bulunamadı."
 
+    housekeeping_label = {
+        Room.HousekeepingStatus.CLEAN: "Temiz",
+        Room.HousekeepingStatus.DIRTY: "Kirli",
+        Room.HousekeepingStatus.DND: "DND",
+    }.get(room.housekeeping_status, "Bilinmiyor")
+
     reservations = Reservation.objects.filter(
         Q(room=room) | Q(additional_room_assignments__room=room) | Q(room_plans__room=room),
         status__in=(Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT),
@@ -489,6 +495,7 @@ def answer_room_status_request(room_number, *, service_date=None):
         lines = [
             f"{status_line}: {guest_name}",
             f"Çıkış: {checkout_line}",
+            f"Temizlik: {housekeeping_label}",
             balance_line,
         ]
         if after_checkout_time:
@@ -506,12 +513,12 @@ def answer_room_status_request(room_number, *, service_date=None):
         return "\n".join(lines)
 
     if RoomDateLock.objects.filter(room=room, date=service_date).exists() or WorkOrder.objects.filter(room=room, completed=False, start_date__lte=service_date, end_date__gte=service_date).exists():
-        return f"{room.number} numaralı oda bugün servis dışı."
+        return f"{room.number} numaralı oda bugün servis dışı.\nTemizlik: {housekeeping_label}"
     if room.housekeeping_status == Room.HousekeepingStatus.DIRTY:
-        return f"{room.number} numaralı oda kirli; temizlenmesi gerekiyor."
+        return f"{room.number} numaralı oda kirli; temizlenmesi gerekiyor.\nTemizlik: {housekeeping_label}"
     if room.housekeeping_status == Room.HousekeepingStatus.DND:
-        return f"{room.number} numaralı oda DND durumunda."
-    return f"{room.number} numaralı oda müsait; aktif konaklama veya rezervasyon kaydı bulunmuyor."
+        return f"{room.number} numaralı oda DND durumunda.\nTemizlik: {housekeeping_label}"
+    return f"{room.number} numaralı oda müsait; aktif konaklama veya rezervasyon kaydı bulunmuyor.\nTemizlik: {housekeeping_label}"
 
 def availability_query_requested(message):
     """Recognize Turkish availability intent independent of uppercase dotted-I spelling."""
