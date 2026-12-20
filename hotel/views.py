@@ -3437,8 +3437,12 @@ def internal_tcmb_refresh(request):
 
 
 @login_required
-@require_POST
 def room_housekeeping_status(request, room_id):
+    # This endpoint changes room state only through POST. If a stale link,
+    # browser refresh, or external navigation opens it with GET, return to
+    # the room dashboard instead of showing an HTTP 405 error.
+    if request.method != "POST":
+        return redirect("rooms")
     room = get_object_or_404(Room, pk=room_id)
     status = request.POST.get("status", "")
     if status not in Room.HousekeepingStatus.values:
