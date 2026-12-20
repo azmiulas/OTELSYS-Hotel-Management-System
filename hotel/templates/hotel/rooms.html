@@ -293,6 +293,12 @@
   </form>
 </dialog>
 <script src="{% static 'hotel/room_filters.js' %}" defer></script>
+<script src="{% static 'hotel/room_pull_refresh.js' %}?v=a46b4e7" defer></script>
+<style>
+.room-pull-refresh{display:none;min-height:0;margin:0 auto;max-width:320px;overflow:hidden;text-align:center;color:#64748b;font-size:13px;transition:min-height .15s ease,padding .15s ease;}
+.room-pull-refresh.is-pulling,.room-pull-refresh.is-refreshing{display:block;min-height:34px;padding:8px 12px;}
+.room-pull-refresh.is-refreshing{font-weight:600;color:#6654cf;}
+</style>
 <section class="room-exchange-rates" data-room-rates data-rates-url="{% url 'tcmb_rates' %}" data-error="{% translate 'TCMB kurları alınamadı.' %}" data-currency-error="{% translate '{currency} kuru alınamadı.' %}" data-latest="{% translate 'Son yayımlanan kur' %}" data-source="{% translate 'TCMB döviz alış' %}" data-date-label="{% translate 'Bülten tarihi' %}" aria-label="{% translate 'TCMB döviz alış kurları' %}">
   <button type="button" data-load-rates>{% translate "Döviz kurlarını göster" %}</button>
   <p data-rate-status role="status" hidden></p>
