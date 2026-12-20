@@ -444,6 +444,9 @@ def answer_room_status_request(room_number, *, service_date=None):
             if status == Reservation.Status.CHECKED_IN:
                 balance = room_plan_balance(plan)
                 status_text = "konaklamada; gerçek Check-out henüz yapılmamış"
+            elif status == Reservation.Status.CHECKED_OUT:
+                balance = room_plan_balance(plan)
+                status_text = "Check-out işlemi yapılmış; oda misafir açısından kapanmış"
             elif status == Reservation.Status.RESERVED and (plan.effective_check_in is None or plan.effective_check_in <= service_date) and (plan.effective_check_out is None or plan.effective_check_out > service_date):
                 balance = room_plan_balance(plan)
                 status_text = "bugün rezervasyonlu; Check-in yapılmamış"
@@ -454,6 +457,9 @@ def answer_room_status_request(room_number, *, service_date=None):
             if status == Reservation.Status.CHECKED_IN:
                 balance = reservation_balance(reservation)
                 status_text = "konaklamada; gerçek Check-out henüz yapılmamış"
+            elif status == Reservation.Status.CHECKED_OUT:
+                balance = reservation_balance(reservation)
+                status_text = "Check-out işlemi yapılmış; oda misafir açısından kapanmış"
             elif status == Reservation.Status.RESERVED and reservation.check_in <= service_date < reservation.check_out:
                 balance = reservation_balance(reservation)
                 status_text = "bugün rezervasyonlu; Check-in yapılmamış"
