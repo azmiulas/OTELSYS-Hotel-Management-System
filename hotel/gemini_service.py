@@ -432,11 +432,27 @@ def answer_room_status_request(room_number, *, service_date=None):
     if room is None:
         return f"{room_number} numaralı oda OTELSYS oda listesinde bulunamadı."
 
+    # Housekeeping truth comes only from the room's persisted housekeeping field.
+    # Reservation state, occupancy, checkout, and maintenance orders must never
+    # be used to guess that a room is clean.
+    room.refresh_from_db(fields=["housekeeping_status", "housekeeping_updated_at"])
     housekeeping_label = {
         Room.HousekeepingStatus.CLEAN: "Temiz",
         Room.HousekeepingStatus.DIRTY: "Kirli",
-        Room.HousekeepingStatus.DND: "DND",
+        Room.HousekeepingStatus.DND: "DND (Rahatsız Etmeyin)",
     }.get(room.housekeeping_status, "Bilinmiyor")
+
+    housekeeping_updated = (
+        timezone.localtime(room.housekeeping_updated_at).strftime("%d.%m.%Y %H:%M")
+        if room.housekeeping_updated_at else "Güncelleme zamanı kayıtlı değil"
+    )
+    active_cleaning_orders = WorkOrder.objects.filter(
+        room=room,
+        completed=False,
+        work_type=WorkOrder.WorkType.CLEANING,
+        start_date__lte=service_date,
+        end_date__gte=service_date,
+    ).order_by("-created_at")
 
     reservations = Reservation.objects.filter(
         Q(room=room) | Q(additional_room_assignments__room=room) | Q(room_plans__room=room),
@@ -495,9 +511,16 @@ def answer_room_status_request(room_number, *, service_date=None):
         lines = [
             f"{status_line}: {guest_name}",
             f"Çıkış: {checkout_line}",
-            f"Temizlik: {housekeeping_label}",
+            f"Temizlik: {housekeeping_label} (OTELSYS Housekeeping kaydı)",
+            f"Temizlik kaydı son güncelleme: {housekeeping_updated}",
             balance_line,
         ]
+        if active_cleaning_orders.exists():
+            lines.append(
+                "Açık temizlik iş emri: "
+                + ", ".join(f"#{order.pk}" for order in active_cleaning_orders[:5])
+                + ". Temizlik tamamlanmış kabul edilmemeli; Housekeeping durumunu kontrol edin."
+            )
         if after_checkout_time:
             lines.append("")
             if balance is not None and balance > 0:
