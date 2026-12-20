@@ -5,11 +5,10 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from django.conf import settings
-from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from .help_agent import _availability_reply, _room_move_request, normalize_message, process_message
-from .models import Reservation, Room
+from .models import Reservation, ReservationRoomPlan, Room
 from .room_inventory import ROOM_TYPE_RANKS
 
 
@@ -152,7 +151,7 @@ def _room_occupants_reply(message):
         Reservation.objects.filter(
             status=Reservation.Status.CHECKED_IN,
             room_plans__room=room,
-            room_plans__status="checked_in",
+            room_plans__status=ReservationRoomPlan.Status.CHECKED_IN,
         ).distinct().prefetch_related("guests")
     )
     legacy_reservations = Reservation.objects.filter(
