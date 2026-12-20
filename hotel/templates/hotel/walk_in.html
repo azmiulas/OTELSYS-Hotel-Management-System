@@ -213,7 +213,7 @@
   if (!form || !dialog || !price) return;
   let waiting = false;
   form.addEventListener("submit", event => {
-    if ((price.value || "").trim() !== "" || confirmed.value === "yes") return;
+    if (event.submitter?.value === "quick_hold" || (price.value || "").trim() !== "" || confirmed.value === "yes") return;
     event.preventDefault();
     if (waiting) return;
     waiting = true;
