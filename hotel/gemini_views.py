@@ -34,7 +34,7 @@ def gemini_chat(request):
 
     try:
         day = current_business_day()
-        audit_context = build_night_audit_context(day, audit_snapshot(day))
+        audit_context = build_night_audit_context(day, audit_snapshot(day), user=request.user)
     except Exception:
         logger.exception("Gemini Gün Sonu bağlamı okunamadı")
         return JsonResponse(
