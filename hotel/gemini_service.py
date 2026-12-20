@@ -414,8 +414,8 @@ def extract_room_number(message):
     """Extract an explicit room number without asking Gemini to interpret it as a room type."""
     text = str(message or "")
     patterns = (
-        r"\\boda\\s*(?:(?:no|numara(?:lı|si)?)\\s*)?[:#-]?\\s*([A-Z0-9]{1,10})\\b",
-        r"\\b([A-Z0-9]{1,10})\\s*numaral[ıi]\\s*oda\\b",
+        r"\boda\s*(?:(?:no|numara(?:lı|si)?)\s*)?[:#-]?\s*([A-Z0-9]{1,10})\b",
+        r"\b([A-Z0-9]{1,10})\s*numaral[ıi]\s*oda\b",
     )
     for pattern in patterns:
         match = re.search(pattern, text, flags=re.IGNORECASE)
