@@ -9,6 +9,7 @@
   const conversation=dialog.querySelector("[data-gemini-conversation]");
   const note=dialog.querySelector("[data-gemini-ask-note]");
   const csrf=(document.cookie.split("; ").find(v=>v.startsWith("csrftoken="))||"").slice(10);
+  let reservationLookupState=null;
   const add=(role,value)=>{const el=document.createElement("div");el.className="gemini-beta-message "+role;el.textContent=value;conversation.appendChild(el);return el;};
   opener.addEventListener("click",()=>dialog.showModal());
   closer.addEventListener("click",()=>dialog.close());
@@ -19,10 +20,22 @@
     add("user",message);input.value="";note.hidden=false;note.textContent="Gemini yanıtı hazırlanıyor…";
     const send=form.querySelector("button");send.disabled=true;
     try{
-      const response=await fetch(form.dataset.endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":decodeURIComponent(csrf)},body:JSON.stringify({message})});
+      const response=await fetch(form.dataset.endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":decodeURIComponent(csrf)},body:JSON.stringify({message,...(reservationLookupState?{reservation_lookup:reservationLookupState}:{})})});
       const data=await response.json();
       if(!response.ok||!data.ok)throw new Error(data.error||"Gemini yanıt veremedi.");
-      const answer=add("assistant",data.answer);note.hidden=true;
+      const answer=add("assistant",data.answer);
+      reservationLookupState=data.mode==="reservation_lookup"?(data.lookup_state||null):null;
+      if(Array.isArray(data.matches)&&data.matches.length){
+        const list=document.createElement("div");list.className="gemini-beta-message assistant";
+        const heading=document.createElement("strong");heading.textContent="En yakın isim eşleşmeleri";list.appendChild(heading);
+        data.matches.forEach(item=>{
+          const line=document.createElement("div");line.className="gemini-reservation-match";
+          line.textContent=item.guest_name+" · Rez. No: "+item.reservation_id+" · "+item.check_in+" – "+item.check_out+" · Oda: "+item.room;
+          list.appendChild(line);
+        });
+        conversation.appendChild(list);
+      }
+      note.hidden=true;
       requestAnimationFrame(()=>answer.scrollIntoView({block:"start",behavior:"smooth"}));
     }catch(err){note.textContent=err.message||"Gemini bağlantısı kurulamadı.";}
     finally{send.disabled=false;}
