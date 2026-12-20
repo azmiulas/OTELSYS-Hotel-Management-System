@@ -437,27 +437,35 @@ def _staff_operational_answer(message, request):
     if room_answer is not None:
         return room_answer
 
-    if any(term in normalized for term in (
+    occupancy_terms = (
         "bugun kac oda dolu", "bugun dolu oda sayisi", "kac oda dolu",
         "dolu oda sayisi", "konaklayan oda sayisi", "kac oda konakliyor",
-    )):
-        # Count distinct physical rooms with an active checked-in room plan.
-        active_plans = ReservationRoomPlan.objects.select_related("reservation").filter(
+        "bugun kac oda bos", "bugun bos oda sayisi", "kac oda bos",
+        "bos oda sayisi", "bugun oda doluluk", "oda doluluk sayisi",
+    )
+    if any(term in normalized for term in occupancy_terms):
+        # A checked-in room remains occupied until an actual checkout changes
+        # its room-plan/reservation status. The planned checkout date alone
+        # must never release the room: the guest may extend the stay.
+        active_plans = ReservationRoomPlan.objects.filter(
             status=Reservation.Status.CHECKED_IN,
             room__isnull=False,
-        ).filter(
-            Q(check_in__lte=day) | Q(check_in__isnull=True, reservation__check_in__lte=day),
-            Q(check_out__gt=day) | Q(check_out__isnull=True, reservation__check_out__gt=day),
         )
         occupied_room_ids = set(active_plans.values_list("room_id", flat=True))
-        legacy_room_ids = Reservation.objects.filter(
+        # Legacy records without room plans use reservation status as signal.
+        # Exclude multi-room parents so an unchecked-in sibling is not counted.
+        legacy = Reservation.objects.filter(
             status=Reservation.Status.CHECKED_IN,
             room__isnull=False,
-            check_in__lte=day,
-            check_out__gt=day,
-        ).values_list("room_id", flat=True)
-        occupied_room_ids.update(legacy_room_ids)
-        return f"Bugün {len(occupied_room_ids)} oda konaklamada."
+            room_count=1,
+        ).exclude(room_plans__isnull=False)
+        occupied_room_ids.update(legacy.values_list("room_id", flat=True))
+        occupied_count = len(occupied_room_ids)
+        total_rooms = Room.objects.count()
+        vacant_count = max(0, total_rooms - occupied_count)
+        if "bos" in normalized:
+            return f"Bugün {vacant_count} oda boş, {occupied_count} oda dolu. (Toplam {total_rooms} oda.)"
+        return f"Bugün {occupied_count} oda dolu, {vacant_count} oda boş. (Toplam {total_rooms} oda.)"
 
     if any(term in normalized for term in (
         "ikinci kisi", "diger kisisi gelmeyen", "gelmeyen misafir",
