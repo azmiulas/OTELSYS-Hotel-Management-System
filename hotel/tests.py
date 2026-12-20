@@ -8108,3 +8108,32 @@ class GeminiAvailabilityIsolationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json.loads(response.content)["mode"], "reservation_availability")
         self.assertNotIn("Gün Sonu", json.loads(response.content)["answer"])
+
+
+class GeminiAvailabilityCompactAnswerTests(TestCase):
+    def test_room_numbers_are_grouped_by_real_room_type_and_sofa_note_is_short(self):
+        from .gemini_service import answer_availability_request
+
+        context = {
+            "options": [
+                {
+                    "room_numbers_by_type": {
+                        "STUDIO": ["102", "201", "202"],
+                        "SUIT": ["100D", "101"],
+                    },
+                },
+            ],
+        }
+        self.assertEqual(
+            answer_availability_request("müsaitlik?", availability_context=context),
+            "Studio: 102 - 201 - 202\\nSuit: 100D - 101\\n"
+            "Not: Studio 4 kişi (sofa dahil; sofa 1 çocuk için uygundur); Suit 5 kişi (sofa dahil).",
+        )
+
+    def test_empty_availability_is_reported_concisely(self):
+        from .gemini_service import answer_availability_request
+
+        self.assertEqual(
+            answer_availability_request("müsaitlik?", availability_context={"options": []}),
+            "Belirtilen tarihlerde uygun oda bulunamadı.",
+        )
