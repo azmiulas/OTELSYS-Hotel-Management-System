@@ -305,6 +305,46 @@ class AssistantAITests(TestCase):
 
         self.assertIn("Deniz Yilmaz", reply)
 
+    def test_room_lookup_lists_inside_departed_and_upcoming_guests(self):
+        records = [
+            ("ROOM-INSIDE", "Hicran", "Ulas", date(2030, 1, 1), date(2030, 1, 4),
+             Reservation.Status.CHECKED_IN, ReservationRoomPlan.Status.CHECKED_IN),
+            ("ROOM-OUT", "Mina", "Kaya", date(2029, 12, 18), date(2030, 1, 2),
+             Reservation.Status.CHECKED_OUT, ReservationRoomPlan.Status.CHECKED_OUT),
+            ("ROOM-FUTURE", "Deniz", "Yilmaz", date(2030, 1, 3), date(2030, 1, 6),
+             Reservation.Status.RESERVED, ReservationRoomPlan.Status.RESERVED),
+        ]
+        for reservation_id, first_name, last_name, check_in, check_out, status, plan_status in records:
+            reservation = Reservation.objects.create(
+                reservation_id=reservation_id,
+                guest_first_name=first_name,
+                guest_last_name=last_name,
+                room=self.room,
+                room_type="STD",
+                check_in=check_in,
+                check_out=check_out,
+                status=status,
+            )
+            ReservationRoomPlan.objects.create(
+                reservation=reservation,
+                room=self.room,
+                room_type="STD",
+                status=plan_status,
+            )
+
+        with patch(
+            "hotel.ai_assistant.interpret_message",
+            side_effect=AssertionError("Room lookup must use OTELSYS records"),
+        ):
+            reply = process_ai_message("100A'da kim kaliyor", {}, date(2030, 1, 2))
+
+        self.assertIn("İçerideki:", reply)
+        self.assertIn("Hicran Ulas", reply)
+        self.assertIn("Çıkan:", reply)
+        self.assertIn("Mina Kaya", reply)
+        self.assertIn("Gelecek:", reply)
+        self.assertIn("Deniz Yilmaz", reply)
+
     def test_malformed_provider_output_is_rejected(self):
         malformed = {**self.result, "status": ["clean"]}
         with patch("hotel.ai_assistant.urlopen", return_value=self.response(malformed)):
