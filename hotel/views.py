@@ -601,6 +601,42 @@ def reservation_create(request):
         form.fields["room_type"].initial = room.room_type
         form.fields["check_in"].initial = business_day.date
         form.fields["check_out"].initial = business_day.date + timedelta(days=1)
+    if request.method == "POST" and request.POST.get("action") == "quick_hold" and walk_in:
+        # A Walk-in quick hold reserves the selected room without guest, price,
+        # agency, identity, or exchange-rate requirements.
+        room_id = request.POST.get("room")
+        with transaction.atomic():
+            business_day = lock_business_day()
+            room = Room.objects.select_for_update().filter(pk=room_id).first() if room_id and room_id.isascii() and room_id.isdigit() else None
+            if room is None:
+                return render(request, "hotel/payment_result.html", {"error": _("Seçilen oda bulunamadı.")}, status=404)
+            check_in = business_day.date
+            check_out = check_in + timedelta(days=1)
+            conflict = Reservation.objects.filter(
+                room=room, check_in__lt=check_out, check_out__gt=check_in,
+            ).exclude(status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED]).exists()
+            if conflict:
+                return render(request, "hotel/payment_result.html", {"error": _("Bu oda seçilen tarihte zaten rezerve.")}, status=409)
+            existing_ids = Reservation.objects.values_list("reservation_id", flat=True)
+            numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
+            reservation = Reservation.objects.create(
+                reservation_id=str(max([999, *numeric_ids]) + 1),
+                guest_first_name="", guest_last_name="", room=room,
+                room_type=room.room_type, room_count=1, guest_count=1,
+                price=Decimal("0"), currency="TRY",
+                check_in=check_in, check_out=check_out,
+                status=Reservation.Status.RESERVED,
+                booking_status=Reservation.BookingStatus.OPTIONAL,
+                source=Reservation.Source.WALK_IN,
+            )
+            ReservationRoomPlan.objects.create(
+                reservation=reservation, room=room, room_type=room.room_type,
+                room_order=1, guest_count=1, price=Decimal("0"),
+                currency="TRY", status=ReservationRoomPlan.Status.RESERVED,
+            )
+        if modal:
+            return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
+        return redirect("reservation_detail", pk=reservation.pk)
     if request.method == "POST":
         exchange_rate, exchange_rate_date, rate_error = None, None, None
         if form.is_valid():
