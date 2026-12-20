@@ -180,7 +180,13 @@ def _backup_knowledge_for_user(user):
     """Read current backup policy/history from OTELSYS, never from Gemini chat memory."""
     authority = bool(
         user and getattr(user, "is_authenticated", False)
-        and (getattr(user, "is_superuser", False) or getattr(user, "is_staff", False))
+        and (
+            getattr(user, "is_superuser", False)
+            or (
+                getattr(user, "has_perm", lambda _perm: False)("hotel.view_backupconfiguration")
+                and getattr(user, "has_perm", lambda _perm: False)("hotel.view_backuprecord")
+            )
+        )
     )
     if not authority:
         return {
@@ -220,15 +226,35 @@ def _backup_knowledge_for_user(user):
         "error_summary": record.error_summary[:300],
     } for record in records]
 
+    verified_external_backup = bool(
+        configuration
+        and configuration.enabled
+        and configuration.destination in (
+            BackupConfiguration.Destination.PRIVATE_OBJECT_STORAGE,
+            BackupConfiguration.Destination.COMPANY_SFTP,
+            BackupConfiguration.Destination.BOTH_EXTERNAL,
+        )
+        and any(
+            item["status"] == "restore_tested"
+            and item["restore_tested_at"]
+            and item["encrypted"]
+            and item["sha256"]
+            and item["archive_size_bytes"]
+            and item["destination"]
+            and item["destination"] != "database_staging"
+            for item in history
+        )
+    )
+
     return {
         "access": "company_authority_or_setup_admin",
         "configuration_record": config_data,
         "recent_backup_history": history,
+        "verified_external_backup": verified_external_backup,
         "status": (
-            "not_configured" if not configuration or not configuration.enabled
-            else "configured_no_verified_backup" if not any(
-                item["status"] in ("succeeded", "restore_tested") for item in history
-            ) else "backup_history_available"
+            "verified_external_backup" if verified_external_backup
+            else "not_configured" if not configuration or not configuration.enabled
+            else "configured_no_verified_backup"
         ),
         "primary_database": "Production uses PostgreSQL when DATABASE_URL is configured. The live database is not a backup.",
         "backup_method": "Use PostgreSQL pg_dump custom-format archives, compress and encrypt before transfer, then verify SHA-256 and inspect with pg_restore --list.",
