@@ -205,6 +205,7 @@ def _staff_room_lookup(message, request):
         if not surname or len(surname.split()) > 2:
             return "Soyadını tekrar yazar mısınız?"
         first_name = state.get("first_name", "")
+        today = current_business_day().date
         candidates = Guest.objects.filter(
             reservation__check_in__lte=today,
             reservation__check_out__gt=today,
@@ -212,7 +213,6 @@ def _staff_room_lookup(message, request):
             "room", "room_plan__room", "reservation",
         ).order_by("-created_at")[:5000]
         matches = []
-        today = current_business_day().date
         for guest in candidates:
             first_score = SequenceMatcher(
                 None, _reservation_search_text(guest.first_name), first_name,
