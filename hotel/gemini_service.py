@@ -321,6 +321,7 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None, response
             "anlat. current_restore_link boşsa bağlantı uydurma. Yedekleme henüz etkin değilse "
             "bunu açıkça belirt. OTELSYS kalıcı veritabanı kayıtları tek doğruluk kaynağıdır; "
             "Gemini sohbet geçmişi yedek geçmişinin yerine geçmez. "
+            "YEDEKLEME HATIRLATICISI: Yetkili kullanıcıya, yedekleme henüz etkin değilse kısa bir bilgilendirme yap: OTELSYS yedekleme/geri yükleme altyapısı hazırlanmaktadır; harici yedek şu anda alınmıyor. İsteğe bağlı olarak Cloudflare R2 (10 GB), Google Drive (15 GB) veya Dropbox (2 GB) ücretsiz hesaplarından biri seçilebilir; profesyonel kullanımda ücretli depolama seçenekleri değerlendirilebilir. Bu yalnızca proje tamamlama hatırlatıcısıdır; Gün Sonu kontrolü, başlatma veya kapanışı hiçbir şekilde engellemez ve yedekleme yapılmış izlenimi vermez. Gerçek yedekleme başarıyla kurulup geri yükleme testi doğrulandığında bu hatırlatıcıyı gösterme. Yanıtı bir-iki cümleyle sınırla; kullanıcı yedeklemeyi sormadıysa gereksiz ayrıntıya girme. "
             "Yalnızca kayıtları açıkla ve kullanıcıya adım adım yol göster. "
             "Hiçbir kaydı değiştirdiğini, sildiğini veya işlem yaptığını iddia etme."
         )
