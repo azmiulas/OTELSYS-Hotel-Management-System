@@ -446,6 +446,43 @@ def _staff_walkin_flow(message, request):
     return None
 
 
+def _staff_capture_handover_note(message, request):
+    """Persist explicit operational room notes in the append-only activity log."""
+    normalized = _reservation_search_text(message)
+    note_intent = any(term in normalized for term in (
+        "not et", "not ekle", "takibe ekle", "handover a ekle", "handover'a ekle",
+        "logbook a ekle", "logbook'a ekle", "hatirla",
+    ))
+    operational_detail = any(term in normalized for term in (
+        "klima", "klimasi", "isitma", "sogutma", "teknik", "tamir", "bakim",
+        "bebek yatagi", "ek yatak", "oda hazir", "temizlik", "minibar",
+        "su siz", "lamba", "televizyon", "tv ", "perde", "kasa",
+    ))
+    if not note_intent and not operational_detail:
+        return None
+
+    room_number = extract_room_number(message)
+    if not room_number:
+        room_number = request.session.get("gemini_last_room_number")
+    room = Room.objects.filter(number__iexact=str(room_number)).first() if room_number else None
+    if room is None:
+        return "Notu vardiya takibine kaydedebilmem için oda numarasını da söyler misiniz?"
+
+    note = str(message or "").strip()
+    note = re.sub(r"^.*?\\b(?:not et|not ekle|takibe ekle|hatirla)\\b[:\\s,-]*", "", note, flags=re.IGNORECASE).strip()
+    if not note:
+        note = str(message or "").strip()
+    ReservationActivityLog.objects.create(
+        room=room,
+        activity_code="GEMINI_HANDOVER_NOTE",
+        description=note[:4000],
+        user=request.user,
+        username=request.user.get_username(),
+    )
+    request.session["gemini_last_room_number"] = room.number
+    return f"Oda {room.number} için vardiya notunu kaydettim: {note}"
+
+
 def _staff_shift_handover_report():
     """Build a read-only, database-grounded handover report for any shift."""
     day = current_business_day().date
@@ -474,6 +511,25 @@ def _staff_shift_handover_report():
             f"Oda {item.room.number} · {item.department or 'Operasyon'} · "
             f"{item.priority}: {detail} (İş emri #{item.pk}, tamamlanmadı)"
         )
+
+    # Explicit staff notes are durable activity records and remain visible in handover.
+    handover_notes = ReservationActivityLog.objects.filter(
+        activity_code="GEMINI_HANDOVER_NOTE",
+        created_at__gte=since,
+    ).select_related("room", "reservation").order_by("-created_at")[:100]
+    for item in handover_notes:
+        room = item.room_number or "Oda belirtilmemiş"
+        upcoming_arrival = False
+        if item.room_id:
+            upcoming_arrival = Reservation.objects.filter(
+                Q(room_id=item.room_id) | Q(additional_room_assignments__room_id=item.room_id) | Q(room_plans__room_id=item.room_id),
+                status=Reservation.Status.RESERVED,
+                check_in__gte=day,
+                check_in__lte=day + timedelta(days=1),
+            ).exists()
+        priority = " · GİRİŞ YAPACAK ODA" if upcoming_arrival else ""
+        stamp = timezone.localtime(item.created_at).strftime("%d.%m %H:%M")
+        notes.append(f"{stamp} · Oda {room}{priority}: {item.description} [Personel notu]")
 
     # Guests whose planned departure date has arrived or passed still require
     # an explicit checkout/extension decision; date alone never checks them out.
@@ -661,6 +717,12 @@ def gemini_chat(request):
         })
 
     try:
+        handover_note_answer = _staff_capture_handover_note(message, request)
+        if handover_note_answer is not None:
+            return JsonResponse({
+                "ok": True, "provider": "otelsys", "mode": "handover_note",
+                "answer": handover_note_answer,
+            })
         staff_answer = _staff_operational_answer(message, request)
     except Exception:
         logger.exception("Gemini resepsiyon operasyon sorgusu başarısız")
