@@ -493,10 +493,16 @@ def answer_room_status_request(room_number, *, service_date=None):
         ]
         if after_checkout_time:
             lines.append("")
-            lines.append("⚠️ Misafir çıkışta görünüyor. Hâlâ çıkış yapmadı mı? Ödemesi de var. Hemen odayı arayın.")
+            if balance is not None and balance > 0:
+                lines.append("⚠️ Çıkış saati 12:00'ı geçti. Misafir hâlâ çıkış yapmadı mı? Ödemesi de var. Hemen odayı arayın!")
+            else:
+                lines.append("⚠️ Çıkış saati 12:00'ı geçti. Misafir hâlâ çıkış yapmadı mı? Hemen odayı arayın!")
         elif status == Reservation.Status.CHECKED_IN and planned_checkout and planned_checkout <= service_date:
             lines.append("")
-            lines.append("Not: Çıkış saatine henüz var. Ödeme almayı unutmayın.")
+            if balance is not None and balance > 0:
+                lines.append("Not: Çıkış saatine henüz var. Ödeme almayı unutmayın.")
+            else:
+                lines.append("Not: Çıkış saatine henüz var.")
         return "\n".join(lines)
 
     if RoomDateLock.objects.filter(room=room, date=service_date).exists() or WorkOrder.objects.filter(room=room, completed=False, start_date__lte=service_date, end_date__gte=service_date).exists():
