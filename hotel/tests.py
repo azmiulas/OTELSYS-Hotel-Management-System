@@ -8044,3 +8044,29 @@ class RoomFinancialStatisticsTests(TestCase):
         self.assertEqual(payload["total_revenue_try"], "1700.00")
         self.assertEqual(payload["average_room_rate_try"], "1500.00")
         self.assertEqual(payload["sold_room_nights"], 1)
+
+
+class RoomTypeOccupancyProfileTests(TestCase):
+    def test_room_type_profiles_match_hotel_bed_and_capacity_rules(self):
+        from .room_inventory import ROOM_TYPE_PROFILES
+
+        expected = {
+            "ECO": (2, "1 büyük yatak"),
+            "STD": (2, "1 French Bed (büyük yatak)"),
+            "TWN": (2, "2 ayrı tek kişilik yatak"),
+            "STUDIO": (4, "1 büyük yatak + 1 sofa + 1 ek yatak"),
+            "SUIT": (5, "1 büyük yatak + 2 ayrı tek kişilik yatak + 1 sofa"),
+            "PENTHOUSE": (3, "1 büyük yatak + salonda 1 koltuk"),
+        }
+        for code, (capacity, beds) in expected.items():
+            with self.subTest(room_type=code):
+                self.assertEqual(ROOM_TYPE_PROFILES[code]["capacity"], capacity)
+                self.assertEqual(ROOM_TYPE_PROFILES[code]["beds"], beds)
+
+    def test_studio_suite_and_penthouse_capacities_are_distinct(self):
+        from .room_inventory import ROOM_TYPE_PROFILES
+
+        self.assertEqual(ROOM_TYPE_PROFILES["STUDIO"]["capacity"], 4)
+        self.assertEqual(ROOM_TYPE_PROFILES["SUIT"]["capacity"], 5)
+        self.assertEqual(ROOM_TYPE_PROFILES["PENTHOUSE"]["capacity"], 3)
+        self.assertIn("deniz manzaralı", ROOM_TYPE_PROFILES["PENTHOUSE"]["description"])
