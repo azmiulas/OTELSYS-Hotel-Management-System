@@ -25,6 +25,7 @@
 @media(min-width:701px){.gemini-dialog{width:min(700px,calc(100% - 48px))}.gemini-beta-inner{padding:25px}.gemini-beta-card{min-height:140px}}
 @media(max-width:700px){.topbar{gap:6px}.gemini-launch{flex:0 0 38px;width:38px;height:38px;min-width:38px;margin-left:auto;padding:0;gap:0;border-radius:50%;font-size:0}.gemini-launch .gemini-spark{font-size:19px}.gemini-launch .gemini-dot{display:none}.gemini-beta-inner{padding:18px}.gemini-beta-brand strong{font-size:17px}.gemini-beta-brand small{font-size:11px}.gemini-beta-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.gemini-beta-card{min-height:112px;padding:11px 6px}.gemini-beta-card strong{font-size:13px}.gemini-beta-card small{font-size:11px}.gemini-beta-icon{width:40px;height:40px}.gemini-beta-ask{margin-top:16px}.gemini-dialog{max-height:88dvh}}
 
-/* Place the question composer in the former Gemini Beta status row. */
-.gemini-beta-status-ask{display:block;padding:8px 10px;margin:17px 0 14px;}
-.gemini-beta-status-ask .gemini-beta-ask{width:100%;margin:0;box-sizing:border-box;}
+/* Clean search area between the Gemini heading and the feature cards. */
+.gemini-question-slot{display:block;margin:18px 0 22px;padding:12px 0 16px;min-height:72px;}
+.gemini-question-slot .gemini-beta-ask{width:100%;min-height:58px;margin:0;box-sizing:border-box;}
+.gemini-question-slot .gemini-beta-ask input{font-size:15px;}
