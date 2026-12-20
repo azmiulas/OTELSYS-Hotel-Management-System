@@ -435,7 +435,7 @@ def answer_room_status_request(room_number, *, service_date=None):
     # A checked-in room remains occupied until an actual checkout.
     reservations = Reservation.objects.filter(
         Q(room=room) | Q(additional_room_assignments__room=room) | Q(room_plans__room=room),
-        status__in=(Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN),
+        status__in=(Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT),
     ).distinct().prefetch_related("room_plans")
     for reservation in reservations:
         plan = next((item for item in reservation.room_plans.all() if item.room_id == room.pk), None)
@@ -478,7 +478,7 @@ def answer_room_status_request(room_number, *, service_date=None):
         if status == Reservation.Status.CHECKED_IN and planned_checkout:
             if planned_checkout <= service_date:
                 departure_text = f" Planlanan çıkış tarihi {planned_checkout:%d.%m.%Y}; çıkış işlemi henüz yapılmamış."
-                reminder += " Misafir uzatacak mı, yoksa Check-out işlemi mi yapılacak, teyit edin."
+                reminder += " Otel çıkış saati 12:00. Misafir uzatacak mı, yoksa Check-out işlemi mi yapılacak, hemen teyit edin."
             else:
                 departure_text = f" Planlanan çıkış tarihi {planned_checkout:%d.%m.%Y}."
         return f"Oda {room.number}: {status_text}.{departure_text} {balance_text} {reminder}"
