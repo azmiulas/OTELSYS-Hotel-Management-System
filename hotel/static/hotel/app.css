@@ -1597,3 +1597,31 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
 @media (min-width: 761px) {
   .topbar > nav { display: none; }
 }
+
+
+/* Mobile room plan: keep the hotel header and room controls visible while the room cards scroll. */
+@media (max-width: 760px) {
+  .rooms-view .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 120;
+    background: var(--surface);
+  }
+  .rooms-page .rooms-sticky-controls {
+    position: sticky;
+    top: 112px;
+    z-index: 110;
+    flex: 0 0 auto;
+    margin: 0 -8px 6px;
+    padding: 0 8px 6px;
+    background: var(--canvas);
+    border-bottom: 1px solid #aeb8c6;
+    box-shadow: 0 3px 6px rgba(23, 32, 51, .07);
+  }
+  .rooms-page .rooms-sticky-controls .page-heading {
+    margin-bottom: 6px;
+  }
+  .rooms-page .rooms-sticky-controls .legend {
+    margin-bottom: 0;
+  }
+}
