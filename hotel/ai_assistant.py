@@ -1,6 +1,6 @@
 import json
 import re
-from datetime import date
+from datetime import date, time
 
 from django.utils import timezone
 
@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 
 from .help_agent import _availability_reply, _room_move_request, normalize_message, process_message
 from .models import Reservation, ReservationActivityLog, ReservationRoomPlan, Room
-from .night_audit import room_plan_balance
+from .night_audit import reservation_balance, room_plan_balance
 from .room_inventory import ROOM_TYPE_RANKS
 
 
@@ -250,7 +250,7 @@ def _room_departure_status_reply(room_number):
         reservation = legacy
         status = legacy.status
         check_out = legacy.check_out
-        balance = None
+        balance = reservation_balance(legacy)
     else:
         reservation = plan.reservation
         status = plan.effective_status
@@ -276,7 +276,7 @@ def _room_departure_status_reply(room_number):
         status == Reservation.Status.CHECKED_IN
         and check_out
         and check_out <= now.date()
-        and now.time().replace(tzinfo=None) >= __import__("datetime").time(12, 0)
+        and now.time().replace(tzinfo=None) >= time(12, 0)
     ):
         lines.append(_("UYARI: Planlanan çıkış tarihi geldi/geçti ve saat 12:00'yi geçti. Misafirin çıkış yapıp yapmadığını veya konaklamayı uzatıp uzatmayacağını kontrol edin."))
 
@@ -289,12 +289,12 @@ def _room_departure_status_reply(room_number):
         elif balance < 0:
             lines.append(_("Misafir lehine alacak bakiyesi var. İade veya başka bir hesaba aktarım gerekip gerekmediğini kontrol edin."))
     lines.append(_("Bu sorgu yalnızca bilgi verir; Check-out, uzatma veya folyo işlemi yapmaz."))
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 def process_ai_message(message, session, business_date):
     room_status_match = re.search(
-        r"(?<![0-9])([0-9]{1,3}[a-z]?)(?:['’]?(?:in|ın|un|ün))?\\s+(?:durumu|durum)(?:\\s+ne)?",
+        r"(?<![0-9])([0-9]{1,3}[a-z]?)(?:['’]?(?:in|ın|un|ün))?\s+(?:durumu|durum)(?:\s+ne)?",
         message,
         re.IGNORECASE,
     )
