@@ -1,0 +1,26 @@
+/* OTELSYS Gemini assistant — desktop and mobile reference layout */
+.gemini-launch{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:0 0 auto;margin-left:14px;padding:10px 16px;border:1.5px solid #9a8af4;border-radius:999px;background:linear-gradient(120deg,#f7f1ff,#eef3ff);color:#27345b;font-weight:750;box-shadow:0 3px 12px #7765df20;cursor:pointer;white-space:nowrap}
+.gemini-launch .gemini-spark{font-size:21px;color:#7664f5}.gemini-launch .gemini-dot{width:8px;height:8px;border-radius:50%;background:#25ad63}
+.gemini-dialog{width:min(700px,calc(100% - 32px));max-width:700px;max-height:88dvh;padding:0;border:1px solid #c7b9ff;border-radius:27px;background:linear-gradient(145deg,#fbf8ff,#eef4ff);color:#1d2945;box-shadow:0 24px 80px #101b3b55;overflow:auto}
+.gemini-dialog::backdrop{background:#11182c66;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gemini-beta-inner{padding:22px}.gemini-beta-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.gemini-beta-brand{display:flex;align-items:center;gap:10px;min-width:0}.gemini-beta-brand>span:first-child{font-size:30px;color:#6d5ce8}
+.gemini-beta-brand>div{display:flex;flex-direction:column;gap:3px;min-width:0}.gemini-beta-brand strong{font-size:20px;font-weight:800;line-height:1.2}.gemini-beta-brand small{font-size:13px;color:#68738a;line-height:1.35}
+.gemini-beta-pill{padding:4px 9px;border-radius:999px;background:#e9e8ff;color:#6256d8;font-size:11px;font-weight:700;align-self:center}
+.gemini-dialog-close{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:50%;background:transparent;color:#536078;font-size:27px;line-height:1;cursor:pointer}
+.gemini-beta-status{display:flex;align-items:center;gap:10px;margin:17px 0 14px;padding:13px 15px;border-radius:16px;background:#eef3ff;color:#26344d;box-shadow:0 5px 18px #7e91c51a}
+.gemini-beta-status>div{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.gemini-beta-status small{color:#68738a;font-size:12px;line-height:1.4}
+.gemini-beta-bolt{font-size:24px;color:#416fe8}.gemini-beta-ready{padding:5px 10px;border-radius:20px;background:#dcf7e7;color:#18834b;font-size:12px;font-weight:700;white-space:nowrap}
+.gemini-beta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.gemini-beta-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:128px;padding:14px 10px;border:1px solid #d7def0;border-radius:20px;background:#fff;color:#17213b;text-decoration:none;text-align:center;box-shadow:0 7px 18px #546b9a12}
+.gemini-beta-card strong{display:block;font-size:15px;line-height:1.22}.gemini-beta-card small{display:block;margin-top:2px;color:#68738a;font-size:12px;line-height:1.35}
+.gemini-beta-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:#f0f0ff;color:#6555df}.gemini-beta-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.gemini-beta-conversation{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto;margin-top:12px}
+.gemini-beta-message{max-width:88%;padding:10px 13px;border-radius:15px;background:#fff;color:#26344d;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.gemini-beta-message.user{align-self:flex-end;background:#e8e5ff}.gemini-beta-message.assistant{align-self:flex-start;border:1px solid #dfe3f2}
+.gemini-beta-ask{display:flex;align-items:center;gap:8px;margin-top:18px;padding:7px 7px 7px 13px;border:1.5px solid #c6c5df;border-radius:17px;background:#fff;box-shadow:0 3px 12px #546b9a0c}
+.gemini-beta-ask input{flex:1;min-width:0;border:0;outline:0;padding:10px 2px;background:transparent;color:#26344d;font:inherit;font-size:14px}.gemini-beta-ask input::placeholder{color:#7b8497}
+.gemini-beta-ask button{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:0;border-radius:12px;background:#6d5ce8;color:#fff;font-size:22px;cursor:pointer}.gemini-beta-ask button:disabled{opacity:.55;cursor:wait}
+.gemini-beta-note{margin:8px 4px 0;color:#68738a;font-size:12px}
+@media(min-width:701px){.gemini-dialog{width:min(700px,calc(100% - 48px))}.gemini-beta-inner{padding:25px}.gemini-beta-card{min-height:140px}}
+@media(max-width:700px){.topbar{gap:6px}.gemini-launch{flex:0 0 38px;width:38px;height:38px;min-width:38px;margin-left:auto;padding:0;gap:0;border-radius:50%;font-size:0}.gemini-launch .gemini-spark{font-size:19px}.gemini-launch .gemini-dot{display:none}.gemini-beta-inner{padding:18px}.gemini-beta-brand strong{font-size:17px}.gemini-beta-brand small{font-size:11px}.gemini-beta-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.gemini-beta-card{min-height:112px;padding:11px 6px}.gemini-beta-card strong{font-size:13px}.gemini-beta-card small{font-size:11px}.gemini-beta-icon{width:40px;height:40px}.gemini-beta-ask{margin-top:16px}.gemini-dialog{max-height:88dvh}}
