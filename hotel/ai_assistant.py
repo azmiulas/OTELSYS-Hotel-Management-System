@@ -133,11 +133,10 @@ def _room_occupants_reply(message):
         return None
 
     room_match = re.search(
-        r"(?:\\boda\\s*(?:(?:no|numara(?:si)?)\\s*)?[:#]?\\s*)"
-        r"(\\d{1,3}[a-z]?)"
-        r"|\\b(\\d{1,3}[a-z]?)(?:\\s*['’]?\\s*(?:te|ta|de|da)\\b"
-        r"|\\b(\\d{1,3}[a-z]?)\\s+numarada\\b"
-        r"|\\b(\\d{1,3}[a-z]?)\\s+numarali\\s+oda\\b",
+        r"\boda\s*(?:(?:no|numara(?:si)?)\s*)?[:#]?\s*(\d{1,3}[a-z]?)\b"
+        r"|\b(\d{1,3}[a-z]?)(?:\s*['’]?\s*(?:te|ta|de|da))?\b"
+        r"|\b(\d{1,3}[a-z]?)\s+numarada\b"
+        r"|\b(\d{1,3}[a-z]?)\s+numarali\s+oda\b",
         text,
     )
     if not room_match:
