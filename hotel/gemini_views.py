@@ -165,12 +165,12 @@ def _room_guest_names(room, day):
 
 def _staff_room_lookup(message, request):
     normalized = _reservation_search_text(message)
-    room_match = re.search(r"\\b(\\d{3}[a-z]?)\\b", normalized)
+    room_match = re.search(r"\b(\d{3}[a-z]?)\b", normalized)
     if room_match and (
         any(term in normalized for term in (
             "kim kaliyor", "kim var", "kim konakliyor", "odada kim", "kimler kaliyor",
         ))
-        or re.search(r"\\b\\d{3}[a-z]?\\s*(?:te|ta|de|da)\\s+kaliyor\\b", normalized)
+        or re.search(r"\b\d{3}[a-z]?\s*(?:te|ta|de|da)\s+kaliyor\b", normalized)
     ):
         room = Room.objects.filter(number__iexact=room_match.group(1)).first()
         if not room:
