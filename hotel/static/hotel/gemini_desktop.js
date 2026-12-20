@@ -9,7 +9,7 @@
   const conversation=dialog.querySelector("[data-gemini-conversation]");
   const note=dialog.querySelector("[data-gemini-ask-note]");
   const csrf=(document.cookie.split("; ").find(v=>v.startsWith("csrftoken="))||"").slice(10);
-  const add=(role,value)=>{const el=document.createElement("div");el.className="gemini-beta-message "+role;el.textContent=value;conversation.appendChild(el);conversation.scrollTop=conversation.scrollHeight;};
+  const add=(role,value)=>{const el=document.createElement("div");el.className="gemini-beta-message "+role;el.textContent=value;conversation.appendChild(el);return el;};
   opener.addEventListener("click",()=>dialog.showModal());
   closer.addEventListener("click",()=>dialog.close());
   dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
@@ -21,8 +21,9 @@
       const response=await fetch(form.dataset.endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":decodeURIComponent(csrf)},body:JSON.stringify({message})});
       const data=await response.json();
       if(!response.ok||!data.ok)throw new Error(data.error||"Gemini yanıt veremedi.");
-      add("assistant",data.answer);note.hidden=true;
+      const answer=add("assistant",data.answer);note.hidden=true;
+      requestAnimationFrame(()=>answer.scrollIntoView({block:"start",behavior:"smooth"}));
     }catch(err){note.textContent=err.message||"Gemini bağlantısı kurulamadı.";}
-    finally{send.disabled=false;input.focus();}
+    finally{send.disabled=false;}
   });
 })();
