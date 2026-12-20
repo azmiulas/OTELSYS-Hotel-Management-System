@@ -420,7 +420,10 @@ def availability_query_requested(message):
 def answer_availability_request(message, *, availability_context):
     instruction = (
         "Sen OTELSYS rezervasyon müsaitlik asistanısın. Türkçe, kısa ve net yanıt ver. "
-        "Yalnızca verilen OTELSYS availability_context kayıtlarını kullan. "
+        "Bu oturum yalnızca rezervasyon müsaitlik sorgusudur. Yalnızca verilen OTELSYS availability_context kayıtlarını kullan. "
+        "Gün Sonu, gece denetimi, çıkış hatırlatmaları, eksik misafir kayıtları, folyo, ödeme, "
+        "operasyonel uyarılar veya audit verileri hakkında ASLA bilgi verme; bu konuları yanıta ekleme. "
+        "availability_context dışında başka OTELSYS bağlamı varmış gibi davranma. "
         "Bu veriler rezervasyon ekranının kullandığı aynı oda müsaitlik hesaplamasından gelir. "
         "Her oda tipi için mevcut oda adedini ve mümkünse oda numaralarını açıkla. "
         "İstenen oda sayısı kadar oda bulunmuyorsa bunu açıkça belirt; başka oda tipindeki "
