@@ -415,8 +415,8 @@ def answer_availability_request(message, *, availability_context):
         "Fiyat, müsaitlik garantisi veya oda kapasitesi uydurma. Kayıt değiştirme veya rezervasyon oluşturma."
     )
     prompt = (
-        "KULLANICI SORUSU:\\n" + message
-        + "\\n\\nOTELSYS REZERVASYON MÜSAİTLİK KAYITLARI (salt okunur):\\n"
+        "KULLANICI SORUSU:\n" + message
+        + "\n\nOTELSYS REZERVASYON MÜSAİTLİK KAYITLARI (salt okunur):\n"
         + json.dumps(availability_context, ensure_ascii=False)
     )
     return ask_gemini(prompt, system_instruction=instruction)
