@@ -300,4 +300,20 @@
 </section>
 <script src="{% static 'hotel/room_rates.js' %}" defer></script>
 <script src="{% static 'hotel/room_statistics.js' %}" defer></script>
+<script>
+(() => {
+  const header = document.querySelector(".rooms-view .topbar");
+  if (!header) return;
+  const syncHeaderHeight = () => {
+    document.documentElement.style.setProperty("--rooms-header-height", `${header.getBoundingClientRect().height}px`);
+  };
+  syncHeaderHeight();
+  if ("ResizeObserver" in window) {
+    const observer = new ResizeObserver(syncHeaderHeight);
+    observer.observe(header);
+  } else {
+    window.addEventListener("resize", syncHeaderHeight, { passive: true });
+  }
+})();
+</script>
 {% endblock %}
