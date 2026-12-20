@@ -244,7 +244,7 @@ class AssistantAITests(TestCase):
                 self.assertNotIn("help_agent_pending", self.client.session)
 
     def test_room_occupancy_question_returns_all_registered_guests_without_calling_gemini(self):
-        room = Room.objects.create(number="105", room_type="STD")
+        room = self.room
         reservation = Reservation.objects.create(
             reservation_id="OCC-105",
             guest_first_name="Hicran",
@@ -281,14 +281,14 @@ class AssistantAITests(TestCase):
         )
 
         with patch("hotel.ai_assistant.interpret_message", side_effect=AssertionError("Gemini must not be called")):
-            reply = process_ai_message("105te kim kaliyor", {}, date(2030, 1, 2))
+            reply = process_ai_message("100A'da kim kaliyor", {}, date(2030, 1, 2))
 
-        self.assertIn("Oda 105", reply)
+        self.assertIn(f"Oda {room.number}", reply)
         self.assertIn("Hicran Ulas", reply)
         self.assertIn("Mina Kaya", reply)
 
     def test_room_occupancy_question_uses_reservation_holder_when_guest_cards_are_missing(self):
-        room = Room.objects.create(number="106", room_type="STD")
+        room = Room.objects.get(number="100B")
         Reservation.objects.create(
             reservation_id="OCC-106",
             guest_first_name="Deniz",
@@ -301,7 +301,7 @@ class AssistantAITests(TestCase):
         )
 
         with patch("hotel.ai_assistant.interpret_message", side_effect=AssertionError("Gemini must not be called")):
-            reply = process_ai_message("106'da kim kaliyor", {}, date(2030, 1, 2))
+            reply = process_ai_message("100B'de kim kaliyor", {}, date(2030, 1, 2))
 
         self.assertIn("Deniz Yilmaz", reply)
 
