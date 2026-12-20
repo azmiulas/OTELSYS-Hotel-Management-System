@@ -1,5 +1,5 @@
-{% load i18n %}
-<div class="guest-formset">
+{% load i18n static %}
+<div class="guest-formset" data-identity-lookup-url="{% url 'customer_identity_lookup' %}">
   {{ formset.management_form }}
   {% if formset.non_form_errors %}<div class="form-errors">{{ formset.non_form_errors }}</div>{% endif %}
   <div class="guest-forms">
@@ -8,5 +8,5 @@
     {% endfor %}
   </div>
   <template class="empty-guest-form">{% include "hotel/guest_fields.html" with form=formset.empty_form number="__number__" %}</template>
-  <button class="button secondary add-guest" type="button">{% translate "+ Misafir ekle" %}</button>
+  <button class="button secondary add-guest" type="button">{% translate "+ Misafir ekle" %}</button>\n  <script src="{% static 'hotel/guest_identity_lookup.js' %}?v=20261220-1" defer></script>
 </div>
