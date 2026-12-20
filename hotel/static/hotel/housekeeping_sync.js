@@ -138,7 +138,7 @@ if (roomDashboardContainer) {
   });
   // Full dashboard rendering is a low-frequency safety poll.
   // Cross-tab updates still refresh immediately through BroadcastChannel/storage.
-  window.setInterval(syncRoomDashboard, 60000);
+  window.setInterval(syncRoomDashboard, 10000);
   document.addEventListener("visibilitychange", syncRoomDashboard);
 } else {
   window.setInterval(syncHousekeeping, 15000);
