@@ -130,9 +130,9 @@ def _active_today_room_plans(day):
 
 
 def _room_guest_names(room, day):
-    # Room-plan status is authoritative for multi-room reservations. Do not
-    # discard a checked-in room plan merely because its parent reservation
-    # retains a different aggregate status.
+    # The assigned room plan is the primary source for a current stay.
+    # Its dates may differ from the parent reservation dates, so do not
+    # incorrectly filter plan-linked guests using only reservation dates.
     plans = [
         plan for plan in room.reservation_room_plans.select_related("reservation")
         .prefetch_related("guests").all()
@@ -140,16 +140,24 @@ def _room_guest_names(room, day):
         and (plan.effective_check_in is None or plan.effective_check_in <= day)
         and (plan.effective_check_out is None or day < plan.effective_check_out)
     ]
-    guests = Guest.objects.filter(
-        Q(room=room) | Q(room_plan__in=plans),
+    plan_guests = Guest.objects.filter(
+        room_plan__in=plans,
+    ).select_related("reservation", "room_plan").order_by("created_at", "pk")
+    direct_room_guests = Guest.objects.filter(
+        room=room,
+        room_plan__isnull=True,
+        reservation__status=Reservation.Status.CHECKED_IN,
         reservation__check_in__lte=day,
         reservation__check_out__gt=day,
-    ).select_related("reservation", "room_plan").order_by("created_at", "pk")
+    ).select_related("reservation").order_by("created_at", "pk")
+    guests = list(plan_guests) + list(direct_room_guests)
     names = list(dict.fromkeys(
         f"{guest.first_name} {guest.last_name}".strip()
         for guest in guests
+        if guest.first_name or guest.last_name
     ))
     if not names:
+        # Older single-room reservations may predate room-plan guest links.
         reservations = Reservation.objects.filter(
             status=Reservation.Status.CHECKED_IN,
             room=room,
@@ -159,9 +167,9 @@ def _room_guest_names(room, day):
         names = list(dict.fromkeys(
             f"{item.guest_first_name} {item.guest_last_name}".strip()
             for item in reservations
+            if item.guest_first_name or item.guest_last_name
         ))
     return names
-
 
 def _staff_room_lookup(message, request):
     normalized = _reservation_search_text(message)
