@@ -10,7 +10,7 @@
 
   function setField(form, name, value) {
     if (value === null || value === undefined || value === "") return;
-    const field = form.querySelector('[name$="-"' + name + ']');
+    const field = form.querySelector('[name$="-' + name + '"]');
     if (!field) return;
     if (field.tagName === "SELECT") {
       const option = Array.from(field.options).find(item => item.value === String(value));
