@@ -31,7 +31,7 @@ def _reservation_identity(reservation):
     }
 
 
-def build_night_audit_context(day, snapshot):
+def build_night_audit_context(day, snapshot, *, user=None):
     """Expose operational identifiers and exact audit reasons, never guest PII or financial details."""
     missing_rows = []
     for reservation, reason in snapshot.get("missing", []):
@@ -172,6 +172,42 @@ def build_night_audit_context(day, snapshot):
             "are excluded. Reservation numbers, room numbers, stay dates and audit diagnostics "
             "are provided to the authenticated hotel employee for operational troubleshooting."
         ),
+        "backup_and_recovery": _backup_knowledge_for_user(user),
+    }
+
+
+def _backup_knowledge_for_user(user):
+    """Provide truthful backup guidance without exposing secrets."""
+    authority = bool(
+        user and getattr(user, "is_authenticated", False)
+        and (getattr(user, "is_superuser", False) or getattr(user, "is_staff", False))
+    )
+    if not authority:
+        return {
+            "access": "restricted",
+            "instruction": "Do not disclose backup infrastructure, storage locations, restore procedures or links to ordinary staff. Refer them to their company authority.",
+        }
+    return {
+        "access": "company_authority_or_setup_admin",
+        "status": "design_documented_storage_not_provisioned",
+        "primary_database": "Production uses PostgreSQL when DATABASE_URL is configured. The live database is not a backup.",
+        "backup_method": "Use PostgreSQL pg_dump custom-format archives, compress and encrypt before transfer, then verify SHA-256 and inspect with pg_restore --list.",
+        "private_storage": "Use private S3-compatible object storage (for example Cloudflare R2 or AWS S3), with public access blocked, TLS, server-only credentials, retention/versioning and encryption keys stored separately.",
+        "company_server_option": "A company server can be an additional destination over SFTP/SSH using a dedicated restricted account/key. Never expose passwords, private keys, database credentials or encryption keys to Gemini or the browser.",
+        "separate_postgresql": "A second PostgreSQL is not required for file backups. Private object storage is preferred. A separate PostgreSQL may be a restore target or replica, but not the only backup copy.",
+        "restore_workflow": "Use an authenticated short-lived download link. Decrypt only in a trusted server environment, inspect with pg_restore --list, restore first into an isolated PostgreSQL target, run integrity/application checks, then approve production cutover. Never overwrite production directly from chat.",
+        "access_control": "Only authorized company authorities may view metadata or request restore links. Every view, download and restore must be authenticated, authorized and audited. Interim role check is Django staff/superuser; dedicated per-company owner roles and tenant isolation are required before multi-hotel SaaS.",
+        "current_restore_link": None,
+        "current_truth": "Storage provider and credentials are not provisioned; no verified backup archive or restore link exists. Never invent a link or claim backups are active.",
+        "setup_steps": [
+            "Provision private object storage.",
+            "Configure server-only storage credentials and a separate encryption key.",
+            "Implement pg_dump, encryption, checksum verification and retention.",
+            "Add optional company SFTP destination with restricted SSH key.",
+            "Persist backup jobs, metadata, destinations and restore audit events in OTELSYS PostgreSQL.",
+            "Implement authenticated short-lived download links and isolated restore tests.",
+            "Enable backup as a Day-End gate only after end-to-end restore testing."
+        ]
     }
 
 
