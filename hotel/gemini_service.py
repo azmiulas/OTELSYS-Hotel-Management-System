@@ -405,12 +405,14 @@ def parse_availability_request(message):
 
 
 def availability_query_requested(message):
-    """Recognize availability intent without sending unrelated chat to the inventory path."""
-    normalized = (message or "").casefold()
+    """Recognize Turkish availability intent independent of uppercase dotted-I spelling."""
+    import unicodedata
+
+    normalized = unicodedata.normalize("NFKD", str(message or "").casefold())
+    normalized = "".join(char for char in normalized if not unicodedata.combining(char))
     terms = (
-        "müsait", "musait", "müsaitlik", "musaitlik", "boş oda", "bos oda",
-        "oda var mı", "oda varmi", "yer var mı", "yer varmi",
-        "availability", "available room", "room available",
+        "musait", "musaitlik", "bos oda", "oda var mi", "oda varmi",
+        "yer var mi", "yer varmi", "availability", "available room", "room available",
     )
     return any(term in normalized for term in terms)
 
