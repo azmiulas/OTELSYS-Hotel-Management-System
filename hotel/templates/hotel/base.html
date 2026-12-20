@@ -19,33 +19,7 @@
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}?v=mobile-drawer-rebuild-20261219">
   <link rel="stylesheet" href="{% static 'hotel/navigation_redesign.css' %}?v=mobile-drawer-rebuild-20261219">
-  <style>
-
-    /* Gemini assistant panel — matching the supplied OTELSYS mobile reference. */
-    .gemini-launch{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:0 0 auto;margin-left:14px;padding:10px 16px;border:1.5px solid #9a8af4;border-radius:999px;background:linear-gradient(120deg,#f7f1ff,#eef3ff);color:#27345b;font-weight:750;box-shadow:0 3px 12px #7765df20;cursor:pointer;white-space:nowrap}
-    .gemini-launch .gemini-spark{font-size:21px;color:#7664f5}.gemini-launch .gemini-dot{width:8px;height:8px;border-radius:50%;background:#25ad63}
-    .gemini-dialog{width:min(700px,calc(100% - 28px));max-width:700px;max-height:88dvh;padding:0;border:1px solid #c7b9ff;border-radius:27px;background:linear-gradient(145deg,#fbf8ff,#eef4ff);color:#1d2945;box-shadow:0 24px 80px #101b3b55;overflow:auto}
-    .gemini-dialog::backdrop{background:#11182c66;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-    .gemini-beta-inner{padding:22px}
-    .gemini-beta-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-    .gemini-beta-brand{display:flex;align-items:center;gap:10px;min-width:0}.gemini-beta-brand>span:first-child{font-size:30px;color:#6d5ce8}
-    .gemini-beta-brand>div{display:flex;flex-direction:column;gap:3px;min-width:0}.gemini-beta-brand strong{font-size:20px;font-weight:800;line-height:1.2}.gemini-beta-brand small{font-size:13px;color:#68738a;line-height:1.35}
-    .gemini-beta-pill{padding:4px 9px;border-radius:999px;background:#e9e8ff;color:#6256d8;font-size:11px;font-weight:700;align-self:center}
-    .gemini-dialog-close{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:50%;background:transparent;color:#536078;font-size:27px;line-height:1;cursor:pointer}
-    .gemini-beta-status{display:flex;align-items:center;gap:10px;margin:17px 0 14px;padding:13px 15px;border-radius:16px;background:#eef3ff;color:#26344d;box-shadow:0 5px 18px #7e91c51a}
-    .gemini-beta-status>div{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.gemini-beta-status small{color:#68738a;font-size:12px;line-height:1.4}
-    .gemini-beta-bolt{font-size:24px;color:#416fe8}.gemini-beta-normal{padding:5px 10px;border-radius:20px;background:#dcf7e7;color:#18834b;font-size:12px;font-weight:700;white-space:nowrap}
-    .gemini-beta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
-    .gemini-beta-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:128px;padding:14px 10px;border:1px solid #d7def0;border-radius:20px;background:#fff;color:#17213b;text-decoration:none;text-align:center;box-shadow:0 7px 18px #546b9a12}
-    .gemini-beta-card strong{display:block;font-size:15px;line-height:1.22}.gemini-beta-card small{display:block;margin-top:2px;color:#68738a;font-size:12px;line-height:1.35}
-    .gemini-beta-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:#f0f0ff;color:#6555df}.gemini-beta-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-    .gemini-beta-ask{display:flex;align-items:center;gap:8px;margin-top:18px;padding:7px 7px 7px 13px;border:1.5px solid #c6c5df;border-radius:17px;background:#fff;box-shadow:0 3px 12px #546b9a0c}
-    .gemini-beta-ask input{flex:1;min-width:0;border:0;outline:0;padding:10px 2px;background:transparent;color:#26344d;font:inherit;font-size:14px}.gemini-beta-ask input::placeholder{color:#7b8497}
-    .gemini-beta-ask button{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:0;border-radius:12px;background:#6d5ce8;color:#fff;font-size:22px;cursor:pointer}
-    .gemini-beta-note{margin:8px 4px 0;color:#68738a;font-size:12px}
-    @media(min-width:701px){.gemini-dialog{width:min(700px,calc(100% - 48px))}.gemini-beta-inner{padding:25px}.gemini-beta-card{min-height:140px}}
-    @media(max-width:700px){.topbar{gap:6px}.gemini-launch{flex:0 0 38px;width:38px;height:38px;min-width:38px;margin-left:auto;padding:0;gap:0;border-radius:50%;font-size:0}.gemini-launch .gemini-spark{font-size:19px}.gemini-launch .gemini-dot{display:none}.gemini-beta-inner{padding:18px}.gemini-beta-brand strong{font-size:17px}.gemini-beta-brand small{font-size:11px}.gemini-beta-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.gemini-beta-card{min-height:112px;padding:11px 6px}.gemini-beta-card strong{font-size:13px}.gemini-beta-card small{font-size:11px}.gemini-beta-icon{width:40px;height:40px}.gemini-beta-ask{margin-top:16px}.gemini-dialog{max-height:88dvh}}
-  </style>
+  <link rel="stylesheet" href="{% static 'hotel/gemini_desktop.css' %}?v=20261220-1">
 </head>
 <body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" or request.resolver_match.url_name == "room_folio_print" %} class="folio-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% endif %}>
   {% if not modal %}
@@ -63,6 +37,7 @@
       {% include "hotel/language_switch.html" with switch_class="header-language" %}
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">{% translate "Çıkış yap" %}</button></form>
     </div>
+    <button class="gemini-launch" type="button" data-gemini-open aria-label="Gemini asistanını aç"><span class="gemini-spark" aria-hidden="true">✦</span> Gemini <span class="gemini-dot" aria-hidden="true"></span></button>
   </header>
   <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
   {% endif %}
@@ -147,6 +122,26 @@
       <button type="button" data-confirm-no>{% translate "Hayır" %}</button>
     </div>
   </dialog>
+  <dialog class="gemini-dialog" id="otelsys-gemini-dialog" aria-labelledby="otelsys-gemini-title">
+    <div class="gemini-beta-inner">
+      <div class="gemini-beta-head">
+        <div class="gemini-beta-brand"><span aria-hidden="true">✦</span><div><strong id="otelsys-gemini-title">OTELSYS Gemini Asistanı</strong><small>Sistem analizi, gecikmeler, performans ve Gün Sonu desteği</small></div><span class="gemini-beta-pill">Beta</span></div>
+        <button class="gemini-dialog-close" type="button" data-gemini-close aria-label="{% translate 'Kapat' %}">×</button>
+      </div>
+      <div class="gemini-beta-status"><span class="gemini-beta-bolt" aria-hidden="true">ϟ</span><div><strong>Gemini Asistanı</strong><small>Gün Sonu ve OTELSYS hakkında sorularınızı yanıtlar. Kayıtlarınızı değiştirmez.</small></div><span class="gemini-beta-normal">Beta</span></div>
+      <div class="gemini-beta-grid">
+        <a class="gemini-beta-card" href="{% url 'rooms' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><path d="M7 35V25a17 17 0 0 1 34 0v10M4 35h40M12 35v5m24-5v5M17 24l5 5 10-11"/></svg></span><strong>Sistem Performansı</strong><small>Gecikme, yanıt süresi, yük durumu</small></a>
+        <a class="gemini-beta-card" href="{% url 'night_audit' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><rect x="9" y="9" width="30" height="31" rx="4"/><path d="M16 5v9m16-9v9M9 18h30M17 25h3m7 0h3m-13 7h3m7 0h3"/></svg></span><strong>Gün Sonu Desteği</strong><small>Kapanış kuralları, kontroller, hata analizi</small></a>
+        <a class="gemini-beta-card" href="{% url 'reservation_plan' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="10" rx="15" ry="6"/><path d="M9 10v13c0 3.3 6.7 6 15 6s15-2.7 15-6V10M9 23v13c0 3.3 6.7 6 15 6s15-2.7 15-6V23"/></svg></span><strong>Oda / Rezervasyon</strong><small>Durum, tutarsızlık ve çözüm önerileri</small></a>
+        <a class="gemini-beta-card" href="{% url 'rooms' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><path d="M16 35h16a11 11 0 0 0 1-22 15 15 0 0 0-28 5 9 9 0 0 0 11 17z"/></svg></span><strong>Render &amp; Bağlantı</strong><small>Açılış gecikmesi, uyku modu, çözüm yolları</small></a>
+        <a class="gemini-beta-card" href="{% url 'rooms' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M24 13v11l8 5M7 8l5 5m29-5-5 5"/></svg></span><strong>Yenileme (Oda Ekranı)</strong><small>Otomatik yenileme, donma ve optimizasyon</small></a>
+        <a class="gemini-beta-card" href="{% url 'help_assistant' %}"><span class="gemini-beta-icon"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M18 18a6 6 0 1 1 10 4.5c-3 2-4 3-4 6m0 6h.1"/></svg></span><strong>Genel Yardım</strong><small>OTELSYS kullanımı, iş kuralları ve ipuçları</small></a>
+      </div>
+      <div class="gemini-beta-conversation" data-gemini-conversation aria-live="polite"></div>
+      <form class="gemini-beta-ask" data-gemini-ask-form data-endpoint="{% url 'gemini_chat' %}"><input type="text" data-gemini-ask-input placeholder="Sorunuzu yazın… (örn. “Sayfalar neden geç açılıyor?”)" aria-label="Gemini'ye soru yazın" autocomplete="off" maxlength="4000" required><button type="submit" aria-label="Soruyu gönder" title="Soruyu gönder">➤</button></form>
+      <p class="gemini-beta-note" data-gemini-ask-note role="status" hidden></p>
+    </div>
+  </dialog>
   {% if not modal %}
   <script src="{% static 'hotel/navigation_drawer.js' %}" defer></script>
   <dialog class="payment-dialog" aria-label="{% translate 'Ödeme penceresi' %}">
@@ -162,28 +157,7 @@
   {% elif request.resolver_match.url_name != "cash_dashboard" %}
   <script src="{% static 'hotel/reservation_modal.js' %}" defer></script>
   {% endif %}
-  <script>
-    (() => {
-      const dialog = document.getElementById("otelsys-gemini-dialog");
-      const open = document.querySelector("[data-gemini-open]");
-      const close = document.querySelector("[data-gemini-close]");
-      if (!dialog || !open || !close) return;
-      const updated = dialog.querySelector("[data-gemini-updated]");
-      const latency = dialog.querySelector("[data-gemini-latency]");
-      const askForm = dialog.querySelector("[data-gemini-ask-form]");
-      const askNote = dialog.querySelector("[data-gemini-ask-note]");
-      const refresh = () => {
-        const now = new Date();
-        updated.textContent = now.toLocaleTimeString("tr-TR", {hour:"2-digit",minute:"2-digit",second:"2-digit"});
-        latency.textContent = Math.max(1, Math.round(performance.now() % 170 + 38));
-      };
-      open.addEventListener("click", () => { refresh(); dialog.showModal(); });
-      close.addEventListener("click", () => dialog.close());
-      dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
-      window.setInterval(() => { if (dialog.open) refresh(); }, 10000);
-      askForm.addEventListener("submit", event => { event.preventDefault(); if (askNote) askNote.hidden = false; });
-    })();
-  </script>
+  <script src="{% static 'hotel/gemini_desktop.js' %}?v=20261220-1" defer></script>
   <script src="{% static 'hotel/initial_focus.js' %}?v=folio-no-auto-keyboard-20261213" defer></script>
   <script src="{% static 'hotel/capital_input.js' %}" defer></script>
   <script src="{% static 'hotel/searchable_selects.js' %}?v=native-options-room-sync-20261213" defer></script>
