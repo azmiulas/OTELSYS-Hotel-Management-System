@@ -486,14 +486,14 @@ def _staff_shift_handover_report():
         overdue = reservation.check_out < day
         label = "gecikmiş çıkış" if overdue else "bugün çıkış"
         notes.append(
-            f"⚠️ Oda {room} · {reservation.guest_name} · {label} "
-            f"({reservation.check_out:%d.%m.%Y}); çıkış mı uzatma mı teyit edilmeli."
+            f"Oda {room} · {reservation.guest_name} · {label} "
+            f"({reservation.check_out:%d.%m.%Y}); çıkış mı uzatma mı teyit edilmeli. ⚠️"
         )
 
     # Positive balances are surfaced as follow-up, but never treated as a
     # checkout blocker: OTELSYS carries unpaid balances forward.
     for room, balance in _staff_unpaid_rooms(day):
-        notes.append(f"⚠️ Oda {room} · Ödenmemiş bakiye: {balance}; folyo/ödeme takibi yapılmalı.")
+        notes.append(f"Oda {room} · Ödenmemiş bakiye: {balance}; folyo/ödeme takibi yapılmalı. ⚠️")
 
     dirty_rooms = list(Room.objects.filter(
         housekeeping_status=Room.HousekeepingStatus.DIRTY,
