@@ -17,7 +17,8 @@ from .gemini_service import (
     extract_room_number, answer_room_status_request,
 )
 from .night_audit import audit_snapshot, current_business_day
-from .models import Reservation
+from .models import Guest, Reservation, ReservationRoomPlan, Room
+from .night_audit import reservation_balance, room_plan_balance
 
 
 logger = logging.getLogger(__name__)
@@ -108,6 +109,191 @@ def _reservation_lookup_response(payload, message):
     return JsonResponse({"ok": False, "error": "Rezervasyon doğrulama adımı geçersiz."}, status=400)
 
 
+
+def _active_today_room_plans(day):
+    """Current checked-in room plans only; never mix in Night Audit context."""
+    plans = ReservationRoomPlan.objects.select_related(
+        "reservation", "room",
+    ).filter(
+        status=Reservation.Status.CHECKED_IN,
+        check_in__lte=day,
+        check_out__gt=day,
+        room__isnull=False,
+        reservation__status=Reservation.Status.CHECKED_IN,
+    ).order_by("room__number", "pk")
+    return plans
+
+
+def _room_guest_names(room, day):
+    plans = list(_active_today_room_plans(day).filter(room=room))
+    guests = Guest.objects.filter(
+        reservation__status=Reservation.Status.CHECKED_IN,
+    ).filter(
+        # Both legacy direct room links and current room-plan links are valid.
+        # A room plan must itself be active today to avoid stale assignments.
+        __import__("django").db.models.Q(room=room)
+        | __import__("django").db.models.Q(room_plan__in=plans)
+    ).select_related("reservation").order_by("created_at", "pk")
+    names = list(dict.fromkeys(
+        f"{guest.first_name} {guest.last_name}".strip()
+        for guest in guests
+    ))
+    if not names:
+        reservations = Reservation.objects.filter(
+            status=Reservation.Status.CHECKED_IN,
+            room=room,
+            check_in__lte=day,
+            check_out__gt=day,
+        )
+        names = list(dict.fromkeys(
+            f"{item.guest_first_name} {item.guest_last_name}".strip()
+            for item in reservations
+        ))
+    return names
+
+
+def _staff_room_lookup(message, request):
+    normalized = _reservation_search_text(message)
+    room_match = re.search(r"\b(\d{3}[a-z]?)\b", normalized)
+    if room_match and any(term in normalized for term in (
+        "kim kaliyor", "kim var", "kim konakliyor", "odada kim", "kimler kaliyor",
+    )):
+        room = Room.objects.filter(number__iexact=room_match.group(1)).first()
+        if not room:
+            return "Bu oda numarasını OTELSYS oda listesinde bulamadım."
+        names = _room_guest_names(room, current_business_day().date)
+        return (
+            f"Oda {room.number}: " + ", ".join(names) + "."
+            if names else f"Oda {room.number} için bugün aktif misafir kaydı bulunmuyor."
+        )
+
+    guest_match = re.search(
+        r"\b([a-z0-9]+)\s+(?:hangi|nerede)\s+odada\s+(?:kaliyor|konakliyor)\b",
+        normalized,
+    )
+    if not guest_match and any(term in normalized for term in (
+        "hangi odada kaliyor", "hangi odada konakliyor", "hangi odada",
+    )):
+        words = normalized.split()
+        stop = {"hangi", "odada", "kaliyor", "konakliyor", "misafir", "nerede"}
+        first_name = next((word for word in words if word not in stop), "")
+        if first_name:
+            request.session["gemini_guest_room_lookup"] = {"first_name": first_name}
+            return "Soyadı ne?"
+    if guest_match:
+        first_name = guest_match.group(1)
+        request.session["gemini_guest_room_lookup"] = {"first_name": first_name}
+        return "Soyadı ne?"
+
+    state = request.session.get("gemini_guest_room_lookup")
+    if state:
+        surname = normalized.strip()
+        if not surname or len(surname.split()) > 2:
+            return "Soyadını tekrar yazar mısınız?"
+        first_name = state.get("first_name", "")
+        candidates = Guest.objects.filter(
+            first_name__icontains=first_name,
+            last_name__icontains=surname,
+            reservation__status=Reservation.Status.CHECKED_IN,
+        ).select_related("room", "room_plan__room", "reservation").order_by("-created_at")[:30]
+        matches = []
+        today = current_business_day().date
+        for guest in candidates:
+            room = guest.room or (guest.room_plan.room if guest.room_plan_id else None)
+            if room and guest.reservation.check_in <= today < guest.reservation.check_out:
+                matches.append((guest, room))
+        request.session.pop("gemini_guest_room_lookup", None)
+        if not matches:
+            return f"{first_name.title()} {surname.title()} adına bugün aktif konaklama kaydı bulamadım."
+        lines = list(dict.fromkeys(
+            f"Oda {room.number}" for _guest, room in matches
+        ))
+        return (
+            f"{matches[0][0].first_name} {matches[0][0].last_name}: "
+            + ", ".join(lines) + "."
+        )
+    return None
+
+
+def _staff_missing_guest_rooms(day):
+    rows = []
+    plans = list(_active_today_room_plans(day))
+    for plan in plans:
+        expected = plan.planned_guest_count
+        if expected is None:
+            expected = plan.reservation.guest_count if plan.reservation.room_count == 1 else None
+        if expected is None:
+            continue
+        registered = plan.guests.count()
+        if registered < expected:
+            rows.append((plan.room.number, registered, expected))
+    if not plans:
+        reservations = Reservation.objects.filter(
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=day,
+            room__isnull=False,
+        ).select_related("room")
+        for reservation in reservations:
+            registered = reservation.guests.count()
+            if registered < reservation.guest_count:
+                rows.append((reservation.room.number, registered, reservation.guest_count))
+    return rows
+
+
+def _staff_unpaid_rooms(day):
+    rows = []
+    plans = list(_active_today_room_plans(day))
+    planned_reservation_ids = set()
+    for plan in plans:
+        planned_reservation_ids.add(plan.reservation_id)
+        balance = room_plan_balance(plan)
+        if balance is not None and balance > 0:
+            rows.append((plan.room.number, balance))
+    reservations = Reservation.objects.filter(
+        status=Reservation.Status.CHECKED_IN,
+        checked_in_on__lte=day,
+        check_in__lte=day,
+        check_out__gt=day,
+    ).exclude(pk__in=planned_reservation_ids).select_related("room")
+    for reservation in reservations:
+        balance = reservation_balance(reservation)
+        if balance is not None and balance > 0:
+            room = reservation.room.number if reservation.room_id else "Atanmamış"
+            rows.append((room, balance))
+    return rows
+
+
+def _staff_operational_answer(message, request):
+    normalized = _reservation_search_text(message)
+    day = current_business_day().date
+    room_answer = _staff_room_lookup(message, request)
+    if room_answer is not None:
+        return room_answer
+
+    if any(term in normalized for term in (
+        "ikinci kisi", "diger kisisi gelmeyen", "gelmeyen misafir",
+        "misafiri gelmeyen", "eksik misafir", "kac kisi gelmedi",
+    )):
+        rows = _staff_missing_guest_rooms(day)
+        if not rows:
+            return "Bugün check-in yapan odalarda eksik misafir kaydı görünmüyor."
+        return "Bugün eksik misafir kaydı olan odalar: " + ", ".join(
+            f"{room} ({registered}/{expected} kişi)" for room, registered, expected in rows
+        ) + "."
+
+    if any(term in normalized for term in (
+        "odeme alinmamis", "odemesi alinmamis", "odeme alinmayan",
+        "borcu olan oda", "bakiyesi olan oda", "odenmemis bakiye",
+    )):
+        rows = _staff_unpaid_rooms(day)
+        if not rows:
+            return "Bugün konaklayan odalarda ödenmemiş bakiye görünmüyor."
+        return "Ödenmemiş bakiyesi bulunan odalar: " + ", ".join(
+            f"{room}" for room, _balance in rows
+        ) + "."
+
+    return None
+
 @login_required
 @csrf_protect
 @require_POST
@@ -136,6 +322,20 @@ def gemini_chat(request):
             "ok": True, "mode": "reservation_lookup", "lookup_step": "name",
             "answer": "Elbette, kontrol edelim. İsim Soyisim alabilir miyim?",
             "lookup_state": {"step": "name"},
+        })
+
+    try:
+        staff_answer = _staff_operational_answer(message, request)
+    except Exception:
+        logger.exception("Gemini resepsiyon operasyon sorgusu başarısız")
+        return JsonResponse(
+            {"ok": False, "error": "Operasyon bilgileri OTELSYS kayıtlarından okunamadı."},
+            status=503,
+        )
+    if staff_answer is not None:
+        return JsonResponse({
+            "ok": True, "provider": "otelsys", "mode": "staff_operations",
+            "answer": staff_answer,
         })
 
     if availability_query_requested(message):
@@ -177,17 +377,17 @@ def gemini_chat(request):
         })
 
     try:
-        day = current_business_day()
-        audit_context = build_night_audit_context(day, audit_snapshot(day), user=request.user)
-    except Exception:
-        logger.exception("Gemini Gün Sonu bağlamı okunamadı")
-        return JsonResponse(
-            {"error": "Gün Sonu ön kontrol verileri okunamadı. Gemini'ye veri gönderilmedi."},
-            status=503,
+        answer = ask_gemini(
+            message.strip(),
+            system_instruction=(
+                "You are OTELSYS's authenticated hotel receptionist assistant. "
+                "Answer briefly in Turkish, in clear dialogue-style lines. "
+                "Use only facts supplied by the application or reliable OTELSYS knowledge. "
+                "If the answer is not known, reply exactly: Uygun yanıt bulunamadı. "
+                "Do not mention Night Audit or unrelated operational reminders in availability, "
+                "guest, room or payment conversations. Never invent live room or guest data."
+            ),
         )
-
-    try:
-        answer = ask_gemini(message.strip(), audit_context=audit_context)
     except GeminiUnavailable as exc:
         return JsonResponse({"error": str(exc)}, status=503)
 
