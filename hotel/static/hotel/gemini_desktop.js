@@ -24,6 +24,14 @@
       const data=await response.json();
       if(!response.ok||!data.ok)throw new Error(data.error||"Gemini yanıt veremedi.");
       const answer=add("assistant",data.answer);
+      if(data.action&&typeof data.action.url==="string"&&data.action.url.startsWith("/")){
+        const action=document.createElement("a");
+        action.className="gemini-assistant-action";
+        action.href=data.action.url;
+        action.textContent=data.action.label||"Ekranı aç";
+        answer.appendChild(document.createTextNode(" "));
+        answer.appendChild(action);
+      }
       reservationLookupState=data.mode==="reservation_lookup"?(data.lookup_state||null):null;
       if(Array.isArray(data.matches)&&data.matches.length){
         const list=document.createElement("div");list.className="gemini-beta-message assistant";
