@@ -552,13 +552,26 @@ def answer_room_status_request(room_number, *, service_date=None):
                 lines.append("Not: Çıkış saatine henüz var.")
         return "\n".join(lines)
 
-    if RoomDateLock.objects.filter(room=room, date=service_date).exists() or WorkOrder.objects.filter(room=room, completed=False, start_date__lte=service_date, end_date__gte=service_date).exists():
-        return f"{room.number} numaralı oda bugün servis dışı.\nTemizlik: {housekeeping_label}"
-    if room.housekeeping_status == Room.HousekeepingStatus.DIRTY:
-        return f"{room.number} numaralı oda kirli; temizlenmesi gerekiyor.\nTemizlik: {housekeeping_label}"
-    if room.housekeeping_status == Room.HousekeepingStatus.DND:
-        return f"{room.number} numaralı oda DND durumunda.\nTemizlik: {housekeeping_label}"
-    return f"{room.number} numaralı oda müsait; aktif konaklama veya rezervasyon kaydı bulunmuyor.\nTemizlik: {housekeeping_label}"
+    # Apply the same housekeeping and OOO checks even when there is no reservation.
+    availability_label = (
+        "Oda bugün servis dışı; kullanıma verilemez."
+        if active_ooo_orders.exists() or active_room_lock
+        else "Oda müsait; aktif konaklama veya rezervasyon kaydı bulunmuyor."
+    )
+    if active_cleaning_orders.exists():
+        availability_label += " Açık temizlik iş emri var; tamamlanması bekleniyor."
+    return "\\n".join((
+        f"{room.number} numaralı oda: {availability_label}",
+        f"Temizlik: {housekeeping_summary} (Housekeeping kaydı: {housekeeping_label})",
+        f"Servis/OOO kontrolü: {service_state}",
+        f"Temizlik kaydı son güncelleme: {housekeeping_updated}",
+        (
+            "Açık temizlik iş emri: "
+            + ", ".join(f"#{order.pk}" for order in active_cleaning_orders[:5])
+            if active_cleaning_orders.exists()
+            else "Açık temizlik iş emri yok."
+        ),
+    ))
 
 def availability_query_requested(message):
     """Recognize Turkish availability intent independent of uppercase dotted-I spelling."""
