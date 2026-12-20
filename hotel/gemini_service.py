@@ -463,7 +463,7 @@ def answer_room_status_request(room_number, *, service_date=None):
             status_line = "Konaklayan"
             if planned_checkout and planned_checkout <= service_date:
                 after_checkout_time = timezone.localtime().hour >= 12
-                checkout_line = "Bugün (Hâlâ çıkış yapılmamış)"
+                checkout_line = "Bugün"
             else:
                 after_checkout_time = False
                 checkout_line = f"{planned_checkout:%d.%m.%Y}" if planned_checkout else "Tarih doğrulanamadı"
@@ -480,11 +480,11 @@ def answer_room_status_request(room_number, *, service_date=None):
         if balance is None:
             balance_line = "Bakiye: Doğrulanamadı"
         elif balance > 0:
-            balance_line = f"Bakiye: +{balance:,.2f} TL (Ödeme alınmalı ⚠️)"
+            balance_line = f"Bakiye: +{balance:,.2f} TL"
         elif balance < 0:
-            balance_line = f"Bakiye: -{abs(balance):,.2f} TL (Misafir alacaklı; iade/devir kontrol edilmeli)"
+            balance_line = f"Bakiye: -{abs(balance):,.2f} TL"
         else:
-            balance_line = "Bakiye: 0,00 TL (Açık bakiye yok)"
+            balance_line = "Bakiye: 0,00 TL"
 
         lines = [
             f"{status_line}: {guest_name}",
@@ -496,7 +496,7 @@ def answer_room_status_request(room_number, *, service_date=None):
             lines.append("⚠️ Misafir çıkışta görünüyor. Hâlâ çıkış yapmadı mı? Ödemesi de var. Hemen odayı arayın.")
         elif status == Reservation.Status.CHECKED_IN and planned_checkout and planned_checkout <= service_date:
             lines.append("")
-            lines.append("Not: Çıkış saati 12:00. Misafir çıkacak mı, yoksa uzatacak mı? Odayı arayıp teyit edelim.")
+            lines.append("Not: Çıkış saatine henüz var. Ödeme almayı unutmayın.")
         return "\n".join(lines)
 
     if RoomDateLock.objects.filter(room=room, date=service_date).exists() or WorkOrder.objects.filter(room=room, completed=False, start_date__lte=service_date, end_date__gte=service_date).exists():
