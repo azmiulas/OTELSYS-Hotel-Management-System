@@ -30,7 +30,9 @@
     if (refreshing || event.touches.length !== 1 || !atTop()) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target || !grid.contains(target)) return;
-    if (target.closest("button, a, input, select, textarea, summary, [role='button'], .room-card")) return;
+    if (target.closest("button, a, input, select, textarea, summary")) return;
+    const roomCard = target.closest(".room-card");
+    if (roomCard?.closest(".room-card-wrap")?.dataset.transferUrl) return;
     startY = event.touches[0].clientY;
     pulling = true;
   }, {passive: true});
