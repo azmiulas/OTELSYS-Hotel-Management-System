@@ -14,6 +14,7 @@ from django.views.decorators.csrf import csrf_protect
 from .gemini_service import (
     GeminiUnavailable, ask_gemini, build_night_audit_context,
     availability_query_requested, parse_availability_request, answer_availability_request,
+    extract_room_number, answer_room_status_request,
 )
 from .night_audit import audit_snapshot, current_business_day
 from .models import Reservation
@@ -138,6 +139,23 @@ def gemini_chat(request):
         })
 
     if availability_query_requested(message):
+        room_number = extract_room_number(message)
+        if room_number:
+            try:
+                answer = answer_room_status_request(room_number)
+            except Exception:
+                logger.exception("Gemini OTELSYS oda numarası müsaitlik sorgusu başarısız")
+                return JsonResponse(
+                    {"ok": False, "error": "Oda durumu OTELSYS kayıtlarından okunamadı. Lütfen tekrar deneyin."},
+                    status=503,
+                )
+            return JsonResponse({
+                "ok": True,
+                "provider": "otelsys",
+                "mode": "room_status",
+                "answer": answer,
+            })
+
         try:
             availability_context = parse_availability_request(message.strip())
             answer = answer_availability_request(
