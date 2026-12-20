@@ -6,6 +6,15 @@ from django.db.models import Count, Exists, OuterRef, Q
 from .models import Reservation, ReservationAdditionalRoom, ReservationRoomPlan, Room, RoomDateLock, RoomPayment, RoomTypeRate, WorkOrder
 
 
+ROOM_TYPE_PROFILES = {
+    "ECO": {"name": "Ekonomik", "capacity": 2, "beds": "1 büyük yatak", "description": "2 kişi; tek büyük yatak."},
+    "STD": {"name": "Standart French Bed", "capacity": 2, "beds": "1 French Bed (büyük yatak)", "description": "2 kişi; 1 büyük yatak."},
+    "TWN": {"name": "Twin", "capacity": 2, "beds": "2 ayrı tek kişilik yatak", "description": "2 kişi; ayrı yataklar."},
+    "STUDIO": {"name": "Studio", "capacity": 4, "beds": "1 büyük yatak + 1 sofa + 1 ek yatak", "description": "4 kişi; sofa 1 çocuk için uygundur, aile konaklamasına uygun."},
+    "SUIT": {"name": "Suit", "capacity": 5, "beds": "1 büyük yatak + 2 ayrı tek kişilik yatak + 1 sofa", "description": "5 kişi; aile konaklamasına uygun."},
+    "PENTHOUSE": {"name": "Penthouse", "capacity": 3, "beds": "1 büyük yatak + salonda 1 koltuk", "description": "3 kişi; deniz manzaralı."},
+}
+
 ROOM_TYPE_RANKS = {
     "ECO": 0,
     "STD": 0,
