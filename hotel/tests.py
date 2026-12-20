@@ -7906,6 +7906,92 @@ class GeminiAuditContextTests(TestCase):
         self.assertIsNone(context["local_date_guard"]["message_if_blocked"])
 
 
+class GeminiAvailabilityTests(TestCase):
+    def test_availability_intent_is_recognized_in_turkish(self):
+        from .gemini_service import availability_query_requested
+
+        self.assertTrue(availability_query_requested("27-30 Aralık müsaitlik var mı?"))
+        self.assertTrue(availability_query_requested("Bu tarihlerde boş oda var mı?"))
+        self.assertFalse(availability_query_requested("Gün Sonu neden başlamıyor?"))
+
+    def test_availability_uses_reservation_inventory_and_preserves_guest_counts(self):
+        import json
+        from unittest.mock import patch
+        from .gemini_service import parse_availability_request
+
+        Room.objects.create(number="AV-TEST", room_type="ECO")
+        extracted = {
+            "check_in": "2026-12-27",
+            "check_out": "2026-12-30",
+            "room_type": "",
+            "room_count": 1,
+            "room_count_assumed": True,
+            "adults": 2,
+            "children": 2,
+        }
+        inventory = {
+            "options": [
+                {
+                    "room_type": "ECO",
+                    "compatible_types": ["ECO", "STD"],
+                    "available_count": 2,
+                    "room_numbers": ["101", "102"],
+                    "is_same_rank": True,
+                },
+                {
+                    "room_type": "TWN",
+                    "compatible_types": ["TWN"],
+                    "available_count": 1,
+                    "room_numbers": ["201"],
+                    "is_same_rank": False,
+                },
+            ],
+            "shortages_by_day": [],
+        }
+        with (
+            patch("hotel.gemini_service.timezone.localdate", return_value=date(2026, 12, 20)),
+            patch("hotel.gemini_service.ask_gemini", return_value=json.dumps(extracted)),
+            patch("hotel.gemini_service.availability_options", return_value=inventory) as lookup,
+        ):
+            context = parse_availability_request(
+                "27-30 Aralık 2 yetişkin 2 çocuk için müsaitlik var mı?"
+            )
+
+        lookup.assert_called_once_with("ECO", date(2026, 12, 27), date(2026, 12, 30), include_tariffs=False)
+        self.assertEqual(context["adults"], 2)
+        self.assertEqual(context["children"], 2)
+        self.assertEqual(context["total_guests"], 4)
+        self.assertTrue(context["room_count_assumed"])
+        self.assertEqual(context["options"][0]["room_numbers"], ["101", "102"])
+        self.assertTrue(context["options"][0]["enough_for_requested_rooms"])
+        self.assertEqual(context["options"][1]["room_type"], "TWN")
+        self.assertFalse(context["occupancy_limit_verified"])
+        self.assertTrue(context["read_only"])
+
+    def test_invalid_date_range_is_rejected_before_inventory_lookup(self):
+        import json
+        from unittest.mock import patch
+        from .gemini_service import GeminiUnavailable, parse_availability_request
+
+        extracted = {
+            "check_in": "2026-12-30",
+            "check_out": "2026-12-27",
+            "room_type": "",
+            "room_count": 1,
+            "room_count_assumed": True,
+            "adults": 2,
+            "children": 0,
+        }
+        with (
+            patch("hotel.gemini_service.timezone.localdate", return_value=date(2026, 12, 20)),
+            patch("hotel.gemini_service.ask_gemini", return_value=json.dumps(extracted)),
+            patch("hotel.gemini_service.availability_options") as lookup,
+        ):
+            with self.assertRaises(GeminiUnavailable):
+                parse_availability_request("27-30 Aralık 2 kişi")
+        lookup.assert_not_called()
+
+
 class RoomFinancialStatisticsTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
