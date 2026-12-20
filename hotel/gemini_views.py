@@ -492,7 +492,7 @@ def _staff_shift_handover_report():
     since = timezone.now() - timedelta(hours=24)
     activity = ReservationActivityLog.objects.filter(
         created_at__gte=since,
-    ).order_by("-created_at", "-pk")[:20]
+    ).exclude(activity_code="GEMINI_HANDOVER_NOTE").order_by("-created_at", "-pk")[:20]
     for item in activity:
         detail = item.description or item.reason or item.activity_code
         if detail:
