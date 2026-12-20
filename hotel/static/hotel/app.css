@@ -1609,7 +1609,7 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
   }
   .rooms-page .rooms-sticky-controls {
     position: sticky;
-    top: 112px;
+    top: var(--rooms-header-height, 0px);
     z-index: 110;
     flex: 0 0 auto;
     margin: 0 -8px 6px;
