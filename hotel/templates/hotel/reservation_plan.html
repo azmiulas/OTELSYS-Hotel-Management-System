@@ -7,8 +7,13 @@
   <header class="plan-heading">
     <div class="plan-heading-icon" aria-hidden="true">▦</div>
     <div><h1>{% translate "Tüm Rezervasyonlar" %}</h1><p>{% translate "Tarih aralığına göre doluluk ve rezervasyon hareketleri" %}</p></div>
-    <button class="plan-ai-mic" type="button" data-plan-ai-mic aria-label="OTELSYS sesli asistana başla" title="OTELSYS Sesli Asistan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"></rect><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-4 0h8"></path></svg></button>
+
   </header>
+  <div class="plan-ai-searchbar" role="search" aria-label="Gemini rezervasyon asistanı">
+    <span class="plan-ai-search-icon" aria-hidden="true">✦</span>
+    <input type="search" data-plan-ai-query placeholder="Müsaitlik veya rezervasyon teyidi sorun…" aria-label="Gemini'ye soru yazın" autocomplete="off">
+    <button class="plan-ai-mic" type="button" data-plan-ai-mic aria-label="Sesli soru sorun" title="Sesli soru sorun"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"></rect><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-4 0h8"></path></svg></button>
+  </div>
   <section class="plan-ai-panel" data-plan-ai hidden aria-live="polite"><div class="plan-ai-top"><strong>OTELSYS Asistan</strong><button type="button" data-plan-ai-close aria-label="Asistanı kapat">×</button></div><p data-plan-ai-status>Sesli asistan hazır.</p><div class="plan-ai-results" data-plan-ai-results></div><div class="plan-ai-controls"><button type="button" data-plan-ai-start>Mikrofonu aç</button><button type="button" data-plan-ai-stop>Konuşmayı durdur</button></div></section>
   <form class="plan-filters" method="get">
     <div class="plan-date-fields">
