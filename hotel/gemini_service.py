@@ -177,7 +177,7 @@ def build_night_audit_context(day, snapshot, *, user=None):
 
 
 def _backup_knowledge_for_user(user):
-    """Provide truthful backup guidance without exposing secrets."""
+    """Read current backup policy/history from OTELSYS, never from Gemini chat memory."""
     authority = bool(
         user and getattr(user, "is_authenticated", False)
         and (getattr(user, "is_superuser", False) or getattr(user, "is_staff", False))
@@ -187,27 +187,65 @@ def _backup_knowledge_for_user(user):
             "access": "restricted",
             "instruction": "Do not disclose backup infrastructure, storage locations, restore procedures or links to ordinary staff. Refer them to their company authority.",
         }
+
+    from .models import BackupConfiguration, BackupRecord
+
+    configuration = BackupConfiguration.objects.order_by("-updated_at").first()
+    records = list(BackupRecord.objects.order_by("-created_at")[:10])
+    config_data = None
+    if configuration:
+        config_data = {
+            "enabled": configuration.enabled,
+            "destination": configuration.destination,
+            "destination_label": configuration.destination_label,
+            "retention_days": configuration.retention_days,
+            "schedule": configuration.schedule,
+            "company_server_configured": bool(
+                configuration.company_server_host and configuration.company_server_username
+                and configuration.secret_reference
+            ),
+            "updated_at": _date(configuration.updated_at),
+        }
+    history = [{
+        "created_at": _date(record.created_at),
+        "completed_at": _date(record.completed_at),
+        "status": record.status,
+        "destination": record.destination_label,
+        "archive_name": record.archive_name,
+        "archive_size_bytes": record.archive_size_bytes,
+        "sha256": record.sha256,
+        "encrypted": record.encrypted,
+        "restore_tested_at": _date(record.restore_tested_at),
+        "error_code": record.error_code,
+        "error_summary": record.error_summary[:300],
+    } for record in records]
+
     return {
         "access": "company_authority_or_setup_admin",
-        "status": "design_documented_storage_not_provisioned",
+        "configuration_record": config_data,
+        "recent_backup_history": history,
+        "status": (
+            "not_configured" if not configuration or not configuration.enabled
+            else "configured_no_verified_backup" if not any(
+                item["status"] in ("succeeded", "restore_tested") for item in history
+            ) else "backup_history_available"
+        ),
         "primary_database": "Production uses PostgreSQL when DATABASE_URL is configured. The live database is not a backup.",
         "backup_method": "Use PostgreSQL pg_dump custom-format archives, compress and encrypt before transfer, then verify SHA-256 and inspect with pg_restore --list.",
-        "private_storage": "Use private S3-compatible object storage (for example Cloudflare R2 or AWS S3), with public access blocked, TLS, server-only credentials, retention/versioning and encryption keys stored separately.",
+        "temporary_current_capacity": "The current PostgreSQL capacity can hold OTELSYS configuration and backup history metadata. Keeping the only dump inside the same database is not disaster recovery; it cannot protect against loss or corruption of that database. Use it only as temporary staging, then copy verified encrypted archives to an independent destination.",
+        "private_storage": "Later enable private S3-compatible object storage with public access blocked, TLS, server-only credentials, retention/versioning and separately stored encryption keys.",
         "company_server_option": "A company server can be an additional destination over SFTP/SSH using a dedicated restricted account/key. Never expose passwords, private keys, database credentials or encryption keys to Gemini or the browser.",
-        "separate_postgresql": "A second PostgreSQL is not required for file backups. Private object storage is preferred. A separate PostgreSQL may be a restore target or replica, but not the only backup copy.",
         "restore_workflow": "Use an authenticated short-lived download link. Decrypt only in a trusted server environment, inspect with pg_restore --list, restore first into an isolated PostgreSQL target, run integrity/application checks, then approve production cutover. Never overwrite production directly from chat.",
         "access_control": "Only authorized company authorities may view metadata or request restore links. Every view, download and restore must be authenticated, authorized and audited. Interim role check is Django staff/superuser; dedicated per-company owner roles and tenant isolation are required before multi-hotel SaaS.",
         "current_restore_link": None,
-        "current_truth": "Storage provider and credentials are not provisioned; no verified backup archive or restore link exists. Never invent a link or claim backups are active.",
+        "current_truth": "A real restore link exists only when a successful verified archive and authorized download endpoint are implemented. Never invent a link or claim backups are active based on configuration alone.",
         "setup_steps": [
-            "Provision private object storage.",
-            "Configure server-only storage credentials and a separate encryption key.",
-            "Implement pg_dump, encryption, checksum verification and retention.",
+            "Use current PostgreSQL capacity for persistent policy and backup history metadata.",
+            "Implement pg_dump archive creation, encryption, checksum verification and safe staging.",
+            "Copy verified archives to an independent private storage target when configured.",
             "Add optional company SFTP destination with restricted SSH key.",
-            "Persist backup jobs, metadata, destinations and restore audit events in OTELSYS PostgreSQL.",
-            "Implement authenticated short-lived download links and isolated restore tests.",
-            "Enable backup as a Day-End gate only after end-to-end restore testing."
-        ]
+            "Implement authenticated short-lived download links and isolated restore tests."
+        ],
     }
 
 
