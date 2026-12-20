@@ -3,12 +3,14 @@
 {% block title %}{% translate "Odalar" %} · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/folio_dialog.css' %}?v=1">{% endblock %}
 {% block content %}
-<div class="page-heading">
-  <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Oda durumu" %}</h1><p class="muted">{% translate "Bugünün oda görünümü ve aktif konaklamalar" %}</p></div>
-  <div class="heading-actions"><a class="button secondary" href="{% url 'group_check_in' %}">{% translate "Grup Check-in" %}</a><button class="button secondary room-filters-toggle" type="button" aria-controls="room-filters" aria-expanded="false" data-filters-toggle>{% translate "Filtreler" %}</button><a class="button primary" target="_blank" rel="noopener" href="{% url 'reservation_create' %}">{% translate "+ Rezervasyon oluştur" %}</a></div>
-</div>
-<div class="legend">
-  <span><i class="dot free"></i> {% translate "Müsait" %}</span><span><i class="dot reserved"></i> {% translate "Rezervasyon" %}</span><span><i class="dot occupied"></i> {% translate "Konaklıyor" %}</span><span><i class="dot dirty"></i> {% translate "Kirli" %}</span><span><i class="dot dnd"></i> DND</span>
+<div class="rooms-sticky-controls">
+  <div class="page-heading">
+    <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Oda durumu" %}</h1><p class="muted">{% translate "Bugünün oda görünümü ve aktif konaklamalar" %}</p></div>
+    <div class="heading-actions"><a class="button secondary" href="{% url 'group_check_in' %}">{% translate "Grup Check-in" %}</a><button class="button secondary room-filters-toggle" type="button" aria-controls="room-filters" aria-expanded="false" data-filters-toggle>{% translate "Filtreler" %}</button><a class="button primary" target="_blank" rel="noopener" href="{% url 'reservation_create' %}">{% translate "+ Rezervasyon oluştur" %}</a></div>
+  </div>
+  <div class="legend">
+    <span><i class="dot free"></i> {% translate "Müsait" %}</span><span><i class="dot reserved"></i> {% translate "Rezervasyon" %}</span><span><i class="dot occupied"></i> {% translate "Konaklıyor" %}</span><span><i class="dot dirty"></i> {% translate "Kirli" %}</span><span><i class="dot dnd"></i> DND</span>
+  </div>
 </div>
 <p class="field-error" data-status-sync-error data-message="{% translate 'Oda durumları güncellenemedi; bağlantınızı kontrol edin veya sayfayı yenileyin.' %}" role="status" hidden></p>
 <span class="room-selection-status" data-room-selection-status role="status" aria-live="polite" data-message="{% translate '{number} numaralı oda seçildi.' %}" data-group-message="{% translate 'Rezervasyondaki {number} oda seçildi.' %}"></span>
