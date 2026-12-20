@@ -353,10 +353,6 @@ def parse_availability_request(message):
     )
     options = []
     for option in inventory["options"]:
-        if room_type and option["room_type"].upper() != room_type and room_type not in [
-            value.upper() for value in option["compatible_types"]
-        ]:
-            continue
         options.append({
             "room_type": option["room_type"],
             "compatible_types": option["compatible_types"],
