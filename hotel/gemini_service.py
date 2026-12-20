@@ -361,12 +361,14 @@ def parse_availability_request(message):
             if code in ROOM_TYPE_PROFILES
         ]
         suitable_profiles = [profile for profile in profiles if adults + children <= profile["capacity"]]
-        suitable_room_numbers = [
-            room.number for room in Room.objects.filter(
-                number__in=option["room_numbers"],
-                room_type__in=[profile["code"] for profile in suitable_profiles],
-            ).order_by("number")
-        ]
+        suitable_rooms = list(Room.objects.filter(
+            number__in=option["room_numbers"],
+            room_type__in=[profile["code"] for profile in suitable_profiles],
+        ).order_by("number").values_list("room_type", "number"))
+        suitable_room_numbers = [number for _code, number in suitable_rooms]
+        room_numbers_by_type = {}
+        for code, number in suitable_rooms:
+            room_numbers_by_type.setdefault(code, []).append(number)
         options.append({
             "room_type": option["room_type"],
             "compatible_types": option["compatible_types"],
@@ -374,6 +376,7 @@ def parse_availability_request(message):
             "suitable_room_types": [profile["code"] for profile in suitable_profiles],
             "available_count": len(suitable_room_numbers),
             "room_numbers": suitable_room_numbers,
+            "room_numbers_by_type": room_numbers_by_type,
             "enough_for_requested_rooms": len(suitable_room_numbers) >= room_count,
             "capacity_verified": bool(profiles),
         })
@@ -418,29 +421,46 @@ def availability_query_requested(message):
 
 
 def answer_availability_request(message, *, availability_context):
-    instruction = (
-        "Sen OTELSYS rezervasyon müsaitlik asistanısın. Türkçe, kısa ve net yanıt ver. "
-        "Bu oturum yalnızca rezervasyon müsaitlik sorgusudur. Yalnızca verilen OTELSYS availability_context kayıtlarını kullan. "
-        "Gün Sonu, gece denetimi, çıkış hatırlatmaları, eksik misafir kayıtları, folyo, ödeme, "
-        "operasyonel uyarılar veya audit verileri hakkında ASLA bilgi verme; bu konuları yanıta ekleme. "
-        "availability_context dışında başka OTELSYS bağlamı varmış gibi davranma. "
-        "Bu veriler rezervasyon ekranının kullandığı aynı oda müsaitlik hesaplamasından gelir. "
-        "Her oda tipi için mevcut oda adedini ve mümkünse oda numaralarını açıkla. "
-        "İstenen oda sayısı kadar oda bulunmuyorsa bunu açıkça belirt; başka oda tipindeki "
-        "uygun seçenekleri yalnızca bağlamda varsa alternatif olarak sun. "
-        "Giriş tarihi dahil, çıkış tarihi hariç konaklama gecelerini esas al. "
-        "room_count_assumed true ise bir oda varsayıldığını açıkça söyle. "
-        "Yetişkin/çocuk sayılarını tekrar et. Her oda tipi için room_profiles kapasite ve yatak "
-        "düzenini esas al; kişi sayısını aşan oda tiplerini uygun seçenek diye sunma. "
-        "available_count ve room_numbers yalnızca kişi kapasitesine uygun oda tiplerini içerir. "
-        "Fiyat veya müsaitlik garantisi uydurma. Kayıt değiştirme veya rezervasyon oluşturma."
-    )
-    prompt = (
-        "KULLANICI SORUSU:\n" + message
-        + "\n\nOTELSYS REZERVASYON MÜSAİTLİK KAYITLARI (salt okunur):\n"
-        + json.dumps(availability_context, ensure_ascii=False)
-    )
-    return ask_gemini(prompt, system_instruction=instruction)
+    """Render a compact, deterministic room list from verified availability records."""
+    type_names = {
+        "ECO": "Ekonomik",
+        "STD": "Standart",
+        "TWN": "Twin",
+        "STUDIO": "Studio",
+        "SUIT": "Suit",
+        "PENTHOUSE": "Penthouse",
+    }
+    grouped = {}
+    for option in availability_context.get("options", []):
+        by_type = option.get("room_numbers_by_type") or {}
+        if not by_type:
+            # Backward-compatible fallback for older context records.
+            codes = option.get("suitable_room_types") or []
+            if len(codes) == 1:
+                by_type = {codes[0]: option.get("room_numbers", [])}
+        for code, numbers in by_type.items():
+            if code not in type_names:
+                continue
+            grouped.setdefault(code, set()).update(str(number) for number in numbers)
+
+    lines = []
+    for code in ("ECO", "STD", "TWN", "STUDIO", "SUIT", "PENTHOUSE"):
+        numbers = sorted(grouped.get(code, set()), key=lambda value: (not value.isdigit(), int(value) if value.isdigit() else value))
+        if numbers:
+            lines.append(f"{type_names[code]}: " + " - ".join(numbers))
+
+    if not lines:
+        return "Belirtilen tarihlerde uygun oda bulunamadı."
+
+    sofa_types = [code for code in ("STUDIO", "SUIT") if grouped.get(code)]
+    if sofa_types:
+        sofa_note = []
+        if "STUDIO" in sofa_types:
+            sofa_note.append("Studio 4 kişi (sofa dahil; sofa 1 çocuk için uygundur)")
+        if "SUIT" in sofa_types:
+            sofa_note.append("Suit 5 kişi (sofa dahil)")
+        lines.append("Not: " + "; ".join(sofa_note) + ".")
+    return "\\n".join(lines)
 
 def ask_gemini(message, *, system_instruction=None, audit_context=None, response_schema=None):
     api_key = settings.GEMINI_API_KEY.strip()
