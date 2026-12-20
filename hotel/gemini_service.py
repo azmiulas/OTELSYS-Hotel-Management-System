@@ -31,7 +31,7 @@ def _reservation_identity(reservation):
     }
 
 
-def build_night_audit_context(day, snapshot):
+def build_night_audit_context(day, snapshot, *, user=None):
     """Expose operational identifiers and exact audit reasons, never guest PII or financial details."""
     missing_rows = []
     for reservation, reason in snapshot.get("missing", []):
@@ -172,6 +172,105 @@ def build_night_audit_context(day, snapshot):
             "are excluded. Reservation numbers, room numbers, stay dates and audit diagnostics "
             "are provided to the authenticated hotel employee for operational troubleshooting."
         ),
+        "backup_and_recovery": _backup_knowledge_for_user(user),
+    }
+
+
+def _backup_knowledge_for_user(user):
+    """Read current backup policy/history from OTELSYS, never from Gemini chat memory."""
+    authority = bool(
+        user and getattr(user, "is_authenticated", False)
+        and (
+            getattr(user, "is_staff", False)
+            or getattr(user, "is_superuser", False)
+            or (
+                getattr(user, "has_perm", lambda _perm: False)("hotel.view_backupconfiguration")
+                and getattr(user, "has_perm", lambda _perm: False)("hotel.view_backuprecord")
+            )
+        )
+    )
+    if not authority:
+        return {
+            "access": "restricted",
+            "instruction": "Do not disclose backup infrastructure, storage locations, restore procedures or links to ordinary staff. Refer them to their company authority.",
+        }
+
+    from .models import BackupConfiguration, BackupRecord
+
+    configuration = BackupConfiguration.objects.order_by("-updated_at").first()
+    records = list(BackupRecord.objects.order_by("-created_at")[:10])
+    config_data = None
+    if configuration:
+        config_data = {
+            "enabled": configuration.enabled,
+            "destination": configuration.destination,
+            "destination_label": configuration.destination_label,
+            "retention_days": configuration.retention_days,
+            "schedule": configuration.schedule,
+            "company_server_configured": bool(
+                configuration.company_server_host and configuration.company_server_username
+                and configuration.secret_reference
+            ),
+            "updated_at": _date(configuration.updated_at),
+        }
+    history = [{
+        "created_at": _date(record.created_at),
+        "completed_at": _date(record.completed_at),
+        "status": record.status,
+        "destination": record.destination_label,
+        "archive_name": record.archive_name,
+        "archive_size_bytes": record.archive_size_bytes,
+        "sha256": record.sha256,
+        "encrypted": record.encrypted,
+        "restore_tested_at": _date(record.restore_tested_at),
+        "error_code": record.error_code,
+        "error_summary": record.error_summary[:300],
+    } for record in records]
+
+    verified_external_backup = bool(
+        configuration
+        and configuration.enabled
+        and configuration.destination in (
+            BackupConfiguration.Destination.PRIVATE_OBJECT_STORAGE,
+            BackupConfiguration.Destination.COMPANY_SFTP,
+            BackupConfiguration.Destination.BOTH_EXTERNAL,
+        )
+        and any(
+            item["status"] == "restore_tested"
+            and item["restore_tested_at"]
+            and item["encrypted"]
+            and item["sha256"]
+            and item["archive_size_bytes"]
+            for item in history
+        )
+    )
+
+    return {
+        "access": "company_authority_or_setup_admin",
+        "configuration_record": config_data,
+        "recent_backup_history": history,
+        "verified_external_backup": verified_external_backup,
+        "status": (
+            "verified_external_backup" if verified_external_backup
+            else "not_configured" if not configuration or not configuration.enabled
+            else "configured_no_verified_backup"
+        ),
+        "primary_database": "Production uses PostgreSQL when DATABASE_URL is configured. The live database is not a backup.",
+        "backup_method": "Use PostgreSQL pg_dump custom-format archives, compress and encrypt before transfer, then verify SHA-256 and inspect with pg_restore --list.",
+        "temporary_current_capacity": "The current PostgreSQL capacity can hold OTELSYS configuration and backup history metadata. Keeping the only dump inside the same database is not disaster recovery; it cannot protect against loss or corruption of that database. Use it only as temporary staging, then copy verified encrypted archives to an independent destination.",
+        "private_storage": "Later enable private S3-compatible object storage with public access blocked, TLS, server-only credentials, retention/versioning and separately stored encryption keys.",
+        "company_server_option": "A company server can be an additional destination over SFTP/SSH using a dedicated restricted account/key. Never expose passwords, private keys, database credentials or encryption keys to Gemini or the browser.",
+        "restore_workflow": "Use an authenticated short-lived download link. Decrypt only in a trusted server environment, inspect with pg_restore --list, restore first into an isolated PostgreSQL target, run integrity/application checks, then approve production cutover. Never overwrite production directly from chat.",
+        "access_control": "Only authorized company authorities may view metadata or request restore links. Every view, download and restore must be authenticated, authorized and audited. Interim role check is Django staff/superuser; dedicated per-company owner roles and tenant isolation are required before multi-hotel SaaS.",
+        "current_restore_link": None,
+        "current_truth": "A real restore link exists only when a successful verified archive and authorized download endpoint are implemented. Never invent a link or claim backups are active based on configuration alone.",
+        "setup_steps": [
+            "Use current PostgreSQL capacity for persistent policy and backup history metadata.",
+            "Implement pg_dump archive creation, encryption, checksum verification and safe staging.",
+            "Copy verified archives to an independent private storage target when configured.",
+            "Add optional company SFTP destination with restricted SSH key.",
+            "Implement authenticated short-lived download links and isolated restore tests."
+        ],
     }
 
 
@@ -239,6 +338,15 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None, response
             "Gelmeyenler olarak sınıflandırma. "
             "Kişi kaydı silme, kişi oluşturma veya rezervasyon değiştirme; yalnızca "
             "kontrol adımlarını öner. "
+            "YEDEKLEME VE GERİ YÜKLEME: audit_context içindeki backup_and_recovery bölümünü "
+            "yetki kuralına göre kullan. access='restricted' ise altyapı, dosya konumu, geri yükleme "
+            "adımları veya bağlantıları açıklama; şirket yetkilisine yönlendir. Yetkili kullanıcı "
+            "sorduğunda PostgreSQL pg_dump arşivi, şifreleme, özel obje depolama, SFTP ile firma "
+            "sunucusu seçeneği, doğrulama ve izole ortama geri yükleme sürecini anlaşılır biçimde "
+            "anlat. current_restore_link boşsa bağlantı uydurma. Yedekleme henüz etkin değilse "
+            "bunu açıkça belirt. OTELSYS kalıcı veritabanı kayıtları tek doğruluk kaynağıdır; "
+            "Gemini sohbet geçmişi yedek geçmişinin yerine geçmez. "
+            "YEDEKLEME HATIRLATICISI: Yetkili kullanıcıya, yedekleme henüz etkin değilse kısa bir bilgilendirme yap: OTELSYS yedekleme/geri yükleme altyapısı hazırlanmaktadır; harici yedek şu anda alınmıyor. İsteğe bağlı olarak Cloudflare R2 (10 GB), Google Drive (15 GB) veya Dropbox (2 GB) ücretsiz hesaplarından biri seçilebilir; profesyonel kullanımda ücretli depolama seçenekleri değerlendirilebilir. Bu yalnızca proje tamamlama hatırlatıcısıdır; Gün Sonu kontrolü, başlatma veya kapanışı hiçbir şekilde engellemez ve yedekleme yapılmış izlenimi vermez. Gerçek yedekleme başarıyla kurulup geri yükleme testi doğrulandığında bu hatırlatıcıyı gösterme. Yanıtı bir-iki cümleyle sınırla; kullanıcı yedeklemeyi sormadıysa gereksiz ayrıntıya girme. "
             "Yalnızca kayıtları açıkla ve kullanıcıya adım adım yol göster. "
             "Hiçbir kaydı değiştirdiğini, sildiğini veya işlem yaptığını iddia etme."
         )
