@@ -4712,7 +4712,7 @@ def reservation_create(request):
                         messages.success(request, _("Rezervasyon oluşturuldu."))
                         if modal:
                             return render(request, "hotel/walk_in_saved.html", {"reservation": reservation})
-                        return redirect("reservation_detail", pk=reservation.pk)
+                        return redirect("rooms")
     if walk_in:
         return render(request, "hotel/walk_in.html", {
             "form": form, "room": Room.objects.filter(pk=(request.GET.get("room") or request.POST.get("room"))).first(),
