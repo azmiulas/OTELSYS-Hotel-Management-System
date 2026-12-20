@@ -8,6 +8,13 @@
 {% block content %}
 <main class="night-audit-window" data-audit-workspace>
   <header class="audit-date-bar"><strong>{{ day.date|date:"j F Y l" }}</strong></header>
+  {% if backup_reminder and stage != "review" %}
+  <aside class="audit-notice audit-backup-reminder" role="status">
+    <strong>{% translate "Yedekleme hatırlatması" %}</strong>
+    <p>{% translate "OTELSYS için harici yedekleme henüz etkin değil. Bu bilgilendirme isteğe bağlıdır; Gün Sonu işlemini hiçbir şekilde engellemez." %}</p>
+    <p>{% translate "Ücretsiz hesap seçenekleri: " %}<a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener noreferrer">Cloudflare R2 (10 GB)</a> · <a href="https://drive.google.com/" target="_blank" rel="noopener noreferrer">Google Drive (15 GB)</a> · <a href="https://www.dropbox.com/register" target="_blank" rel="noopener noreferrer">Dropbox (2 GB)</a></p>
+  </aside>
+  {% endif %}
   <div class="audit-toolbar" role="toolbar" aria-label="{% translate 'Gün sonu işlemleri' %}">
     {% if stage == "review" %}
     <button class="audit-tool-button audit-tool-primary" type="submit" form="audit-review-form">{% translate "Gün Sonunu Tamamla" %}</button>
