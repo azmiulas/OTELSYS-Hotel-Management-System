@@ -611,7 +611,15 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None, response
             "Güncel Render planı veya canlı trafik ölçümü audit_context içinde yoksa bunları yeniden "
             "doğrulanmış gibi sunma; 'önceki incelemede' diye nitele. "
             "Yalnızca kayıtları açıkla ve kullanıcıya adım adım yol göster. "
-            "Hiçbir kaydı değiştirdiğini, sildiğini veya işlem yaptığını iddia etme."
+            "Hiçbir kaydı değiştirdiğini, sildiğini veya işlem yaptığını iddia etme. "
+            "YANIT BİÇİMİ ZORUNLUDUR: Her yanıt kısa, özet ve diyalog biçiminde olsun. "
+            "Kitap gibi uzun paragraflar yazma. Her ayrı bilgi veya adım arasında bir boş satır bırak. "
+            "Gerekirse kısa başlıklar ve madde işaretleri kullan; aynı bilgiyi tekrarlama. "
+            "Kullanıcıya tek seferde yalnızca gerekli bilgiyi ver; bir sonraki adım için gerekiyorsa "
+            "tek ve net bir soru sor. Yanıtları birbirine yapıştırma; okunaklı satır aralıkları kullan. "
+            "OTELSYS kayıtlarında veya tanımlı otel kurallarında dayanağı olmayan bir konuda tahmin "
+            "yürütme, genel bilgi uydurma veya konuyu başka operasyonel verilerle doldurma. "
+            "Böyle bir durumda yalnızca: Uygun yanıt bulunamadı. de."
         )
         prompt = message
         if audit_context is not None:
