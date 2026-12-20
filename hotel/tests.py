@@ -3881,7 +3881,7 @@ class ReservationWorkflowTests(TestCase):
         ):
             response = self.client.post(reverse("reservation_create"), payload)
         reservation = Reservation.objects.get()
-        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertRedirects(response, reverse("rooms"))
         self.assertEqual(reservation.exchange_rate, Decimal("40.123456"))
         self.assertEqual(reservation.exchange_rate_date, self.today)
 
