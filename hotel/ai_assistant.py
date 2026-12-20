@@ -2,13 +2,16 @@ import json
 import re
 from datetime import date
 
+from django.utils import timezone
+
 from .gemini_service import GeminiUnavailable, ask_gemini
 
 from django.conf import settings
 from django.utils.translation import gettext as _
 
 from .help_agent import _availability_reply, _room_move_request, normalize_message, process_message
-from .models import Reservation, ReservationActivityLog, Room
+from .models import Reservation, ReservationActivityLog, ReservationRoomPlan, Room
+from .night_audit import room_plan_balance
 from .room_inventory import ROOM_TYPE_RANKS
 
 
@@ -221,7 +224,83 @@ def _room_occupants_reply(room_number, business_date):
         lines.append(_("Oda Değişiklikleri: ") + "; ".join(move_lines))
     return "\n".join(lines)
 
+def _room_departure_status_reply(room_number):
+    """Read-only operational summary for a room, including departure deadline and folio balance."""
+    room = Room.objects.filter(number__iexact=room_number).first()
+    if room is None:
+        return _("%(number)s numaralı oda bulunamadı.") % {"number": room_number}
+
+    plans = list(
+        ReservationRoomPlan.objects.filter(room=room)
+        .select_related("reservation")
+        .order_by("-check_in", "-pk")
+    )
+    plan = next(
+        (item for item in plans if item.effective_status in (
+            Reservation.Status.CHECKED_IN,
+            Reservation.Status.RESERVED,
+            Reservation.Status.CHECKED_OUT,
+        )),
+        None,
+    )
+    if plan is None:
+        legacy = Reservation.objects.filter(room=room).order_by("-check_in", "-pk").first()
+        if legacy is None:
+            return _("%(number)s numaralı odada aktif veya geçmiş rezervasyon kaydı bulunamadı.") % {"number": room_number}
+        reservation = legacy
+        status = legacy.status
+        check_out = legacy.check_out
+        balance = None
+    else:
+        reservation = plan.reservation
+        status = plan.effective_status
+        check_out = plan.effective_check_out
+        balance = room_plan_balance(plan)
+
+    status_labels = {
+        Reservation.Status.CHECKED_IN: _("Check-in yapılmış; misafir içeride görünüyor."),
+        Reservation.Status.CHECKED_OUT: _("Oda Check-out durumunda görünüyor."),
+        Reservation.Status.RESERVED: _("Oda Rezervasyon durumunda; henüz Check-in görünmüyor."),
+    }
+    lines = [
+        _("%(room)s numaralı oda · Rezervasyon #%(reservation)s") % {
+            "room": room_number, "reservation": reservation.reservation_id,
+        },
+        status_labels.get(status, _("Oda durumu: %(status)s") % {"status": status or _("Bilinmiyor")}),
+    ]
+    if check_out:
+        lines.append(_("Planlanan çıkış: %(date)s") % {"date": check_out.strftime("%d.%m.%Y")})
+
+    now = timezone.localtime()
+    if (
+        status == Reservation.Status.CHECKED_IN
+        and check_out
+        and check_out <= now.date()
+        and now.time().replace(tzinfo=None) >= __import__("datetime").time(12, 0)
+    ):
+        lines.append(_("UYARI: Planlanan çıkış tarihi geldi/geçti ve saat 12:00'yi geçti. Misafirin çıkış yapıp yapmadığını veya konaklamayı uzatıp uzatmayacağını kontrol edin."))
+
+    if balance is not None:
+        lines.append(_("Oda folyo bakiyesi: %(amount)s TL") % {
+            "amount": f"{balance:,.2f}".replace(",", "X").replace(".", ",").replace("X", "."),
+        })
+        if balance > 0:
+            lines.append(_("Ödenmemiş bakiye var. Konaklama uzatılacak mı, yoksa mevcut bakiye nasıl tahsil edilecek/aktarılacak? Lütfen kararınızı belirtin."))
+        elif balance < 0:
+            lines.append(_("Misafir lehine alacak bakiyesi var. İade veya başka bir hesaba aktarım gerekip gerekmediğini kontrol edin."))
+    lines.append(_("Bu sorgu yalnızca bilgi verir; Check-out, uzatma veya folyo işlemi yapmaz."))
+    return "\\n".join(lines)
+
+
 def process_ai_message(message, session, business_date):
+    room_status_match = re.search(
+        r"(?<![0-9])([0-9]{1,3}[a-z]?)(?:['’]?(?:in|ın|un|ün))?\\s+(?:durumu|durum)(?:\\s+ne)?",
+        message,
+        re.IGNORECASE,
+    )
+    if room_status_match:
+        return _room_departure_status_reply(room_status_match.group(1))
+
     normalized = normalize_message(message)
     occupancy_match = re.search(
         r"(?<![0-9])([0-9]{1,3}[a-z]?)(?:['’]?\s*(?:te|ta|de|da))?\s*kim\s*n?\s*kaliyor",
