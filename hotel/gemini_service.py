@@ -530,7 +530,8 @@ def ask_gemini(message, *, system_instruction=None, audit_context=None, response
         from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=api_key)
+        # Keep a slow upstream response from holding the receptionist screen indefinitely.
+        client = genai.Client(api_key=api_key, http_options={"timeout": 8000})
         system_prompt = system_instruction or (
             "Sen OTELSYS otel operasyonları asistanısın. Türkçe yanıt ver. "
             "Kullanıcı otel personelidir ve bu ekranın yetkili kullanıcısı olarak "
