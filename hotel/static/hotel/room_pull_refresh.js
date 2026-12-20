@@ -30,9 +30,8 @@
     if (refreshing || event.touches.length !== 1 || !atTop()) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target || !grid.contains(target)) return;
-    if (target.closest("button, a, input, select, textarea, summary")) return;
-    const roomCard = target.closest(".room-card");
-    if (roomCard?.closest(".room-card-wrap")?.dataset.transferUrl) return;
+    if (target.closest("button, input, select, textarea, summary")) return;
+    if (target.closest("a") && !target.closest(".room-card")) return;
     startY = event.touches[0].clientY;
     pulling = true;
   }, {passive: true});
@@ -44,7 +43,8 @@
     indicator.classList.add("is-pulling");
     indicator.style.setProperty("--pull-progress", String(Math.min(1, distance / threshold)));
     indicator.textContent = distance >= threshold ? "Bırakınca yenilenecek" : "Yenilemek için aşağı çek";
-  }, {passive: true});
+      if (distance >= 10) event.preventDefault();
+  }, {passive: false});
 
   document.addEventListener("touchend", event => {
     if (!pulling || refreshing) return;
