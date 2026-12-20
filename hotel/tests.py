@@ -8126,8 +8126,9 @@ class GeminiAvailabilityCompactAnswerTests(TestCase):
         }
         self.assertEqual(
             answer_availability_request("müsaitlik?", availability_context=context),
-            "Studio: 102 - 201 - 202\\nSuit: 100D - 101\\n"
-            "Not: Studio 4 kişi (sofa dahil; sofa 1 çocuk için uygundur); Suit 5 kişi (sofa dahil).",
+            "Studio: 102 - 201 - 202\\nSuit: 100D - 101\\n\\n"
+            "Not: Studio 4 kişi (sofa dahil; sofa 1 çocuk için uygundur).\\n"
+            "Not: Suit 5 kişi (sofa dahil).",
         )
 
     def test_empty_availability_is_reported_concisely(self):
