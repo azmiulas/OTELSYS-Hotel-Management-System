@@ -417,6 +417,8 @@ def extract_room_number(message):
     patterns = (
         r"\boda\s*(?:(?:no|numara(?:lı|si)?)\s*)?[:#-]?\s*([A-Z0-9]{1,10})\b",
         r"\b([A-Z0-9]{1,10})\s*numaral[ıi]\s*oda\b",
+        # Turkish possessive forms: "103A'nın kliması", "100A'nin..."
+        r"(?<![A-Z0-9])([A-Z]?\d{2,5}[A-Z]?)(?=['’](?:in|ın|un|ün|nin|nın|nun|nün)\b)",
     )
     for pattern in patterns:
         match = re.search(pattern, text, flags=re.IGNORECASE)
