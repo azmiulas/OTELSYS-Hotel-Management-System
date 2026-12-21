@@ -229,7 +229,7 @@ class AssistantAITests(TestCase):
             self.assertNotIn("\\n", reply)
             self.assertNotIn("**", reply)
             self.assertNotIn("## ", reply)
-            self.assertIn("---", reply)
+            self.assertIn("────────────────────────", reply)
             self.assertIn("Folyo kaydı başarıyla tamamlandığında", reply)
             self.assertIn("OTELSYS Ön Büro üst alanı ve navigasyon", reply)
             self.assertIn("pembe rezervasyon durumundaki oda", reply)
