@@ -2508,3 +2508,7 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
 /* Leave a little breathing room below the two folio rows, like the reference popup. */
 .folio-search-popup table { min-height: 136px; }
 .folio-search-popup tbody { min-height: 100px; }
+
+/* Completed individual guest stays remain visible as inactive history. */
+.guest-checked-out { color: #b42318 !important; background: #fff1f0 !important; opacity: .78; }
+.guest-checked-out input, .guest-checked-out button, .guest-checked-out a { pointer-events: none; }
