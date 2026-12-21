@@ -39,8 +39,6 @@ def is_project_status_request(message):
         "neler kilitlendi",
         "tamamlanan ve kilitlenen",
         "tamamlanan kilitli isler",
-        "siradaki is ne",
-        "sirada ne var",
     )
     return any(phrase in normalized for phrase in phrases)
 
