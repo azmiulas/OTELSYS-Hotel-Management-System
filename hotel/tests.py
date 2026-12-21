@@ -6107,6 +6107,29 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.checked_in_on, self.today)
         self.assertEqual(reservation.guests.count(), 0)
 
+    def test_walk_in_quick_confirm_checks_in_with_walkin_default_without_guest_details(self):
+        url = f'{reverse("reservation_create")}?room={self.room.pk}&modal=1'
+        opened = self.client.get(url)
+        self.assertEqual(opened.context["form"]["guest_first_name"].value(), "WALKIN")
+        self.assertEqual(opened.context["form"]["guest_last_name"].value(), "")
+
+        response = self.client.post(url, {
+            "action": "quick_hold",
+            "room": str(self.room.pk),
+            "guest_first_name": "",
+            "guest_last_name": "",
+        })
+        self.assertContains(response, "data-walk-in-saved")
+        reservation = Reservation.objects.get()
+        self.assertEqual(reservation.guest_first_name, "WALKIN")
+        self.assertEqual(reservation.guest_last_name, "")
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(reservation.checked_in_on, self.today)
+        plan = reservation.room_plans.get()
+        self.assertEqual(plan.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(plan.checked_in_on, self.today)
+        self.assertEqual(reservation.guests.count(), 0)
+
     def test_walk_in_blocks_guest_already_checked_in_to_another_room(self):
         day = self.business_date
         active_reservation = self.create_reservation(
