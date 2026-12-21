@@ -29,14 +29,7 @@
     {% for item in history %}
     <article class="assistant-message {{ item.role }}">
       <strong>{% if item.role == "user" %}{% translate "Siz" %}{% else %}{% translate "Asistan" %}{% endif %}</strong>
-      {% if item.role == "assistant" and item.content|slice:":23" == "OTELSYS PROJE CHECKLIST" %}
-      <div class="assistant-project-checklist">
-        <h3>OTELSYS PROJE CHECKLIST</h3>
-        <p>{{ item.content|slice:"23:"|linebreaksbr }}</p>
-      </div>
-      {% else %}
       <p>{{ item.content }}</p>
-      {% endif %}
       {% if item.link_url %}<a class="button secondary" href="{{ item.link_url }}">{{ item.link_text }}</a>{% endif %}
     </article>
     {% empty %}
