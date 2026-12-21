@@ -146,7 +146,7 @@
         <div class="folio-field"><b>{% translate "Rez NO" %}</b><span title="{{ reservation.reservation_id }}">{{ reservation.reservation_id }}</span></div>
         <div class="folio-field folio-search-field"><b>{% translate "Folyo Arama" %}</b>
           <details class="folio-search-dropdown"{% if master_folio_selected %} data-selected="master"{% elif selected_plan or not master_folio_selected %} data-selected="room"{% endif %}>
-            <summary aria-label="{% translate 'Folyo seç' %}">{% if master_folio_selected and master_folio %}{{ master_folio.folio_number }} · MASTER{% else %}{{ folio_number|default:"" }} · ODA{% endif %}</summary>
+            <summary aria-label="{% translate 'Folyo seç' %}" title="{% translate 'Folyo listesini aç' %}"></summary>
             <div class="folio-search-popup">
               <table aria-label="{% translate 'Folyo arama sonuçları' %}">
                 <thead><tr><th>FOLYO</th><th>FOLYO TİP</th><th>MÜŞTERİ / FİRMA</th></tr></thead>
