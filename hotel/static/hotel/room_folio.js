@@ -535,16 +535,14 @@ if (folioSaveForm) {
       if (finalUrl.origin !== window.location.origin) {
         throw new Error("Güvenli olmayan yanıt adresi.");
       }
-      // Close the folio screen after a successful save when it is shown
-      // inside the room-dashboard iframe. Keep standalone navigation intact.
+      // Let the room dashboard close the folio dialog and refresh its room
+      // cards only after it has received this confirmed successful save.
       if (window.parent !== window) {
-        // Close the folio and refresh the parent room dashboard so changed
-        // checkout dates and room details are immediately visible on mobile.
-        window.parent.postMessage("folio-close", window.location.origin);
-        window.parent.location.reload();
+        window.parent.postMessage("folio-saved", window.location.origin);
         return;
       }
-      window.location.replace(finalUrl.href);
+      const roomsUrl = document.querySelector("[data-folio-screen]")?.dataset.folioRoomsUrl || "/rooms/";
+      window.location.replace(roomsUrl);
     } catch (error) {
       console.error("Folyo kaydetme hatası:", error);
       window.alert(error.message || "Folyo kaydedilemedi. Lütfen tekrar deneyin.");
