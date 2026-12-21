@@ -65,6 +65,14 @@ LOCKED_PROJECT_ITEMS = (
         "Ekranın altındaki döviz kurları bölümünün mevcut konumu ve yerleşimi "
         "korunur.",
     ),
+    (
+        "Gemini proje checklist başlık hizası",
+        "OTELSYS PROJE CHECKLIST başlığı, ekranın veya sohbet panelinin değil, "
+        "Gemini yanıt baloncuğunun kendi kullanılabilir iç genişliğine göre "
+        "yatayda tam ortalanır; baloncuğun sol ve sağ iç kenarlarına eşit "
+        "uzaklıkta görünür. Yeşil tikler, checklist maddeleri, açıklamalar ve "
+        "ayırıcı çizgiler soldan hizalı kalır.",
+    ),
 )
 
 LOCKED_UI_CHANGE_POLICY = (
@@ -73,7 +81,9 @@ LOCKED_UI_CHANGE_POLICY = (
     "Yeni özellikler mümkün olduğunca bu alanlardan bağımsız uygulanır. "
     "Kilitli alanlara dokunabilecek her değişiklikte ilgili regresyon kontrolleri "
     "yapılır. Mavi bilgi penceresinin metin içeriği bu korumanın dışındadır ve "
-    "kullanıcı isteğiyle güncellenebilir."
+    "kullanıcı isteğiyle güncellenebilir. Gemini PROJE CHECKLIST başlığı "
+    "daima yanıt baloncuğunun iç genişliğine göre ortalı; maddeler, açıklamalar "
+    "ve ayırıcılar soldan hizalı tutulur."
 )
 
 
