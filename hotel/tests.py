@@ -1976,6 +1976,8 @@ class ReservationWorkflowTests(TestCase):
         )
         response = self.client.get(reverse("room_invoice", args=[reservation.pk]))
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reservation.check_in.strftime("%d.%m.%Y"))
+        self.assertContains(response, reservation.check_out.strftime("%d.%m.%Y"))
         self.assertEqual(response.context["selected_guest"], guest)
         self.assertContains(response, "FATURA ÖNİZLEMESİ")
         self.assertContains(response, "TASLAK · RESMİ FATURA DEĞİLDİR")
