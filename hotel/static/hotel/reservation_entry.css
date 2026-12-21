@@ -3838,3 +3838,49 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   outline: 2px solid #397fc2;
   outline-offset: 2px;
 }
+
+
+/* MOBILE FIX: keep room and guest steppers fully inside their own columns.
+   Wider count columns prevent the +/- controls and numeric value overlapping. */
+@media (max-width: 760px) {
+  .reservation-entry section.reservation-rooms[data-reservation-panel="room-type"] .reservation-room-heading {
+    grid-template-columns: 245px 132px 132px 150px 150px 170px !important;
+  }
+  .reservation-entry section.reservation-rooms[data-reservation-panel="room-type"] .reservation-room-fields {
+    grid-template-columns: 245px 132px 132px 150px 150px !important;
+    column-gap: 7px !important;
+  }
+  .reservation-entry .reservation-room-fields .reservation-count-stepper {
+    display: grid !important;
+    grid-template-columns: 36px minmax(42px, 1fr) 36px !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .reservation-entry .reservation-room-fields .reservation-count-stepper button {
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    font-size: 20px !important;
+  }
+  .reservation-entry .reservation-room-fields .reservation-count-stepper input[type="number"] {
+    display: block !important;
+    width: 100% !important;
+    min-width: 42px !important;
+    max-width: 100% !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    box-sizing: border-box !important;
+    padding: 0 2px !important;
+    font-size: 18px !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    color: #17243b !important;
+    background: #fff !important;
+  }
+}
