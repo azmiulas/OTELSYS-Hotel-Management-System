@@ -12,50 +12,60 @@
   let reservationLookupState=null;
   const add=(role,value)=>{const el=document.createElement("div");el.className="gemini-beta-message "+role;el.textContent=value;conversation.appendChild(el);return el;};
   const roomStatusIcons={
-    bed:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-7m0 4h18v3M5 15V9a2 2 0 0 1 2-2h3a3 3 0 0 1 3 3v5M13 12h5a3 3 0 0 1 3 3v3M3 20v-2m18 2v-2"/></svg>',
-    calendar:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2"/></svg>',
-    broom:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6M4 20l8-8m-4 8 8-8M3 21h8M13 5l3-3 6 6-3 3"/></svg>',
-    bell:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>',
-    recycle:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 2-4 3 1m5 5 4 1-1 4m-8 5-3 3-3-3M9 3l3 5m8 2-5 2m-6 7 2-5"/></svg>',
-    balance:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-14 5h4"/></svg>'
+    bed:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 35V15m0 14h38v6M8 29V19a5 5 0 0 1 5-5h7a7 7 0 0 1 7 7v8m0-7h10a6 6 0 0 1 6 6v4M5 39v-4m38 4v-4"/></svg>',
+    calendar:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="10" width="34" height="32" rx="4"/><path d="M15 5v10m18-10v10M7 19h34M16 27h4m8 0h4m-16 8h4"/></svg>',
+    broom:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="m30 7 11 11M8 39l17-17m-10 20 16-16M5 43h12M27 11l5-5 12 12-5 5"/></svg>',
+    bell:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8a5 5 0 0 0-5 5c-8 4-7 14-7 19l-5 5h34l-5-5c0-5 1-15-7-19a5 5 0 0 0-5-5Zm-4 34h8"/></svg>',
+    recycle:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 17a17 17 0 0 1 28-6l4 4m0-9v9h-9M39 31a17 17 0 0 1-28 6l-4-4m0 9v-9h9"/></svg>',
+    balance:'<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="20" cy="15" rx="12" ry="5"/><path d="M8 15v15c0 3 5 5 12 5 2 0 4 0 6-1M8 23c0 3 5 5 12 5 2 0 4 0 6-1"/><ellipse cx="32" cy="28" rx="9" ry="4"/><path d="M23 28v10c0 2 4 4 9 4s9-2 9-4V28"/></svg>',
+    note:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l9 9v29H11zM29 5v10h10M18 24h14M18 32h14"/></svg>'
   };
   const makeRoomStatusCard=(answer)=>{
-    const lines=String(answer||"").split("\n");
-    const starts=["Konaklayan:","Rezervasyon:"];
-    if(!starts.some(prefix=>lines[0]?.startsWith(prefix))||!lines.some(line=>line.startsWith("Çıkış:"))||!lines.some(line=>line.startsWith("Bakiye:")))return null;
+    const lines=String(answer||"").split("\n").map(line=>line.trim()).filter(Boolean);
+    const findLine=(prefix)=>lines.find(line=>line.startsWith(prefix))||"";
+    if(!findLine("Konaklayan:")&&!findLine("Rezervasyon:"))return null;
+    if(!findLine("Çıkış:")||!findLine("Bakiye:"))return null;
+    const value=(prefix)=>findLine(prefix).slice(prefix.length).trim();
     const card=document.createElement("section");card.className="gemini-room-note-card";
+    const guest=document.createElement("div");guest.className="gemini-room-note-guest";
+    const guestIcon=document.createElement("span");guestIcon.className="gemini-room-note-icon gemini-room-note-icon-large";guestIcon.innerHTML=roomStatusIcons.bed;
+    const guestName=document.createElement("div");guestName.className="gemini-room-note-guest-name";
+    const guestLabel=document.createElement("strong");guestLabel.textContent="Konaklayan:";
+    const guestValue=document.createElement("b");guestValue.textContent=value("Konaklayan:")||value("Rezervasyon:");
+    guestName.append(guestLabel,guestValue);
+    const status=document.createElement("span");status.className="gemini-room-note-status";status.innerHTML=roomStatusIcons.bed+'<span>Konaklayan</span>';
+    guest.append(guestIcon,guestName,status);card.appendChild(guest);
     const fields=[
-      ["bed","Konaklayan",lines.find(x=>starts.some(p=>x.startsWith(p)))?.replace(/^(Konaklayan|Rezervasyon):\s*/,"")||""],
-      ["calendar","Çıkış",lines.find(x=>x.startsWith("Çıkış:"))?.replace(/^Çıkış:\s*/,"")||""],
-      ["broom","Temizlik",lines.find(x=>x.startsWith("Temizlik:"))?.replace(/^Temizlik:\s*/,"")||""],
-      ["bell","Servis / OOO",lines.find(x=>x.startsWith("Servis/OOO kontrolü:"))?.replace(/^Servis\/OOO kontrolü:\s*/,"")||""],
-      ["recycle","Temizlik kaydı son güncelleme",lines.find(x=>x.startsWith("Temizlik kaydı son güncelleme:"))?.replace(/^Temizlik kaydı son güncelleme:\s*/,"")||""],
+      ["calendar","Çıkış",value("Çıkış:")],
+      ["broom","Temizlik",value("Temizlik:")],
+      ["bell","Servis/OOO",value("Servis/OOO kontrolü:")],
+      ["recycle","Temizlik kaydı son güncelleme",value("Temizlik kaydı son güncelleme:")]
     ];
-    fields.forEach(([icon,label,value])=>{
+    fields.forEach(([icon,label,detailText])=>{
+      if(!detailText)return;
       const row=document.createElement("div");row.className="gemini-room-note-row";
       const glyph=document.createElement("span");glyph.className="gemini-room-note-icon";glyph.innerHTML=roomStatusIcons[icon];
-      const copy=document.createElement("div");copy.className="gemini-room-note-copy";
-      const caption=document.createElement("strong");caption.textContent=label;
-      const detail=document.createElement("span");detail.textContent=value;
-      copy.append(caption,detail);row.append(glyph,copy);card.appendChild(row);
+      const caption=document.createElement("strong");caption.className="gemini-room-note-label";caption.textContent=label+":";
+      const detail=document.createElement("span");detail.className="gemini-room-note-value";detail.textContent=detailText;
+      row.append(glyph,caption,detail);card.appendChild(row);
     });
-    const balance=lines.find(x=>x.startsWith("Bakiye:"));
-    if(balance){
-      const row=document.createElement("div");row.className="gemini-room-note-balance";
-      const glyph=document.createElement("span");glyph.className="gemini-room-note-icon";glyph.innerHTML=roomStatusIcons.balance;
-      const copy=document.createElement("div");copy.className="gemini-room-note-copy";
-      const caption=document.createElement("strong");caption.textContent="Bakiye";
-      const detail=document.createElement("b");detail.textContent=balance.replace(/^Bakiye:\s*/,"");
-      copy.append(caption,detail);row.append(glyph,copy);card.appendChild(row);
-    }
+    const balance=document.createElement("div");balance.className="gemini-room-note-balance";
+    const balanceIcon=document.createElement("span");balanceIcon.className="gemini-room-note-icon";balanceIcon.innerHTML=roomStatusIcons.balance;
+    const balanceLabel=document.createElement("strong");balanceLabel.textContent="Bakiye:";
+    const balanceValue=document.createElement("b");balanceValue.textContent=value("Bakiye:");
+    balance.append(balanceIcon,balanceLabel,balanceValue);card.appendChild(balance);
     const noteIndex=lines.indexOf("REZERVASYON NOTU");
     if(noteIndex>=0){
       const note=document.createElement("div");note.className="gemini-room-note-reservation";
-      const heading=document.createElement("strong");heading.textContent="REZERVASYON NOTU";note.appendChild(heading);
-      lines.slice(noteIndex+1).filter(line=>line&&!line.startsWith("Açık temizlik iş emri:")&&!line.startsWith("⚠️")&&!line.startsWith("Not:")).forEach(line=>{const p=document.createElement("p");p.textContent=line.replace(/^\-\s*/,"");note.appendChild(p);});
-      card.appendChild(note);
+      const noteIcon=document.createElement("span");noteIcon.className="gemini-room-note-reservation-icon";noteIcon.innerHTML=roomStatusIcons.note;
+      const noteContent=document.createElement("div");noteContent.className="gemini-room-note-reservation-content";
+      const heading=document.createElement("strong");heading.textContent="REZERVASYON NOTU";
+      noteContent.appendChild(heading);
+      lines.slice(noteIndex+1).filter(line=>!line.startsWith("Açık temizlik iş emri:")&&!line.startsWith("⚠️")&&!line.startsWith("Not:")).forEach(line=>{const p=document.createElement("p");p.textContent=line.replace(/^\-\s*/,"");noteContent.appendChild(p);});
+      note.append(noteIcon,noteContent);card.appendChild(note);
     }
-    const extras=lines.filter((line,index)=>index>5&&line&&!line.startsWith("Bakiye:")&&line!=="REZERVASYON NOTU"&&!line.startsWith("Açık temizlik iş emri:")&&!line.startsWith("⚠️")&&!line.startsWith("Not:")&&!(noteIndex>=0&&index>noteIndex));
+    const knownPrefixes=["Konaklayan:","Rezervasyon:","Çıkış:","Temizlik:","Servis/OOO kontrolü:","Temizlik kaydı son güncelleme:","Bakiye:"];
+    const extras=lines.filter(line=>line!=="REZERVASYON NOTU"&&!knownPrefixes.some(prefix=>line.startsWith(prefix))&&!line.startsWith("Açık temizlik iş emri:")&&!line.startsWith("⚠️")&&!line.startsWith("Not:")&&!(noteIndex>=0&&lines.indexOf(line)>noteIndex));
     if(extras.length){const extra=document.createElement("div");extra.className="gemini-room-note-extra";extra.textContent=extras.join("\n");card.appendChild(extra);}
     return card;
   };
