@@ -26,12 +26,21 @@ def is_project_status_request(message):
     normalized = normalize_message(str(message or ""))
     phrases = (
         "proje ne asamada",
+        "projede ne asamadayiz",
+        "proje ne durumda",
+        "projede ne durumdayiz",
+        "proje hangi asamada",
         "proje asamasi",
         "otelsys ne asamada",
+        "otelsys ne durumda",
+        "otelsys hangi asamada",
+        "otelsys projesi ne durumda",
         "neler tamamlandi",
         "neler kilitlendi",
         "tamamlanan ve kilitlenen",
         "tamamlanan kilitli isler",
+        "siradaki is ne",
+        "sirada ne var",
     )
     return any(phrase in normalized for phrase in phrases)
 
@@ -44,4 +53,4 @@ def project_status_reply():
         "Bu yanıt yalnızca test edilip onaylanmış ve kilitlenmiş işleri gösterir. "
         "Taslaklar, denemeler ve devam eden çalışmalar bu listede yer almaz."
     )
-    return "\n".join(lines)
+    return "\\n".join(lines)
