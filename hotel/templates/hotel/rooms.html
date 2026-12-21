@@ -45,6 +45,9 @@
         {% for guest in item.room_guests %}<span>{{ guest.first_name }} {{ guest.last_name }}</span>{% empty %}<span>—</span>{% endfor %}
       </div>
       <div>{% translate "Pansiyon Tip" %}: {% if item.room_plan %}{{ item.room_plan.effective_board|default:"—" }}{% else %}{{ item.reservation.board|default:"—" }}{% endif %}</div>
+      {% if item.reservation.reservation_description|default:""|trim %}
+      <div class="room-info-reservation-note"><strong>{% translate "Rezervasyon Notu" %}:</strong> {{ item.reservation.reservation_description|linebreaksbr }}</div>
+      {% endif %}
     </div>
     {% else %}
     <div class="room-info room-info-empty" id="room-info-{{ item.room.pk }}" role="tooltip" hidden>
