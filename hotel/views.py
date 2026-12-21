@@ -7010,9 +7010,13 @@ def room_invoice(request, pk):
 
 @login_required
 @xframe_options_sameorigin
-@require_POST
+@require_http_methods(["GET", "POST"])
 @_log_view_exceptions
 def save_folio(request, pk):
+    # A stale or unavailable client-side submit handler may navigate to this
+    # action URL with GET. Never expose a 405 page or attempt a second save.
+    if request.method == "GET":
+        return redirect("rooms")
     target_url = reverse("room_folio", args=[pk])
     if request.GET.get("modal") == "1":
         target_url += "?modal=1"
