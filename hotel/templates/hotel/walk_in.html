@@ -141,125 +141,149 @@
   const form = document.getElementById("walkin-form");
   if (!form) return;
   const nationality = form.querySelector('[name="guest-nationality"]');
-  const tc = form.querySelector('[name="guest-turkish_identity_number"]');
-  const docNo = form.querySelector('[name="guest-document_number"]');
-  const docType = form.querySelector('[name="guest-document_type"]');
-  const birthDate = form.querySelector('[name="guest-birth_date"]');
-  const gender = form.querySelector('[name="guest-gender"]');
+  const tcField = form.querySelector('[name="guest-turkish_identity_number"]');
+  const documentField = form.querySelector('[name="guest-document_number"]');
+  const documentTypeField = form.querySelector('[name="guest-document_type"]');
   const customerId = form.querySelector("#walkin-customer-id");
   const lookupUrl = "{% url 'customer_identity_lookup' %}";
-  const fieldNames = [
-    "first_name","last_name","birth_date","marital_status","gender",
-    "residence_address","birthplace","registry_province","registry_district",
-    "document_number","document_type","title","turkish_identity_number"
-  ];
-  const controls = fieldNames.map(name => form.querySelector('[name="guest-' + name + '"]')).filter(Boolean);
-  const mirrors = new Map();
-  const setEnabled = (control, enabled) => {
-    if (!control) return;
-    const name = control.name;
-    if (!enabled) {
-      if (!mirrors.has(name)) {
-        const mirror = document.createElement("input");
-        mirror.type = "hidden";
-        mirror.name = name;
-        mirror.value = control.value;
-        control.insertAdjacentElement("afterend", mirror);
-        mirrors.set(name, mirror);
-      }
-      control.disabled = true;
-      mirrors.get(name).value = control.value;
-    } else {
-      control.disabled = false;
-      const mirror = mirrors.get(name);
-      if (mirror) { mirror.remove(); mirrors.delete(name); }
+  const hiddenMirrors = new Map();
+  const setEnabled = (field, enabled) => {
+    if (!field || field.type === "hidden") return;
+    const mirror = hiddenMirrors.get(field);
+    if (enabled) {
+      if (mirror) mirror.remove();
+      hiddenMirrors.delete(field);
+      field.disabled = false;
+      return;
     }
-  };
-  const setVisible = (name, visible) => {
-    const label = form.querySelector('[data-guest-field="' + name + '"]');
-    if (label) label.hidden = !visible;
-  };
-  const toggle = () => {
-    const isTR = nationality?.value === "TC";
-    setVisible("turkish_identity_number", isTR);
-    setVisible("document_number", !isTR);
-    setVisible("document_type", true);
-    if (docType) {
-      docType.value = isTR ? "Nüfus Hüviyet Cüzdanı" : (nationality?.value ? "Pasaport" : "");
-      setEnabled(docType, false);
+    if (!mirror && field.name && field.type !== "file") {
+      const hidden = document.createElement("input");
+      hidden.type = "hidden";
+      hidden.name = field.name;
+      hidden.value = field.value;
+      field.insertAdjacentElement("afterend", hidden);
+      hiddenMirrors.set(field, hidden);
     }
-    controls.forEach(control => {
-      const name = control.name.replace(/^guest-/, "");
-      const active = isTR
-        ? ["turkish_identity_number","birth_date"].includes(name)
-        : ["document_number","birth_date","gender"].includes(name);
-      setEnabled(control, active);
-    });
-    if (tc) tc.required = isTR;
-    if (docNo) docNo.required = !isTR && Boolean(nationality?.value);
-    if (birthDate) birthDate.required = false;
-    if (gender) gender.required = false;
+    field.disabled = true;
   };
-  nationality?.addEventListener("change", () => {
-    if (customerId) customerId.value = "";
-    toggle();
-    lastLookup = "";
-    if (nationality.value === "TC") lookup();
-  });
-  toggle();
-  let lastLookup = "";
+  const setValue = (field, value) => {
+    if (!field) return;
+    field.value = value ?? "";
+    const mirror = hiddenMirrors.get(field);
+    if (mirror) mirror.value = field.value;
+  };
+  const applyIdentityMode = () => {
+    if (!nationality) return;
+    const country = String(nationality.value || "").toUpperCase();
+    if (!country) {
+      form.querySelectorAll(".walkin-guest-fields input, .walkin-guest-fields select, .walkin-guest-fields textarea")
+        .forEach(field => setEnabled(field, true));
+      return;
+    }
+    const isTurkey = ["TC", "TUR", "TR"].includes(country);
+    setValue(documentTypeField, isTurkey ? "Nüfus Hüviyet Cüzdanı" : "Pasaport");
+    const enabled = new Set(isTurkey
+      ? ["guest-nationality", "guest-turkish_identity_number", "guest-birth_date"]
+      : ["guest-nationality", "guest-document_number", "guest-gender", "guest-birth_date"]);
+    form.querySelectorAll(".walkin-guest-fields input, .walkin-guest-fields select, .walkin-guest-fields textarea")
+      .forEach(field => setEnabled(field, enabled.has(field.name)));
+  };
   let lookupTimer;
-  const applyValues = data => {
-    fieldNames.forEach(name => {
-      const input = form.querySelector('[name="guest-' + name + '"]');
-      if (input && data[name] !== undefined && data[name] !== null && data[name] !== "") {
-        input.value = data[name];
-        const mirror = mirrors.get(input.name);
-        if (mirror) mirror.value = input.value;
-        input.dispatchEvent(new Event("change", {bubbles:true}));
-      }
-    });
-  };
+  let lookupKey = "";
   const lookup = async () => {
-    const isTR = nationality?.value === "TC";
-    const value = ((isTR ? tc?.value : docNo?.value) || "").trim();
-    if (!nationality?.value || (isTR && !/^[0-9]{11}$/.test(value)) || (!isTR && value.length < 3) || value === lastLookup) return;
-    lastLookup = value;
-    const params = isTR
-      ? new URLSearchParams({tc:value})
-      : new URLSearchParams({document_number:value,document_type:"Pasaport",nationality:nationality.value});
+    const tc = (tcField?.value || "").trim();
+    const documentNumber = (documentField?.value || "").trim();
+    const country = String(nationality?.value || "").toUpperCase();
+    const isTurkey = ["TC", "TUR", "TR"].includes(country);
+    const tcReady = isTurkey && /^\d{11}$/.test(tc);
+    const documentReady = !isTurkey && Boolean(country) && documentNumber.length >= 3;
+    if (!tcReady && !documentReady) return;
+    const key = tcReady ? "TC|" + tc : "DOC|" + country + "|" + documentNumber.toLocaleUpperCase();
+    if (key === lookupKey) return;
+    lookupKey = key;
+    const params = new URLSearchParams();
+    if (tcReady) params.set("tc", tc);
+    else {
+      params.set("document_number", documentNumber);
+      params.set("document_type", "Pasaport");
+      params.set("nationality", country);
+    }
     try {
       const response = await fetch(lookupUrl + "?" + params.toString(), {
-        credentials:"same-origin", headers:{"X-Requested-With":"XMLHttpRequest"}
+        credentials: "same-origin",
+        headers: {"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"}
       });
       if (!response.ok) return;
       const result = await response.json();
-      if (!result.found) { if (customerId) customerId.value = ""; return; }
-      if (customerId) customerId.value = result.customer_id || "";
-      applyValues(result.values || {});
-      toggle();
-    } catch (error) { console.error("Misafir kimlik araması başarısız", error); }
+      if ((tcField?.value || "").trim() !== tc ||
+          (documentField?.value || "").trim() !== documentNumber ||
+          String(nationality?.value || "").toUpperCase() !== country) return;
+      if (!result.found) {
+        if (customerId) customerId.value = "";
+        return;
+      }
+      if (customerId) customerId.value = result.customer_id ? String(result.customer_id) : "";
+      for (const [name, value] of Object.entries(result.values || {})) {
+        const field = form.querySelector('[name="guest-' + name + '"]');
+        if (!field || value === null || value === undefined || value === "") continue;
+        setValue(field, value);
+        field.dispatchEvent(new Event("change", {bubbles: true}));
+      }
+      applyIdentityMode();
+    } catch (error) {
+      console.error("Walk-in misafir kimlik araması başarısız", error);
+    }
   };
-  tc?.addEventListener("input", () => {
+  nationality?.addEventListener("change", () => {
     if (customerId) customerId.value = "";
-    lastLookup = "";
-    clearTimeout(lookupTimer);
-    lookupTimer = setTimeout(lookup, 250);
+    lookupKey = "";
+    applyIdentityMode();
+    lookup();
   });
-  docNo?.addEventListener("input", () => {
-    if (customerId) customerId.value = "";
-    lastLookup = "";
-  });
-  tc?.addEventListener("blur", lookup);
-  docNo?.addEventListener("blur", lookup);
-  form.addEventListener("submit", () => {
-    mirrors.forEach((mirror, name) => {
-      const control = form.querySelector('[name="' + name + '"]:disabled');
-      if (control) mirror.value = control.value;
+  for (const field of [tcField, documentField]) {
+    field?.addEventListener("input", () => {
+      if (customerId) customerId.value = "";
+      lookupKey = "";
+      clearTimeout(lookupTimer);
+      lookupTimer = setTimeout(lookup, 350);
     });
+    field?.addEventListener("change", lookup);
+  }
+  applyIdentityMode();
+
+  // Match the customer-detail form's Tab / Shift+Tab and mobile Next navigation.
+  const getActiveFields = () => Array.from(form.querySelectorAll("input, select, textarea"))
+    .filter(field => {
+      if (field.disabled || field.readOnly || field.type === "hidden" || field.tabIndex < 0) return false;
+      if (["button", "submit", "reset", "file", "checkbox", "radio"].includes(field.type)) return false;
+      if (field.closest("[hidden], [inert], [aria-hidden='true']")) return false;
+      return field.getClientRects().length > 0 && getComputedStyle(field).visibility !== "hidden";
+    })
+    .sort((a, b) => {
+      const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+      if (Math.abs(ar.top - br.top) > 6) return ar.top - br.top;
+      return ar.left - br.left;
+    });
+  form.querySelectorAll("input, select, textarea").forEach(field => {
+    if (!field.disabled && field.type !== "hidden" && !field.readOnly) field.setAttribute("enterkeyhint", "next");
   });
-})();;
-</script>
+  form.addEventListener("keydown", event => {
+    const current = event.target;
+    if (!(current instanceof HTMLElement) || !current.matches("input, select, textarea") || current.disabled || current.readOnly) return;
+    if (current.tagName === "TEXTAREA" && event.key === "Enter" && !event.ctrlKey && !event.metaKey) return;
+    if (event.key !== "Tab" && event.key !== "Enter") return;
+    if (event.key === "Enter" && ["button", "submit", "reset", "checkbox", "radio", "file"].includes(current.type)) return;
+    const fields = getActiveFields(), index = fields.indexOf(current);
+    if (index < 0) return;
+    const direction = event.key === "Tab" && event.shiftKey ? -1 : 1;
+    const next = fields[index + direction];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+    if (next.tagName === "INPUT" && ["text", "search", "tel", "number"].includes(next.type) && typeof next.select === "function") next.select();
+  }, true);
+})();
+</script>>
 <script>
 (() => {
   const form = document.getElementById("walkin-form");
