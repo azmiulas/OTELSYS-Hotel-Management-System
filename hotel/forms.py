@@ -929,8 +929,20 @@ class CustomerForm(forms.ModelForm):
             self.fields[field] = forms.ChoiceField(
                 label=original.label, required=original.required, choices=choices, initial=original.initial,
             )
-        for field in ("nationality", "document_number", "document_type", "title", "birth_date", "gender", "marital_status"):
-            self.fields[field].required = True
+        # Required identity fields depend on citizenship. Inactive fields are
+        # preserved by the form's hidden mirrors, but must not block saving.
+        nationality = (
+            self.data.get("nationality", "") if self.is_bound
+            else self.initial.get("nationality", self.instance.nationality)
+        )
+        is_turkish = nationality == "TC"
+        self.fields["nationality"].required = True
+        self.fields["document_type"].required = True
+        self.fields["document_number"].required = not is_turkish
+        self.fields["birth_date"].required = True
+        self.fields["gender"].required = not is_turkish
+        self.fields["title"].required = False
+        self.fields["marital_status"].required = False
         for field in ("birth_date", "wedding_date", "issued_date"):
             self.fields[field].input_formats = ["%d.%m.%Y", "%Y-%m-%d"]
         self.fields["last_name"].widget.attrs.update({"autofocus": True, "data-initial-focus": True})
