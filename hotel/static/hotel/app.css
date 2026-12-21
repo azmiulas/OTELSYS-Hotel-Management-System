@@ -1731,11 +1731,11 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
   }
   .rooms-view .account .business-day-label {
     position: absolute;
-    right: 16px;
+    right: 104px;
     bottom: 7px;
     top: auto;
     width: auto;
-    max-width: calc(100% - 32px);
+    max-width: calc(100% - 120px);
     margin: 0;
     text-align: right;
     white-space: nowrap;
