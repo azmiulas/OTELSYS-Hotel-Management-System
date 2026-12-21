@@ -115,6 +115,8 @@ def project_status_reply():
             f"✅ {title}",
             detail,
             "",
+            "────────────────────────",
+            "",
         ))
     lines.extend((
         "Kilitli alanlar için geliştirme standardı",
