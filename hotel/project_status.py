@@ -2,6 +2,9 @@
 
 Only add an item here after implementation, testing, and explicit user approval.
 Drafts, experiments, and in-progress work must never appear in this registry.
+Locked UI standards are documented here for project-status answers and in the
+README for developers. They are preservation requirements, not a claim that
+the UI is technically immutable.
 """
 
 from .help_agent import normalize_message
@@ -19,6 +22,58 @@ LOCKED_PROJECT_ITEMS = (
         "isteği geldiğinde 405 hata sayfası gösterilmez; oda ekranına güvenli "
         "yönlendirme yapılır.",
     ),
+    (
+        "Ön Büro üst alanı ve navigasyon",
+        "OTELSYS Ön Büro başlığı ile üst alanın ve navigasyon çekmecesinin "
+        "mevcut görünümü, ölçüleri, yerleşimi ve davranışı korunur.",
+    ),
+    (
+        "İş günü ve saat konumu",
+        "Mobil ekranda iş günü/tarih-saat bilgisinin mevcut konumu ve hizası "
+        "kilitlidir; izinsiz taşınmaz veya yeniden düzenlenmez.",
+    ),
+    (
+        "Gemini düğmesinin konumu",
+        "Gemini açma düğmesinin üst alandaki mevcut konumu, ölçüsü ve "
+        "davranışı korunur.",
+    ),
+    (
+        "Oda Durumu alanı ve oda planı yerleşimi",
+        "Oda Durumu başlığının altındaki renkler, Grup Check-in alanı, filtreler "
+        "ve Yeni Rezervasyon kontrolü ile oda planının üst ayırıcının hemen "
+        "altındaki mevcut konumu korunur.",
+    ),
+    (
+        "Oda sağ-tık menüsü",
+        "Sağ-tık menüsünün boyutu ve açılma konumu korunur.",
+    ),
+    (
+        "Oda tek tıklama ve mavi bilgi penceresi",
+        "Tek tıklama oda dosyası/detay bilgisini ve mavi bilgi penceresini "
+        "mevcut tetikleme, zamanlama, görünüm, boyut, konum ve açılıp kapanma "
+        "davranışıyla gösterir. Pencerenin metin içeriği genişletilebilir "
+        "ve düzenlenebilir; diğer özellikleri izinsiz değiştirilmez.",
+    ),
+    (
+        "Oda çift tıklama yönlendirmesi",
+        "Dolu oda çift tıklanınca folyo detay ekranı; boş oda çift tıklanınca "
+        "Walk-in ekranı; pembe rezervasyon durumundaki oda çift tıklanınca "
+        "Check-in ekranı açılır. Bu yönlendirme ayrımı korunur.",
+    ),
+    (
+        "Alt döviz kurları alanı",
+        "Ekranın altındaki döviz kurları bölümünün mevcut konumu ve yerleşimi "
+        "korunur.",
+    ),
+)
+
+LOCKED_UI_CHANGE_POLICY = (
+    "Kilitli alanlar, kullanıcı ilgili alanı açıkça değiştirmeye izin vermedikçe "
+    "yeniden tasarlanmaz, taşınmaz, boyutlandırılmaz veya davranışı değiştirilmez. "
+    "Yeni özellikler mümkün olduğunca bu alanlardan bağımsız uygulanır. "
+    "Kilitli alanlara dokunabilecek her değişiklikte ilgili regresyon kontrolleri "
+    "yapılır. Mavi bilgi penceresinin metin içeriği bu korumanın dışındadır ve "
+    "kullanıcı isteğiyle güncellenebilir."
 )
 
 
@@ -42,6 +97,9 @@ def is_project_status_request(message):
         "neler kilitlendi",
         "tamamlanan ve kilitlenen",
         "tamamlanan kilitli isler",
+        "kilitli alanlar",
+        "kilitlenen arayuz",
+        "arayuz standartlari",
     )
     return any(phrase in normalized for phrase in phrases)
 
@@ -50,8 +108,11 @@ def project_status_reply():
     lines = ["OTELSYS — TAMAMLANAN VE KİLİTLENEN İŞLER", ""]
     for title, detail in LOCKED_PROJECT_ITEMS:
         lines.extend((f"• {title}", detail, ""))
-    lines.append(
+    lines.extend((
+        "Kilitli alanlar için geliştirme standardı:",
+        LOCKED_UI_CHANGE_POLICY,
+        "",
         "Bu yanıt yalnızca test edilip onaylanmış ve kilitlenmiş işleri gösterir. "
-        "Taslaklar, denemeler ve devam eden çalışmalar bu listede yer almaz."
-    )
+        "Taslaklar, denemeler ve devam eden çalışmalar bu listede yer almaz.",
+    ))
     return "\n".join(lines)
