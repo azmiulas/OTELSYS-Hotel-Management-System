@@ -4677,9 +4677,10 @@ def reservation_create(request):
         form.fields["room_type"].initial = room.room_type
         form.fields["check_in"].initial = business_day.date
         form.fields["check_out"].initial = business_day.date + timedelta(days=1)
-        # Walk-in classification belongs to Reservation Group, never guest names.
-        form.fields["reservation_group"].initial = Reservation.ReservationGroup.WALKIN
-        form.fields["guest_first_name"].initial = ""
+        # WALKIN is the editable default in the walk-in name/group field.
+        # The saved guest_name is what the folio detail's "Grup" row displays;
+        # do not populate the separate "Rezervasyon Grup" classification.
+        form.fields["guest_first_name"].initial = "WALKIN"
         form.fields["guest_last_name"].initial = ""
     block_room = None
     if not walk_in:
