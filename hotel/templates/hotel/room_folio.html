@@ -144,12 +144,28 @@
       {% if selected_room or reservation.room_count == 1 and reservation.room %}<div class="folio-room-identity" aria-label="{% translate 'Oda numarası' %}"><span class="folio-room-identity-icon" aria-hidden="true">▣</span><span class="folio-room-identity-label">{% translate "ODA" %}</span><strong>{% if selected_room %}{{ selected_room.number }}{% else %}{{ reservation.room.number }}{% endif %}</strong><span class="folio-room-identity-separator"></span><span class="folio-room-identity-reservation">{% translate "Rez. No" %}<b>{{ reservation.reservation_id }}</b></span></div>{% endif %}
       <div class="folio-detail-grid">
         <div class="folio-field"><b>{% translate "Rez NO" %}</b><span title="{{ reservation.reservation_id }}">{{ reservation.reservation_id }}</span></div>
-        <div class="folio-field"><b>{% translate "Folyo Arama" %}</b><select aria-label="{% translate 'Folyo seç' %}" onchange="if(this.value){window.location.href=this.value;}">
-          {% if reservation.room_count == 1 %}<option value="{% url 'room_folio' reservation.pk %}?room={{ selected_room.pk|default:reservation.room_id }}"{% if not master_folio_selected %} selected{% endif %}>{{ folio_number|default:"" }}</option>{% else %}
-          {% for item in room_balances %}<option value="{% url 'room_folio' reservation.pk %}?room_plan={{ item.plan.pk }}"{% if selected_plan and selected_plan.pk == item.plan.pk %} selected{% endif %}>{{ item.folio_number|default:"" }}</option>{% endfor %}
-          {% if shared_folio or unassigned_balance is not None %}<option value="{% url 'room_folio' reservation.pk %}?folio=shared"{% if shared_folio %} selected{% endif %}>{% translate "ORTAK / ESKİ" %}</option>{% endif %}
-          {% if not selected_plan or selected_plan.effective_status != "Check-in" %}<option value="{% url 'room_folio' reservation.pk %}?folio=master"{% if master_folio_selected %} selected{% endif %}>{% if master_folio %}{{ master_folio.folio_number }}{% else %}MASTER{% endif %}</option>{% endif %}{% endif %}
-        </select></div>
+        <div class="folio-field folio-search-field"><b>{% translate "Folyo Arama" %}</b>
+          <details class="folio-search-dropdown"{% if master_folio_selected %} data-selected="master"{% elif selected_plan or not master_folio_selected %} data-selected="room"{% endif %}>
+            <summary aria-label="{% translate 'Folyo seç' %}">{% if master_folio_selected and master_folio %}{{ master_folio.folio_number }} · MASTER{% else %}{{ folio_number|default:"" }} · ODA{% endif %}</summary>
+            <div class="folio-search-popup">
+              <table aria-label="{% translate 'Folyo arama sonuçları' %}">
+                <thead><tr><th>FOLYO</th><th>FOLYO TİP</th><th>MÜŞTERİ / FİRMA</th></tr></thead>
+                <tbody>
+                  {% if master_folio %}
+                  <tr{% if master_folio_selected %} class="is-current"{% endif %}><td><a href="{% url 'room_folio' reservation.pk %}?folio=master">{{ master_folio.folio_number }}</a></td><td><a href="{% url 'room_folio' reservation.pk %}?folio=master">MASTER</a></td><td><a href="{% url 'room_folio' reservation.pk %}?folio=master">{{ master_folio.agency|default:reservation.guest_name }}</a></td></tr>
+                  {% endif %}
+                  {% if reservation.room_count == 1 %}
+                  <tr{% if not master_folio_selected %} class="is-current"{% endif %}><td><a href="{% url 'room_folio' reservation.pk %}?room={{ selected_room.pk|default:reservation.room_id }}">{{ folio_number|default:"" }}</a></td><td><a href="{% url 'room_folio' reservation.pk %}?room={{ selected_room.pk|default:reservation.room_id }}">ODA</a></td><td><a href="{% url 'room_folio' reservation.pk %}?room={{ selected_room.pk|default:reservation.room_id }}">{{ reservation.guest_name }}</a></td></tr>
+                  {% else %}
+                  {% for item in room_balances %}
+                  <tr{% if selected_plan and selected_plan.pk == item.plan.pk %} class="is-current"{% endif %}><td><a href="{% url 'room_folio' reservation.pk %}?room_plan={{ item.plan.pk }}">{{ item.folio_number|default:"" }}</a></td><td><a href="{% url 'room_folio' reservation.pk %}?room_plan={{ item.plan.pk }}">ODA</a></td><td><a href="{% url 'room_folio' reservation.pk %}?room_plan={{ item.plan.pk }}">{{ reservation.guest_name }}</a></td></tr>
+                  {% endfor %}
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </div>
         <div class="folio-field"><b>{% translate "Acenta Karşı" %}</b><span></span></div>
         <div class="folio-field"><b>{% translate "Kredi Tip" %}</b><span>{% if selected_plan %}{{ selected_plan.effective_credit_type_display|default:"" }}{% else %}{{ reservation.get_credit_type_display|default:"" }}{% endif %}</span></div>
         <div class="folio-field"><b>{% translate "Acente" %}</b><span>{% if master_folio_selected and master_folio %}{{ master_folio.agency|default:"" }}{% else %}{{ reservation.agency|default:"" }}{% endif %}</span></div>
