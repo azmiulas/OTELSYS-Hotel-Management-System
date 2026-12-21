@@ -1910,6 +1910,19 @@ class ReservationWorkflowTests(TestCase):
         self.assertNotContains(self.client.get(reverse("room_folio", args=[source.pk])), "Doruk")
         self.assertContains(self.client.get(reverse("room_folio", args=[target.pk])), "Doruk")
 
+    def test_room_folio_uses_reserved_guest_count_before_guest_records_exist(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.RESERVED, guest_count=2,
+        )
+        response = self.client.get(
+            f"{reverse('room_folio', args=[reservation.pk])}?room={self.room.pk}",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["guest_rows"]), 2)
+        self.assertEqual(response.context["guest_rows"][0]["first_name"], reservation.guest_first_name)
+        self.assertEqual(response.context["guest_rows"][1]["first_name"], "")
+        self.assertContains(response, 'data-section-title="Misafirler (2)"')
+
     def test_room_folio_displays_actual_data_and_preserves_existing_actions(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
         self.create_saved_guest(reservation)
