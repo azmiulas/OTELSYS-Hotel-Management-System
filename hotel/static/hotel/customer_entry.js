@@ -101,23 +101,80 @@
   const documentField = form.querySelector("#id_document_number");
   const documentTypeField = form.querySelector("#id_document_type");
   const nationalityField = form.querySelector("#id_nationality");
+  const genderIdentityField = form.querySelector("#id_gender");
+  const birthDateField = form.querySelector("#id_birth_date");
+  const hiddenMirrors = new Map();
+
+  // Disabled controls are not submitted by browsers. Keep their current values
+  // in hidden mirrors so switching identity modes never erases saved customer data.
+  function setCustomerFieldEnabled(field, enabled) {
+    if (!field || field.type === "hidden" || field.name === "customer") return;
+    const existingMirror = hiddenMirrors.get(field);
+    if (enabled) {
+      if (existingMirror) existingMirror.remove();
+      hiddenMirrors.delete(field);
+      field.disabled = false;
+      return;
+    }
+    if (!existingMirror && field.name && field.type !== "file") {
+      const mirror = document.createElement("input");
+      mirror.type = "hidden";
+      mirror.name = field.name;
+      mirror.value = field.type === "checkbox" ? (field.checked ? "on" : "") : field.value;
+      field.insertAdjacentElement("afterend", mirror);
+      hiddenMirrors.set(field, mirror);
+    }
+    field.disabled = true;
+  }
+
+  function setCustomerFieldValue(field, value) {
+    if (!field) return;
+    field.value = value ?? "";
+    const mirror = hiddenMirrors.get(field);
+    if (mirror) mirror.value = field.type === "checkbox" ? (field.checked ? "on" : "") : field.value;
+  }
+
+  function applyIdentityMode() {
+    if (!nationalityField) return;
+    const country = String(nationalityField.value || "").toUpperCase();
+    if (!country) {
+      form.querySelectorAll("input, select, textarea").forEach(field => setCustomerFieldEnabled(field, true));
+      return;
+    }
+    const isTurkey = country === "TC" || country === "TUR" || country === "TR";
+    setCustomerFieldValue(documentTypeField, isTurkey ? "Nüfus Hüviyet Cüzdanı" : "Pasaport");
+    const enabledNames = new Set(isTurkey
+      ? ["nationality", "turkish_identity_number", "birth_date"]
+      : ["nationality", "document_number", "gender", "birth_date"]);
+    form.querySelectorAll("input, select, textarea").forEach(field => {
+      if (field.type === "hidden" || field.name === "customer" || field.name === "csrfmiddlewaretoken") return;
+      setCustomerFieldEnabled(field, enabledNames.has(field.name));
+    });
+    // The document type is fixed by citizenship and is submitted through its hidden mirror.
+    setCustomerFieldEnabled(documentTypeField, false);
+    form.classList.toggle("identity-mode-turkey", isTurkey);
+    form.classList.toggle("identity-mode-foreign", !isTurkey);
+  }
+
   let identityLookupTimer = null;
   let identityLookupKey = "";
   async function lookupExistingCustomer() {
     const tc = (tcField?.value || "").trim();
     const documentNumber = (documentField?.value || "").trim();
-    const isTcReady = tc.length === 11 && /^[0-9]{11}$/.test(tc);
-    const isDocumentReady = documentNumber.length >= 3 && documentTypeField?.value && nationalityField?.value;
+    const country = String(nationalityField?.value || "").toUpperCase();
+    const isTurkey = country === "TC" || country === "TUR" || country === "TR";
+    const isTcReady = isTurkey && tc.length === 11 && /^[0-9]{11}$/.test(tc);
+    const isDocumentReady = Boolean(country && !isTurkey && documentNumber.length >= 3);
     if (!isTcReady && !isDocumentReady) return;
-    const key = [tc, documentNumber, documentTypeField?.value || "", nationalityField?.value || ""].join("|");
+    const key = isTurkey ? "TR|" + tc : [country, documentNumber, "Pasaport"].join("|");
     if (key === identityLookupKey) return;
     identityLookupKey = key;
     const params = new URLSearchParams();
     if (isTcReady) params.set("tc", tc);
     if (isDocumentReady) {
       params.set("document_number", documentNumber);
-      params.set("document_type", documentTypeField.value);
-      params.set("nationality", nationalityField.value);
+      params.set("document_type", "Pasaport");
+      params.set("nationality", country);
     }
     try {
       const response = await fetch(`${form.dataset.identityLookupUrl}?${params.toString()}`, {
@@ -141,6 +198,8 @@
         if (field.type === "checkbox") field.checked = Boolean(value);
         else if (field.type === "file") continue;
         else field.value = value ?? "";
+        const mirror = hiddenMirrors.get(field);
+        if (mirror) mirror.value = field.type === "checkbox" ? (field.checked ? "on" : "") : field.value;
         field.dispatchEvent(new Event("change", {bubbles: true}));
       }
       const idDisplay = form.querySelector(".customer-id");
@@ -157,13 +216,19 @@
       console.error("Customer identity lookup failed", error);
     }
   }
-  for (const field of [tcField, documentField, documentTypeField, nationalityField]) {
+  nationalityField?.addEventListener("change", () => {
+    identityLookupKey = "";
+    applyIdentityMode();
+    lookupExistingCustomer();
+  });
+  for (const field of [tcField, documentField]) {
     field?.addEventListener("input", () => {
       clearTimeout(identityLookupTimer);
       identityLookupTimer = setTimeout(lookupExistingCustomer, 350);
     });
     field?.addEventListener("change", lookupExistingCustomer);
   }
+  applyIdentityMode();
   const photoInput = form.querySelector("[data-photo-input]");
   const photoPreview = form.querySelector("[data-photo-preview]");
   const photoEmpty = form.querySelector("[data-photo-empty]");
