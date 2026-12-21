@@ -4705,43 +4705,6 @@ def reservation_create(request):
                 form.fields["check_in"].initial = block_date
                 form.fields["check_out"].initial = block_checkout
                 form.fields["stay_days"].initial = stay_days
-    if request.method == "POST" and request.POST.get("action") == "quick_hold" and walk_in:
-        # Confirm the walk-in immediately: guest details, price, agency and identity are optional.
-        # Keep the URL room as a fallback for toolbar-triggered submissions.
-        room_id = (request.POST.get("room") or request.GET.get("room") or "").strip()
-        if not room_id.isascii() or not room_id.isdecimal() or len(room_id) > 18:
-            return render(request, "hotel/payment_result.html", {"error": _("Seçilen oda bulunamadı.")}, status=404)
-        with transaction.atomic():
-            business_day = lock_business_day()
-            room = Room.objects.select_for_update().filter(pk=int(room_id)).first()
-            if room is None:
-                return render(request, "hotel/payment_result.html", {"error": _("Seçilen oda bulunamadı.")}, status=404)
-            check_in = business_day.date
-            check_out = check_in + timedelta(days=1)
-            conflict = Reservation.objects.filter(
-                Q(room=room) | Q(room_plans__room=room),
-                check_in__lt=check_out, check_out__gt=check_in,
-            ).exclude(status__in=[Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED]).exists()
-            if conflict:
-                return render(request, "hotel/payment_result.html", {"error": _("Bu oda seçilen tarihte zaten rezerve.")}, status=409)
-            guest_first_name = (request.POST.get("guest_first_name") or "").strip() or "WALKIN"
-            guest_last_name = (request.POST.get("guest_last_name") or "").strip()
-            reservation = Reservation.objects.create(
-                reservation_id=f"W{timezone.now():%y%m%d%H%M%S}{secrets.token_hex(4).upper()}",
-                guest_first_name=guest_first_name, guest_last_name=guest_last_name,
-                room=room, room_type=room.room_type,
-                room_count=1, guest_count=1, price=Decimal("0"), currency="TRY",
-                check_in=check_in, check_out=check_out, status=Reservation.Status.CHECKED_IN,
-                checked_in_on=business_day.date, check_in_time=timezone.localtime().time(),
-                booking_status=Reservation.BookingStatus.GUARANTEED, source=Reservation.Source.WALK_IN,
-            )
-            ReservationRoomPlan.objects.create(
-                reservation=reservation, room=room, position=1, planned_guest_count=1,
-                check_in=check_in, check_out=check_out, status=Reservation.Status.CHECKED_IN,
-                checked_in_on=business_day.date,
-            )
-        # Return an iframe-safe acknowledgement instead of navigating the modal to a full page.
-        return render(request, "hotel/walk_in_saved.html", {"reservation": reservation, "rooms_changed": True})
     if request.method == "POST":
         exchange_rate, exchange_rate_date, rate_error = None, None, None
         if form.is_valid():
