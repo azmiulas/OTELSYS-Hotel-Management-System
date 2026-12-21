@@ -286,3 +286,18 @@
     background: #fff;
   }
 }
+
+
+/* Match the desktop header language control to its label typography and height. */
+@media (min-width: 761px) {
+  .header-language { gap: 5px; font-size: 12px; line-height: 18px; }
+  .header-language label { font: inherit; line-height: 18px; }
+  .header-language select {
+    box-sizing: border-box;
+    height: 18px;
+    min-height: 18px;
+    padding: 0 2px;
+    font: inherit;
+    line-height: 16px;
+  }
+}
