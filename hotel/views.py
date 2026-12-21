@@ -6240,8 +6240,12 @@ def reservation_guest_slot_customer(request, pk, slot_number, room_plan_id=None)
             room = room_plan.room
         if slot_number != guest_count + 1:
             return JsonResponse({"error": _("Yalnızca ilk boş müşteri satırı kullanılabilir.")}, status=409)
-        if room_plan and room_plan.guest_drafts.filter(slot_number=slot_number).exists():
-            return JsonResponse({"error": _("Önce bu satırdaki taslak bilgileri temizleyin.")}, status=409)
+        if room_plan is None:
+            room_plan = reservation.room_plans.select_for_update().order_by("position").first()
+        draft = (
+            room_plan.guest_drafts.select_for_update().filter(slot_number=slot_number).first()
+            if room_plan else None
+        )
         customer = get_object_or_404(Customer, pk=customer_id)
         if _customer_is_staying_in_another_room(customer, room):
             return JsonResponse({"error": _("Bu misafir şu anda başka bir odada konaklıyor; aynı misafir başka odaya eklenemez.")}, status=409)
@@ -6252,6 +6256,14 @@ def reservation_guest_slot_customer(request, pk, slot_number, room_plan_id=None)
             room_plan=room_plan,
             vehicle_plate=customer.vehicle_plate,
             citizenship=Guest.Citizenship.TURKISH if customer.nationality == "TC" else Guest.Citizenship.FOREIGN,
+            check_in_date=(
+                draft.check_in_date if draft and draft.check_in_date
+                else lock_business_day().date
+            ),
+            check_out_date=(
+                draft.check_out_date if draft and draft.check_out_date
+                else room_plan.effective_check_out if room_plan else reservation.check_out
+            ),
             **{field: getattr(customer, field) for field in CUSTOMER_GUEST_FIELDS},
         )
         try:
@@ -6261,6 +6273,8 @@ def reservation_guest_slot_customer(request, pk, slot_number, room_plan_id=None)
                 "error": _("Müşteri kaydında konaklama için zorunlu bilgiler eksik."),
             }, status=400)
         guest.save()
+        if draft:
+            draft.delete()
     return JsonResponse({
         "redirect_url": f'{reverse("reservation_screen", args=[reservation.pk])}?tab=customers',
     })
