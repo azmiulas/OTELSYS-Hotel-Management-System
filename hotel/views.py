@@ -4623,6 +4623,21 @@ def reservation_create(request):
     modal = request.GET.get("modal") == "1"
     form_class = ReservationForm if walk_in else ReservationEntryForm
     post_data = request.POST.copy() if request.method == "POST" else None
+    if walk_in and post_data is not None:
+        count_fields = ("adult_count", "infant_count", "elderly_count", "children_count", "child2_count", "child3_count")
+        counts = {}
+        for field_name in count_fields:
+            raw = post_data.get(field_name, "1" if field_name == "adult_count" else "0")
+            try:
+                value = int(raw)
+            except (TypeError, ValueError):
+                value = -1
+            minimum = 1 if field_name == "adult_count" else 0
+            if not minimum <= value <= 50:
+                value = minimum
+            counts[field_name] = value
+        post_data["guest_count"] = str(sum(counts.values()))
+        post_data["children_count"] = str(counts["children_count"] + counts["child2_count"] + counts["child3_count"])
     guest_drafts, guest_draft_error = _new_guest_drafts(post_data)
     room_type_rows = None
     room_type_error = None
@@ -4733,6 +4748,20 @@ def reservation_create(request):
             if room_id and room_id.isdecimal() and Room.objects.filter(pk=room_id).exists():
                 # Serialize reference allocation and same-room availability checks.
                 Room.objects.select_for_update().get(pk=room_id)
+            if walk_in:
+                count_fields = ("adult_count", "infant_count", "elderly_count", "children_count", "child2_count", "child3_count")
+                count_values = {}
+                for field_name in count_fields:
+                    try:
+                        value = int(post_data.get(field_name, "1" if field_name == "adult_count" else "0"))
+                    except (TypeError, ValueError):
+                        value = -1
+                    minimum = 1 if field_name == "adult_count" else 0
+                    if not minimum <= value <= 50:
+                        value = minimum
+                    count_values[field_name] = value
+                post_data["guest_count"] = str(sum(count_values.values()))
+                post_data["children_count"] = str(count_values["children_count"] + count_values["child2_count"] + count_values["child3_count"])
             form = form_class(post_data, business_date=business_day.date)
             if walk_in:
                 form.fields["guest_first_name"].required = False
@@ -4804,6 +4833,19 @@ def reservation_create(request):
                     numeric_ids = [int(value) for value in existing_ids if value.isascii() and value.isdigit()]
                     reservation.reservation_id = str(max([999, *numeric_ids]) + 1)
                     reservation.save()
+                    if walk_in:
+                        walkin_guest_total = reservation.guest_count
+                        walkin_plan = ReservationRoomPlan.objects.create(
+                            reservation=reservation, room=walkin_room, position=1,
+                            planned_guest_count=walkin_guest_total,
+                            check_in=reservation.check_in, check_out=reservation.check_out,
+                            status=Reservation.Status.CHECKED_IN,
+                        )
+                        if walkin_guest_total > 1:
+                            ReservationGuestDraft.objects.bulk_create([
+                                ReservationGuestDraft(room_plan=walkin_plan, slot_number=slot)
+                                for slot in range(2, walkin_guest_total + 1)
+                            ])
                     if walk_in and guest_form.has_changed() and guest_form.is_valid():
                         walkin_guest = guest_form.save(commit=False)
                         walkin_guest.reservation = reservation
