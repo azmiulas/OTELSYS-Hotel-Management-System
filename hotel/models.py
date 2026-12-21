@@ -425,6 +425,8 @@ class ReservationGuestDraft(models.Model):
     first_name = models.CharField(_("Ad"), max_length=100, blank=True)
     last_name = models.CharField(_("Soyad"), max_length=100, blank=True)
     vehicle_plate = models.CharField(_("Araç Plaka"), max_length=30, blank=True)
+    check_in_date = models.DateField(_("Kişisel Check-in tarihi"), null=True, blank=True)
+    check_out_date = models.DateField(_("Planlanan kişisel Check-out tarihi"), null=True, blank=True)
 
     def save(self, *args, **kwargs):
         self.first_name = self.first_name.upper()
