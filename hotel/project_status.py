@@ -105,24 +105,22 @@ def is_project_status_request(message):
 
 
 def project_status_reply():
-    """Return completed/locked work as a readable, green-tick checklist."""
+    """Return completed/locked work as a plain-text checklist for Gemini chat."""
     lines = [
-        "## OTELSYS — TAMAMLANAN VE KİLİTLENEN İŞLER",
+        "OTELSYS — TAMAMLANAN VE KİLİTLENEN İŞLER",
         "",
     ]
     for title, detail in LOCKED_PROJECT_ITEMS:
         lines.extend((
-            f"✅ **{title}**",
+            f"✅ {title}",
             detail,
-            "",
-            "---",
             "",
         ))
     lines.extend((
-        "**Kilitli alanlar için geliştirme standardı**",
+        "Kilitli alanlar için geliştirme standardı",
         LOCKED_UI_CHANGE_POLICY,
         "",
-        "_Bu liste yalnızca test edilip onaylanmış ve kilitlenmiş işleri gösterir. "
-        "Taslaklar, denemeler ve devam eden çalışmalar bu listede yer almaz._",
+        "Bu liste yalnızca test edilip onaylanmış ve kilitlenmiş işleri gösterir. "
+        "Taslaklar, denemeler ve devam eden çalışmalar bu listede yer almaz.",
     ))
-    return "\\n".join(lines)
+    return "\n".join(lines)
