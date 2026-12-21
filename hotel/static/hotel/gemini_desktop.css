@@ -105,3 +105,10 @@
  .gemini-room-note-reservation-content>strong{font-size:13px}
  .gemini-room-note-reservation p{font-size:13px}
 }
+
+/* Guest icons use the exact room-status palette from app.css. */
+.gemini-room-note-people{display:inline-flex;align-items:center;gap:3px;margin-left:3px;vertical-align:baseline;flex:0 0 auto}
+.gemini-room-note-person{display:inline-flex;width:17px;height:17px;align-items:center;justify-content:center;line-height:1}
+.gemini-room-note-person svg{display:block;width:100%;height:100%;fill:currentColor;stroke:currentColor;stroke-width:.6}
+.gemini-room-note-person.is-checked-in{color:#00c000}
+.gemini-room-note-person.is-reserved{color:#ff00ff}
