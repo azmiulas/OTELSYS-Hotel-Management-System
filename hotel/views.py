@@ -7001,7 +7001,12 @@ def room_folio(request, pk):
         "check_in_cancel_error": check_in_cancellation_error(reservation, business_date),
         "folio_form": folio_form,
         "balance": balance,
-        "selected_plan": selected_plan, "shared_folio": shared_folio, "scope_active": scope_active,
+        "selected_plan": selected_plan, "selected_room_plan": selected_room_plan,
+        "selected_room_next_guest_slot": (
+            _room_plan_guest_queryset(selected_room_plan).count() + 1
+            if selected_room_plan else guest_record_count + 1
+        ),
+        "shared_folio": shared_folio, "scope_active": scope_active,
         "master_folio_selected": master_folio_selected, "master_folio": master_folio,
         "room_folio_number": (
             selected_plan.folios.filter(kind="room").first().folio_number
