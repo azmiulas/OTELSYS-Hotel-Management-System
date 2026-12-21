@@ -3907,11 +3907,12 @@ def active_folios(request):
                     "url": reverse("room_folio", args=[reservation.pk]),
                 })
     
-            master, master_created = reservation.folios.get_or_create(
+            # MASTER must be listed only when it already exists.
+            # Do not create one merely because a reservation has multiple rooms.
+            master = reservation.folios.filter(
                 kind=ReservationFolio.Kind.MASTER,
-                defaults={"room_plan": None, "agency": reservation.agency},
-            )
-            if master and (reservation.room_count > 1 or len(plans) > 1):
+            ).first()
+            if master:
                 rows.append({
                     "reservation": reservation,
                     "folio_number": master.folio_number,
