@@ -1396,6 +1396,7 @@ def rooms_dashboard(request):
         Guest.objects.filter(
             room_id__in=[room.pk for room in rooms],
             reservation__status=Reservation.Status.CHECKED_IN,
+            checked_out_at__isnull=True,
         ).select_related("customer").order_by("created_at", "pk")
     )
     for guest in active_room_guests:
