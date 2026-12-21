@@ -8886,9 +8886,10 @@ def cancel_room_check_in(request, pk):
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        has_individual_stays = _has_individual_stays(reservation)
         cancellation_error = (
-            _("Oda bazlı girişlerde toplu check-in iptali yapılamaz.")
-            if _has_individual_stays(reservation)
+            _("Çok odalı rezervasyonlarda check-in iptalini oda kartından yapın.")
+            if reservation.room_count > 1 and has_individual_stays
             else check_in_cancellation_error(reservation, day.date)
         )
         if cancellation_error:
@@ -8899,11 +8900,31 @@ def cancel_room_check_in(request, pk):
             room_ids = [room.pk for room in reservation.assigned_rooms]
             list(Room.objects.select_for_update().filter(pk__in=room_ids).order_by("pk"))
             reservation.guests.all().delete()
-            reservation.status = Reservation.Status.RESERVED
-            reservation.checked_in_on = None
-            reservation.checked_out_at = None
-            reservation.checked_out_on = None
-            reservation.save(update_fields=["status", "checked_in_on", "checked_out_at", "checked_out_on"])
+            if has_individual_stays:
+                plans = list(
+                    reservation.room_plans.select_for_update(of=("self",))
+                    .select_related("room").order_by("position")
+                )
+                for plan in plans:
+                    if plan.status == Reservation.Status.CHECKED_IN:
+                        plan.status = Reservation.Status.RESERVED
+                        plan.checked_in_on = None
+                        plan.checked_out_on = None
+                        plan.checked_out_at = None
+                        plan.save(update_fields=["status", "checked_in_on", "checked_out_on", "checked_out_at"])
+                for room in Room.objects.select_for_update().filter(
+                    pk__in=[plan.room_id for plan in plans if plan.room_id]
+                ).order_by("pk"):
+                    room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                    room.housekeeping_updated_at = timezone.now()
+                    room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+                _sync_reservation_status(reservation, plans, day)
+            else:
+                reservation.status = Reservation.Status.RESERVED
+                reservation.checked_in_on = None
+                reservation.checked_out_at = None
+                reservation.checked_out_on = None
+                reservation.save(update_fields=["status", "checked_in_on", "checked_out_at", "checked_out_on"])
             messages.success(request, _("Oda check-in işlemi iptal edildi; oda rezervasyon durumuna döndü."))
     if request.POST.get("return_to") == "rooms":
         return redirect("rooms")
