@@ -6758,6 +6758,14 @@ def room_folio(request, pk):
             guest_filter |= Q(room_plan__isnull=True, room_id=selected_plan.room_id)
         guest_queryset = guest_queryset.filter(guest_filter)
     saved_guests = list(guest_queryset)
+    draft_queryset = ReservationGuestDraft.objects.none()
+    if selected_plan:
+        draft_queryset = selected_plan.guest_drafts.all()
+    elif reservation.room_count == 1:
+        single_plan = reservation.room_plans.order_by("position").first()
+        if single_plan:
+            draft_queryset = single_plan.guest_drafts.all()
+    guest_drafts_by_slot = {draft.slot_number: draft for draft in draft_queryset}
     guest_rows = list(saved_guests)
     owner_added_to_room = False
     if selected_room and reservation.status == Reservation.Status.CHECKED_IN:
@@ -6795,8 +6803,14 @@ def room_folio(request, pk):
     if owner_added_to_room:
         room_capacity = max(room_capacity, len(guest_rows))
     guest_rows.extend(
-        {"pk": None, "first_name": "", "last_name": ""}
-        for _ in range(max(0, room_capacity - len(guest_rows)))
+        {
+            "pk": None,
+            "first_name": guest_drafts_by_slot.get(slot_number).first_name if guest_drafts_by_slot.get(slot_number) else "",
+            "last_name": guest_drafts_by_slot.get(slot_number).last_name if guest_drafts_by_slot.get(slot_number) else "",
+            "check_in_date": guest_drafts_by_slot.get(slot_number).check_in_date if guest_drafts_by_slot.get(slot_number) else None,
+            "check_out_date": guest_drafts_by_slot.get(slot_number).check_out_date if guest_drafts_by_slot.get(slot_number) else None,
+        }
+        for slot_number in range(len(guest_rows) + 1, room_capacity + 1)
     )
     business_date = current_business_day().date
     price_form = FolioManualPriceForm(initial={
