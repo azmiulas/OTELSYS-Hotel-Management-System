@@ -47,5 +47,5 @@
 
 /* Center only the project checklist title; keep every checklist item left-aligned. */
 .gemini-beta-message.gemini-project-checklist{white-space:normal}
-.gemini-project-checklist-title{display:block;margin:2px 0 16px;text-align:center;font-size:1.08em;font-weight:800;line-height:1.4;color:#26344d}
+.gemini-project-checklist-title{display:block;width:100%;box-sizing:border-box;margin:2px 0 16px;text-align:center;font-size:1.08em;font-weight:800;line-height:1.4;color:#26344d}
 .gemini-project-checklist-body{white-space:pre-wrap;text-align:left;line-height:1.55}
