@@ -229,6 +229,49 @@
     field?.addEventListener("change", lookupExistingCustomer);
   }
   applyIdentityMode();
+
+  // Keyboard and mobile IME "Next" follow the same visual order and skip
+  // every disabled/hidden field in the current citizenship mode.
+  function getNextCustomerFieldOrder() {
+    return Array.from(form.querySelectorAll("input, select, textarea"))
+      .filter(field => {
+        if (field.disabled || field.readOnly || field.type === "hidden") return false;
+        if (["button", "submit", "reset", "file", "checkbox", "radio"].includes(field.type)) return false;
+        if (field.closest("[hidden], [aria-hidden='true']")) return false;
+        if (typeof field.getClientRects === "function" && field.getClientRects().length === 0) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const ar = a.getBoundingClientRect();
+        const br = b.getBoundingClientRect();
+        if (Math.abs(ar.top - br.top) > 6) return ar.top - br.top;
+        return ar.left - br.left;
+      });
+  }
+
+  form.querySelectorAll("input, select, textarea").forEach(field => {
+    if (field.disabled || field.type === "hidden" || field.readOnly) return;
+    field.setAttribute("enterkeyhint", "next");
+  });
+  form.addEventListener("keydown", event => {
+    const current = event.target;
+    if (!current.matches("input, select, textarea") || current.disabled || current.readOnly) return;
+    if (current.tagName === "TEXTAREA" && event.key === "Enter" && !event.ctrlKey && !event.metaKey) return;
+    if (event.key !== "Tab" && event.key !== "Enter") return;
+    if (event.key === "Enter" && ["button", "submit", "reset", "checkbox", "radio", "file"].includes(current.type)) return;
+    const fields = getNextCustomerFieldOrder();
+    const index = fields.indexOf(current);
+    if (index < 0) return;
+    const direction = event.key === "Tab" && event.shiftKey ? -1 : 1;
+    const next = fields[index + direction];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+    if (typeof next.select === "function" && next.tagName === "INPUT" && ["text", "search", "tel", "number"].includes(next.type)) {
+      next.select();
+    }
+  }, true);
+
   const photoInput = form.querySelector("[data-photo-input]");
   const photoPreview = form.querySelector("[data-photo-preview]");
   const photoEmpty = form.querySelector("[data-photo-empty]");
