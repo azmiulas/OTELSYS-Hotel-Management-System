@@ -3764,3 +3764,24 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   color: #111 !important;
   font-weight: 700;
 }
+
+
+/* Reservation description: high-visibility bright yellow note field. */
+.reservation-entry textarea[name="reservation_description"] {
+  background: #ffeb00 !important;
+  background-image: none !important;
+  color: #111111 !important;
+  border: 2px solid #d6bd00 !important;
+  font-weight: 600 !important;
+  caret-color: #111111 !important;
+}
+.reservation-entry textarea[name="reservation_description"]::placeholder {
+  color: #333333 !important;
+  opacity: 1;
+}
+.reservation-entry textarea[name="reservation_description"]:focus {
+  background: #ffeb00 !important;
+  color: #111111 !important;
+  outline: 2px solid #111111 !important;
+  outline-offset: 1px;
+}
