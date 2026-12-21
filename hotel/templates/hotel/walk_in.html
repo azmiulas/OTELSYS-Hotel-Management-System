@@ -116,6 +116,13 @@
 (() => {
   const form = document.getElementById("walkin-form");
   if (!form) return;
+  const walkinName = form.querySelector('[name="guest_first_name"]');
+  // Select the default label whenever keyboard/mobile-next navigation reaches it.
+  walkinName?.addEventListener("focus", () => {
+    if (walkinName.value.trim().toUpperCase() === "WALKIN") {
+      requestAnimationFrame(() => walkinName.select());
+    }
+  });
   const selector = 'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea';
   const visible = el => !el.disabled && !el.readOnly && el.tabIndex >= 0 &&
     !el.closest("[hidden], [inert], [aria-hidden='true']") &&
