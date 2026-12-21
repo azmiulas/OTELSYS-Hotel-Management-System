@@ -8429,6 +8429,8 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                         form.cleaned_data.get("stay_room") or reservation.room
                     ),
                     room_plan=room_plan,
+                    check_in_date=(room_plan.check_in if room_plan and room_plan.check_in else reservation.check_in),
+                    check_out_date=(room_plan.check_out if room_plan and room_plan.check_out else reservation.check_out),
                     vehicle_plate=customer.vehicle_plate,
                     citizenship=Guest.Citizenship.TURKISH if customer.nationality == "TC" else Guest.Citizenship.FOREIGN,
                     **{field: getattr(customer, field) for field in CUSTOMER_GUEST_FIELDS},
