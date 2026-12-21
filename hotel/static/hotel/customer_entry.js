@@ -163,18 +163,21 @@
     const documentNumber = (documentField?.value || "").trim();
     const country = String(nationalityField?.value || "").toUpperCase();
     const isTurkey = country === "TC" || country === "TUR" || country === "TR";
-    const isTcReady = isTurkey && tc.length === 11 && /^[0-9]{11}$/.test(tc);
-    const isDocumentReady = Boolean(country && !isTurkey && documentNumber.length >= 3);
+    // Identity lookup is independent of the country selector: entering a
+    // complete T.C. number or passport number is enough to search existing data.
+    const isTcReady = tc.length === 11 && /^[0-9]{11}$/.test(tc);
+    const isDocumentReady = documentNumber.length >= 3;
     if (!isTcReady && !isDocumentReady) return;
-    const key = isTurkey ? "TR|" + tc : [country, documentNumber, "Pasaport"].join("|");
+    const key = isTcReady ? "TC|" + tc : "DOC|" + documentNumber.toLocaleUpperCase();
     if (key === identityLookupKey) return;
     identityLookupKey = key;
     const params = new URLSearchParams();
-    if (isTcReady) params.set("tc", tc);
-    if (isDocumentReady) {
+    if (isTcReady) {
+      params.set("tc", tc);
+    } else if (isDocumentReady) {
       params.set("document_number", documentNumber);
-      params.set("document_type", "Pasaport");
-      params.set("nationality", country);
+      params.set("document_type", documentTypeField?.value || "Pasaport");
+      if (country && !isTurkey) params.set("nationality", country);
     }
     try {
       const response = await fetch(`${form.dataset.identityLookupUrl}?${params.toString()}`, {
