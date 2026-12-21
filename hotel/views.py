@@ -5757,7 +5757,7 @@ def _reservation_customer_context(reservation):
                 "draft": drafts.get(len(guests) + index + 1),
                 "room_plan": single_room_plan,
                 "reservation_holder": not guests and index == 0,
-                "can_open_detail": index == 0 and reservation.status in (
+                "can_open_detail": reservation.status in (
                     Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
                 ),
                 "can_remove": (
