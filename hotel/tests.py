@@ -6228,7 +6228,7 @@ class ReservationWorkflowTests(TestCase):
             reverse("check_in", args=[reservation.pk]),
             self.guest_formset(self.guest_data()),
         )
-        self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
+        self.assertRedirects(response, reverse("rooms"))
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
 
@@ -7593,7 +7593,7 @@ class MultiRoomIndependentCheckInTests(TestCase):
                 "form-0-gender": "Erkek",
             },
         )
-        self.assertEqual(response.status_code, 302)
+        self.assertRedirects(response, reverse("rooms"))
         guest_204 = Guest.objects.get(document_number="P204-NEW")
         guest_205 = Guest.objects.get(document_number="P205-KEEP")
         self.assertEqual(guest_204.room_plan_id, self.plan_204.pk)
