@@ -130,11 +130,14 @@ def _active_today_room_plans(day):
 
 
 def _room_guest_icon_counts(room, day):
-    """Return actual checked-in guest records and the room's planned guest slots."""
+    """Return checked-in guest records and planned guest slots for the active room stay."""
     checked_in_count = len(_room_guest_names(room, day))
     plans = [
         plan for plan in room.reservation_room_plans.select_related("reservation").all()
-        if plan.effective_status == Reservation.Status.CHECKED_IN
+        if plan.effective_status in (
+            Reservation.Status.RESERVED,
+            Reservation.Status.CHECKED_IN,
+        )
         and (plan.effective_check_in is None or plan.effective_check_in <= day)
         and (plan.effective_check_out is None or plan.effective_check_out > day)
     ]
@@ -147,13 +150,14 @@ def _room_guest_icon_counts(room, day):
     else:
         reservations = Reservation.objects.filter(
             room=room,
-            status=Reservation.Status.CHECKED_IN,
+            status__in=(Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN),
+            check_in__lte=day,
+            check_out__gt=day,
         )
         total_count = max(
             [checked_in_count] + [int(item.guest_count or 0) for item in reservations]
         )
     return checked_in_count, total_count
-
 
 def _room_guest_names(room, day):
     # The assigned room plan is the primary source for a current stay.
