@@ -28,20 +28,21 @@
   <script>
     (() => {
       const roomsUrl = "{% url 'rooms' %}";
-      try {
-        // The walk-in form is rendered inside the reservation iframe. Navigate
-        // the top-level dashboard directly so the saved page cannot remain
-        // stranded inside the modal if the parent message listener is absent.
-        if (window.top !== window) {
-          window.top.location.replace(roomsUrl);
-          window.parent.postMessage("walk-in-saved", window.location.origin);
-        } else {
-          window.location.replace(roomsUrl);
-        }
-      } catch (_) {
-        if (window.parent !== window) {
-          window.parent.postMessage("walk-in-saved", window.location.origin);
-        }
+      if (window.parent !== window) {
+        // Notify the reservation dialog first; simultaneous top navigation
+        // aborts this iframe response on mobile Chrome.
+        window.parent.postMessage("walk-in-saved", window.location.origin);
+        window.setTimeout(() => {
+          try {
+            if (window.top.location.pathname !== new URL(roomsUrl, window.location.href).pathname) {
+              window.top.location.assign(roomsUrl);
+            }
+          } catch (_) {
+            window.location.assign(roomsUrl);
+          }
+        }, 900);
+      } else {
+        window.location.replace(roomsUrl);
       }
     })();
   </script>
