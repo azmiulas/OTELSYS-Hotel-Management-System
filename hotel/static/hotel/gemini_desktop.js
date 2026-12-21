@@ -52,10 +52,10 @@
     if(noteIndex>=0){
       const note=document.createElement("div");note.className="gemini-room-note-reservation";
       const heading=document.createElement("strong");heading.textContent="REZERVASYON NOTU";note.appendChild(heading);
-      lines.slice(noteIndex+1).filter(Boolean).forEach(line=>{const p=document.createElement("p");p.textContent=line.replace(/^\-\s*/,"");note.appendChild(p);});
+      lines.slice(noteIndex+1).filter(line=>line&&!line.startsWith("Açık temizlik iş emri:")&&!line.startsWith("⚠️")&&!line.startsWith("Not:")).forEach(line=>{const p=document.createElement("p");p.textContent=line.replace(/^\-\s*/,"");note.appendChild(p);});
       card.appendChild(note);
     }
-    const extras=lines.filter((line,index)=>index>5&&line&&!line.startsWith("Bakiye:")&&line!=="REZERVASYON NOTU"&&!(noteIndex>=0&&index>noteIndex));
+    const extras=lines.filter((line,index)=>index>5&&line&&!line.startsWith("Bakiye:")&&line!=="REZERVASYON NOTU"&&!line.startsWith("Açık temizlik iş emri:")&&!line.startsWith("⚠️")&&!line.startsWith("Not:")&&!(noteIndex>=0&&index>noteIndex));
     if(extras.length){const extra=document.createElement("div");extra.className="gemini-room-note-extra";extra.textContent=extras.join("\n");card.appendChild(extra);}
     return card;
   };
