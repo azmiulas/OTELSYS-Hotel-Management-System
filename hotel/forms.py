@@ -377,6 +377,21 @@ class ReservationForm(forms.ModelForm):
         if self.data.get("room"):
             self.fields["room"].initial = self.data["room"]
         self.fields["room"].queryset = self.fields["room"].queryset.order_by("number")
+        # Walk-in uses the same standard agency list as reservation entry.
+        # Keep the field a select so users can choose an existing agency instead
+        # of typing a free-form value.
+        agency_names = [
+            "Agoda", "Airbnb", "Booking.com", "Expedia", "Hotelbeds",
+            "Hotels.com", "Jolly Tur", "Kayak", "Mr & Mrs Smith", "My Travel",
+            "Odamax (ETS)", "Otelz.com", "Tablet Hotels", "Tatilbudur",
+            "Tatilsepeti", "Trip.com", "Webbeds", "Walkin", "TripAdvisor",
+            "Trivago",
+        ]
+        agency_names.sort(key=str.casefold)
+        self.fields["agency"] = forms.ChoiceField(
+            label=_("Acente"), required=False,
+            choices=[("", "") , *[(name, name) for name in agency_names]],
+        )
 
     def clean(self):
         cleaned_data = super().clean()
