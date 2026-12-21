@@ -2471,3 +2471,33 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
 .folio-toolbar button.folio-checkin-cancel span { color: #fff; }
 .folio-toolbar button.folio-checkin-cancel:not(:disabled):hover { background: #a91f1f; }
 .folio-toolbar button.folio-checkin-cancel:disabled { opacity: .55; cursor: not-allowed; }
+
+
+/* Compact Sistem Otel-style folio picker: vertical separators only. */
+.folio-search-field { position: relative; z-index: 12; }
+.folio-search-dropdown { position: relative; min-width: 0; }
+.folio-search-dropdown > summary {
+  display: block; min-height: 18px; padding: 2px 22px 2px 5px;
+  border: 1px solid #8195b4; background: #fff7d8; color: #080f1c;
+  cursor: pointer; list-style: none; overflow: hidden; white-space: nowrap;
+  text-overflow: ellipsis; position: relative;
+}
+.folio-search-dropdown > summary::-webkit-details-marker { display: none; }
+.folio-search-dropdown > summary::after { content: "▾"; position: absolute; right: 5px; top: 1px; }
+.folio-search-popup {
+  position: absolute; top: calc(100% + 2px); right: 0; z-index: 100;
+  width: min(340px, calc(100vw - 24px)); max-height: 190px; overflow: auto;
+  border: 1px solid #8d9bb0; background: #fff; box-shadow: 2px 3px 7px #0003;
+}
+.folio-search-popup table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 11px Arial, sans-serif; }
+.folio-search-popup th, .folio-search-popup td { padding: 4px 6px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folio-search-popup th { background: #ececf0; font-weight: normal; }
+.folio-search-popup th + th, .folio-search-popup td + td { border-left: 1px solid #b8b8b8; }
+.folio-search-popup tbody tr { border: 0; }
+.folio-search-popup tbody tr.is-current { background: #1685e8; color: #fff; }
+.folio-search-popup tbody tr.is-current a { color: #fff; }
+.folio-search-popup td a { display: block; color: inherit; text-decoration: none; }
+.folio-search-popup tbody tr:not(.is-current):hover { background: #e6f1fb; }
+.folio-search-popup th:nth-child(1), .folio-search-popup td:nth-child(1) { width: 29%; }
+.folio-search-popup th:nth-child(2), .folio-search-popup td:nth-child(2) { width: 29%; }
+.folio-search-popup th:nth-child(3), .folio-search-popup td:nth-child(3) { width: 42%; }
