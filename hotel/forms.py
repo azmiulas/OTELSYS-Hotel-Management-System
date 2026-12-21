@@ -430,9 +430,13 @@ class ReservationForm(forms.ModelForm):
                 and not has_room_statuses and room_count is not None
                 and room_count > self.instance.room_count
             )
-            if (has_room_dates or has_room_statuses) and (
-                room != self.instance.room
-                or (room_count != self.instance.room_count and not can_add_reserved_rooms)
+            if (
+                self.instance.status != Reservation.Status.RESERVED
+                and (has_room_dates or has_room_statuses)
+                and (
+                    room != self.instance.room
+                    or (room_count != self.instance.room_count and not can_add_reserved_rooms)
+                )
             ):
                 self.add_error(None, _("Oda bazlı konaklamada oda sayısı veya ana oda bu ekrandan değiştirilemez."))
             locked_room_ids = RoomDateLock.objects.filter(
