@@ -20,6 +20,7 @@ from .gemini_service import (
     extract_room_number, answer_room_status_request,
 )
 from .night_audit import audit_snapshot, current_business_day
+from .project_status import is_project_status_request, project_status_reply
 from .models import Guest, Reservation, ReservationRoomPlan, ReservationActivityLog, Room, WorkOrder
 from .room_inventory import room_available_for_stay
 from .night_audit import reservation_balance, room_plan_balance
@@ -671,6 +672,16 @@ def gemini_chat(request):
     message = payload.get("message", "")
     if not isinstance(message, str) or not message.strip() or len(message) > 4000:
         return JsonResponse({"error": "Mesaj 1–4000 karakter olmalıdır."}, status=400)
+
+    # Project-status questions are answered locally from OTELSYS's locked registry.
+    # This must run in the actual Gemini desktop chat endpoint before any Gemini API call.
+    if is_project_status_request(message):
+        return JsonResponse({
+            "ok": True,
+            "provider": "otelsys",
+            "mode": "project_status",
+            "answer": project_status_reply(),
+        })
 
     lookup_state = payload.get("reservation_lookup")
     if isinstance(lookup_state, dict):
