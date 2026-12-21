@@ -8520,7 +8520,10 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                 if request.GET.get("popup") == "1":
                     return HttpResponse("<!doctype html><script>parent.postMessage('otelsys-customer-saved', location.origin);</script>")
                 if slot_number is not None:
-                    return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
+                    folio_url = reverse("room_folio", args=[pk])
+                    if room_plan:
+                        folio_url = f"{folio_url}?room_plan={room_plan.pk}"
+                    return redirect(folio_url)
                 return redirect("room_folio", pk=pk)
     left = (
         "last_name", "first_name", "credit_type", "credit_description", "document_type",
