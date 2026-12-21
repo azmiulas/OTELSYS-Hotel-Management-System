@@ -6846,11 +6846,19 @@ def room_folio(request, pk):
                 "first_name": reservation.guest_first_name,
                 "last_name": reservation.guest_last_name,
             })
-    room_capacity = (
-        selected_plan.planned_guest_count
-        if selected_plan and selected_plan.planned_guest_count is not None
-        else len(saved_guests) if selected_room else reservation.guest_count
-    )
+    selected_room_plan = selected_plan
+    if selected_room and selected_room_plan is None:
+        selected_room_plan = reservation.room_plans.filter(room=selected_room).first()
+    if selected_room_plan and selected_room_plan.planned_guest_count is not None:
+        room_capacity = selected_room_plan.planned_guest_count
+    elif selected_room and reservation.room_count == 1:
+        # A single-room folio must honor the reservation's planned guest count,
+        # even before any Guest identity records have been created.
+        room_capacity = reservation.guest_count
+    elif selected_room:
+        room_capacity = len(saved_guests)
+    else:
+        room_capacity = reservation.guest_count
     if owner_added_to_room:
         room_capacity = max(room_capacity, len(guest_rows))
     guest_rows.extend(
