@@ -8274,23 +8274,23 @@ def customer_identity_lookup(request):
             )
             if guest and guest.customer_id:
                 customer = guest.customer
-    if customer is None and guest is None and len(document_number) >= 3 and document_type and nationality:
-        customer = Customer.objects.filter(
+    if customer is None and guest is None and len(document_number) >= 3:
+        # Passport lookup must work even before a country is selected. If the
+        # form supplied a document type or nationality, use it to narrow the
+        # match; otherwise search by the exact passport/document number.
+        customer_matches = Customer.objects.filter(document_number__iexact=document_number)
+        guest_matches = Guest.objects.select_related("customer").filter(
             document_number__iexact=document_number,
-            document_type=document_type,
-            nationality=nationality,
-        ).first()
+        )
+        if document_type:
+            customer_matches = customer_matches.filter(document_type=document_type)
+            guest_matches = guest_matches.filter(document_type=document_type)
+        if nationality:
+            customer_matches = customer_matches.filter(nationality=nationality)
+            guest_matches = guest_matches.filter(nationality=nationality)
+        customer = customer_matches.order_by("pk").first()
         if customer is None:
-            guest = (
-                Guest.objects.select_related("customer")
-                .filter(
-                    document_number__iexact=document_number,
-                    document_type=document_type,
-                    nationality=nationality,
-                )
-                .order_by("-created_at", "-pk")
-                .first()
-            )
+            guest = guest_matches.order_by("-created_at", "-pk").first()
             if guest and guest.customer_id:
                 customer = guest.customer
     if customer is None and guest is None:
