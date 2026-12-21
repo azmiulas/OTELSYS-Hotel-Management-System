@@ -6849,6 +6849,8 @@ def room_folio(request, pk):
     selected_room_plan = selected_plan
     if selected_room and selected_room_plan is None:
         selected_room_plan = reservation.room_plans.filter(room=selected_room).first()
+    if selected_room_plan is None and reservation.room_count == 1:
+        selected_room_plan = reservation.room_plans.order_by("position").first()
     if selected_room_plan and selected_room_plan.planned_guest_count is not None:
         room_capacity = selected_room_plan.planned_guest_count
     elif selected_room and reservation.room_count == 1:
