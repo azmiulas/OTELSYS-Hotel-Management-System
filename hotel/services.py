@@ -47,3 +47,49 @@ def room_reservation_for_today(reservations, today=None):
         reverse=True,
     )
     return active[0]
+
+
+# Shared identity fields are mirrored between the customer master and stay
+# records. A checked-out guest remains an immutable historical snapshot.
+CUSTOMER_GUEST_SYNC_FIELDS = (
+    "first_name", "last_name", "nationality", "turkish_identity_number",
+    "document_number", "document_type", "title", "birth_date", "marital_status",
+    "gender", "residence_address", "birthplace", "registry_province", "registry_district",
+)
+
+
+def sync_customer_to_active_guests(customer, today=None):
+    """Refresh linked current/future stay snapshots, never checked-out history."""
+    from django.db.models import Q
+    from .models import Guest
+
+    today = today or current_business_day().date
+    values = {field: getattr(customer, field) for field in CUSTOMER_GUEST_SYNC_FIELDS}
+    values.update({
+        "vehicle_plate": customer.vehicle_plate,
+        "citizenship": (
+            Guest.Citizenship.TURKISH if customer.nationality == "TC"
+            else Guest.Citizenship.FOREIGN
+        ),
+    })
+    return Guest.objects.filter(
+        customer=customer,
+        checked_out_at__isnull=True,
+    ).filter(
+        Q(check_out_date__isnull=True) | Q(check_out_date__gte=today)
+    ).update(**values)
+
+
+def sync_guest_to_customer(guest, customer=None):
+    """Copy a guest's identity snapshot to its linked customer master."""
+    from .models import Customer
+
+    customer = customer or guest.customer
+    if customer is None:
+        customer = Customer()
+    for field in CUSTOMER_GUEST_SYNC_FIELDS:
+        setattr(customer, field, getattr(guest, field))
+    customer.vehicle_plate = guest.vehicle_plate or ""
+    customer.save()
+    guest.customer = customer
+    return customer
