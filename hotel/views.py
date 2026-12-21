@@ -6503,6 +6503,25 @@ def room_folio(request, pk):
             "additional_room_assignments__room",
         ), pk=pk,
     )
+    if request.method == "POST" and request.POST.get("action") == "customer_checkout":
+        guest_value = request.POST.get("guest_id", "")
+        if not guest_value.isascii() or not guest_value.isdecimal():
+            messages.error(request, _("Önce çıkış yapılacak misafiri seçin."))
+            return redirect("room_folio", pk=pk)
+        with transaction.atomic():
+            locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+            guest = get_object_or_404(Guest.objects.select_for_update(), pk=int(guest_value), reservation=locked_reservation)
+            if guest.checked_out_at:
+                messages.info(request, _("Bu misafirin çıkışı daha önce kaydedilmiş."))
+            elif locked_reservation.status != Reservation.Status.CHECKED_IN:
+                messages.error(request, _("Müşteri Checkout yalnızca check-in yapılmış rezervasyonda kullanılabilir."))
+            else:
+                workday = lock_business_day()
+                guest.check_out_date = workday.date
+                guest.checked_out_at = timezone.now()
+                guest.save(update_fields=["check_out_date", "checked_out_at"])
+                messages.success(request, _("%(name)s için Müşteri Checkout kaydedildi.") % {"name": guest.first_name + " " + guest.last_name})
+        return redirect("room_folio", pk=pk)
     if request.method == "POST" and request.POST.get("action") == "save_reservation_description":
         if reservation.status == Reservation.Status.CANCELLED:
             return JsonResponse({"ok": False, "error": _("İptal edilmiş rezervasyon düzenlenemez.")}, status=400)
@@ -6665,7 +6684,7 @@ def room_folio(request, pk):
     else:
         total_revenue_try = total_revenue_try.quantize(Decimal("0.01"))
         total_revenue_eur = total_revenue_eur.quantize(Decimal("0.01"))
-    guest_queryset = reservation.guests.all()
+    guest_queryset = reservation.guests.filter(checked_out_at__isnull=True)
     if selected_room:
         guest_queryset = [
             guest for guest in _unique_active_room_guests(
