@@ -1323,6 +1323,40 @@ def help_assistant(request):
     })
 
 
+def customer_completed_stay_counts(guests):
+    """Return completed, distinct reservation counts for the customers in this room."""
+    customer_ids = {guest.customer_id for guest in guests if getattr(guest, "customer_id", None)}
+    identity_numbers = {
+        guest.turkish_identity_number.strip()
+        for guest in guests
+        if not getattr(guest, "customer_id", None)
+        and getattr(guest, "turkish_identity_number", "").strip()
+    }
+    counts = defaultdict(int)
+    if customer_ids:
+        rows = (
+            Guest.objects.filter(
+                customer_id__in=customer_ids,
+                reservation__status=Reservation.Status.CHECKED_OUT,
+            )
+            .values("customer_id")
+            .annotate(stay_count=Count("reservation_id", distinct=True))
+        )
+        counts.update({row["customer_id"]: row["stay_count"] for row in rows})
+    if identity_numbers:
+        rows = (
+            Guest.objects.filter(
+                customer__isnull=True,
+                turkish_identity_number__in=identity_numbers,
+                reservation__status=Reservation.Status.CHECKED_OUT,
+            )
+            .values("turkish_identity_number")
+            .annotate(stay_count=Count("reservation_id", distinct=True))
+        )
+        counts.update({row["turkish_identity_number"]: row["stay_count"] for row in rows})
+    return counts
+
+
 def registration_card_room_guests(reservation, room_id):
     guests = list(reservation.guests.all())
     room_ids = {room.pk for room in reservation.assigned_rooms}
@@ -1469,6 +1503,22 @@ def rooms_dashboard(request):
         )
         actual_room_guest_count = len(item["room_guests"])
         item["guest_count"] = actual_room_guest_count if occupied else 0
+        # Count completed stays once per reservation, never once per guest row.
+        stay_counts = customer_completed_stay_counts(item["room_guests"])
+        item["guest_stay_counts"] = [
+            {
+                "name": f"{guest.first_name} {guest.last_name}".strip(),
+                "count": (
+                    stay_counts.get(guest.customer_id, 0)
+                    if getattr(guest, "customer_id", None)
+                    else stay_counts.get(guest.turkish_identity_number.strip(), 0)
+                ),
+            }
+            for guest in item["room_guests"]
+        ] if occupied else []
+        item["total_stay_count"] = max(
+            (entry["count"] for entry in item["guest_stay_counts"]), default=0
+        )
         item["display_guest_count"] = (
             actual_room_guest_count
             if actual_room_guest_count
