@@ -4655,7 +4655,7 @@ def reservation_create(request):
         form.fields["guest_first_name"].required = False
         form.fields["guest_last_name"].required = False
         form.fields["price"].required = False
-    guest_form = GuestForm(post_data if walk_in and request.method == "POST" else None, prefix="guest") if walk_in else None
+    guest_form = GuestForm(post_data if walk_in and request.method == "POST" else None, prefix="guest", allow_partial=True) if walk_in else None
     if request.method == "GET" and not walk_in:
         customer_id = request.GET.get("customer", "")
         if customer_id:
@@ -4742,7 +4742,7 @@ def reservation_create(request):
                 form.fields["guest_first_name"].required = False
                 form.fields["guest_last_name"].required = False
                 form.fields["price"].required = False
-            guest_form = GuestForm(post_data, prefix="guest") if walk_in else None
+            guest_form = GuestForm(post_data, prefix="guest", allow_partial=True) if walk_in else None
             if room_type_error:
                 form.add_error(None, room_type_error)
             if guest_draft_error and not walk_in:
