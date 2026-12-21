@@ -52,7 +52,7 @@ from .night_audit import (
 )
 from .services import (
     check_in_cancellation_error, room_plan_check_in_cancellation_error,
-    room_reservation_for_today,
+    room_reservation_for_today, sync_customer_to_active_guests,
 )
 from .room_inventory import (
     ROOM_TYPE_RANKS, _room_plan_occupies, availability_options, free_rooms_for_stay,
@@ -8483,6 +8483,9 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
         with transaction.atomic():
             def save_customer():
                 saved_customer = form.save()
+                # Customer profile edits refresh only current/future linked stays.
+                # Checked-out Guest rows remain historical snapshots.
+                sync_customer_to_active_guests(saved_customer)
                 photo = form.cleaned_data["photo_upload"]
                 if photo:
                     image, content_type = photo
