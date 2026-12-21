@@ -3884,3 +3884,29 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     background: #fff !important;
   }
 }
+
+
+/* Locked room assignment interaction: an assigned room number replaces the
+   ellipsis and remains clickable to reopen the room picker. */
+.reservation-rooms-panel .room-assignment-picker-cell > [data-room-number-display]:not([hidden]) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 28px;
+  padding: 2px 5px;
+  border: 1px solid #879bb7;
+  border-radius: 5px;
+  background: #eef3fb;
+  color: #17243b;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+}
+.reservation-rooms-panel .room-assignment-picker-cell > [data-room-number-display]:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.reservation-rooms-panel .room-assignment-picker-cell > button[data-room-picker-open][hidden] {
+  display: none !important;
+}
