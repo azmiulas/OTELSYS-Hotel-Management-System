@@ -1476,7 +1476,28 @@ def rooms_dashboard(request):
             if item["room_plan"] and item["room_plan"].planned_guest_count is not None
             else reservation.guest_count if reservation else 0
         )
-        item["children_count"] = reservation.children_count if occupied else 0
+        actual_room_guests = room_guests_by_room[room.pk]
+        guest_ages = []
+        birthday_guests = []
+        for guest in actual_room_guests:
+            birth_date = getattr(guest, "birth_date", None)
+            if not birth_date:
+                continue
+            if (birth_date.month, birth_date.day) == (business_day.date.month, business_day.date.day):
+                birthday_guests.append(guest)
+            age = business_day.date.year - birth_date.year - (
+                (business_day.date.month, business_day.date.day) < (birth_date.month, birth_date.day)
+            )
+            guest_ages.append(age)
+        known_child_count = sum(age < 18 for age in guest_ages)
+        # For a single-room stay with no completed guest cards, retain the
+        # reservation's declared child count rather than hiding the warning.
+        if occupied and not guest_ages and reservation and reservation.room_count == 1:
+            known_child_count = reservation.children_count
+        item["children_count"] = known_child_count if occupied else 0
+        item["has_birthday_guest"] = bool(occupied and birthday_guests)
+        item["has_child_guest"] = bool(occupied and known_child_count)
+        item["has_baby_guest"] = bool(occupied and any(age < 2 for age in guest_ages))
         counts["all"] += 1
         counts["occupied"] += occupied
         counts["vacant"] += vacant
