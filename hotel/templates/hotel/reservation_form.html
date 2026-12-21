@@ -245,8 +245,7 @@
       <div class="classic-table-wrap"><table class="classic-grid"><thead><tr><th>{% translate "Dosya Adı" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Varsayılan" %}</th><th>{% translate "Kayıt Tarih" %}</th><th>{% translate "Kullanıcı" %}</th><th>{% translate "Dosya Tip" %}</th></tr></thead><tbody><tr class="classic-filter-row"><td colspan="6">⌕</td></tr></tbody></table></div>
     </section>
     <section class="reservation-rooms reservation-detail-panel" aria-label="{% translate 'Açıklamalar' %}" data-reservation-panel="descriptions" hidden>
-      <label for="{{ form.reservation_description.id_for_label }}">{{ form.reservation_description.label }}</label>
-      <div>{{ form.reservation_description }}</div>
+      <p>{% translate "Rezervasyon açıklaması üst bölümdeki Rezervasyon Açıklama alanından düzenlenir." %}</p>
     </section>
     <section class="reservation-rooms reservation-detail-panel" aria-label="{% translate 'Günlük Fiyat' %}" data-reservation-panel="daily-price" hidden>
       {% if reservation %}
