@@ -4841,10 +4841,14 @@ def reservation_create(request):
                             check_in=reservation.check_in, check_out=reservation.check_out,
                             status=Reservation.Status.CHECKED_IN,
                         )
-                        if walkin_guest_total > 1:
+                        walkin_has_primary_guest = bool(
+                            guest_form.has_changed() and guest_form.is_valid()
+                        )
+                        first_draft_slot = 2 if walkin_has_primary_guest else 1
+                        if walkin_guest_total >= first_draft_slot:
                             ReservationGuestDraft.objects.bulk_create([
                                 ReservationGuestDraft(room_plan=walkin_plan, slot_number=slot)
-                                for slot in range(2, walkin_guest_total + 1)
+                                for slot in range(first_draft_slot, walkin_guest_total + 1)
                             ])
                     if walk_in and guest_form.has_changed() and guest_form.is_valid():
                         walkin_guest = guest_form.save(commit=False)
