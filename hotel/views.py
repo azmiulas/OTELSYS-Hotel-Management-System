@@ -4812,6 +4812,18 @@ def reservation_create(request):
                             check_in=reservation.check_in, check_out=reservation.check_out,
                             status=Reservation.Status.CHECKED_IN,
                         )
+                        # Persist the entered room price for every occupied night.
+                        # A zero price intentionally creates no nightly-rate rows.
+                        if reservation.price and reservation.price > 0:
+                            ReservationNightlyRate.objects.bulk_create([
+                                ReservationNightlyRate(
+                                    reservation=reservation,
+                                    service_date=reservation.check_in + timedelta(days=night),
+                                    amount=reservation.price,
+                                    currency=reservation.currency,
+                                )
+                                for night in range((reservation.check_out - reservation.check_in).days)
+                            ])
                         walkin_has_primary_guest = bool(
                             guest_form.has_changed() and guest_form.is_valid()
                         )
