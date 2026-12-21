@@ -224,6 +224,8 @@ class AssistantAITests(TestCase):
             ):
                 reply = process_ai_message(question, {}, date(2030, 1, 1))
             self.assertIn("TAMAMLANAN VE KİLİTLENEN İŞLER", reply)
+            self.assertIn("✅ **Folyo kaydı sonrası ekran akışı**", reply)
+            self.assertIn("---", reply)
             self.assertIn("Folyo kaydı başarıyla tamamlandığında", reply)
             self.assertIn("OTELSYS Ön Büro üst alanı ve navigasyon", reply)
             self.assertIn("pembe rezervasyon durumundaki oda", reply)
