@@ -4850,6 +4850,7 @@ def reservation_create(request):
                         walkin_guest = guest_form.save(commit=False)
                         walkin_guest.reservation = reservation
                         walkin_guest.room = walkin_room
+                        walkin_guest.room_plan = walkin_plan
                         existing_customer_id = request.POST.get("guest_customer_id", "").strip()
                         if existing_customer_id.isascii() and existing_customer_id.isdecimal():
                             walkin_guest.customer = get_object_or_404(Customer, pk=existing_customer_id)
