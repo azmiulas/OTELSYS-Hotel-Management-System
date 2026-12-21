@@ -1929,6 +1929,32 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, "2 kişi")
         self.assertNotContains(response, "0 misafir kaydı")
 
+    def test_room_folio_guest_slot_uses_room_plan_when_opened_by_room(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN, room_count=2, guest_count=2,
+        )
+        plan = reservation.room_plans.order_by("position").first()
+        plan.room = self.room
+        plan.save(update_fields=["room"])
+        self.create_saved_guest(reservation, room=self.room, room_plan=plan)
+        response = self.client.get(
+            f"{reverse('room_folio', args=[reservation.pk])}?room={self.room.pk}",
+        )
+        self.assertEqual(response.status_code, 200)
+        second_slot_url = reverse(
+            "reservation_room_plan_guest_slot_entry",
+            args=[reservation.pk, plan.pk, 2],
+        )
+        self.assertContains(
+            response,
+            f'data-guest-slot-url="{second_slot_url}?popup=1&amp;return_to=folio"',
+        )
+        entry = self.client.get(reverse(
+            "reservation_room_plan_guest_slot_entry",
+            args=[reservation.pk, plan.pk, 2],
+        ))
+        self.assertEqual(entry.status_code, 200)
+
     def test_room_folio_displays_actual_data_and_preserves_existing_actions(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
         self.create_saved_guest(reservation)
