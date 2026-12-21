@@ -74,6 +74,19 @@ LOCKED_PROJECT_ITEMS = (
         "Başarılı bireysel check-in işleminden sonra kullanıcı mutlaka oda ekranına yönlendirilir. Geçici veya eksik misafir kaydı, oda kartlarının/konaklama sayısının oluşturulması sırasında HTTP 500 hatasına neden olamaz. Eksik ilişkiler güvenli biçimde ele alınır ve bu akış için regresyon testi korunur.",
     ),
     (
+        "Rezervasyon oda seçimi ve oda atama alanı",
+        "Rezervasyon ekranındaki oda seçimi, oda tipi/oda numarası seçimi, "
+        "oda planına kaydetme ve seçilen odanın Gelecekler listesi ile oda "
+        "kartlarında doğru görünmesi onaylanmış akıştır. Bu alanın mevcut "
+        "yerleşimi, kontrolleri, seçim davranışı, kayıt bağlantıları ve "
+        "ekranlar arası veri tutarlılığı kilitlidir. Kullanıcı açıkça bu "
+        "alana değişiklik izni vermedikçe yeniden tasarlanmaz, taşınmaz, "
+        "kontrolleri değiştirilmez veya çalışan davranışı bozulacak şekilde "
+        "başka akışlarla birleştirilmez. İlgili her geliştirmede oda planı, "
+        "Reservation.room ve ReservationAdditionalRoom tutarlılığı ile "
+        "Gelecekler ve oda kartı gösterimi regresyon testleriyle korunur.",
+    ),
+    (
         "Gemini proje checklist başlık hizası",
         "OTELSYS PROJE CHECKLIST başlığı, ekranın veya sohbet panelinin değil, "
         "Gemini yanıt baloncuğunun kendi kullanılabilir iç genişliğine göre "
@@ -84,6 +97,10 @@ LOCKED_PROJECT_ITEMS = (
 )
 
 LOCKED_UI_CHANGE_POLICY = (
+    "Rezervasyon oda seçimi/atama alanı da kilitli standarttır; kullanıcı bu "
+    "alana açıkça değişiklik izni vermedikçe yerleşimi, kontrolleri, seçim ve "
+    "kayıt davranışı değiştirilmez. Oda planı ile ana rezervasyon oda bağlantıları "
+    "ve Gelecekler/oda kartı görünümü birlikte korunur. "
     "Kilitli alanlar, kullanıcı ilgili alanı açıkça değiştirmeye izin vermedikçe "
     "yeniden tasarlanmaz, taşınmaz, boyutlandırılmaz veya davranışı değiştirilmez. "
     "Yeni özellikler mümkün olduğunca bu alanlardan bağımsız uygulanır. "
