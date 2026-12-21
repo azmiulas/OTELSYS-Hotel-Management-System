@@ -1727,19 +1727,20 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
 @media (max-width: 760px) {
   .rooms-view .topbar {
     position: relative;
-    padding-bottom: 34px;
+    padding-bottom: 48px;
   }
   .rooms-view .account .business-day-label {
     position: absolute;
-    right: 104px;
+    left: 50%;
+    right: auto;
     bottom: 7px;
     top: auto;
-    width: auto;
-    max-width: calc(100% - 120px);
+    width: max-content;
+    max-width: calc(100% - 24px);
     margin: 0;
-    text-align: right;
+    text-align: center;
     white-space: nowrap;
     line-height: 16px;
-    transform: none;
+    transform: translateX(-50%);
   }
 }
