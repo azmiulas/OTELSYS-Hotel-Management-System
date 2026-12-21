@@ -3538,6 +3538,13 @@ class ReservationWorkflowTests(TestCase):
             ).exists()
         )
 
+    def test_folio_save_get_fallback_returns_to_rooms_instead_of_405(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        response = self.client.get(reverse("save_folio", args=[reservation.pk]))
+        self.assertRedirects(response, reverse("rooms"), fetch_redirect_response=False)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+
     def test_folio_save_checkout_extension_updates_plan_and_nightly_rates(self):
         day = self.business_date
         old_checkout = day + timedelta(days=1)
