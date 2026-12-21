@@ -1921,6 +1921,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(len(response.context["guest_rows"]), 2)
         self.assertEqual(response.context["guest_rows"][0]["first_name"], reservation.guest_first_name)
         self.assertEqual(response.context["guest_rows"][1]["first_name"], "")
+        self.assertEqual(response.context["guest_rows"][1]["check_in_date"], reservation.check_in)
+        self.assertEqual(response.context["guest_rows"][1]["check_out_date"], reservation.check_out)
         self.assertContains(response, 'data-section-title="Misafirler (2)"')
         second_slot_url = reverse("reservation_guest_slot_entry", args=[reservation.pk, 2])
         self.assertContains(response, f'data-guest-slot-url="{second_slot_url}?popup=1&amp;return_to=folio"')
