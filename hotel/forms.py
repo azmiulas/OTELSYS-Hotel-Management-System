@@ -511,6 +511,23 @@ class ReservationForm(forms.ModelForm):
             and self.instance.pk and self.instance.status == Reservation.Status.CHECKED_IN
         ):
             self.add_error("check_in", _("Check-in yapılmış konaklamanın giriş tarihi ileri bir tarih olamaz."))
+
+        # Partial edits must not erase information already stored on a reservation.
+        # Empty form controls mean "not supplied" in this workflow; users can
+        # update a value by entering a replacement, while an omitted/blank field
+        # leaves the previously saved value intact.
+        if self.instance.pk:
+            preserve_when_empty = (
+                "guest_first_name", "guest_last_name", "agency", "agency_reference",
+                "phone", "email", "board", "payment_type", "source", "credit_type",
+                "reservation_group", "booking_status", "commission_type",
+                "discount_description", "origin_country", "reservation_description",
+            )
+            for field_name in preserve_when_empty:
+                if field_name in cleaned_data and not cleaned_data[field_name]:
+                    existing_value = getattr(self.instance, field_name, "")
+                    if existing_value:
+                        cleaned_data[field_name] = existing_value
         return cleaned_data
 
 
@@ -617,7 +634,8 @@ class ReservationEntryForm(ReservationForm):
             choices=[("", ""), *[(name, name) for name in agency_names]],
         )
         self.fields["board"] = forms.ChoiceField(
-            label=_("Pansiyon Tip"), choices=[("RO", "RO"), ("BB", "BB")], initial="RO",
+            label=_("Pansiyon Tip"), required=False,
+            choices=[("", ""), ("RO", "RO"), ("BB", "BB")],
         )
         self.fields["reservation_group"].choices = [
             ("", ""), *Reservation.ReservationGroup.choices,
@@ -629,24 +647,14 @@ class ReservationEntryForm(ReservationForm):
             self.fields["board"].choices = choices
         # Keep every original option available; only set the preferred
         # starting values for a brand-new reservation.
-        default_choices = {
+        optional_choice_fields = {
             "payment_type": Reservation.PaymentType.choices,
             "source": Reservation.Source.choices,
             "credit_type": Reservation.CreditType.choices,
         }
-        default_values = {
-            "payment_type": Reservation.PaymentType.SELF_PAYMENT,
-            "source": Reservation.Source.INDIVIDUAL,
-            "credit_type": Reservation.CreditType.STANDARD,
-        }
-        for field, choices in default_choices.items():
-            self.fields[field].required = True
-            self.fields[field].choices = choices
-            if self.instance.pk:
-                if not getattr(self.instance, field):
-                    self.fields[field].choices = [("", "—"), *choices]
-            else:
-                self.fields[field].initial = default_values[field]
+        for field, choices in optional_choice_fields.items():
+            self.fields[field].required = False
+            self.fields[field].choices = [("", ""), *choices]
         for field, default_time in (
             ("check_in_time", time(12, 0)),
             ("check_out_time", time(14, 0)),
@@ -655,8 +663,6 @@ class ReservationEntryForm(ReservationForm):
             self.fields[field].initial = default_time
             if self.instance.pk and not getattr(self.instance, field):
                 self.initial[field] = default_time
-        if not self.instance.board:
-            self.initial["board"] = "RO"
         self.fields["booking_status"].initial = Reservation.BookingStatus.GUARANTEED
         self.fields["booking_status"].required = True
         self.fields["price"].required = False
