@@ -116,3 +116,20 @@ The application uses Django's Turkish/English locale support and saves the chose
 ## Migration scope
 
 The desktop app remains runnable with `python otelsys.py`. The web milestone covers room status, housekeeping, reservation create/list/detail, guest entry at check-in, check-out, reservation-linked payments and manual folio charges. Invoices and other disabled operations remain follow-up migration work.
+
+## Locked UI preservation standards
+
+The following room-dashboard and navigation areas are user-approved locked UI standards. Treat them as preservation requirements in future work. Do not move, resize, restyle, replace or change their behavior unless the user explicitly authorizes a change to the specific area. Implement new work independently wherever possible and run relevant regression checks whenever a change could affect a locked area.
+
+- **OTELSYS Ön Büro header and navigation drawer:** preserve their current appearance, dimensions, placement and behavior.
+- **Business date and time:** preserve the current mobile position and alignment.
+- **Gemini launcher:** preserve its current position, size and behavior.
+- **Oda Durumu section:** preserve the colors, Group Check-in area, filters and Yeni Rezervasyon control beneath the heading.
+- **Room-plan placement:** preserve the overall room layout immediately below the upper separator.
+- **Room context menu:** preserve its current size and opening position.
+- **Single-click room details:** preserve the current trigger, timing and behavior that opens the room file/details and its blue information popup.
+- **Blue information popup:** preserve appearance, dimensions, position, trigger, timing and open/close behavior. Its text content may be edited or expanded when requested.
+- **Double-click room routing:** an occupied room opens folio details; an empty room opens Walk-in; a pink reservation-state room opens Check-in.
+- **Bottom exchange-rates section:** preserve its current position and layout.
+
+These standards are also exposed through the Gemini project-status query. A lock is a development rule, not a technical immutability mechanism. It does not mean Gemini automatically learns from a UI change; the project-status registry and this developer reference must be updated when a new durable standard is approved.
