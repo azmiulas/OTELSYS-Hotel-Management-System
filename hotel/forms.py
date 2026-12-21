@@ -1056,9 +1056,27 @@ class GuestForm(forms.ModelForm):
             key=lambda choice: choice[1],
         )
 
+        # Identity fields follow the Walk-in nationality mode. Fields disabled
+        # in the browser must not remain required during server-side validation.
+        nationality = (
+            self.data.get(self.add_prefix("nationality"), "") if self.is_bound
+            else self.initial.get("nationality", self.instance.nationality)
+        )
+        is_turkish = nationality == "TC"
+        self.fields["nationality"].required = True
+        self.fields["turkish_identity_number"].required = is_turkish
+        self.fields["document_number"].required = not is_turkish
+        self.fields["document_type"].required = True
+        self.fields["birth_date"].required = True
+        self.fields["gender"].required = True
+        for field in ("title", "last_name", "first_name", "marital_status",
+                      "residence_address", "birthplace", "registry_province",
+                      "registry_district"):
+            self.fields[field].required = is_turkish
+
     def clean_birth_date(self):
-        birth_date = self.cleaned_data["birth_date"]
-        if birth_date > timezone.localdate():
+        birth_date = self.cleaned_data.get("birth_date")
+        if birth_date and birth_date > timezone.localdate():
             raise forms.ValidationError(_("Doğum tarihi gelecekte olamaz."))
         return birth_date
 
