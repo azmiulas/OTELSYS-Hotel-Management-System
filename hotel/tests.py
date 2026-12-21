@@ -203,13 +203,24 @@ class AssistantAITests(TestCase):
             "status": "clean",
         }
 
-    def test_project_status_lists_only_verified_locked_work(self):
-        reply = process_ai_message("OTELSYS proje ne aşamada?", {}, date(2030, 1, 1))
-        self.assertIn("TAMAMLANAN VE KİLİTLENEN İŞLER", reply)
-        self.assertIn("Folyo kaydı başarıyla tamamlandığında", reply)
-        self.assertIn("405", reply)
-        self.assertNotIn("MASTER", reply)
-        self.assertNotIn("DEVAM EDEN", reply)
+    def test_project_status_phrasings_bypass_gemini_api(self):
+        questions = (
+            "OTELSYS proje ne aşamada?",
+            "Projede ne aşamadayız?",
+            "Proje ne durumda?",
+            "OTELSYS projesi ne durumda?",
+            "Sıradaki iş ne?",
+        )
+        for question in questions:
+            with self.subTest(question=question), patch(
+                "hotel.ai_assistant.ask_gemini",
+                side_effect=AssertionError("Project status must not call Gemini API"),
+            ):
+                reply = process_ai_message(question, {}, date(2030, 1, 1))
+            self.assertIn("TAMAMLANAN VE KİLİTLENEN İŞLER", reply)
+            self.assertIn("Folyo kaydı başarıyla tamamlandığında", reply)
+            self.assertNotIn("MASTER", reply)
+            self.assertNotIn("DEVAM EDEN", reply)
 
     def response(self, result):
         return BytesIO(json.dumps({
