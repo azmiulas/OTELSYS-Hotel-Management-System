@@ -86,3 +86,12 @@ test("newly added room-type rows receive steppers", () => {
   assert.equal(added.readOnly, true);
   assert.equal(added.wrapper.children.length, 3);
 });
+
+
+test("desktop O.Adet and K.Adet columns reserve enough width for their steppers", () => {
+  const css = fs.readFileSync(
+    path.join(__dirname, "../static/hotel/reservation_entry.css"), "utf8"
+  );
+  assert.match(css, /@media \\(min-width: 761px\\)[\\s\\S]*?grid-template-columns: 145px 78px 78px 85px 126px;/);
+  assert.match(css, /grid-template-columns: 22px minmax\\(0, 1fr\\) 22px;/);
+});
