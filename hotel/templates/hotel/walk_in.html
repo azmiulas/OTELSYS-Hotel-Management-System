@@ -140,93 +140,125 @@
 (() => {
   const form = document.getElementById("walkin-form");
   if (!form) return;
-  const $ = name => form.querySelector('[name="guest-' + name + '"], [name="' + name + '"]');
   const nationality = form.querySelector('[name="guest-nationality"]');
   const tc = form.querySelector('[name="guest-turkish_identity_number"]');
   const docNo = form.querySelector('[name="guest-document_number"]');
   const docType = form.querySelector('[name="guest-document_type"]');
-  [tc, docNo].forEach(input => {
-    if (!input) return;
-    input.setAttribute("inputmode", "numeric");
-    input.setAttribute("pattern", "[0-9]*");
-    input.setAttribute("autocomplete", "off");
-  });
+  const birthDate = form.querySelector('[name="guest-birth_date"]');
+  const gender = form.querySelector('[name="guest-gender"]');
   const customerId = form.querySelector("#walkin-customer-id");
   const lookupUrl = "{% url 'customer_identity_lookup' %}";
-  const fields = ["first_name","last_name","birth_date","marital_status","gender","residence_address","birthplace","registry_province","registry_district","document_number","document_type","title"];
-  const toggle = () => {
-    const isTR = nationality?.value === "TC";
-    ["turkish_identity_number","registry_province","registry_district"].forEach(name => {
-      const label = form.querySelector('[data-guest-field="' + name + '"]');
-      if (label) label.hidden = !isTR;
-    });
-    ["document_number","document_type"].forEach(name => {
-      const label = form.querySelector('[data-guest-field="' + name + '"]');
-      if (label) label.hidden = isTR;
-    });
-    if (tc) tc.required = isTR;
-    if (docNo) docNo.required = !isTR;
-    if (docType) {
-      docType.required = !isTR;
-      if (isTR && !docType.value) docType.value = "Nüfus Hüviyet Cüzdanı";
+  const fieldNames = [
+    "first_name","last_name","birth_date","marital_status","gender",
+    "residence_address","birthplace","registry_province","registry_district",
+    "document_number","document_type","title","turkish_identity_number"
+  ];
+  const controls = fieldNames.map(name => form.querySelector('[name="guest-' + name + '"]')).filter(Boolean);
+  const mirrors = new Map();
+  const setEnabled = (control, enabled) => {
+    if (!control) return;
+    const name = control.name;
+    if (!enabled) {
+      if (!mirrors.has(name)) {
+        const mirror = document.createElement("input");
+        mirror.type = "hidden";
+        mirror.name = name;
+        mirror.value = control.value;
+        control.insertAdjacentElement("afterend", mirror);
+        mirrors.set(name, mirror);
+      }
+      control.disabled = true;
+      mirrors.get(name).value = control.value;
+    } else {
+      control.disabled = false;
+      const mirror = mirrors.get(name);
+      if (mirror) { mirror.remove(); mirrors.delete(name); }
     }
   };
-  nationality?.addEventListener("change", toggle);
-  form.addEventListener("submit", () => {
-    if (nationality?.value === "TC" && tc && docNo) {
-      docNo.value = tc.value.trim();
-      if (docType && !docType.value) docType.value = "Nüfus Hüviyet Cüzdanı";
+  const setVisible = (name, visible) => {
+    const label = form.querySelector('[data-guest-field="' + name + '"]');
+    if (label) label.hidden = !visible;
+  };
+  const toggle = () => {
+    const isTR = nationality?.value === "TC";
+    setVisible("turkish_identity_number", isTR);
+    setVisible("document_number", !isTR);
+    setVisible("document_type", true);
+    if (docType) {
+      docType.value = isTR ? "Nüfus Hüviyet Cüzdanı" : (nationality?.value ? "Pasaport" : "");
+      setEnabled(docType, false);
     }
+    controls.forEach(control => {
+      const name = control.name.replace(/^guest-/, "");
+      const active = isTR
+        ? ["turkish_identity_number","birth_date"].includes(name)
+        : ["document_number","birth_date","gender"].includes(name);
+      setEnabled(control, active);
+    });
+    if (tc) tc.required = isTR;
+    if (docNo) docNo.required = !isTR && Boolean(nationality?.value);
+    if (birthDate) birthDate.required = false;
+    if (gender) gender.required = false;
+  };
+  nationality?.addEventListener("change", () => {
+    if (customerId) customerId.value = "";
+    toggle();
+    lastLookup = "";
+    if (nationality.value === "TC") lookup();
   });
   toggle();
   let lastLookup = "";
   let lookupTimer;
+  const applyValues = data => {
+    fieldNames.forEach(name => {
+      const input = form.querySelector('[name="guest-' + name + '"]');
+      if (input && data[name] !== undefined && data[name] !== null && data[name] !== "") {
+        input.value = data[name];
+        const mirror = mirrors.get(input.name);
+        if (mirror) mirror.value = input.value;
+        input.dispatchEvent(new Event("change", {bubbles:true}));
+      }
+    });
+  };
   const lookup = async () => {
-    const value = (tc?.value || "").trim();
-    if (nationality?.value !== "TC" || !/^[0-9]{11}$/.test(value) || value === lastLookup) return;
+    const isTR = nationality?.value === "TC";
+    const value = ((isTR ? tc?.value : docNo?.value) || "").trim();
+    if (!nationality?.value || (isTR && !/^[0-9]{11}$/.test(value)) || (!isTR && value.length < 3) || value === lastLookup) return;
     lastLookup = value;
+    const params = isTR
+      ? new URLSearchParams({tc:value})
+      : new URLSearchParams({document_number:value,document_type:"Pasaport",nationality:nationality.value});
     try {
-      const response = await fetch(lookupUrl + "?tc=" + encodeURIComponent(value), {
-        credentials: "same-origin", headers: {"X-Requested-With":"XMLHttpRequest"}
+      const response = await fetch(lookupUrl + "?" + params.toString(), {
+        credentials:"same-origin", headers:{"X-Requested-With":"XMLHttpRequest"}
       });
       if (!response.ok) return;
       const result = await response.json();
-      if (!result.found) { customerId.value = ""; return; }
-      customerId.value = result.customer_id || "";
-      const data = result.values || {};
-      fields.forEach(name => {
-        const input = form.querySelector('[name="guest-' + name + '"]');
-        if (input && data[name] !== undefined && data[name] !== null && data[name] !== "") {
-          input.value = data[name];
-          input.dispatchEvent(new Event("change", {bubbles:true}));
-        }
-      });
-      if (tc && data.turkish_identity_number) tc.value = data.turkish_identity_number;
+      if (!result.found) { if (customerId) customerId.value = ""; return; }
+      if (customerId) customerId.value = result.customer_id || "";
+      applyValues(result.values || {});
+      toggle();
     } catch (error) { console.error("Misafir kimlik araması başarısız", error); }
   };
   tc?.addEventListener("input", () => {
-    customerId.value = "";
+    if (customerId) customerId.value = "";
     lastLookup = "";
     clearTimeout(lookupTimer);
     lookupTimer = setTimeout(lookup, 250);
   });
-  tc?.addEventListener("blur", lookup);
-  docNo?.addEventListener("blur", async () => {
-    if (nationality?.value === "TC" || (docNo.value || "").trim().length < 3) return;
-    const params = new URLSearchParams({document_number:docNo.value.trim(), document_type:docType?.value || "", nationality:nationality?.value || ""});
-    try {
-      const response = await fetch(lookupUrl + "?" + params.toString(), {credentials:"same-origin"});
-      const result = await response.json();
-      if (!result.found) return;
-      customerId.value = result.customer_id || "";
-      const data = result.values || {};
-      fields.forEach(name => {
-        const input = form.querySelector('[name="guest-' + name + '"]');
-        if (input && data[name] !== undefined && data[name] !== null && data[name] !== "") input.value = data[name];
-      });
-    } catch (error) { console.error("Misafir belge araması başarısız", error); }
+  docNo?.addEventListener("input", () => {
+    if (customerId) customerId.value = "";
+    lastLookup = "";
   });
-})();
+  tc?.addEventListener("blur", lookup);
+  docNo?.addEventListener("blur", lookup);
+  form.addEventListener("submit", () => {
+    mirrors.forEach((mirror, name) => {
+      const control = form.querySelector('[name="' + name + '"]:disabled');
+      if (control) mirror.value = control.value;
+    });
+  });
+})();;
 </script>
 <script>
 (() => {
