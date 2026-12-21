@@ -52,7 +52,7 @@ from .night_audit import (
 )
 from .services import (
     check_in_cancellation_error, room_plan_check_in_cancellation_error,
-    room_reservation_for_today, sync_customer_to_active_guests,
+    room_reservation_for_today, sync_customer_to_active_guests, sync_guest_to_customer,
 )
 from .room_inventory import (
     ROOM_TYPE_RANKS, _room_plan_occupies, availability_options, free_rooms_for_stay,
@@ -8292,9 +8292,9 @@ CUSTOMER_GUEST_FIELDS = (
 
 
 def customer_from_guest(guest):
-    return Customer.objects.create(**{
-        field: getattr(guest, field) for field in CUSTOMER_GUEST_FIELDS
-    })
+    # Keep Guest -> Customer creation on the same guarded sync path used by
+    # profile edits; the Guest record is linked before it is persisted.
+    return sync_guest_to_customer(guest)
 
 
 @login_required
