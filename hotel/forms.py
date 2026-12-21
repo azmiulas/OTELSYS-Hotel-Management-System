@@ -974,8 +974,9 @@ class CustomerForm(forms.ModelForm):
         return uploaded.read(), content_type
 
     def clean_birth_date(self):
-        birth_date = self.cleaned_data["birth_date"]
-        if birth_date > timezone.localdate():
+        birth_date = self.cleaned_data.get("birth_date")
+        # Birth date is optional; an empty value must not be compared with a date.
+        if birth_date and birth_date > timezone.localdate():
             raise forms.ValidationError(_("Doğum tarihi gelecekte olamaz."))
         return birth_date
 
