@@ -85,6 +85,7 @@
       <input type="hidden" name="room" value="{{ room.pk }}">
       <input type="hidden" name="room_type" value="{{ room.room_type }}">
       <input type="hidden" name="room_count" value="1">
+      <input type="hidden" name="guest_count" value="{{ form.guest_count.value|default:1 }}">
       <input type="hidden" name="check_in" value="{{ business_day|date:'Y-m-d' }}">
       <input type="hidden" name="check_in_time" value="{{ business_time|time:'H:i' }}">
       <input type="hidden" name="source" value="walk_in">
