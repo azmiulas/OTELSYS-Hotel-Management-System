@@ -145,9 +145,10 @@
       <div class="folio-detail-grid">
         <div class="folio-field"><b>{% translate "Rez NO" %}</b><span title="{{ reservation.reservation_id }}">{{ reservation.reservation_id }}</span></div>
         <div class="folio-field"><b>{% translate "Folyo Arama" %}</b><select aria-label="{% translate 'Folyo seç' %}" onchange="if(this.value){window.location.href=this.value;}">
+          {% if reservation.room_count == 1 %}<option value="{% url 'room_folio' reservation.pk %}?room={{ selected_room.pk|default:reservation.room_id }}"{% if not master_folio_selected %} selected{% endif %}>{{ folio_number|default:"" }}</option>{% else %}
           {% for item in room_balances %}<option value="{% url 'room_folio' reservation.pk %}?room_plan={{ item.plan.pk }}"{% if selected_plan and selected_plan.pk == item.plan.pk %} selected{% endif %}>{{ item.folio_number|default:"" }}</option>{% endfor %}
           {% if shared_folio or unassigned_balance is not None %}<option value="{% url 'room_folio' reservation.pk %}?folio=shared"{% if shared_folio %} selected{% endif %}>{% translate "ORTAK / ESKİ" %}</option>{% endif %}
-          {% if not selected_plan or selected_plan.effective_status != "Check-in" %}<option value="{% url 'room_folio' reservation.pk %}?folio=master"{% if master_folio_selected %} selected{% endif %}>{% if master_folio %}{{ master_folio.folio_number }}{% else %}MASTER{% endif %}</option>{% endif %}
+          {% if not selected_plan or selected_plan.effective_status != "Check-in" %}<option value="{% url 'room_folio' reservation.pk %}?folio=master"{% if master_folio_selected %} selected{% endif %}>{% if master_folio %}{{ master_folio.folio_number }}{% else %}MASTER{% endif %}</option>{% endif %}{% endif %}
         </select></div>
         <div class="folio-field"><b>{% translate "Acenta Karşı" %}</b><span></span></div>
         <div class="folio-field"><b>{% translate "Kredi Tip" %}</b><span>{% if selected_plan %}{{ selected_plan.effective_credit_type_display|default:"" }}{% else %}{{ reservation.get_credit_type_display|default:"" }}{% endif %}</span></div>
