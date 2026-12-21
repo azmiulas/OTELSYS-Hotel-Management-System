@@ -3,7 +3,7 @@
 {% block title %}{% if reservation %}{% translate "Rezervasyon" %} {{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %} · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css?v=mobile-count-stepper-visible-20261221' %}?v=scroll-css-cleanup-20261216"><script src="{% static 'hotel/reservation_window_controls.js' %}?v=single-window-handler-20261216" defer></script>{% endblock %}
 {% block content %}
-<form method="post" class="reservation-entry" data-close-href="{% url 'rooms' %}" data-reservation-form{% if is_new_reservation %} data-new-reservation="true"{% endif %}{% if reservation and reservation.status == "Iptal" or reservation and reservation.booking_status == "cancelled" or form.data.booking_status == "cancelled" %} data-booking-cancelled="true"{% endif %}{% if request.GET.tab == "customers" %} data-initial-tab="customers"{% elif request.GET.tab == "rooms" or request.GET.return_to == "night_audit" %} data-initial-tab="rooms"{% endif %}>
+<form method="post" class="reservation-entry" data-close-href="{% url 'rooms' %}" data-reservation-form data-rates-url="{% url 'tcmb_rates' %}"{% if is_new_reservation %} data-new-reservation="true"{% endif %}{% if reservation and reservation.status == "Iptal" or reservation and reservation.booking_status == "cancelled" or form.data.booking_status == "cancelled" %} data-booking-cancelled="true"{% endif %}{% if request.GET.tab == "customers" %} data-initial-tab="customers"{% elif request.GET.tab == "rooms" or request.GET.return_to == "night_audit" %} data-initial-tab="rooms"{% endif %}>
   {% csrf_token %}
   <div class="reservation-title"><strong>{% translate "REZERVASYON EKRANI" %}</strong><span>{% if reservation %}{% translate "Rezervasyon #" %}{{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %}</span>
     
@@ -278,7 +278,7 @@
     <p data-price-control-incomplete role="status"{% if not room_daily_prices_incomplete %} hidden{% endif %}>{% translate "Eksik veya geçersiz fiyat ya da tarih nedeniyle toplam hesaplanamıyor." %}</p>
     <div class="room-assignment-table-wrap daily-price-summary-wrap">
       <table class="room-assignment-table daily-price-summary" data-daily-price-summary data-empty-label="{% translate 'Görüntülenecek oda gecelik fiyatı bulunmuyor.' %}">
-        <thead><tr><th>{% translate "Oda Tip" %}</th><th>{% translate "Oda No" %}</th><th>{% translate "Tarih" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Tutar" %}</th></tr></thead>
+        <thead><tr><th>{% translate "Oda Tip" %}</th><th>{% translate "Oda No" %}</th><th>{% translate "Tarih" %}</th><th>{% translate "Fiyat" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "TL Karşılığı" %}</th></tr></thead>
         <tbody data-daily-price-body>
           {% for row in room_daily_price_rows %}
           <tr data-daily-price-row data-room-plan-id="{{ row.room_plan_id }}" data-service-date="{{ row.service_date|date:'Y-m-d' }}">
@@ -287,7 +287,7 @@
             <td>{% if row.amount is not None %}{{ row.currency }}{% endif %}</td><td>{% if row.amount is None %}—{% else %}{{ row.amount|floatformat:2 }}{% endif %}</td>
           </tr>
           {% empty %}
-          <tr><td colspan="6">{% translate "Görüntülenecek oda gecelik fiyatı bulunmuyor." %}</td></tr>
+          <tr><td colspan="7">{% translate "Görüntülenecek oda gecelik fiyatı bulunmuyor." %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
