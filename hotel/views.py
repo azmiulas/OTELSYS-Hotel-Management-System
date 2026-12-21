@@ -8415,7 +8415,7 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
         else:
             if (
                 guest is not None
-                or (room_plan_id is not None and not reservation.has_complete_room_guest_distribution)
+                or (room_plan_id is not None and reservation.room_count > 1 and not reservation.has_complete_room_guest_distribution)
                 or reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
                 or slot_number < 1
                 or slot_number > (room_plan.planned_guest_count or 0)
@@ -8518,7 +8518,7 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                         pk=room_plan_id, reservation=reservation,
                     )
                     slot_is_valid = (
-                        reservation.has_complete_room_guest_distribution
+                        (reservation.room_count == 1 or reservation.has_complete_room_guest_distribution)
                         and reservation.status in (
                             Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
                         )
