@@ -6063,20 +6063,23 @@ def reservation_room_guest_draft(request, pk, room_plan_id, slot_number):
 @require_POST
 def reservation_guest_field(request, pk, guest_pk):
     allowed_fields = {"first_name": 100, "last_name": 100, "vehicle_plate": 30}
+    date_fields = {"check_in_date", "check_out_date"}
     field = request.POST.get("field", "")
     value = request.POST.get("value", "").strip()
     expected = request.POST.get("expected", "")
-    if field not in allowed_fields or len(value) > allowed_fields.get(field, 0) or any(
+    if field in date_fields:
+        try:
+            parsed_value = date.fromisoformat(value) if value else None
+            parsed_expected = date.fromisoformat(expected) if expected else None
+        except ValueError:
+            return JsonResponse({"error": _("Geçerli bir tarih seçin.")}, status=400)
+    elif field not in allowed_fields or len(value) > allowed_fields.get(field, 0) or any(
         ord(char) < 32 or ord(char) == 127 for char in value
-    ) or (
-        field in ("first_name", "last_name") and not value
-    ):
+    ) or (field in ("first_name", "last_name") and not value):
         return JsonResponse({"error": _("Geçerli bir müşteri bilgisi girin.")}, status=400)
     with transaction.atomic():
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
-        if reservation.status not in (
-            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
-        ):
+        if reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
             return JsonResponse({"error": _("Bu müşteri kaydı düzenlenemez.")}, status=409)
         guest = get_object_or_404(
             Guest.objects.select_for_update(of=("self",)).select_related("customer"),
@@ -6088,6 +6091,16 @@ def reservation_guest_field(request, pk, guest_pk):
         ):
             return JsonResponse({"error": _("Bu müşteri kaydı düzenlenemez.")}, status=409)
         current = getattr(guest, field)
+        if field in date_fields:
+            if current != parsed_expected:
+                return JsonResponse({"error": _("Bilgi başka bir işlemle değişti; sayfayı yenileyin.")}, status=409)
+            if field == "check_out_date" and parsed_value and guest.check_in_date and parsed_value <= guest.check_in_date:
+                return JsonResponse({"error": _("Check-out tarihi Check-in tarihinden sonra olmalıdır.")}, status=400)
+            if field == "check_in_date" and parsed_value and guest.check_out_date and parsed_value >= guest.check_out_date:
+                return JsonResponse({"error": _("Check-in tarihi Check-out tarihinden önce olmalıdır.")}, status=400)
+            setattr(guest, field, parsed_value)
+            guest.save(update_fields=[field])
+            return JsonResponse({"value": parsed_value.isoformat() if parsed_value else ""})
         if field == "vehicle_plate" and current is None:
             current = guest.customer.vehicle_plate if guest.customer_id else ""
         if current != expected:
@@ -6095,7 +6108,6 @@ def reservation_guest_field(request, pk, guest_pk):
         setattr(guest, field, value)
         guest.save(update_fields=[field])
     return JsonResponse({"value": value})
-
 
 @login_required
 @require_POST
