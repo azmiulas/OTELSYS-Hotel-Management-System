@@ -1731,7 +1731,8 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
   }
   .rooms-view .account .business-day-label {
     position: absolute;
-    left: 50%;
+    /* Center in the free space between the OTELSYS brand and Gemini control. */
+    left: calc(50% + 9vw);
     right: auto;
     bottom: 7px;
     top: auto;
