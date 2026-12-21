@@ -399,6 +399,26 @@ class ReservationWorkflowTests(TestCase):
             total_try=amount,
         )
 
+    def test_rooms_dashboard_handles_checked_in_reservation_without_guest_card(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=self.business_date,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=1),
+        )
+
+        response = self.client.get(reverse("rooms"))
+
+        self.assertEqual(response.status_code, 200)
+        room_card = next(
+            item for item in response.context["room_cards"]
+            if item["room"].pk == reservation.room_id
+        )
+        self.assertEqual(
+            room_card["guest_stay_counts"],
+            [{"name": reservation.guest_name, "count": 0}],
+        )
+
     def test_room_balances_exclude_other_rooms_and_unassigned_movements(self):
         reservation = self.create_reservation(room_count=2, guest_count=2)
         first, second = reservation.room_plans.order_by("position")
