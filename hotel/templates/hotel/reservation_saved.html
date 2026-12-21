@@ -1,0 +1,42 @@
+<!doctype html>
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% translate "Rezervasyon kaydedildi" %}</title>
+</head>
+<body data-reservation-saved>
+  <p>{% translate "Rezervasyon kaydedildi." %}</p>
+  <p><a href="{% url 'rooms' %}" target="_top">{% translate "Odalar ekranına dön" %}</a></p>
+  <script>
+    (() => {
+      const message = {type: "refresh", at: Date.now()};
+      try {
+        if ("BroadcastChannel" in window) {
+          const channel = new BroadcastChannel("otelsys-room-dashboard");
+          channel.postMessage(message);
+          channel.close();
+        }
+        localStorage.setItem("otelsys-room-dashboard-refresh", String(message.at));
+      } catch (_) {}
+      const roomsUrl = "{% url 'rooms' %}";
+      if (window.parent !== window) {
+        window.parent.postMessage("walk-in-saved", window.location.origin);
+        window.setTimeout(() => {
+          try {
+            if (window.top.location.pathname !== new URL(roomsUrl, window.location.href).pathname) {
+              window.top.location.assign(roomsUrl);
+            }
+          } catch (_) {
+            window.location.assign(roomsUrl);
+          }
+        }, 900);
+      } else {
+        window.location.replace(roomsUrl);
+      }
+    })();
+  </script>
+</body>
+</html>
