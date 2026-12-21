@@ -37,6 +37,7 @@ from .forms import (
 )
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate, get_tcmb_rate_for_date, get_tcmb_rates, refresh_tcmb_rates_in_background
 from .ai_assistant import AssistantAIUnavailable, process_ai_message
+from .project_status import is_project_status_request, project_status_reply
 from .help_agent import (
     _availability_reply, add_message, confirm_pending_action, process_message,
 )
@@ -1214,7 +1215,11 @@ def help_assistant(request):
                 history = add_message(history, "assistant", _("Mesaj en fazla 500 karakter olabilir."))
             else:
                 history = add_message(history, "user", message)
-                if settings.GEMINI_API_KEY:
+                # Project-status questions are local, deterministic replies.
+                # Handle them before either Gemini or the fallback help-agent path.
+                if is_project_status_request(message):
+                    reply = project_status_reply()
+                elif settings.GEMINI_API_KEY:
                     try:
                         reply = process_ai_message(message, request.session, business_date)
                     except AssistantAIUnavailable as error:
