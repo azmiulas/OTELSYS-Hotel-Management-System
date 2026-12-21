@@ -1721,3 +1721,25 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
 @media (max-width: 380px) {
   .rooms-page .room-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+
+/* Mobile room header: place the business date/time on the lower edge, just above the separator. */
+@media (max-width: 760px) {
+  .rooms-view .topbar {
+    position: relative;
+    padding-bottom: 34px;
+  }
+  .rooms-view .account .business-day-label {
+    position: absolute;
+    right: 16px;
+    bottom: 7px;
+    top: auto;
+    width: auto;
+    max-width: calc(100% - 32px);
+    margin: 0;
+    text-align: right;
+    white-space: nowrap;
+    line-height: 16px;
+    transform: none;
+  }
+}
