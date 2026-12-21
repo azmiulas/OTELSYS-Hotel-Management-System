@@ -1052,6 +1052,7 @@ class GuestForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        allow_partial = kwargs.pop("allow_partial", False)
         super().__init__(*args, **kwargs)
         english = (get_language() or "").startswith("en")
         self.fields["nationality"].choices = [("", _("Seçiniz")), ("TC", _("TC — Türkiye"))] + sorted(
@@ -1069,16 +1070,23 @@ class GuestForm(forms.ModelForm):
             else self.initial.get("nationality", self.instance.nationality)
         )
         is_turkish = nationality == "TC"
-        self.fields["nationality"].required = True
-        self.fields["turkish_identity_number"].required = is_turkish
-        self.fields["document_number"].required = not is_turkish
-        self.fields["document_type"].required = True
-        self.fields["birth_date"].required = True
-        self.fields["gender"].required = True
-        for field in ("title", "last_name", "first_name", "marital_status",
-                      "residence_address", "birthplace", "registry_province",
-                      "registry_district"):
-            self.fields[field].required = is_turkish
+        self.allow_partial = allow_partial
+        if allow_partial:
+            # Walk-in accepts any subset of guest details. Missing identity and
+            # profile fields remain empty for completion on the guest/folio screens.
+            for field in self.fields.values():
+                field.required = False
+        else:
+            self.fields["nationality"].required = True
+            self.fields["turkish_identity_number"].required = is_turkish
+            self.fields["document_number"].required = not is_turkish
+            self.fields["document_type"].required = True
+            self.fields["birth_date"].required = True
+            self.fields["gender"].required = True
+            for field in ("title", "last_name", "first_name", "marital_status",
+                          "residence_address", "birthplace", "registry_province",
+                          "registry_district"):
+                self.fields[field].required = is_turkish
 
     def clean_birth_date(self):
         birth_date = self.cleaned_data.get("birth_date")
@@ -1090,16 +1098,20 @@ class GuestForm(forms.ModelForm):
         cleaned_data = super().clean()
         if cleaned_data.get("nationality") == "TC":
             identity_number = cleaned_data.get("turkish_identity_number", "")
-            if len(identity_number) != 11 or not identity_number.isascii() or not identity_number.isdigit():
+            if identity_number and (
+                len(identity_number) != 11 or not identity_number.isascii() or not identity_number.isdigit()
+            ):
                 self.add_error("turkish_identity_number", _("11 haneli T.C. kimlik numarası girin."))
         return cleaned_data
 
     def save(self, commit=True):
         guest = super().save(commit=False)
-        guest.citizenship = (
-            Guest.Citizenship.TURKISH if self.cleaned_data["nationality"] == "TC"
-            else Guest.Citizenship.FOREIGN
-        )
+        nationality = self.cleaned_data.get("nationality")
+        if nationality:
+            guest.citizenship = (
+                Guest.Citizenship.TURKISH if nationality == "TC"
+                else Guest.Citizenship.FOREIGN
+            )
         if commit:
             guest.save()
             self.save_m2m()
