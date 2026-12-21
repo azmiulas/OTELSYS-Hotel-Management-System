@@ -65,10 +65,16 @@ if (roomPicker && reservationForm) {
     }
     activeCell.dataset.roomNumber = room.number;
     const display = activeCell.querySelector("[data-room-number-display]");
+    const pickerButton = activeCell.querySelector("[data-room-picker-open]");
     if (display) {
       display.textContent = room.number;
-      if (display.tagName !== "A") display.hidden = false;
+      display.dataset.roomId = String(room.id);
+      display.hidden = false;
+      display.setAttribute("role", "button");
+      display.setAttribute("tabindex", "0");
+      display.setAttribute("aria-label", `Oda ${room.number}; değiştirmek için seçin`);
     }
+    if (pickerButton) pickerButton.hidden = true;
     // Notify the Customers tab so its room-number column immediately mirrors
     // the room selected for this position in the Rooms tab.
     const position = activeCell.closest("[data-position]")?.dataset.position;
@@ -201,6 +207,27 @@ if (roomPicker && reservationForm) {
     if (event.detail?.name === "rooms") updateAssignmentValues();
   });
 
+  // Render existing assignments as clickable room numbers instead of ellipses.
+  for (const cell of roomRows.querySelectorAll("[data-room-picker-cell]")) {
+    const field = cell.querySelector("[data-room-picker-value]")
+      || cell.querySelector('[name="assigned_room_id"]')
+      || (cell.closest("[data-primary-room]") ? roomField : null);
+    const selected = field?.selectedOptions?.[0];
+    const display = cell.querySelector("[data-room-number-display]");
+    const button = cell.querySelector("[data-room-picker-open]");
+    if (selected && selected.value) {
+      if (display) {
+        display.textContent = selected.textContent.trim();
+        display.dataset.roomId = selected.value;
+        display.hidden = false;
+        display.setAttribute("role", "button");
+        display.setAttribute("tabindex", "0");
+        display.setAttribute("aria-label", `Oda ${selected.textContent.trim()}; değiştirmek için seçin`);
+      }
+      if (button) button.hidden = true;
+    }
+  }
+
   roomRows.querySelector("tr:not([hidden])")?.classList.add("is-selected");
   roomRows.addEventListener("click", (event) => {
     const row = event.target.closest("tr");
@@ -211,10 +238,11 @@ if (roomPicker && reservationForm) {
     const cell = event.target.closest("[data-room-picker-cell]");
     if (!cell) return;
     const button = cell.querySelector("[data-room-picker-open]");
-    if (event.target === button && !button.disabled) {
+    const display = cell.querySelector("[data-room-number-display]");
+    // The assigned room number replaces the ellipsis visually, but remains
+    // an interactive room-picker trigger so the assignment can be changed.
+    if ((event.target === button || event.target === display) && button && !button.disabled) {
       openRoomSearch(cell);
-    } else if (button && !button.disabled) {
-      button.hidden = false;
     }
   });
   // Customer rows inherit their room from the room-plan position.
@@ -256,6 +284,15 @@ if (roomPicker && reservationForm) {
   });
   roomPicker.querySelector("[data-room-search-close]").addEventListener("click", () => {
     roomPicker.close();
+  });
+  roomRows.addEventListener("keydown", (event) => {
+    const display = event.target.closest("[data-room-number-display]");
+    if (!display || !["Enter", " "].includes(event.key)) return;
+    const cell = display.closest("[data-room-picker-cell]");
+    const button = cell?.querySelector("[data-room-picker-open]");
+    if (!button || button.disabled) return;
+    event.preventDefault();
+    openRoomSearch(cell);
   });
 
   for (const name of ["room_type", "check_in", "check_out", "board", "guest_count", "price", "currency", "credit_type", "payment_type"]) {
