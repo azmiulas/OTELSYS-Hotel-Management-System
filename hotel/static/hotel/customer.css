@@ -1876,3 +1876,20 @@ tr.selected .rc-row-check:after { content:"✓"; display:block; color:white; fon
     text-overflow:clip;
   }
 }
+
+/* Identity mode: inactive customer fields remain visible but cannot be edited. */
+.customer-form input:disabled,
+.customer-form select:disabled,
+.customer-form textarea:disabled {
+  color: #858d98 !important;
+  -webkit-text-fill-color: #858d98;
+  background: #edf0f3 !important;
+  border-color: #d5dbe2 !important;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.customer-form .customer-field:has(input:disabled),
+.customer-form .customer-field:has(select:disabled),
+.customer-form .customer-field:has(textarea:disabled) {
+  color: #89919b;
+}
