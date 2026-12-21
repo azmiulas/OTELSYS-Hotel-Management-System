@@ -125,7 +125,7 @@
     {% endif %}
   </nav>
   <div class="folio-top">
-    <section class="folio-guests" data-section-title="Misafirler ({{ guest_page.paginator.count }})" aria-label="{% translate 'Misafirler' %}">
+    <section class="folio-guests" data-section-title="Misafirler ({{ guest_rows|length }})" aria-label="{% translate 'Misafirler' %}">
       <table class="folio-table guest-table">
         <thead><tr><th>{% translate "Soyad" %}</th><th>{% translate "Ad" %}</th><th>Checkin</th><th>Checkout</th><th>{% translate "Bakiye" %}</th><th>{% translate "Vücut Isısı" %}</th><th>{% translate "Kayıt Zamanı" %}</th></tr></thead>
         <tbody>
