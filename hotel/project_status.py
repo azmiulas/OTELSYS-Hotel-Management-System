@@ -66,6 +66,10 @@ LOCKED_PROJECT_ITEMS = (
         "korunur.",
     ),
     (
+        "Misafir Bilgi ekranı",
+        "Folyo Detay ekranındaki misafir satırından veya Rezervasyon M Detay ekranındaki misafir satırından açılan Misafir Bilgi ekranının mevcut tasarımı, ölçüleri, alan yerleşimi, hizaları ve açılma davranışı kilitlidir. Her iki giriş noktası aynı misafir bilgi ekranını kullanır; kullanıcı açıkça izin vermedikçe bu ekran yeniden tasarlanmaz veya mevcut düzeni değiştirilmez.",
+    ),
+    (
         "Gemini proje checklist başlık hizası",
         "OTELSYS PROJE CHECKLIST başlığı, ekranın veya sohbet panelinin değil, "
         "Gemini yanıt baloncuğunun kendi kullanılabilir iç genişliğine göre "
