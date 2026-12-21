@@ -52,6 +52,29 @@
     const restoredNewRows = JSON.parse(document.querySelector("#new-room-values")?.textContent || "[]");
     const legacyRates = JSON.parse(document.querySelector("#legacy-daily-rates")?.textContent || "{}") || {};
     const summary = form.querySelector("[data-daily-price-summary]");
+    let exchangeRates = {TRY: 1};
+    let exchangeRatesReady = false;
+    let exchangeRateLoadFailed = false;
+    const loadExchangeRates = async () => {
+      try {
+        const response = await fetch(form.dataset.ratesUrl, {
+          credentials: "same-origin",
+          headers: {Accept: "application/json"},
+        });
+        const result = await response.json();
+        if (!response.ok || !result.rates || !Number.isFinite(Number(result.rates.EUR)) || Number(result.rates.EUR) <= 0) {
+          throw new Error(result.error || "TCMB EUR/TL kuru alınamadı.");
+        }
+        exchangeRates = Object.fromEntries(Object.entries(result.rates)
+          .map(([code, rate]) => [code, Number(rate)]));
+        exchangeRates.TRY = 1;
+        exchangeRatesReady = true;
+        exchangeRateLoadFailed = false;
+      } catch (_) {
+        exchangeRateLoadFailed = true;
+      }
+      updateTotal();
+    };
     const initialPlan = planList.querySelectorAll("[data-room-type-plan-row]")[0];
     const legacyPrice = initialPlan?.querySelector('[data-room-type-plan-field="price"]').value;
     const legacyCurrency = initialPlan?.querySelector('[data-room-type-plan-field="currency"]').value;
@@ -271,6 +294,8 @@
       let incomplete = false;
       const totals = new Map();
       const dailyRows = [];
+      let totalTry = 0;
+      let totalTryAvailable = true;
       for (const [planIndex, row] of rows().entries()) {
         const roomCount = Number(row.querySelector('[data-room-type-plan-field="room_count"]').value);
         const priceValue = row.querySelector('[data-room-type-plan-field="price"]').value;
@@ -367,11 +392,28 @@
             const rateCurrency = rate?.currency || stay.currency;
             const valid = !stay.draft?.invalid && Number.isFinite(amount) && amount >= 0 && rateCurrency;
             if (!valid) incomplete = true;
-            else totals.set(rateCurrency, (totals.get(rateCurrency) || 0) + amount * stay.count);
+            else {
+              totals.set(rateCurrency, (totals.get(rateCurrency) || 0) + amount * stay.count);
+              const rateToTry = rateCurrency === "TRY" ? 1 : exchangeRates[rateCurrency];
+              if (!exchangeRatesReady && rateCurrency !== "TRY") {
+                totalTryAvailable = false;
+                incomplete = true;
+              } else if (!Number.isFinite(rateToTry) || rateToTry <= 0) {
+                totalTryAvailable = false;
+                incomplete = true;
+              } else {
+                totalTry += amount * stay.count * rateToTry;
+              }
+            }
+            const rateToTry = rateCurrency === "TRY" ? 1 : exchangeRates[rateCurrency];
+            const tryAmount = valid && (rateCurrency === "TRY" || exchangeRatesReady)
+              && Number.isFinite(rateToTry) && rateToTry > 0
+              ? amount * stay.count * rateToTry : null;
             dailyRows.push({
               roomType: offset === 0 ? stay.roomType : "",
               roomNumber: offset === 0 ? stay.roomNumber : "",
               serviceDate, amount: valid ? amount : null, currency: valid ? rateCurrency : "",
+              totalTry: tryAmount,
             });
           }
         }
@@ -384,6 +426,8 @@
       }).format(amount);
       const totalText = incomplete || !totals.size ? "—" : [...totals].sort(([a], [b]) => a.localeCompare(b))
         .map(([currency, amount]) => `${formatAmount(amount)} ${currency === "TRY" ? "TL" : currency}`).join(" · ");
+      const totalTryText = totalTryAvailable && !incomplete && totals.size
+        ? `${formatAmount(totalTry)} TL` : "—";
       if (footer) footer.querySelector("[data-room-total]").textContent = incomplete ? "—" : [...totals].map(([currency, amount]) =>
         `${new Intl.NumberFormat(document.documentElement.lang || "tr-TR", {
           minimumFractionDigits: 2,
@@ -397,8 +441,9 @@
           tr.dataset.serviceDate = entry.serviceDate;
           const date = entry.serviceDate.split("-").reverse().join(".");
           const amount = entry.amount === null ? "—" : formatAmount(entry.amount);
+          const tryAmount = entry.totalTry === null ? "—" : formatAmount(entry.totalTry);
           for (const value of [entry.roomType, entry.roomNumber, date, amount,
-            entry.currency === "TRY" ? "TL" : entry.currency, amount]) {
+            entry.currency === "TRY" ? "TL" : entry.currency, amount, tryAmount]) {
             const td = document.createElement("td");
             td.textContent = value;
             tr.append(td);
@@ -408,17 +453,30 @@
         if (!rendered.length) {
           const tr = document.createElement("tr");
           const td = document.createElement("td");
-          td.colSpan = 6;
+          td.colSpan = 7;
           td.textContent = summary.dataset.emptyLabel;
           tr.append(td);
           rendered.push(tr);
         }
         body.replaceChildren(...rendered);
-        for (const cell of summary.querySelectorAll("[data-daily-price-total]")) cell.textContent = totalText;
+        for (const cell of summary.querySelectorAll("[data-daily-price-total]")) cell.textContent = `${totalText}${totalTryAvailable ? ` · ${totalTryText}` : ""}`;
         form.querySelector("[data-price-control-incomplete]").hidden = !incomplete;
+        const warning = form.querySelector("[data-price-control-incomplete]");
+        if (exchangeRateLoadFailed && [...totals.keys()].some((code) => code !== "TRY")) {
+          warning.textContent = "TL karşılığı için TCMB döviz kuru alınamadı. Kur gelmeden kaydedemezsiniz.";
+          warning.hidden = false;
+        }
       }
     };
 
+    form.addEventListener("submit", (event) => {
+      const warning = form.querySelector("[data-price-control-incomplete]");
+      if (warning && !warning.hidden) {
+        event.preventDefault();
+        warning.scrollIntoView({behavior: "smooth", block: "center"});
+      }
+    });
+    loadExchangeRates();
     planList.addEventListener("input", updateRows);
     planList.addEventListener("change", updateRows);
     planList.addEventListener("click", (event) => {
