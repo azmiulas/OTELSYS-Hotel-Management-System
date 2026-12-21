@@ -24,7 +24,8 @@
   <div class="reservation-workspace">
     <div class="reservation-columns">
       <section class="reservation-column" aria-label="{% translate 'Rezervasyon ve misafir bilgileri' %}">
-        <div class="entry-row"><b>{% translate "Rezervasyon No" %}</b><span class="entry-placeholder short" title="{% if reservation %}{% translate 'Rezervasyon numarası' %}{% else %}{% translate 'Kayıt sırasında otomatik oluşturulur' %}{% endif %}">{% if reservation %}{{ reservation.reservation_id }}{% else %}{% translate "Otomatik" %}{% endif %}</span></div>
+        <div class="entry-row"><b>{% translate "Rezervasyon No" %}</b>
+        {% if reservation %}<div class="entry-row"><b>{% translate "İlk Kişi Sayısı" %}</b><span class="entry-placeholder">{{ reservation.original_guest_count }}</span></div><div class="entry-row"><b>{% translate "Güncel Kişi Sayısı" %}</b><span class="entry-placeholder">{{ reservation.guest_count }}</span></div>{% endif %}<span class="entry-placeholder short" title="{% if reservation %}{% translate 'Rezervasyon numarası' %}{% else %}{% translate 'Kayıt sırasında otomatik oluşturulur' %}{% endif %}">{% if reservation %}{{ reservation.reservation_id }}{% else %}{% translate "Otomatik" %}{% endif %}</span></div>
         {% include "hotel/reservation_entry_field.html" with field=form.guest_last_name %}
         {% include "hotel/reservation_entry_field.html" with field=form.guest_first_name %}
         <div class="entry-row"><label for="{{ form.check_in.id_for_label }}">{{ form.check_in.label }} *</label><div class="entry-control entry-date-time">
