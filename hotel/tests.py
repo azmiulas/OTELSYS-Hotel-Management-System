@@ -1949,6 +1949,10 @@ class ReservationWorkflowTests(TestCase):
             response,
             f'data-guest-slot-url="{second_slot_url}?popup=1&amp;return_to=folio"',
         )
+        self.assertContains(
+            response,
+            f'href="{second_slot_url}?popup=1&amp;return_to=folio"',
+        )
         entry = self.client.get(reverse(
             "reservation_room_plan_guest_slot_entry",
             args=[reservation.pk, plan.pk, 2],
