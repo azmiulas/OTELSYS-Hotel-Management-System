@@ -6866,8 +6866,16 @@ def room_folio(request, pk):
             "pk": None,
             "first_name": guest_drafts_by_slot.get(slot_number).first_name if guest_drafts_by_slot.get(slot_number) else "",
             "last_name": guest_drafts_by_slot.get(slot_number).last_name if guest_drafts_by_slot.get(slot_number) else "",
-            "check_in_date": guest_drafts_by_slot.get(slot_number).check_in_date if guest_drafts_by_slot.get(slot_number) else None,
-            "check_out_date": guest_drafts_by_slot.get(slot_number).check_out_date if guest_drafts_by_slot.get(slot_number) else None,
+            "check_in_date": (
+                guest_drafts_by_slot.get(slot_number).check_in_date
+                if guest_drafts_by_slot.get(slot_number) and guest_drafts_by_slot.get(slot_number).check_in_date
+                else selected_room_plan.check_in if selected_room_plan else reservation.check_in
+            ),
+            "check_out_date": (
+                guest_drafts_by_slot.get(slot_number).check_out_date
+                if guest_drafts_by_slot.get(slot_number) and guest_drafts_by_slot.get(slot_number).check_out_date
+                else selected_room_plan.check_out if selected_room_plan else reservation.check_out
+            ),
         }
         for slot_number in range(len(guest_rows) + 1, room_capacity + 1)
     )
