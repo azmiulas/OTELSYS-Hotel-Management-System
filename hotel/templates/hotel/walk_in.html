@@ -154,50 +154,21 @@
   const documentTypeField = form.querySelector('[name="guest-document_type"]');
   const customerId = form.querySelector("#walkin-customer-id");
   const lookupUrl = "{% url 'customer_identity_lookup' %}";
-  const hiddenMirrors = new Map();
-
-  // Same identity-mode rules as customer_entry.js; disabled values remain submitted.
-  function setFieldEnabled(field, enabled) {
-    if (!field || field.type === "hidden") return;
-    const mirror = hiddenMirrors.get(field);
-    if (enabled) {
-      if (mirror) mirror.remove();
-      hiddenMirrors.delete(field);
-      field.disabled = false;
-      return;
-    }
-    if (!mirror && field.name && field.type !== "file") {
-      const hidden = document.createElement("input");
-      hidden.type = "hidden";
-      hidden.name = field.name;
-      hidden.value = field.type === "checkbox" ? (field.checked ? "on" : "") : field.value;
-      field.insertAdjacentElement("afterend", hidden);
-      hiddenMirrors.set(field, hidden);
-    }
-    field.disabled = true;
-  }
-  function setFieldValue(field, value) {
-    if (!field) return;
-    field.value = value ?? "";
-    const mirror = hiddenMirrors.get(field);
-    if (mirror) mirror.value = field.value;
-  }
+  // Walk-in guest details are optional. Keep every field editable and in the
+  // normal Tab/Next sequence; nationality only selects the default document type.
   function applyIdentityMode() {
     if (!nationalityField) return;
     const country = String(nationalityField.value || "").toUpperCase();
-    if (!country) {
-      form.querySelectorAll(".walkin-guest-fields input, .walkin-guest-fields select, .walkin-guest-fields textarea")
-        .forEach(field => setFieldEnabled(field, true));
-      return;
-    }
     const isTurkey = country === "TC" || country === "TUR" || country === "TR";
-    setFieldValue(documentTypeField, isTurkey ? "Nüfus Hüviyet Cüzdanı" : "Pasaport");
-    const enabledNames = new Set(isTurkey
-      ? ["guest-nationality", "guest-turkish_identity_number", "guest-birth_date"]
-      : ["guest-nationality", "guest-document_number", "guest-gender", "guest-birth_date"]);
+    if (documentTypeField) {
+      documentTypeField.value = isTurkey ? "Nüfus Hüviyet Cüzdanı" : "Pasaport";
+    }
     form.querySelectorAll(".walkin-guest-fields input, .walkin-guest-fields select, .walkin-guest-fields textarea")
-      .forEach(field => setFieldEnabled(field, enabledNames.has(field.name)));
-    setFieldEnabled(documentTypeField, false);
+      .forEach(field => {
+        field.disabled = false;
+        field.readOnly = false;
+        field.removeAttribute("aria-disabled");
+      });
   }
 
   let lookupTimer = null;
