@@ -11,6 +11,7 @@ from django.utils.translation import gettext as _
 
 from .help_agent import _availability_reply, _room_move_request, normalize_message, process_message
 from .models import Reservation, ReservationActivityLog, ReservationRoomPlan, Room
+from .project_status import is_project_status_request, project_status_reply
 from .night_audit import reservation_balance, room_plan_balance
 from .room_inventory import ROOM_TYPE_RANKS
 
@@ -293,6 +294,10 @@ def _room_departure_status_reply(room_number):
 
 
 def process_ai_message(message, session, business_date):
+    # Project-status questions are answered only from the verified locked-work registry.
+    if is_project_status_request(message):
+        return project_status_reply()
+
     room_status_match = re.search(
         r"(?<![0-9])([0-9]{1,3}[a-z]?)(?:['’]?(?:in|ın|un|ün))?\s+(?:durumu|durum)(?:\s+ne)?",
         message,
