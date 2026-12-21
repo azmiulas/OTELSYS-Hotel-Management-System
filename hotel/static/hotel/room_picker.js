@@ -45,6 +45,37 @@ if (roomPicker && reservationForm) {
   };
 
   const selectRoom = (room) => {
+    // A selected physical room may have a different type from the reservation
+    // plan. Never silently change the booked type: ask first, then synchronize
+    // the matching room-type plan only when the user confirms.
+    const selectedRow = activeCell.closest("tr");
+    const planRows = [...reservationForm.querySelectorAll("[data-room-type-plan-row]")];
+    const linkedPlan = selectedRow?.dataset.typePlanId
+      ? planRows.find((item) => item.dataset.planId === selectedRow.dataset.typePlanId)
+      : selectedRow?.dataset.sourceKey
+        ? planRows.find((item) => item.dataset.previewKey === selectedRow.dataset.sourceKey)
+        : planRows[0];
+    const plannedTypeField = linkedPlan?.querySelector('[data-room-type-plan-field="room_type"]');
+    const plannedType = plannedTypeField?.value || reservationForm.elements.room_type?.value;
+    if (plannedType && room.room_type && plannedType !== room.room_type) {
+      const accepted = window.confirm(
+        `Seçtiğiniz ${room.number} numaralı oda ${room.room_type} tipindedir. Rezervasyon oda tipi ${plannedType} olarak kayıtlı. Oda tipini ${room.room_type} olarak değiştirmek istiyor musunuz?`
+      );
+      if (!accepted) return;
+      if (plannedTypeField) {
+        plannedTypeField.value = room.room_type;
+        plannedTypeField.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      const roomTypeSelect = selectedRow?.querySelector('select[name="room_type"][form="room-options-form"]');
+      if (roomTypeSelect) roomTypeSelect.value = room.room_type;
+      if (reservationForm.elements.room_type) {
+        reservationForm.elements.room_type.value = room.room_type;
+        reservationForm.elements.room_type.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      const typeCell = selectedRow?.querySelector('[data-room-value="room-type"]');
+      if (typeCell) typeCell.textContent = room.room_type;
+      if (selectedRow) selectedRow.dataset.roomType = room.room_type;
+    }
     // The first row of a not-yet-saved reservation is saved through the main
     // ReservationForm.room field. Extra new rows use their hidden assignment;
     // saved, unassigned room-plan rows use the room-options select.
@@ -202,6 +233,21 @@ if (roomPicker && reservationForm) {
       status.textContent = roomPicker.dataset.errorMessage;
     }
   };
+
+  // Keep the Customers tab's room column synchronized with the room
+  // assigned to the same room-plan position in the Rooms tab.
+  reservationForm.addEventListener("room-assignment-updated", (event) => {
+    const position = String(event.detail?.position || "");
+    if (!position) return;
+    for (const row of reservationForm.querySelectorAll("[data-customer-room-position]")) {
+      if (row.dataset.customerRoomPosition !== position) continue;
+      const cell = row.querySelector("[data-customer-room-picker-cell]");
+      if (cell) {
+        cell.textContent = event.detail.roomNumber || "";
+        cell.dataset.roomId = String(event.detail.roomId || "");
+      }
+    }
+  });
 
   reservationForm.addEventListener("reservation-tab-activated", (event) => {
     if (event.detail?.name === "rooms") updateAssignmentValues();
