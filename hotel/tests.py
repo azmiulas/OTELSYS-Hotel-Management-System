@@ -235,6 +235,9 @@ class AssistantAITests(TestCase):
             self.assertIn("pembe rezervasyon durumundaki oda", reply)
             self.assertIn("Mavi bilgi penceresinin metin içeriği", reply)
             self.assertIn("Alt döviz kurları alanı", reply)
+            self.assertIn("Gemini proje checklist başlık hizası", reply)
+            self.assertIn("Gemini yanıt baloncuğunun kendi kullanılabilir iç genişliğine", reply)
+            self.assertIn("soldan hizalı kalır", reply)
             self.assertNotIn("MASTER", reply)
             self.assertNotIn("DEVAM EDEN", reply)
 
