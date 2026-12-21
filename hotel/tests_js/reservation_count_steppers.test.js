@@ -28,7 +28,11 @@ function setup() {
   const observers = [];
   const root = { querySelectorAll: () => inputs };
   const document = { querySelector: () => root, createElement: () => ({
-    children: [], append(...nodes) { this.children.push(...nodes); },
+    children: [], listeners: {},
+    append(...nodes) { this.children.push(...nodes); },
+    addEventListener(type, callback) { this.listeners[type] = callback; },
+    setAttribute() {},
+    focus() {},
   }) };
   class Observer {
     constructor(callback) { this.callback = callback; observers.push(this); }
@@ -78,7 +82,7 @@ test("newly added room-type rows receive steppers", () => {
   const {inputs, observers} = setup();
   const added = makeInput("room_count", 1, 1, 4);
   inputs.push(added);
-  observers[0].callback();
+  observers[observers.length - 1].callback();
   assert.equal(added.readOnly, true);
   assert.equal(added.wrapper.children.length, 3);
 });
