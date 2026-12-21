@@ -6028,6 +6028,58 @@ def reservation_screen(request, pk):
 
 @login_required
 @require_POST
+def reservation_guest_slot_add(request, pk, room_plan_id=None):
+    with transaction.atomic():
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
+            messages.error(request, _("Bu rezervasyona yeni kişi eklenemez."))
+            return redirect("room_folio", pk=pk)
+
+        if room_plan_id is not None:
+            plan = get_object_or_404(
+                ReservationRoomPlan.objects.select_for_update(),
+                pk=room_plan_id, reservation=reservation,
+            )
+            if reservation.room_count > 1 and not reservation.has_complete_room_guest_distribution:
+                messages.error(request, _("Önce oda kişi dağılımını tamamlayın."))
+                return redirect("room_folio", pk=pk)
+        else:
+            if reservation.room_count > 1:
+                messages.error(request, _("Yeni kişiyi eklemek için oda folyosunu açın."))
+                return redirect("room_folio", pk=pk)
+            plan = ReservationRoomPlan.objects.select_for_update().filter(
+                reservation=reservation,
+            ).order_by("position").first()
+
+        if plan is None:
+            messages.error(request, _("Kişi satırı için oda planı bulunamadı."))
+            return redirect("room_folio", pk=pk)
+
+        existing_guest_count = _room_plan_guest_queryset(plan).count()
+        slot_number = max(existing_guest_count, plan.planned_guest_count or 0) + 1
+        workday = lock_business_day()
+        ReservationGuestDraft.objects.create(
+            room_plan=plan,
+            slot_number=slot_number,
+            check_in_date=workday.date,
+            check_out_date=plan.effective_check_out,
+        )
+        if plan.planned_guest_count is not None:
+            plan.planned_guest_count += 1
+            plan.save(update_fields=["planned_guest_count"])
+        else:
+            plan.planned_guest_count = reservation.guest_count + 1
+            plan.save(update_fields=["planned_guest_count"])
+        reservation.guest_count += 1
+        reservation.save(update_fields=["guest_count"])
+
+    if room_plan_id is not None:
+        return redirect(f'{reverse("room_folio", args=[pk])}?room_plan={room_plan_id}')
+    return redirect("room_folio", pk=pk)
+
+
+@login_required
+@require_POST
 def reservation_room_guest_draft(request, pk, room_plan_id, slot_number):
     allowed_fields = {"first_name": 100, "last_name": 100, "vehicle_plate": 30}
     field = request.POST.get("field", "")
@@ -6051,7 +6103,12 @@ def reservation_room_guest_draft(request, pk, room_plan_id, slot_number):
         if (getattr(draft, field) if draft else "") != expected:
             return JsonResponse({"error": _("Bilgi başka bir işlemle değişti; sayfayı yenileyin.")}, status=409)
         if draft is None:
-            draft = ReservationGuestDraft(room_plan=plan, slot_number=slot_number)
+            draft = ReservationGuestDraft(
+                room_plan=plan,
+                slot_number=slot_number,
+                check_in_date=current_business_day().date,
+                check_out_date=plan.effective_check_out,
+            )
         setattr(draft, field, value)
         if draft.first_name or draft.last_name or draft.vehicle_plate:
             draft.save()
