@@ -1922,6 +1922,10 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(response.context["guest_rows"][0]["first_name"], reservation.guest_first_name)
         self.assertEqual(response.context["guest_rows"][1]["first_name"], "")
         self.assertContains(response, 'data-section-title="Misafirler (2)"')
+        second_slot_url = reverse("reservation_guest_slot_entry", args=[reservation.pk, 2])
+        self.assertContains(response, f'data-guest-slot-url="{second_slot_url}?popup=1&amp;return_to=folio"')
+        self.assertContains(response, "2 kişi")
+        self.assertNotContains(response, "0 misafir kaydı")
 
     def test_room_folio_displays_actual_data_and_preserves_existing_actions(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
