@@ -193,7 +193,7 @@
       customerId.value = String(result.customer_id);
       setDeleteTarget(result.customer_id);
       for (const [name, value] of Object.entries(result.values)) {
-        const field = form.elements.namedItem(name);
+        const field = form.querySelector(`[name="${name}"]`);
         if (!field || name === "id") continue;
         if (field.type === "checkbox") field.checked = Boolean(value);
         else if (field.type === "file") continue;
