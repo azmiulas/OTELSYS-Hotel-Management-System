@@ -8384,7 +8384,17 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
     room_plan = None
     draft_signature = None
     if slot_number is not None:
-        if room_plan_id is None:
+        # Legacy single-room guest-slot URLs do not carry room_plan_id.
+        # Resolve their only plan so later guest slots use the same per-plan
+        # validation and draft-signature flow as explicitly scoped URLs.
+        if room_plan_id is not None:
+            room_plan = get_object_or_404(
+                ReservationRoomPlan, pk=room_plan_id, reservation=reservation,
+            )
+        elif reservation is not None and reservation.room_count == 1:
+            room_plan = reservation.room_plans.order_by("position").first()
+
+        if room_plan is None:
             if (
                 guest is not None
                 or reservation is None
@@ -8396,15 +8406,12 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
             ):
                 raise Http404
         else:
-            room_plan = get_object_or_404(
-                ReservationRoomPlan, pk=room_plan_id, reservation=reservation,
-            )
             if (
                 guest is not None
-                or not reservation.has_complete_room_guest_distribution
+                or (room_plan_id is not None and not reservation.has_complete_room_guest_distribution)
                 or reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
                 or slot_number < 1
-                or slot_number > room_plan.planned_guest_count
+                or slot_number > (room_plan.planned_guest_count or 0)
                 or slot_number != _room_plan_guest_queryset(room_plan).count() + 1
             ):
                 raise Http404
