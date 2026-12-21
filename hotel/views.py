@@ -6765,8 +6765,15 @@ def room_folio(request, pk):
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
         "posting_total": sum((posting.total_try for posting in postings + manual_postings), Decimal("0")),
         "room_balances": [
-            {"plan": plan, "balance": room_plan_balance(plan)}
-            for plan in reservation.room_plans.select_related("room").order_by("position")
+            {
+                "plan": plan,
+                "balance": room_plan_balance(plan),
+                "folio_number": next(
+                    (folio.folio_number for folio in plan.folios.all() if folio.kind == "room"),
+                    "",
+                ),
+            }
+            for plan in reservation.room_plans.select_related("room").prefetch_related("folios").order_by("position")
         ] if reservation.room_count > 1 else [],
         "unassigned_balance": (
             unassigned_reservation_balance(reservation) if reservation.room_count > 1 else None
