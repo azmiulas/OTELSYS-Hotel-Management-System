@@ -130,9 +130,8 @@ def _active_today_room_plans(day):
 
 
 def _room_guest_icon_counts(room, day):
-    """Return checked-in guest records and planned guest slots for the active room stay."""
-    checked_in_count = len(_room_guest_names(room, day))
-    plans = [
+    """Return actual checked-in Guest rows and planned guest slots for the active room stay."""
+    active_plans = [
         plan for plan in room.reservation_room_plans.select_related("reservation").all()
         if plan.effective_status in (
             Reservation.Status.RESERVED,
@@ -141,10 +140,21 @@ def _room_guest_icon_counts(room, day):
         and (plan.effective_check_in is None or plan.effective_check_in <= day)
         and (plan.effective_check_out is None or plan.effective_check_out > day)
     ]
-    if plans:
+    checked_in_plans = [
+        plan for plan in active_plans
+        if plan.effective_status == Reservation.Status.CHECKED_IN
+    ]
+    checked_in_count = Guest.objects.filter(
+        room_plan__in=checked_in_plans,
+    ).count() + Guest.objects.filter(
+        room=room,
+        room_plan__isnull=True,
+        reservation__status=Reservation.Status.CHECKED_IN,
+    ).count()
+    if active_plans:
         total_count = max(
             [checked_in_count] + [
-                int(plan.planned_guest_count or 0) for plan in plans
+                int(plan.planned_guest_count or 0) for plan in active_plans
             ]
         )
     else:
