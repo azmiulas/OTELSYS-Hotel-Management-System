@@ -25,7 +25,7 @@
     <div class="reservation-columns">
       <section class="reservation-column" aria-label="{% translate 'Rezervasyon ve misafir bilgileri' %}">
         <div class="entry-row"><b>{% translate "Rezervasyon No" %}</b>
-        {% if reservation %}<div class="entry-row"><b>{% translate "İlk Kişi Sayısı" %}</b><span class="entry-placeholder">{{ reservation.original_guest_count }}</span></div><div class="entry-row"><b>{% translate "Güncel Kişi Sayısı" %}</b><span class="entry-placeholder">{{ reservation.guest_count }}</span></div>{% endif %}<span class="entry-placeholder short" title="{% if reservation %}{% translate 'Rezervasyon numarası' %}{% else %}{% translate 'Kayıt sırasında otomatik oluşturulur' %}{% endif %}">{% if reservation %}{{ reservation.reservation_id }}{% else %}{% translate "Otomatik" %}{% endif %}</span></div>
+        <span class="entry-placeholder short" title="{% if reservation %}{% translate 'Rezervasyon numarası' %}{% else %}{% translate 'Kayıt sırasında otomatik oluşturulur' %}{% endif %}">{% if reservation %}{{ reservation.reservation_id }}{% else %}{% translate "Otomatik" %}{% endif %}</span></div>
         {% include "hotel/reservation_entry_field.html" with field=form.guest_last_name %}
         {% include "hotel/reservation_entry_field.html" with field=form.guest_first_name %}
         <div class="entry-row"><label for="{{ form.check_in.id_for_label }}">{{ form.check_in.label }} *</label><div class="entry-control entry-date-time">
@@ -167,6 +167,7 @@
     <section class="reservation-rooms reservation-customers" aria-label="{% translate 'Müşteriler' %}" data-reservation-panel="customers" hidden{% if booking_cancelled %} inert{% endif %}>
       <p class="customer-edit-status" data-guest-edit-status data-error="{% translate 'Müşteri bilgisi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.' %}" role="alert" hidden></p>
       {% if reservation %}
+      <p class="customer-edit-status" data-original-guest-count>{% translate "İlk rezervasyon kişi sayısı" %}: <strong>{{ reservation.original_guest_count }}</strong></p>
       {% if reservation.room_count > 1 %}
       {% if room_plan_sections %}
       <div class="room-assignment-table-wrap">
