@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% translate "Müşteri Ekranı" %} · OTELSYS</title>
   <link rel="stylesheet" href="{% static 'hotel/customer.css' %}?v=customer-popup-mobile-7">
+<script src="{% static 'hotel/country_search_select.js' %}?v=20261221-turkiye-fix" defer></script>
 </head>
 <body{% if request.GET.popup == '1' %} class="customer-popup"{% endif %}>
 <main class="customer-window customer-entry">
