@@ -4621,7 +4621,9 @@ def reservation_create(request):
     business_day = current_business_day()
     walk_in = "room" in request.GET
     modal = request.GET.get("modal") == "1"
-    form_class = ReservationForm if walk_in else ReservationEntryForm
+    # Walk-in renders the extended reservation fields too (stay length, payment,
+    # credit, checkout time, booking status, and reservation metadata).
+    form_class = ReservationEntryForm
     post_data = request.POST.copy() if request.method == "POST" else None
     if walk_in and post_data is not None:
         count_fields = ("adult_count", "infant_count", "elderly_count", "children_count", "child2_count", "child3_count")
