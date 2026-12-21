@@ -20,7 +20,7 @@
     balance:'<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="20" cy="15" rx="12" ry="5"/><path d="M8 15v15c0 3 5 5 12 5 2 0 4 0 6-1M8 23c0 3 5 5 12 5 2 0 4 0 6-1"/><ellipse cx="32" cy="28" rx="9" ry="4"/><path d="M23 28v10c0 2 4 4 9 4s9-2 9-4V28"/></svg>',
     note:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l9 9v29H11zM29 5v10h10M18 24h14M18 32h14"/></svg>'
   };
-  const makeRoomStatusCard=(answer)=>{
+  const makeRoomStatusCard=(answer,guestCounts={})=>{
     const lines=String(answer||"").split("\n").map(line=>line.trim()).filter(Boolean);
     const findLine=(prefix)=>lines.find(line=>line.startsWith(prefix))||"";
     if(!findLine("Konaklayan:")&&!findLine("Rezervasyon:"))return null;
@@ -33,6 +33,19 @@
     const guestLabel=document.createElement("strong");guestLabel.textContent="Konaklayan:";
     const guestValue=document.createElement("b");guestValue.textContent=value("Konaklayan:")||value("Rezervasyon:");
     guestName.append(guestLabel,guestValue);
+    const checkedInCount=Math.max(0,Number(guestCounts.checked_in_guest_count)||0);
+    const totalGuestCount=Math.max(checkedInCount,Number(guestCounts.total_guest_count)||0);
+    if(totalGuestCount){
+      const people=document.createElement("span");people.className="gemini-room-note-people";
+      for(let index=0;index<totalGuestCount;index++){
+        const person=document.createElement("span");
+        person.className="gemini-room-note-person "+(index<checkedInCount?"is-checked-in":"is-reserved");
+        person.setAttribute("aria-hidden","true");
+        person.innerHTML='<svg viewBox="0 0 20 20"><circle cx="10" cy="5.5" r="3.2"/><path d="M3.2 17c.3-4 2.8-6.4 6.8-6.4s6.5 2.4 6.8 6.4Z"/></svg>';
+        people.appendChild(person);
+      }
+      guestName.appendChild(people);
+    }
     const status=document.createElement("span");status.className="gemini-room-note-status";status.innerHTML=roomStatusIcons.bed+'<span>Konaklayan</span>';
     guest.append(guestIcon,guestName,status);card.appendChild(guest);
     const fields=[
@@ -87,7 +100,7 @@
       const data=await response.json();
       if(!response.ok||!data.ok)throw new Error(data.error||"Gemini yanıt veremedi.");
       const answer=add("assistant",data.answer);
-      const roomCard=makeRoomStatusCard(data.answer);
+      const roomCard=makeRoomStatusCard(data.answer,data);
       if(roomCard){answer.replaceChildren(roomCard);answer.classList.add("gemini-room-status-message");}
       const checklistTitle="OTELSYS PROJE CHECKLIST";
       if(typeof data.answer==="string"&&data.answer.startsWith(checklistTitle+"\n")){
