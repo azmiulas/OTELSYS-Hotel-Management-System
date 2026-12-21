@@ -51,4 +51,4 @@ def project_status_reply():
         "Bu yanıt yalnızca test edilip onaylanmış ve kilitlenmiş işleri gösterir. "
         "Taslaklar, denemeler ve devam eden çalışmalar bu listede yer almaz."
     )
-    return "\\n".join(lines)
+    return "\n".join(lines)
