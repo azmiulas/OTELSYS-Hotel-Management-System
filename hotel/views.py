@@ -8393,8 +8393,13 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
             room_plan = get_object_or_404(
                 ReservationRoomPlan, pk=room_plan_id, reservation=reservation,
             )
-        elif reservation is not None and reservation.room_count == 1:
-            room_plan = reservation.room_plans.order_by("position").first()
+        elif reservation is not None:
+            # The legacy URL is safe to resolve when the reservation has
+            # exactly one room plan, even if room_count metadata is stale.
+            # Never guess when multiple plans exist.
+            only_plan = reservation.room_plans.order_by("position").first()
+            if only_plan and reservation.room_plans.count() == 1:
+                room_plan = only_plan
 
         if room_plan is None:
             if (
