@@ -5193,8 +5193,15 @@ def reservation_room_options(request, pk):
                 )
                 reservation.check_in = min(item[0] for item in dates)
                 reservation.check_out = max(item[1] for item in dates)
+                # Keep the reservation-level guest total aligned with the
+                # per-room guest distribution. Reservation and Folio Detail
+                # both read this aggregate, so changing a room's planned
+                # occupancy must not leave the reservation tab stale.
+                reservation.guest_count = sum(
+                    max(0, int(plan.planned_guest_count or 0)) for plan in plans
+                )
                 _sync_reservation_room_assignments(reservation, plans)
-                reservation.save(update_fields=["room", "check_in", "check_out"])
+                reservation.save(update_fields=["room", "check_in", "check_out", "guest_count"])
                 for plan in plans:
                     if plan.room_id:
                         Guest.objects.filter(reservation=reservation, room_plan=plan).update(room_id=plan.room_id)
