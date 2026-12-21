@@ -598,6 +598,7 @@ class Guest(models.Model):
     birthplace = models.CharField(_("Doğum yeri"), max_length=100, blank=True)
     check_in_date = models.DateField(_("Kişisel Check-in tarihi"), null=True, blank=True)
     check_out_date = models.DateField(_("Kişisel Check-out tarihi"), null=True, blank=True)
+    checked_out_at = models.DateTimeField(_("Kişisel çıkış işlem zamanı"), null=True, blank=True)
     vehicle_plate = models.CharField(_("Araç Plaka"), max_length=30, blank=True, null=True)
     registry_province = models.CharField(_("Nüfus ili"), max_length=100, blank=True)
     registry_district = models.CharField(_("Nüfus ilçesi"), max_length=100, blank=True)
