@@ -131,5 +131,6 @@ The following room-dashboard and navigation areas are user-approved locked UI st
 - **Blue information popup:** preserve appearance, dimensions, position, trigger, timing and open/close behavior. Its text content may be edited or expanded when requested.
 - **Double-click room routing:** an occupied room opens folio details; an empty room opens Walk-in; a pink reservation-state room opens Check-in.
 - **Bottom exchange-rates section:** preserve its current position and layout.
+- **Gemini project checklist heading:** center `OTELSYS PROJE CHECKLIST` within the full usable inner width of its own Gemini reply bubble, equally spaced from the bubble's left and right inner edges. Keep checklist ticks, item titles, descriptions and separators left-aligned.
 
 These standards are also exposed through the Gemini project-status query. A lock is a development rule, not a technical immutability mechanism. It does not mean Gemini automatically learns from a UI change; the project-status registry and this developer reference must be updated when a new durable standard is approved.
