@@ -111,6 +111,7 @@
 
 </main>
 <script src="{% static 'hotel/unified_date_picker.js' %}?v=walkin-guest-form-active-20261217" defer></script>
+<script src="{% static 'hotel/capital_input.js' %}?v=walkin-uppercase-20261221" defer></script>
 <script>document.querySelector("[data-walkin-close]")?.addEventListener("click",()=>window.parent.postMessage({type:"otelsys-walkin-close"},"*"));</script>
 
 <script>
@@ -290,5 +291,51 @@
 .walkin-count-stepper button{width:27px;height:27px;border:1px solid #cbd5e1;border-radius:7px;background:#eef5fc;color:#254a70;font-size:19px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
 .walkin-counts output{grid-column:1/-1;font-weight:700;color:#315b83;padding:4px 2px}
 </style>
+
+<script>
+(() => {
+  "use strict";
+  const form = document.getElementById("walkin-form");
+  if (!form) return;
+  const isUsable = el => {
+    if (!el || el.disabled || el.readOnly || el.type === "hidden" || el.tabIndex < 0) return false;
+    if (el.closest("[hidden], [inert], [aria-hidden='true']")) return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden" && el.getClientRects().length > 0;
+  };
+  const fields = () => [...form.querySelectorAll("input:not([type='hidden']), select, textarea")]
+    .filter(isUsable);
+  const moveNext = current => {
+    const list = fields();
+    const index = list.indexOf(current);
+    if (index < 0 || index + 1 >= list.length) return false;
+    list[index + 1].focus();
+    if (list[index + 1] instanceof HTMLInputElement && /^(text|search|tel|url)$/i.test(list[index + 1].type)) {
+      list[index + 1].select?.();
+    }
+    return true;
+  };
+  form.addEventListener("keydown", event => {
+    const current = event.target;
+    if (!(current instanceof HTMLElement) || !isUsable(current)) return;
+    if (event.key === "Tab") {
+      const list = fields();
+      const index = list.indexOf(current);
+      const nextIndex = event.shiftKey ? index - 1 : index + 1;
+      if (index >= 0 && nextIndex >= 0 && nextIndex < list.length) {
+        event.preventDefault();
+        list[nextIndex].focus();
+      }
+      return;
+    }
+    // Mobile keyboards label this action "Next". Enter advances through the same
+    // enabled, visible field order; multiline notes keep their normal newline.
+    if (event.key === "Enter" && !(current instanceof HTMLTextAreaElement) &&
+        !(current instanceof HTMLButtonElement) && current.tagName !== "SELECT") {
+      if (moveNext(current)) event.preventDefault();
+    }
+  });
+})();
+</script>
 </body>
 </html>
