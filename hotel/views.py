@@ -4965,7 +4965,7 @@ def reservation_room_options(request, pk):
                     if (
                         room_type not in allowed_room_types or guest_count < 1 or guest_count > 99
                         or guest_count < max(actual_guests, draft_max)
-                        or plan.effective_status != Reservation.Status.RESERVED and (
+                        or reservation.status != Reservation.Status.RESERVED and (
                             room_type != (source.room_type if source else reservation.room_type)
                             or guest_count != (plan.planned_guest_count or (source.guest_count if source else guest_count))
                         )
@@ -4992,7 +4992,7 @@ def reservation_room_options(request, pk):
                             break
                         continue
                     if (
-                        plan.effective_status != Reservation.Status.RESERVED
+                        reservation.status != Reservation.Status.RESERVED
                         or selected_id not in selected
                         or selected[selected_id].room_type.upper() != new_type.upper()
                         or not room_available_for_stay(
