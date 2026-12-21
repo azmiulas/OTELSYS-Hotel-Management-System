@@ -6750,7 +6750,8 @@ def room_folio(request, pk):
         "folio_number": (
             master_folio.folio_number if master_folio_selected and master_folio else
             selected_plan.folios.filter(kind="room").first().folio_number
-            if selected_plan and selected_plan.folios.filter(kind="room").exists() else ""
+            if selected_plan and selected_plan.folios.filter(kind="room").exists() else
+            f"{reservation.reservation_id}-01" if reservation.room_count == 1 and reservation.room_id else ""
         ),
         "folio_scope_query": (
             (f"room={selected_room.pk}&" if selected_room else "")
