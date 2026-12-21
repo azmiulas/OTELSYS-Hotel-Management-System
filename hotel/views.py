@@ -5522,20 +5522,12 @@ def reservation_edit(request, pk):
                     old_reservation_snapshot = _reservation_log_snapshot(locked)
                     old_room_assignment_snapshot = _reservation_room_log_snapshot(locked)
                     updated = form.save(commit=False)
-                    room_block_walkin = (
-                        locked_status == Reservation.Status.RESERVED
-                        and locked.source == Reservation.Source.WALK_IN
-                        and locked.guest_last_name.strip().upper() == "WALKIN"
-                    )
                     if updated.booking_status == Reservation.BookingStatus.CANCELLED:
                         if not post_data.get("price", "").strip():
                             updated.price = locked.price
                         updated.status = Reservation.Status.CANCELLED
                     elif locked_status == Reservation.Status.CANCELLED:
                         updated.status = Reservation.Status.RESERVED
-                    elif room_block_walkin:
-                        updated.status = Reservation.Status.CHECKED_IN
-                        updated.checked_in_on = day.date
                     if requested_currency != locked_currency:
                         updated.exchange_rate, updated.exchange_rate_date = rate, rate_date
                     updated.save()
@@ -5868,19 +5860,6 @@ def _reservation_customer_context(reservation):
 def reservation_screen(request, pk):
     modal = request.GET.get("modal") == "1" or request.POST.get("modal") == "1"
     reservation = get_object_or_404(Reservation.objects.select_related("room"), pk=pk)
-    # Quick Walk-in reservations open directly in the editable reservation form.
-    # This keeps the reservation fields usable instead of rendering the read-only screen.
-    if (
-        reservation.source == Reservation.Source.WALK_IN
-        and (reservation.guest_last_name or "").strip().upper() == "WALKIN"
-        and reservation.status in (
-            Reservation.Status.RESERVED,
-            Reservation.Status.CHECKED_IN,
-            Reservation.Status.CANCELLED,
-        )
-    ):
-        target = reverse("reservation_edit", args=[pk])
-        return redirect(f"{target}?modal=1" if modal else target)
     if request.method == "POST":
         if request.POST.get("action") == "assign_guest_room_plans":
             error = None
