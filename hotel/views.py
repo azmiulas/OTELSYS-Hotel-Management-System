@@ -1433,6 +1433,7 @@ def rooms_dashboard(request):
             "room_check_in": selected[3] if selected else None,
             "room_check_out": selected[4] if selected else None,
             "has_arrival": any(item[2] == Reservation.Status.RESERVED and item[3] == business_day.date for item in candidates),
+            "has_reservation": any(item[2] in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN) for item in candidates),
         })
     counts = defaultdict(int)
     counts["departed"] = sum(
