@@ -183,7 +183,7 @@
       });
       if (!response.ok) return;
       const result = await response.json();
-      if ((tcField?.value || "").trim() !== tc || (documentField?.value || "").trim() !== documentNumber) return;
+      if ((tcField?.value || "").trim() !== tc || (documentField?.value || "").trim() !== documentNumber || String(nationalityField?.value || "").toUpperCase() !== country) return;
       if (!result.found) {
         customerId.value = "";
         form.dataset.existingCustomerFound = "";
