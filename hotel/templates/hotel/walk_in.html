@@ -51,13 +51,14 @@
           <label>Özel Kod{{ form.agency_reference }}</label>
           <label>Rezervasyon Grup{{ form.reservation_group }}</label>
           <label>Uyruk{{ form.origin_country }}</label>
-          <div class="walkin-counts">
-            <label>Yetişkin<input type="number" name="guest_count" min="1" value="{{ form.guest_count.value|default:1 }}"></label>
-            <label>Bebek Adet<input type="number" name="infant_count" min="0" value="0"></label>
-            <label>Yaşlı Adet<input type="number" name="elderly_count" min="0" value="0"></label>
-            <label>Çocuk 1<input type="number" name="children_count" min="0" value="0"></label>
-            <label>Çocuk 2<input type="number" name="child2_count" min="0" value="0"></label>
-            <label>Çocuk 3<input type="number" name="child3_count" min="0" value="0"></label>
+          <div class="walkin-counts" data-walkin-counts>
+            <label>Yetişkin<input type="number" name="adult_count" min="1" max="50" step="1" value="{{ form.guest_count.value|default:1 }}" data-person-count></label>
+            <label>Bebek Adet<input type="number" name="infant_count" min="0" max="50" step="1" value="0" data-person-count></label>
+            <label>Yaşlı Adet<input type="number" name="elderly_count" min="0" max="50" step="1" value="0" data-person-count></label>
+            <label>Çocuk 1<input type="number" name="children_count" min="0" max="50" step="1" value="0" data-person-count></label>
+            <label>Çocuk 2<input type="number" name="child2_count" min="0" max="50" step="1" value="0" data-person-count></label>
+            <label>Çocuk 3<input type="number" name="child3_count" min="0" max="50" step="1" value="0" data-person-count></label>
+            <output data-total-person-count aria-live="polite">Toplam kişi: 1</output>
           </div>
         </div>
       </div>
@@ -84,7 +85,6 @@
       <input type="hidden" name="room" value="{{ room.pk }}">
       <input type="hidden" name="room_type" value="{{ room.room_type }}">
       <input type="hidden" name="room_count" value="1">
-      <input type="hidden" name="children_count" value="0">
       <input type="hidden" name="check_in" value="{{ business_day|date:'Y-m-d' }}">
       <input type="hidden" name="check_in_time" value="{{ business_time|time:'H:i' }}">
       <input type="hidden" name="source" value="walk_in">
@@ -233,5 +233,37 @@
 })();
 </script>
 
+<script>
+(() => {
+  const form = document.getElementById("walkin-form");
+  const panel = form?.querySelector("[data-walkin-counts]");
+  if (!panel) return;
+  const inputs = [...panel.querySelectorAll("[data-person-count]")];
+  const total = panel.querySelector("[data-total-person-count]");
+  const adult = panel.querySelector('[name="adult_count"]');
+  const sync = () => {
+    let sum = 0;
+    inputs.forEach(input => {
+      const min = Number(input.min || 0);
+      const max = Number(input.max || 50);
+      let value = Number.parseInt(input.value, 10);
+      if (!Number.isFinite(value)) value = min;
+      value = Math.max(min, Math.min(max, value));
+      input.value = String(value);
+      sum += value;
+    });
+    const guestCount = form.querySelector('[name="guest_count"]');
+    if (guestCount) guestCount.value = String(sum);
+    if (total) total.textContent = "Toplam kişi: " + sum;
+  };
+  inputs.forEach(input => {
+    input.setAttribute("inputmode", "numeric");
+    input.addEventListener("change", sync);
+    input.addEventListener("blur", sync);
+  });
+  form.addEventListener("submit", sync);
+  sync();
+})();
+</script>
 </body>
 </html>
