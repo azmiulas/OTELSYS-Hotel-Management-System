@@ -12,9 +12,9 @@
   let reservationLookupState=null;
   const add=(role,value)=>{const el=document.createElement("div");el.className="gemini-beta-message "+role;el.textContent=value;conversation.appendChild(el);return el;};
   const roomStatusIcons={
-    bed:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 35V15m0 14h38v6M8 29V19a5 5 0 0 1 5-5h7a7 7 0 0 1 7 7v8m0-7h10a6 6 0 0 1 6 6v4M5 39v-4m38 4v-4"/></svg>',
+    bed:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 10v28M41 10v28M7 17h34M11 18v8m26-8v8M11 26h26a4 4 0 0 1 4 4v8H7v-8a4 4 0 0 1 4-4Z"/><path d="M13 22h8a4 4 0 0 1 4 4H13a4 4 0 0 1 0-4Zm12 0h8a4 4 0 0 1 0 4h-8a4 4 0 0 1 0-4Z"/><path d="M4 38h40v5H4z"/></svg>',
     calendar:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="10" width="34" height="32" rx="4"/><path d="M15 5v10m18-10v10M7 19h34M16 27h4m8 0h4m-16 8h4"/></svg>',
-    broom:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="m30 7 11 11M8 39l17-17m-10 20 16-16M5 43h12M27 11l5-5 12 12-5 5"/></svg>',
+    broom:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="m37 5 5 5-22 24-5-5L37 5Z"/><path d="m16 27 8 7-7 9-12-4 11-12Z"/><path d="m12 31-6 8m11-5-7 9m13-12-7 10m-8-8 10 4"/></svg>',
     bell:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8a5 5 0 0 0-5 5c-8 4-7 14-7 19l-5 5h34l-5-5c0-5 1-15-7-19a5 5 0 0 0-5-5Zm-4 34h8"/></svg>',
     recycle:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 17a17 17 0 0 1 28-6l4 4m0-9v9h-9M39 31a17 17 0 0 1-28 6l-4-4m0 9v-9h9"/></svg>',
     balance:'<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="20" cy="15" rx="12" ry="5"/><path d="M8 15v15c0 3 5 5 12 5 2 0 4 0 6-1M8 23c0 3 5 5 12 5 2 0 4 0 6-1"/><ellipse cx="32" cy="28" rx="9" ry="4"/><path d="M23 28v10c0 2 4 4 9 4s9-2 9-4V28"/></svg>',
