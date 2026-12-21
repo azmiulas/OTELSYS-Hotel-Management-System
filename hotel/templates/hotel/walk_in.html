@@ -111,6 +111,28 @@
 
 </main>
 <script src="{% static 'hotel/unified_date_picker.js' %}?v=walkin-guest-form-active-20261217" defer></script>
+<script src="{% static 'hotel/capital_input.js' %}?v=walkin-capital-1" defer></script>
+<script>
+(() => {
+  const form = document.getElementById("walkin-form");
+  if (!form) return;
+  const selector = 'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea';
+  const visible = el => !el.disabled && !el.readOnly && el.tabIndex >= 0 &&
+    !el.closest("[hidden], [inert], [aria-hidden='true']") &&
+    el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  const fields = () => [...form.querySelectorAll(selector)].filter(visible);
+  form.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    const current = event.target;
+    if (!(current instanceof HTMLElement) || current.tagName === "TEXTAREA" || current.isContentEditable) return;
+    const list = fields(), index = list.indexOf(current);
+    if (index < 0) return;
+    event.preventDefault();
+    const next = list[index + 1];
+    if (next) { next.focus(); if (next.select && next.tagName === "INPUT" && !["date","time","number"].includes(next.type)) next.select(); }
+  });
+})();
+</script>
 <script src="{% static 'hotel/capital_input.js' %}?v=walkin-uppercase-20261221" defer></script>
 <script>document.querySelector("[data-walkin-close]")?.addEventListener("click",()=>window.parent.postMessage({type:"otelsys-walkin-close"},"*"));</script>
 
