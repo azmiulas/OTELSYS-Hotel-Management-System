@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 from django.test import TestCase
+from django.utils import timezone
 
 from hotel.models import Customer, Guest, Reservation
 from hotel.services import sync_customer_to_active_guests, sync_guest_to_customer
@@ -56,7 +57,7 @@ class GuestCustomerSynchronizationTests(TestCase):
 
     def test_customer_changes_never_rewrite_checked_out_history(self):
         historical = self.make_guest(
-            checked_out_at=__import__("django").utils.timezone.now(),
+            checked_out_at=timezone.now(),
             check_out_date=date.today() - timedelta(days=1),
         )
         self.customer.first_name = "NEWNAME"
