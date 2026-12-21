@@ -102,7 +102,7 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
       position: row.position, slot: row.slot,
       first_name: row.inputs.first_name.value,
       last_name: row.inputs.last_name.value,
-      vehicle_plate: row.inputs.vehicle_plate.value,
+      vehicle_plate: row.vehiclePlate || "",
     })); // Keep empty rows: they represent intentionally added guest slots.
     payload.value = JSON.stringify(rows);
     warning.hidden = ![...state.entries()].some(([key, row]) =>
@@ -180,9 +180,18 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
           addInput("first_name", table.dataset.firstName, 100);
           addInput("last_name", table.dataset.lastName, 100);
           addCell();
-          addInput("vehicle_plate", table.dataset.vehiclePlate, 30);
-          for (let index = 0; index < 5; index += 1) addCell();
-          row = {element, positionCell, numberCell, numberDisplay, inputs, slot};
+          const checkInInput = document.createElement("input");
+          checkInInput.type = "date";
+          checkInInput.disabled = true;
+          checkInInput.setAttribute("aria-label", table.dataset.checkIn || "Check-in");
+          addCell(checkInInput);
+          const checkOutInput = document.createElement("input");
+          checkOutInput.type = "date";
+          checkOutInput.disabled = true;
+          checkOutInput.setAttribute("aria-label", table.dataset.checkOut || "Check-out");
+          addCell(checkOutInput);
+          for (let index = 0; index < 4; index += 1) addCell();
+          row = {element, positionCell, numberCell, numberDisplay, inputs, slot, vehiclePlate: old?.vehicle_plate || ""};
           state.set(key, row);
         }
         row.position = position;
