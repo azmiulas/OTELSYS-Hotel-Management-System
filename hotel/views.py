@@ -1859,6 +1859,14 @@ def reservation_search_popup(request):
             reservation.pk, Decimal("0")
         ) + manual_postings.get(reservation.pk, Decimal("0")) - payments.get(reservation.pk, Decimal("0"))
         reservation.search_nights = (reservation.check_out - reservation.check_in).days
+        # Arrivals must display the room-plan assignment, not a stale legacy
+        # reservation.room/additional-room relation. Preserve plan ordering.
+        planned_room_numbers = [
+            plan.room.number
+            for plan in reservation.room_plans.select_related("room").order_by("position")
+            if plan.room_id
+        ]
+        reservation.search_room_numbers = ", ".join(planned_room_numbers) or reservation.assigned_room_numbers
         if tab == "departed" and reservation.checked_in_on and reservation.checked_out_on:
             # Gidenler shows actual stay duration, not the originally booked duration.
             reservation.search_nights = max(
