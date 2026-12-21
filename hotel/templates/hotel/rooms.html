@@ -309,9 +309,13 @@
 <script src="{% static 'hotel/room_filters.js' %}" defer></script>
 <script src="{% static 'hotel/room_pull_refresh.js' %}?v=a46b4e7" defer></script>
 <style>
-.room-pull-refresh{display:none;min-height:0;margin:0 auto;max-width:320px;overflow:hidden;text-align:center;color:#64748b;font-size:13px;transition:min-height .15s ease,padding .15s ease;}
-.room-pull-refresh.is-pulling,.room-pull-refresh.is-refreshing{display:block;min-height:34px;padding:8px 12px;}
-.room-pull-refresh.is-refreshing{font-weight:600;color:#6654cf;}
+.room-pull-refresh{display:flex;align-items:center;justify-content:center;gap:10px;height:0;min-height:0;margin:0 auto;max-width:320px;overflow:hidden;color:#64748b;font-size:13px;font-weight:600;transition:height .08s linear;will-change:height;}
+.room-pull-refresh.is-pulling,.room-pull-refresh.is-refreshing{padding:6px 12px;}
+.room-pull-refresh.is-refreshing{color:#2563a6;}
+.room-pull-refresh-icon{display:block;width:22px;height:22px;flex:0 0 22px;border:3px solid #cbd5e1;border-top-color:#2582c5;border-right-color:#2582c5;border-radius:50%;opacity:calc(.25 + var(--pull-progress,0) * .75);transform:rotate(calc(var(--pull-progress,0) * 180deg));}
+.room-pull-refresh.is-refreshing .room-pull-refresh-icon{border-color:#dbeafe;border-top-color:#2582c5;border-right-color:#2582c5;opacity:1;animation:room-pull-spin .75s linear infinite;}
+@keyframes room-pull-spin{to{transform:rotate(360deg);}}
+@media(prefers-reduced-motion:reduce){.room-pull-refresh,.room-pull-refresh-icon{transition:none;animation:none!important;}}
 </style>
 <section class="room-exchange-rates" data-room-rates data-rates-url="{% url 'tcmb_rates' %}" data-error="{% translate 'TCMB kurları alınamadı.' %}" data-currency-error="{% translate '{currency} kuru alınamadı.' %}" data-latest="{% translate 'Son yayımlanan kur' %}" data-source="{% translate 'TCMB döviz alış' %}" data-date-label="{% translate 'Bülten tarihi' %}" aria-label="{% translate 'TCMB döviz alış kurları' %}">
   <button type="button" data-load-rates>{% translate "Döviz kurlarını göster" %}</button>
