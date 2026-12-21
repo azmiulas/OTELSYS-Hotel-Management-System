@@ -129,6 +129,32 @@ def _active_today_room_plans(day):
     return plans
 
 
+def _room_guest_icon_counts(room, day):
+    """Return actual checked-in guest records and the room's planned guest slots."""
+    checked_in_count = len(_room_guest_names(room, day))
+    plans = [
+        plan for plan in room.reservation_room_plans.select_related("reservation").all()
+        if plan.effective_status == Reservation.Status.CHECKED_IN
+        and (plan.effective_check_in is None or plan.effective_check_in <= day)
+        and (plan.effective_check_out is None or plan.effective_check_out > day)
+    ]
+    if plans:
+        total_count = max(
+            [checked_in_count] + [
+                int(plan.planned_guest_count or 0) for plan in plans
+            ]
+        )
+    else:
+        reservations = Reservation.objects.filter(
+            room=room,
+            status=Reservation.Status.CHECKED_IN,
+        )
+        total_count = max(
+            [checked_in_count] + [int(item.guest_count or 0) for item in reservations]
+        )
+    return checked_in_count, total_count
+
+
 def _room_guest_names(room, day):
     # The assigned room plan is the primary source for a current stay.
     # Its dates may differ from the parent reservation dates, so do not
@@ -774,6 +800,12 @@ def gemini_chat(request):
                 "provider": "otelsys",
                 "mode": "room_status",
                 "answer": answer,
+                "checked_in_guest_count": _room_guest_icon_counts(
+                    Room.objects.get(number__iexact=str(room_number)), timezone.localdate(),
+                )[0],
+                "total_guest_count": _room_guest_icon_counts(
+                    Room.objects.get(number__iexact=str(room_number)), timezone.localdate(),
+                )[1],
             })
 
         try:
