@@ -25,6 +25,9 @@ LOCKED_PROJECT_ITEMS = (
 def is_project_status_request(message):
     normalized = normalize_message(str(message or ""))
     phrases = (
+        "proje",
+        "proje durumu",
+        "tamamlananlar",
         "proje ne asamada",
         "projede ne asamadayiz",
         "proje ne durumda",
