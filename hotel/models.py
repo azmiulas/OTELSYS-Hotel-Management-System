@@ -348,7 +348,7 @@ class ReservationFolio(models.Model):
     )
     kind = models.CharField(max_length=10, choices=Kind.choices)
     agency = models.CharField(_("Acente"), max_length=100, blank=True)
-    folio_number = models.CharField(max_length=5, unique=True, blank=True)
+    folio_number = models.CharField(max_length=8, unique=True, blank=True)
     is_open = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     closed_at = models.DateTimeField(null=True, blank=True)
@@ -378,12 +378,12 @@ class ReservationFolio(models.Model):
     def save(self, *args, **kwargs):
         if not self.folio_number:
             for _ in range(200):
-                candidate = str(secrets.randbelow(90000) + 10000)
+                candidate = f"{secrets.randbelow(90000) + 10000:05d}-01"
                 if not type(self).objects.filter(folio_number=candidate).exists():
                     self.folio_number = candidate
                     break
             else:
-                raise RuntimeError("Unique five-digit folio number could not be allocated.")
+                raise RuntimeError("Unique folio number could not be allocated.")
         super().save(*args, **kwargs)
 
     def __str__(self):
