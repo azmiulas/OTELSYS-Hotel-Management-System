@@ -105,6 +105,9 @@ a { color: inherit; text-decoration: none; }
 .room-balance-marker { position: absolute; z-index: 5; top: 2px; left: 2px; display: grid; width: 17px; height: 17px; place-items: center; border: 1px solid #d2b900; border-radius: 1px; background: #ffeb00; color: #d00000; font: 700 13px/1 Arial, sans-serif; }
 .room-card.has-positive-checkout-balance .room-card-top { padding-left: 20px; }
 .room-guest-count { position: absolute; right: 12px; bottom: 4px; display: grid; width: 16px; height: 16px; place-items: center; background: #696969; color: #fff; font-size: 11px; line-height: 1; }
+.room-card-indicators { position: absolute; right: 8px; top: 3px; display: inline-flex; align-items: center; gap: 4px; z-index: 4; }
+.room-card-indicators span { display: inline-grid; width: 19px; height: 19px; place-items: center; border-radius: 4px; background: rgba(255,255,255,.9); font-size: 14px; line-height: 1; cursor: help; }
+.room-card .room-guest-count[title] { cursor: help; }
 .rooms-page .room-exchange-rates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 12px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
 .room-exchange-rates p { margin: 0; }
 .room-rate-list { display: flex; flex-wrap: wrap; gap: 8px 18px; }
