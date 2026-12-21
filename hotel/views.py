@@ -761,6 +761,19 @@ def _parse_new_room_rows(data, type_rows, existing_count, business_date):
     return parsed, None
 
 
+def _sync_reservation_room_assignments(reservation, plans):
+    """Keep the legacy reservation room fields aligned with ordered room plans."""
+    assigned_plans = [plan for plan in sorted(plans, key=lambda item: item.position) if plan.room_id]
+    primary_room = assigned_plans[0].room if assigned_plans else None
+    reservation.room = primary_room
+    ReservationAdditionalRoom.objects.filter(reservation=reservation).exclude(
+        room_id__in=[plan.room_id for plan in assigned_plans[1:]],
+    ).delete()
+    for plan in assigned_plans[1:]:
+        ReservationAdditionalRoom.objects.get_or_create(reservation=reservation, room=plan.room)
+    return primary_room
+
+
 def _save_new_room_rows(reservation, rows):
     if not rows:
         return None
@@ -829,12 +842,9 @@ def _save_new_room_rows(reservation, rows):
     )
     reservation.check_in = min(plan.effective_check_in for plan in plans)
     reservation.check_out = max(plan.effective_check_out for plan in plans)
-    if reservation.room_id is None:
-        reservation.room_id = next((plan.room_id for plan in plans if plan.room_id), None)
+    _sync_reservation_room_assignments(reservation, plans)
     reservation.save(update_fields=["room", "check_in", "check_out"])
     for plan in plans:
-        if plan.room_id and plan.room_id != reservation.room_id:
-            ReservationAdditionalRoom.objects.get_or_create(reservation=reservation, room=plan.room)
         if plan.room_id:
             Guest.objects.filter(reservation=reservation, room_plan=plan).update(room_id=plan.room_id)
     return None
@@ -5175,17 +5185,11 @@ def reservation_room_options(request, pk):
                 )
                 reservation.check_in = min(item[0] for item in dates)
                 reservation.check_out = max(item[1] for item in dates)
-                if reservation.room_id is None:
-                    reservation.room_id = next((plan.room_id for plan in plans if plan.room_id), None)
+                _sync_reservation_room_assignments(reservation, plans)
                 reservation.save(update_fields=["room", "check_in", "check_out"])
-                for plan in new_assignments:
-                    if plan.room_id != reservation.room_id:
-                        ReservationAdditionalRoom.objects.get_or_create(reservation=reservation, room=plan.room)
-                    Guest.objects.filter(reservation=reservation, room_plan=plan).update(room_id=plan.room_id)
-                current_room_ids = {plan.room_id for plan in plans if plan.room_id}
-                ReservationAdditionalRoom.objects.filter(reservation=reservation).exclude(
-                    room_id__in=current_room_ids,
-                ).exclude(room_id=reservation.room_id).delete()
+                for plan in plans:
+                    if plan.room_id:
+                        Guest.objects.filter(reservation=reservation, room_plan=plan).update(room_id=plan.room_id)
                 save_succeeded = True
                 save_message = _("Oda bilgileri kaydedildi.")
                 messages.success(request, save_message)
@@ -5576,9 +5580,9 @@ def reservation_edit(request, pk):
                     else:
                         if updated.currency != locked_currency:
                             updated.nightly_rates.filter(room_type_plan__isnull=True).delete()
-                        messages.success(request, _("Rezervasyon güncellendi."))
+                        messages.success(request, _("Rezervasyon kaydedildi."))
                         if modal:
-                            return render(request, "hotel/walk_in_saved.html", {"reservation": updated})
+                            return render(request, "hotel/reservation_saved.html", {"reservation": updated})
                         if request.GET.get("return_to") == "night_audit":
                             return redirect("night_audit")
                         target = reverse("reservation_screen", args=[pk])
