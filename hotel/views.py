@@ -8050,7 +8050,7 @@ def room_plan_check_in(request, pk, room_plan_id):
             messages.success(request, _("Oda check-in işlemi tamamlandı."))
         if request.GET.get("modal") == "1":
             return HttpResponse("<!doctype html><html><body><script>window.parent.postMessage({type:'otelsys-checkin-close',refresh:true}, window.location.origin);</script></body></html>")
-        return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+        return redirect("rooms")
 
     return render(request, "hotel/check_in.html", {
         "reservation": reservation, "plan": plan, "formset": formset,
@@ -8225,7 +8225,7 @@ def check_in(request, pk):
                 messages.success(request, _("Misafir eklendi."))
         if modal:
             return HttpResponse("<!doctype html><html><body><script>window.parent.postMessage({type:'otelsys-checkin-close',refresh:true}, window.location.origin);</script></body></html>")
-        return redirect("reservation_detail", pk=pk)
+        return redirect("rooms")
     return render(request, "hotel/check_in.html", {"reservation": reservation, "formset": formset, "modal": modal})
 
 
