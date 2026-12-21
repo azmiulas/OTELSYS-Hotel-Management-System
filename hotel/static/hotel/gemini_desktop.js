@@ -29,6 +29,18 @@
       const data=await response.json();
       if(!response.ok||!data.ok)throw new Error(data.error||"Gemini yanıt veremedi.");
       const answer=add("assistant",data.answer);
+      const checklistTitle="OTELSYS PROJE CHECKLIST";
+      if(typeof data.answer==="string"&&data.answer.startsWith(checklistTitle+"\\n")){
+        answer.classList.add("gemini-project-checklist");
+        answer.replaceChildren();
+        const heading=document.createElement("strong");
+        heading.className="gemini-project-checklist-title";
+        heading.textContent=checklistTitle;
+        const body=document.createElement("div");
+        body.className="gemini-project-checklist-body";
+        body.textContent=data.answer.slice(checklistTitle.length).trimStart();
+        answer.append(heading,body);
+      }
       if(data.action&&typeof data.action.url==="string"&&data.action.url.startsWith("/")){
         const action=document.createElement("a");
         action.className="gemini-assistant-action";
