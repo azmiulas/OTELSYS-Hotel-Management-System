@@ -4677,8 +4677,9 @@ def reservation_create(request):
         form.fields["room_type"].initial = room.room_type
         form.fields["check_in"].initial = business_day.date
         form.fields["check_out"].initial = business_day.date + timedelta(days=1)
-        # WALKIN is the editable default guest/group label for a new walk-in.
-        form.fields["guest_first_name"].initial = "WALKIN"
+        # Walk-in classification belongs to Reservation Group, never guest names.
+        form.fields["reservation_group"].initial = Reservation.ReservationGroup.WALKIN
+        form.fields["guest_first_name"].initial = ""
         form.fields["guest_last_name"].initial = ""
     block_room = None
     if not walk_in:
