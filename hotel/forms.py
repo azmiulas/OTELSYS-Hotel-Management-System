@@ -355,6 +355,7 @@ class ReservationForm(forms.ModelForm):
             "guest_count",
             "children_count",
             "board",
+            "reservation_group",
             "price",
             "currency",
             "check_in",
@@ -549,7 +550,7 @@ class ReservationEntryForm(ReservationForm):
     class Meta(ReservationForm.Meta):
         fields = ReservationForm.Meta.fields + [
             "agency_reference", "payment_type", "source", "credit_type",
-            "check_in_time", "check_out_time", "commission_type", "reservation_group",
+            "check_in_time", "check_out_time", "commission_type",
             "booking_status", "quota", "free_apply", "early_discount_enabled",
             "early_discount_percent", "discount_enabled", "discount_percent",
             "discount_amount", "discount_description", "origin_country",
