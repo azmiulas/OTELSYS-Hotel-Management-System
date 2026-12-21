@@ -26,7 +26,7 @@
         <div class="room-card-top"><strong>{{ item.room.number }}</strong></div>
         {% if item.has_positive_checkout_balance %}<span class="room-balance-marker" aria-label="{% translate 'Çıkışta ödenmemiş bakiye var' %}" title="{% translate 'Çıkışta ödenmemiş bakiye' %}">$</span>{% endif %}
         {% if item.departing and item.has_arrival %}<span class="room-block-marker" aria-label="{% translate 'Bugün için odaya atanmış rezervasyon var' %}">B</span>{% endif %}
-        {% if item.reservation %}<span class="room-guest-count" aria-label="{% blocktranslate count count=item.guest_count %}Toplam konaklama sayısı: {{ count }}{% plural %}Toplam konaklama sayısı: {{ count }}{% endblocktranslate %}" title="{% blocktranslate with count=item.guest_count %}Toplam konaklama sayısı: {{ count }}{% endblocktranslate %}">{{ item.display_guest_count }}</span>{% endif %}
+        {% if item.reservation %}<span class="room-guest-count" aria-label="{% blocktranslate count count=item.total_stay_count %}En yüksek misafir konaklama geçmişi: {{ count }}{% plural %}En yüksek misafir konaklama geçmişi: {{ count }}{% endblocktranslate %}" title="{% for stay in item.guest_stay_counts %}{{ stay.name }}: {{ stay.count }} konaklama{% if not forloop.last %}&#10;{% endif %}{% empty %}Misafir konaklama geçmişi bulunamadı{% endfor %}">{{ item.total_stay_count }}</span>{% endif %}
         {% if item.has_birthday_guest or item.has_child_guest %}
         <div class="room-card-indicators" aria-label="{% translate 'Misafir bilgileri' %}">
           {% if item.has_birthday_guest %}<span role="img" aria-label="{% translate 'Doğum günü olan müşteri var.' %}" title="{% translate 'Doğum günü olan müşteri var.' %}">🎂</span>{% endif %}
