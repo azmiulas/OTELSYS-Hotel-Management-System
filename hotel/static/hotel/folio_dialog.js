@@ -26,5 +26,11 @@ if (dialog && frame) {
   window.addEventListener("message", (event) => {
     if (event.origin !== window.location.origin || event.source !== frame.contentWindow) return;
     if (event.data === "folio-close") dialog.close();
+    if (event.data === "folio-saved") {
+      dialog.close();
+      // The parent is the room dashboard: return to the room list with fresh
+      // checkout dates and room status after the save has been confirmed.
+      window.location.reload();
+    }
   });
 }
