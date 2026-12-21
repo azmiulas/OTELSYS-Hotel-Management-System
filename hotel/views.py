@@ -6447,7 +6447,7 @@ def room_folio(request, pk):
     selected_plan = None
     shared_folio = request.GET.get("folio") == "shared" and reservation.room_count > 1
     master_folio_selected = request.GET.get("folio") == "master"
-    master_folio = None
+    master_folio = reservation.folios.filter(kind=ReservationFolio.Kind.MASTER).first()
     master_transfers = []
     plan_value = request.GET.get("room_plan", "")
     if plan_value:
