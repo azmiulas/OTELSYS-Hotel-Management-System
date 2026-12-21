@@ -218,6 +218,11 @@ function selectGuestRow(row) {
   if (guestRows) guestRows.dataset.selectedGuestId = guestId;
   if (guestTransferLink) guestTransferLink.dataset.selectedGuestId = guestId;
   if (cancelGuestInput) cancelGuestInput.value = guestId;
+  const checkoutForm = document.querySelector("[data-customer-checkout-form]");
+  if (checkoutForm) {
+    checkoutForm.querySelector('input[name="guest_id"]').value = guestId;
+    checkoutForm.querySelector("[data-customer-checkout]").disabled = !guestId;
+  }
   if (guestTransferLink) {
     const allowed = Boolean(guestId);
     if (allowed) {
@@ -565,3 +570,9 @@ if (folioSaveForm) {
   folioSaveForm.addEventListener("change", markDirty);
   folioNote?.addEventListener("input", markDirty);
 }
+
+const customerCheckoutForm = document.querySelector("[data-customer-checkout-form]");
+customerCheckoutForm?.addEventListener("submit", (event) => {
+  const guestId = customerCheckoutForm.querySelector('input[name="guest_id"]')?.value;
+  if (!guestId || !window.confirm("Seçilen misafirin çıkışı, OTELSYS açık iş günü üzerinden kaydedilsin mi?")) event.preventDefault();
+});
