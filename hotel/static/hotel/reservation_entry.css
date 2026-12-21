@@ -3785,3 +3785,7 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   outline: 2px solid #111111 !important;
   outline-offset: 1px;
 }
+
+/* Completed individual guest stays remain visible as inactive history. */
+.guest-checked-out { color: #b42318 !important; background: #fff1f0 !important; opacity: .78; }
+.guest-checked-out input, .guest-checked-out button, .guest-checked-out a { pointer-events: none; }
