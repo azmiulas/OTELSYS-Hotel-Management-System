@@ -42,7 +42,7 @@
       {% if item.active_work_order %}<div><b>{% translate "İş Emri Saat" %}:</b> {{ item.active_work_order.created_at|date:"H:i" }}</div><div>{{ item.active_work_order.description|linebreaksbr }}</div>{% endif %}
       <div>{% translate "Acente/Firma" %}: {{ item.reservation.agency|default:"—" }}</div>
       <div>{% translate "Rezervasyon No" %}: {{ item.reservation.reservation_id }}</div>
-      <div>{% translate "Rez. Grup Adı" %}: {{ item.reservation.guest_name }}</div>
+      <div>{% translate "Rez. Grup Adı" %}: {{ item.reservation.get_reservation_group_display|default:"—" }}</div>
       <div>{% translate "Rezervasyon sahibi" %}: {{ item.reservation.guest_name }}</div>
       <div>{% translate "Kişi Adet" %}: {{ item.reservation.guest_count }}{% if item.reservation.children_count %} · {% translate "Çocuk" %}: {{ item.reservation.children_count }}{% endif %}</div>
       <div>{% translate "Giriş Tarihi" %}: {{ item.room_check_in|date:"d.m.Y" }}</div>
