@@ -210,6 +210,9 @@ class AssistantAITests(TestCase):
             "Proje ne durumda?",
             "OTELSYS projesi ne durumda?",
             "Sıradaki iş ne?",
+            "Proje",
+            "Proje durumu",
+            "Tamamlananlar",
         )
         for question in questions:
             with self.subTest(question=question), patch(
