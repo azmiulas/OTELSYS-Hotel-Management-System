@@ -30,7 +30,10 @@
         }
         return field.value !== field.defaultValue;
       });
-      if (roomOptionsForm && roomOptionsChanged) {
+      // Always persist room-plan values before the reservation form.
+      // A room picker can update a control programmatically, so comparing
+      // against its original default value can miss a real assignment.
+      if (roomOptionsForm) {
         const response = await fetch(roomOptionsForm.action, {
           method: "POST",
           body: new FormData(roomOptionsForm),
