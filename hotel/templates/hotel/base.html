@@ -19,7 +19,7 @@
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}?v=header-language-size-20261221">
   <link rel="stylesheet" href="{% static 'hotel/navigation_redesign.css' %}?v=mobile-drawer-rebuild-20261219">
-  <link rel="stylesheet" href="{% static 'hotel/gemini_desktop.css' %}?v=gemini-room-note-horizontal-reference-20261221">
+  <link rel="stylesheet" href="{% static 'hotel/gemini_desktop.css' %}?v=gemini-room-note-front-bed-broom-20261221">
 </head>
 <body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" or request.resolver_match.url_name == "room_folio_print" %} class="folio-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% endif %}>
   {% if not modal %}
@@ -161,7 +161,7 @@
   {% elif request.resolver_match.url_name != "cash_dashboard" %}
   <script src="{% static 'hotel/reservation_modal.js' %}" defer></script>
   {% endif %}
-  <script src="{% static 'hotel/gemini_desktop.js' %}?v=gemini-room-note-horizontal-reference-20261221" defer></script>
+  <script src="{% static 'hotel/gemini_desktop.js' %}?v=gemini-room-note-front-bed-broom-20261221" defer></script>
   <script src="{% static 'hotel/initial_focus.js' %}?v=folio-no-auto-keyboard-20261213" defer></script>
   <script src="{% static 'hotel/capital_input.js' %}" defer></script>
   <script src="{% static 'hotel/searchable_selects.js' %}?v=native-options-room-sync-20261213" defer></script>
