@@ -6768,6 +6768,13 @@ def room_folio(request, pk):
         "balance": balance,
         "selected_plan": selected_plan, "shared_folio": shared_folio, "scope_active": scope_active,
         "master_folio_selected": master_folio_selected, "master_folio": master_folio,
+        "room_folio_number": (
+            selected_plan.folios.filter(kind="room").first().folio_number
+            if selected_plan and selected_plan.folios.filter(kind="room").exists() else
+            reservation.room_plans.first().folios.filter(kind="room").first().folio_number
+            if reservation.room_plans.first() and reservation.room_plans.first().folios.filter(kind="room").exists() else
+            f"{reservation.reservation_id}-01" if reservation.room_count == 1 and reservation.room_id else ""
+        ),
         "folio_number": (
             master_folio.folio_number if master_folio_selected and master_folio else
             selected_plan.folios.filter(kind="room").first().folio_number
