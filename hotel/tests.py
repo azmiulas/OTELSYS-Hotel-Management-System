@@ -223,7 +223,7 @@ class AssistantAITests(TestCase):
                 side_effect=AssertionError("Project status must not call Gemini API"),
             ):
                 reply = process_ai_message(question, {}, date(2030, 1, 1))
-            self.assertIn("TAMAMLANAN VE KİLİTLENEN İŞLER", reply)
+            self.assertIn("OTELSYS PROJE CHECKLIST", reply)
             self.assertIn("✅ Folyo kaydı sonrası ekran akışı", reply)
             self.assertIn("\n", reply)
             self.assertNotIn("\\n", reply)
