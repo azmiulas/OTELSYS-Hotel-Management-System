@@ -6547,10 +6547,10 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(guest.check_in_date, current_business_day().date)
 
         reservation_screen = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
-        self.assertContains(reservation_screen, "Ada")
+        self.assertContains(reservation_screen, guest.first_name)
         self.assertContains(reservation_screen, guest.check_in_date.strftime("%d.%m.%Y"))
         folio_screen = self.client.get(reverse("room_folio", args=[reservation.pk]))
-        self.assertContains(folio_screen, "Ada")
+        self.assertContains(folio_screen, guest.first_name)
         self.assertContains(folio_screen, guest.check_in_date.strftime("%d.%m.%Y"))
 
     def test_customer_photo_is_saved_replaced_and_requires_login(self):
