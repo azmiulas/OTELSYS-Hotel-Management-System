@@ -30,7 +30,7 @@
       if(!response.ok||!data.ok)throw new Error(data.error||"Gemini yanıt veremedi.");
       const answer=add("assistant",data.answer);
       const checklistTitle="OTELSYS PROJE CHECKLIST";
-      if(typeof data.answer==="string"&&data.answer.startsWith(checklistTitle+"\\n")){
+      if(typeof data.answer==="string"&&data.answer.startsWith(checklistTitle+"\n")){
         answer.classList.add("gemini-project-checklist");
         answer.replaceChildren();
         const heading=document.createElement("strong");
