@@ -7905,8 +7905,8 @@ def check_in(request, pk):
             "additional_room_assignments__room",
         ), pk=pk,
     )
-    if _has_individual_stays(reservation):
-        messages.error(request, _("Bu rezervasyonda check-in işlemini Oda sekmesinden oda bazında yapın."))
+    if reservation.room_count > 1 and _has_individual_stays(reservation):
+        messages.error(request, _("Çok odalı rezervasyonda check-in işlemini seçilen oda üzerinden yapın."))
         return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
     initial_room_ids = [room.pk for room in reservation.assigned_rooms]
     if len(initial_room_ids) < max(1, reservation.room_count):
@@ -7942,8 +7942,8 @@ def check_in(request, pk):
                 return redirect("reservation_detail", pk=pk)
             list(Room.objects.select_for_update().filter(pk__in=current_room_ids).order_by("pk"))
             reservation = locked_reservation
-            if _has_individual_stays(reservation):
-                messages.error(request, _("Bu rezervasyonda check-in işlemini oda bazında yapın."))
+            if reservation.room_count > 1 and _has_individual_stays(reservation):
+                messages.error(request, _("Çok odalı rezervasyonda check-in işlemini seçilen oda üzerinden yapın."))
                 return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
             if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
                 messages.error(request, _("Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez."))
