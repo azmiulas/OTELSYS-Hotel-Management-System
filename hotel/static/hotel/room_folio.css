@@ -2477,16 +2477,19 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
 .folio-search-field { position: relative; z-index: 12; }
 .folio-search-dropdown { position: relative; min-width: 0; }
 .folio-search-dropdown > summary {
-  display: block; min-height: 18px; padding: 2px 22px 2px 5px;
-  border: 1px solid #8195b4; background: #fff7d8; color: #080f1c;
-  cursor: pointer; list-style: none; overflow: hidden; white-space: nowrap;
-  text-overflow: ellipsis; position: relative;
+  display: block; width: 100%; min-height: 24px; box-sizing: border-box;
+  padding: 2px 20px 2px 4px; border: 1px solid #8195b4;
+  background: #fff; color: transparent; cursor: pointer;
+  list-style: none; position: relative;
 }
 .folio-search-dropdown > summary::-webkit-details-marker { display: none; }
-.folio-search-dropdown > summary::after { content: "▾"; position: absolute; right: 5px; top: 1px; }
+.folio-search-dropdown > summary::after {
+  content: "▾"; position: absolute; right: 5px; top: 1px;
+  color: #17283d; font-size: 13px; line-height: 18px;
+}
 .folio-search-popup {
   position: absolute; top: calc(100% + 2px); right: 0; z-index: 100;
-  width: min(340px, calc(100vw - 24px)); max-height: 190px; overflow: auto;
+  width: min(340px, calc(100vw - 24px)); min-height: 142px; max-height: 220px; overflow: auto;
   border: 1px solid #8d9bb0; background: #fff; box-shadow: 2px 3px 7px #0003;
 }
 .folio-search-popup table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 11px Arial, sans-serif; }
@@ -2501,3 +2504,7 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
 .folio-search-popup th:nth-child(1), .folio-search-popup td:nth-child(1) { width: 29%; }
 .folio-search-popup th:nth-child(2), .folio-search-popup td:nth-child(2) { width: 29%; }
 .folio-search-popup th:nth-child(3), .folio-search-popup td:nth-child(3) { width: 42%; }
+
+/* Leave a little breathing room below the two folio rows, like the reference popup. */
+.folio-search-popup table { min-height: 136px; }
+.folio-search-popup tbody { min-height: 100px; }
