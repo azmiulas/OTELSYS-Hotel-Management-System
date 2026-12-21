@@ -193,8 +193,9 @@
         setDeleteTarget("");
         return;
       }
-      customerId.value = String(result.customer_id);
-      setDeleteTarget(result.customer_id);
+      const matchedCustomerId = result.customer_id ? String(result.customer_id) : "";
+      customerId.value = matchedCustomerId;
+      setDeleteTarget(matchedCustomerId);
       for (const [name, value] of Object.entries(result.values)) {
         const field = form.querySelector(`[name="${name}"]`);
         if (!field || name === "id") continue;
@@ -209,10 +210,14 @@
       if (idDisplay) idDisplay.value = String(result.customer_id);
       const photo = document.querySelector("[data-photo-preview]");
       const empty = document.querySelector("[data-photo-empty]");
-      if (photo && empty) {
-        photo.src = `/customers/${result.customer_id}/photo/?v=${Date.now()}`;
+      if (photo && empty && matchedCustomerId) {
+        photo.src = `/customers/${matchedCustomerId}/photo/?v=${Date.now()}`;
         photo.hidden = false;
         empty.hidden = true;
+      } else if (photo && empty) {
+        photo.removeAttribute("src");
+        photo.hidden = true;
+        empty.hidden = false;
       }
       form.dataset.existingCustomerFound = "1";
     } catch (error) {
