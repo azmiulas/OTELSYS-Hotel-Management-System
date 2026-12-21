@@ -532,17 +532,18 @@ def answer_room_status_request(room_number, *, service_date=None):
             f"Temizlik kaydı son güncelleme: {housekeeping_updated}",
             balance_line,
         ]
-        if status == Reservation.Status.RESERVED:
-            reservation_notes = []
-            if (reservation.reservation_description or "").strip():
-                reservation_notes.append(("Rezervasyon açıklaması", reservation.reservation_description.strip()))
-            if (reservation.ota_guest_note or "").strip():
-                reservation_notes.append(("OTA/misafir notu", reservation.ota_guest_note.strip()))
-            if reservation_notes:
-                lines.append("")
-                lines.append("REZERVASYON NOTU")
-                for note_label, note_text in reservation_notes:
-                    lines.append(f"- {note_label}: {note_text}")
+        # Always show notes from the reservation attached to the room
+        # currently being queried, regardless of reservation status.
+        reservation_notes = []
+        if (reservation.reservation_description or "").strip():
+            reservation_notes.append(("Rezervasyon açıklaması", reservation.reservation_description.strip()))
+        if (reservation.ota_guest_note or "").strip():
+            reservation_notes.append(("OTA/misafir notu", reservation.ota_guest_note.strip()))
+        if reservation_notes:
+            lines.append("")
+            lines.append("REZERVASYON NOTU")
+            for note_label, note_text in reservation_notes:
+                lines.append(f"- {note_label}: {note_text}")
 
         if active_cleaning_orders.exists():
             lines.append(
