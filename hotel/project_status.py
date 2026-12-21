@@ -107,7 +107,7 @@ def is_project_status_request(message):
 def project_status_reply():
     """Return completed/locked work as a plain-text checklist for Gemini chat."""
     lines = [
-        "OTELSYS — TAMAMLANAN VE KİLİTLENEN İŞLER",
+        "OTELSYS PROJE CHECKLIST",
         "",
     ]
     for title, detail in LOCKED_PROJECT_ITEMS:
