@@ -257,8 +257,25 @@
     if (guestCount) guestCount.value = String(sum);
     if (total) total.textContent = "Toplam kişi: " + sum;
   };
-  inputs.forEach(input => {
+  inputs.forEach((input, index) => {
     input.setAttribute("inputmode", "numeric");
+    const stepper = document.createElement("span");
+    stepper.className = "walkin-count-stepper";
+    const down = document.createElement("button");
+    down.type = "button"; down.textContent = "−";
+    down.setAttribute("aria-label", input.closest("label")?.textContent.trim() + " azalt");
+    const up = document.createElement("button");
+    up.type = "button"; up.textContent = "+";
+    up.setAttribute("aria-label", input.closest("label")?.textContent.trim() + " artır");
+    input.insertAdjacentElement("afterend", stepper);
+    stepper.append(down, up);
+    const change = delta => {
+      const min = Number(input.min || 0), max = Number(input.max || 50);
+      input.value = String(Math.max(min, Math.min(max, Number(input.value || min) + delta)));
+      input.dispatchEvent(new Event("change", {bubbles:true}));
+    };
+    down.addEventListener("click", () => change(-1));
+    up.addEventListener("click", () => change(1));
     input.addEventListener("change", sync);
     input.addEventListener("blur", sync);
   });
@@ -266,5 +283,12 @@
   sync();
 })();
 </script>
+<style>
+.walkin-counts label{position:relative;display:flex;flex-direction:column;gap:6px}
+.walkin-counts input[type=number]{width:100%;box-sizing:border-box;padding-right:66px}
+.walkin-count-stepper{position:absolute;right:7px;bottom:7px;display:flex;gap:3px}
+.walkin-count-stepper button{width:27px;height:27px;border:1px solid #cbd5e1;border-radius:7px;background:#eef5fc;color:#254a70;font-size:19px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+.walkin-counts output{grid-column:1/-1;font-weight:700;color:#315b83;padding:4px 2px}
+</style>
 </body>
 </html>
