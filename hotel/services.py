@@ -92,4 +92,6 @@ def sync_guest_to_customer(guest, customer=None):
     customer.vehicle_plate = guest.vehicle_plate or ""
     customer.save()
     guest.customer = customer
+    if guest.pk:
+        guest.save(update_fields=["customer"])
     return customer
