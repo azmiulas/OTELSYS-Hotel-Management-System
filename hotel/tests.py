@@ -6517,7 +6517,7 @@ class ReservationWorkflowTests(TestCase):
 
     def test_customer_entry_saves_profile_and_validates_details(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
-        url = reverse("customer_entry", args=[reservation.pk])
+        url = reverse("customer_entry", args=[reservation.pk]) + "?return_to=reservation"
         page = self.client.get(url)
         self.assertContains(page, 'value="standard" selected')
         self.assertContains(page, 'value="Pasaport" selected')
@@ -6536,7 +6536,10 @@ class ReservationWorkflowTests(TestCase):
             **data, "birth_date": "01.01.1990", "wedding_date": "12.05.2020",
             "registry_province": "Adana", "registry_district": "Ceyhan",
         })
-        self.assertRedirects(response, reverse("room_folio", args=[reservation.pk]))
+        self.assertRedirects(
+            response,
+            f'{reverse("reservation_screen", args=[reservation.pk])}?tab=customers',
+        )
         guest = reservation.guests.get()
         self.assertEqual(guest.customer.first_name, "Ada")
         self.assertEqual(guest.registry_district, "Ceyhan")
