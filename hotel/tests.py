@@ -203,6 +203,14 @@ class AssistantAITests(TestCase):
             "status": "clean",
         }
 
+    def test_project_status_lists_only_verified_locked_work(self):
+        reply = process_ai_message("OTELSYS proje ne aşamada?", {}, date(2030, 1, 1))
+        self.assertIn("TAMAMLANAN VE KİLİTLENEN İŞLER", reply)
+        self.assertIn("Folyo kaydı başarıyla tamamlandığında", reply)
+        self.assertIn("405", reply)
+        self.assertNotIn("MASTER", reply)
+        self.assertNotIn("DEVAM EDEN", reply)
+
     def response(self, result):
         return BytesIO(json.dumps({
             "candidates": [{"content": {"parts": [{"text": json.dumps(result)}]}}],
