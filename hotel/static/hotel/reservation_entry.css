@@ -3789,3 +3789,52 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 /* Completed individual guest stays remain visible as inactive history. */
 .guest-checked-out { color: #b42318 !important; background: #fff1f0 !important; opacity: .78; }
 .guest-checked-out input, .guest-checked-out button, .guest-checked-out a { pointer-events: none; }
+
+
+/* Accessible plus/minus controls for room-type and guest quantities. */
+.reservation-count-stepper {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  align-items: stretch;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+}
+.reservation-room-fields .reservation-count-stepper input[type="number"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.reservation-room-fields .reservation-count-stepper input[type="number"]::-webkit-inner-spin-button,
+.reservation-room-fields .reservation-count-stepper input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.reservation-count-stepper button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid #cbd8e7;
+  border-radius: 7px;
+  background: #edf4fc;
+  color: #254a70;
+  font: 700 19px/1 Arial, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.reservation-count-stepper button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.reservation-count-stepper button:focus-visible {
+  outline: 2px solid #397fc2;
+  outline-offset: 2px;
+}
