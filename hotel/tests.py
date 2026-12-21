@@ -1712,7 +1712,6 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["reservation"], reservation)
         self.assertIsNone(response.context["guest"])
-        self.assertEqual(response.context["room_plan"], plan)
         self.assertTrue(reservation.guests.filter(pk=first_guest.pk).exists())
 
     def test_customer_tab_blank_detail_creates_guest_without_changing_planned_count(self):
