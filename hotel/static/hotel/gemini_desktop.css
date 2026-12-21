@@ -49,3 +49,21 @@
 .gemini-beta-message.gemini-project-checklist{white-space:normal}
 .gemini-project-checklist-title{display:block;width:100%;box-sizing:border-box;margin:2px 0 16px;text-align:center;font-size:1.08em;font-weight:800;line-height:1.4;color:#26344d}
 .gemini-project-checklist-body{white-space:pre-wrap;text-align:left;line-height:1.55}
+
+/* Gemini room-status note: match the reference white note bubble and its purple icon/balance treatment. */
+.gemini-beta-message.gemini-room-status-message{width:min(100%,560px);max-width:100%;padding:0;border:0;background:transparent;white-space:normal;box-shadow:none}
+.gemini-room-note-card{width:100%;box-sizing:border-box;padding:20px 22px;border:1px solid #dfe2eb;border-radius:22px;background:#fff;color:#30394b;box-shadow:0 2px 7px #26344d08;font-size:15px;line-height:1.48}
+.gemini-room-note-row{display:flex;align-items:flex-start;gap:13px;padding:7px 0}
+.gemini-room-note-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:13px;background:#f0efff;color:#6b5be7}
+.gemini-room-note-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gemini-room-note-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px;padding-top:1px}
+.gemini-room-note-copy strong{color:#30394b;font-size:14px;font-weight:750;line-height:1.35}
+.gemini-room-note-copy>span{color:#3e4657;font-size:15px;font-weight:450;line-height:1.45;overflow-wrap:anywhere}
+.gemini-room-note-balance{display:flex;align-items:center;gap:13px;margin:12px 0 4px;padding:12px 14px;border-radius:15px;background:#eeeaff;color:#5949c9}
+.gemini-room-note-balance .gemini-room-note-icon{background:#ded8ff;color:#6552df}
+.gemini-room-note-balance .gemini-room-note-copy b{font-size:18px;font-weight:850;line-height:1.3;color:#5c4bd1}
+.gemini-room-note-reservation{margin-top:15px;padding-top:13px;border-top:1px solid #e7e8ef}
+.gemini-room-note-reservation>strong{display:block;margin-bottom:7px;color:#30394b;font-size:13px;font-weight:850;letter-spacing:.015em}
+.gemini-room-note-reservation p{margin:3px 0;color:#3e4657;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.gemini-room-note-extra{margin-top:12px;padding-top:10px;border-top:1px solid #eceef3;color:#465064;font-size:13px;line-height:1.45;white-space:pre-wrap}
+@media(max-width:700px){.gemini-room-note-card{padding:16px 17px;border-radius:20px;font-size:14px}.gemini-room-note-row{gap:10px;padding:6px 0}.gemini-room-note-icon{flex-basis:36px;width:36px;height:36px}.gemini-room-note-copy strong{font-size:13px}.gemini-room-note-copy>span{font-size:14px}.gemini-room-note-balance .gemini-room-note-copy b{font-size:17px}}
