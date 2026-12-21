@@ -1584,6 +1584,13 @@ def rooms_dashboard(request):
                 reservation.room_count == 1
                 or registration_card_room_guests(reservation, item["room"].pk) is not None
             )
+    # "Gelecekler" is a reservation-level count for today's arrivals.
+    # It must include reservations with no room assignment or room-block plan;
+    # room-card iteration above intentionally counts only room-linked arrivals.
+    counts["arrivals"] = Reservation.objects.filter(
+        status=Reservation.Status.RESERVED,
+        check_in=business_day.date,
+    ).count()
     return render(request, "hotel/rooms.html", {
         "room_cards": room_cards,
         "business_day": business_day,
