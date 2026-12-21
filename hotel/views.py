@@ -8523,6 +8523,8 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                 messages.success(request, _("Misafir bilgileri kaydedildi."))
                 if request.GET.get("popup") == "1":
                     return HttpResponse("<!doctype html><script>parent.postMessage('otelsys-customer-saved', location.origin);</script>")
+                if request.GET.get("return_to") == "reservation":
+                    return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
                 return redirect("room_folio", pk=pk)
             if customer and Guest.objects.filter(reservation=reservation, customer=customer).exists() and slot_number is None:
                 form.add_error(None, _("Bu misafir bu konaklamaya zaten eklenmiş."))
@@ -8550,6 +8552,8 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                 messages.success(request, _("Misafir bilgileri kaydedildi."))
                 if request.GET.get("popup") == "1":
                     return HttpResponse("<!doctype html><script>parent.postMessage('otelsys-customer-saved', location.origin);</script>")
+                if request.GET.get("return_to") == "reservation":
+                    return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=customers')
                 if slot_number is not None:
                     folio_url = reverse("room_folio", args=[pk])
                     if room_plan:
