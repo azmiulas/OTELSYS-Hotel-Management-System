@@ -1513,11 +1513,16 @@ def rooms_dashboard(request):
         stay_counts = customer_completed_stay_counts(item["room_guests"])
         item["guest_stay_counts"] = [
             {
-                "name": f"{guest.first_name} {guest.last_name}".strip(),
+                # The dashboard may prepend a lightweight reservation-name
+                # dictionary when check-in is complete but no Guest card exists.
+                # Keep that display-only entry compatible with saved Guest rows.
+                "name": f"{getattr(guest, 'first_name', '') or ''} {getattr(guest, 'last_name', '') or ''}".strip(),
                 "count": (
-                    stay_counts.get(guest.customer_id, 0)
+                    stay_counts.get(getattr(guest, "customer_id", None), 0)
                     if getattr(guest, "customer_id", None)
-                    else stay_counts.get(guest.turkish_identity_number.strip(), 0)
+                    else stay_counts.get(
+                        (getattr(guest, "turkish_identity_number", "") or "").strip(), 0,
+                    )
                 ),
             }
             for guest in item["room_guests"]
