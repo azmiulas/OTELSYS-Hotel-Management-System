@@ -2300,6 +2300,13 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(self.plan_205.room_id, self.room_205.pk)
         self.assertEqual(self.plan_204.planned_guest_count, 1)
         self.assertEqual(self.plan_205.planned_guest_count, 1)
+        self.reservation.refresh_from_db()
+        self.assertEqual(self.reservation.room_id, new_room.pk)
+        self.assertEqual(
+            list(self.reservation.additional_room_assignments.values_list("room_id", flat=True)),
+            [self.room_205.pk],
+        )
+        self.assertEqual(self.reservation.assigned_room_numbers, f"{new_room.number}, {self.room_205.number}")
 
     def test_room_options_are_independent_and_reject_stale_forms(self):
         reservation = self.create_reservation(
