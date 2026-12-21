@@ -112,6 +112,7 @@ class Reservation(models.Model):
     room_type = models.CharField(_("Rezervasyon oda tipi"), max_length=30)
     room_count = models.PositiveSmallIntegerField(_("Oda sayısı"), default=1)
     guest_count = models.PositiveSmallIntegerField(_("Kişi sayısı"), default=1)
+    original_guest_count = models.PositiveSmallIntegerField(_("İlk rezervasyon kişi sayısı"), default=1, editable=False)
     children_count = models.PositiveSmallIntegerField(_("Çocuk sayısı"), default=0)
     board = models.CharField(_("Pansiyon"), max_length=40, blank=True)
     payment_type = models.CharField(_("Ödeme Tip"), max_length=20, choices=PaymentType.choices, blank=True)
@@ -175,6 +176,8 @@ class Reservation(models.Model):
         verbose_name_plural = "rezervasyonlar"
 
     def save(self, *args, **kwargs):
+        if self._state.adding:
+            self.original_guest_count = self.guest_count
         for field in ("guest_first_name", "guest_last_name"):
             value = getattr(self, field, "")
             setattr(self, field, value.upper() if value else value)
