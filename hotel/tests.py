@@ -1697,6 +1697,24 @@ class ReservationWorkflowTests(TestCase):
             reverse("reservation_guest_slot_remove", args=[reservation.pk, 0]),
         ).status_code, 302)
 
+    def test_legacy_folio_guest_slot_url_resolves_single_room_plan_for_second_guest(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN, guest_count=2,
+        )
+        plan = reservation.room_plans.order_by("position").first()
+        plan.planned_guest_count = 2
+        plan.save(update_fields=["planned_guest_count"])
+        first_guest = self.create_saved_guest(reservation)
+        url = reverse("reservation_guest_slot_entry", args=[reservation.pk, 2])
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["reservation"], reservation)
+        self.assertIsNone(response.context["guest"])
+        self.assertEqual(response.context["room_plan"], plan)
+        self.assertTrue(reservation.guests.filter(pk=first_guest.pk).exists())
+
     def test_customer_tab_blank_detail_creates_guest_without_changing_planned_count(self):
         reservation = self.create_reservation(guest_count=2)
         first_guest = self.create_saved_guest(reservation)
