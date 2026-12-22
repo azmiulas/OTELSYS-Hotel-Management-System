@@ -1914,21 +1914,8 @@ def reservation_search_popup(request):
             "room_plans__room",
         )
     )
-    if tab == "arrivals":
-        # A multi-room reservation remains in Gelecekler while any room is
-        # still RESERVED; once every assigned room plan is checked in/out,
-        # remove the aggregate reservation from the arrival list.
-        reservations = [
-            reservation for reservation in reservations
-            if (
-                not reservation.room_plans.all()
-                or len(reservation.room_plans.all()) < max(1, reservation.room_count)
-                or any(
-                    plan.effective_status == Reservation.Status.RESERVED
-                    for plan in reservation.room_plans.all()
-                )
-            )
-        ]
+    # Gelecekler is the reservation register; do not discard rows merely
+    # because the stay has already checked in or checked out.
     ids = [reservation.pk for reservation in reservations]
     payments = dict(RoomPayment.objects.filter(reservation_id__in=ids).filter(
         Q(reservation__opening_balance_at__isnull=True) |
