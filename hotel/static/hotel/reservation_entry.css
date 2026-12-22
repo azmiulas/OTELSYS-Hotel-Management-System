@@ -4040,3 +4040,28 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+
+/* Price display contract:
+   Oda Tip is visible but read-only in a subtly different white.
+   Oda tab keeps the actual room price white and editable. */
+.reservation-entry .room-type-price-readonly,
+.reservation-entry .room-type-price-readonly:focus {
+  background: #f7f9fc !important;
+  background-image: none !important;
+  color: #243447 !important;
+  -webkit-text-fill-color: #243447 !important;
+  border-color: #d7e0eb !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+}
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] input[name="room_price"],
+.reservation-entry section.reservation-rooms-panel[data-reservation-panel="rooms"] input[data-single-room-field="price"] {
+  background: #fff !important;
+  background-image: none !important;
+  color: #243447 !important;
+  -webkit-text-fill-color: #243447 !important;
+  opacity: 1 !important;
+  cursor: text !important;
+}
