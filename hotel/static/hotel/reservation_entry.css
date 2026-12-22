@@ -3976,3 +3976,14 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 .reservation-customer-table tr.guest-checked-out a {
   text-decoration: none !important;
 }
+.reservation-customer-table tr.guest-checked-out .guest-history-date {
+  display: inline-block;
+  min-width: 82px;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: transparent !important;
+  opacity: 1 !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
