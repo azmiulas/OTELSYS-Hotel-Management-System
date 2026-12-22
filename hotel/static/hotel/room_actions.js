@@ -603,7 +603,7 @@ function showRoomInfo(room) {
     ? (document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0)
     : 0;
   const topLimit = Math.max(margin, headerBottom + (isMobile ? 8 : 0));
-  if (isMobile) {
+  if (isMobile && !info.classList.contains("room-info-empty")) {
     info.style.maxHeight = `${Math.max(120, window.innerHeight - topLimit - margin)}px`;
   } else {
     info.style.maxHeight = "";
