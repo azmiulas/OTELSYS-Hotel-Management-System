@@ -2872,3 +2872,12 @@ body.folio-view .folio-room-transfer-inline > button {
   width: auto !important;
   margin: 0 !important;
 }
+
+/* FINAL room-transfer layout: explicit visible room number and adjacent styled controls. */
+.folio-room-identity{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;width:100%!important;min-height:54px!important;box-sizing:border-box!important;}
+.folio-room-identity-main{display:flex!important;flex:0 1 auto!important;align-items:center!important;gap:10px!important;min-width:0!important;}
+.folio-room-identity-main>strong{display:inline-block!important;min-width:42px!important;color:#1767ad!important;font-size:30px!important;font-weight:800!important;line-height:1!important;}
+.folio-room-transfer-inline{display:flex!important;flex:0 0 auto!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;width:auto!important;max-width:100%!important;margin:0 0 0 auto!important;}
+.folio-room-transfer-inline .folio-room-transfer-target-cell{display:block!important;flex:0 0 156px!important;width:156px!important;min-width:156px!important;height:38px!important;box-sizing:border-box!important;padding:0 12px!important;border:1px solid #8fb5d8!important;border-radius:8px!important;background:#fff!important;color:#244766!important;font:600 13px 'Segoe UI',Arial,sans-serif!important;box-shadow:0 1px 3px rgba(30,70,110,.12)!important;}
+.folio-room-transfer-inline>button{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;height:38px!important;min-width:112px!important;padding:0 14px!important;border:1px solid #8fb5d8!important;border-radius:8px!important;background:linear-gradient(180deg,#fff 0%,#e8f2fc 100%)!important;color:#205d91!important;font:700 12px 'Segoe UI',Arial,sans-serif!important;white-space:nowrap!important;box-shadow:0 1px 3px rgba(30,70,110,.12)!important;}
+@media(max-width:760px){.folio-room-identity{flex-wrap:wrap!important;}.folio-room-identity-main{flex:1 1 100%!important;}.folio-room-transfer-inline{flex:0 0 100%!important;width:100%!important;justify-content:flex-end!important;}.folio-room-transfer-inline .folio-room-transfer-target-cell{flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:190px!important;}}
