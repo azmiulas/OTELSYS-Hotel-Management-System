@@ -1214,3 +1214,5 @@
  .audit-flow-footer .audit-flow-next{min-width:74px}
  .audit-flow-footer .audit-flow-cancel{display:none}
 }
+.audit-toolbar-spacer{flex:1}
+.audit-toolbar .audit-note-button,.audit-toolbar .audit-close-button{min-height:31px;padding:4px 13px;border:1px solid #173c83;border-radius:4px;background:linear-gradient(#fff,#d9e3f3);color:#10213d;font:700 12px Arial,sans-serif;text-decoration:none}
