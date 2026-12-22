@@ -1,0 +1,248 @@
+/* Mobile-only redesign for Misafir Kartı / Folyo Detay.
+   Desktop layout and all existing action endpoints remain untouched. */
+.folio-mobile-overview { display: none; }
+
+@media (max-width: 760px) {
+  .folio-view { min-height: 100dvh; background: #edf5fd; }
+  .folio-view .topbar { display: none; }
+  .folio-view .workspace-inner { background: #edf5fd; }
+  .folio-page { padding: 8px 8px 18px; gap: 10px; }
+  .folio { gap: 10px; color: #20364f; font: 14px/1.35 "Segoe UI", Arial, sans-serif; }
+  .folio-title {
+    position: sticky; top: 0; z-index: 40;
+    min-height: 54px; flex-direction: row; align-items: center;
+    padding: 10px 13px; gap: 8px;
+    border: 1px solid #d4e2f1; border-radius: 14px;
+    background: rgba(255,255,255,.96); box-shadow: 0 3px 12px #24486b12;
+  }
+  .folio-title strong { font-size: 15px; line-height: 1.25; }
+  .folio-title > span { font-size: 12px; text-align: right; white-space: nowrap; }
+  .folio-mobile-overview { display: grid; gap: 9px; }
+  .folio-mobile-stay, .folio-mobile-guest-room {
+    display: flex; align-items: center; gap: 12px; min-width: 0;
+    padding: 13px; border: 1px solid #cbdcf0; border-radius: 16px;
+    background: linear-gradient(135deg,#fff 0%,#f1f7ff 100%);
+    box-shadow: 0 3px 10px #254b7010;
+  }
+  .folio-mobile-icon, .folio-mobile-avatar {
+    display: grid; flex: 0 0 54px; width: 54px; height: 54px;
+    place-items: center; border-radius: 13px;
+    background: linear-gradient(145deg,#4d9bea,#2469ad);
+    color: white; font-size: 27px; font-weight: 700;
+  }
+  .folio-mobile-reservation, .folio-mobile-lead { display: grid; gap: 5px; min-width: 0; flex: 1; }
+  .folio-mobile-reservation strong, .folio-mobile-lead strong {
+    overflow: hidden; color: #142d4c; font-size: 16px; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .folio-mobile-status {
+    width: fit-content; padding: 5px 12px; border-radius: 20px;
+    background: #d8f5e5; color: #14743c; font-size: 12px; font-weight: 700;
+  }
+  .folio-mobile-dates { display: grid; gap: 7px; padding-left: 11px; border-left: 1px solid #c6d8ec; }
+  .folio-mobile-dates span { display: grid; gap: 1px; color: #203b5c; font-size: 12px; white-space: nowrap; }
+  .folio-mobile-dates b, .folio-mobile-room b { color: #71859c; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+  .folio-mobile-avatar { background: #e3effd; color: #286ba9; }
+  .folio-mobile-lead span { color: #52677f; font-size: 12px; }
+  .folio-mobile-room { display: grid; gap: 3px; min-width: 54px; padding: 8px 11px; border-radius: 10px; background: #e5effb; text-align: center; }
+  .folio-mobile-room strong { color: #173d67; font-size: 18px; }
+  .folio-toolbar {
+    position: static; display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 8px; padding: 10px; border: 1px solid #d2e0ef; border-radius: 16px;
+    background: #f7fbff; box-shadow: 0 3px 12px #24486b10;
+  }
+  .folio-toolbar > a, .folio-toolbar > button, .folio-toolbar > form,
+  .folio-toolbar > details { min-width: 0; }
+  .folio-toolbar > a, .folio-toolbar > button, .folio-toolbar > form > button,
+  .folio-toolbar > details > summary {
+    display: flex; width: 100%; min-height: 58px; box-sizing: border-box;
+    flex-direction: column; justify-content: center; align-items: center; gap: 4px;
+    padding: 7px 4px; border: 1px solid #d4e0ed; border-radius: 11px;
+    background: linear-gradient(180deg,#fff,#f1f6fc); color: #294763;
+    font: 650 12px/1.2 "Segoe UI",Arial,sans-serif; text-align: center;
+    text-decoration: none; box-shadow: 0 1px 3px #23415e0a;
+  }
+  .folio-toolbar > a span, .folio-toolbar > button span,
+  .folio-toolbar > form > button span { color: #3279b6; font-size: 19px; }
+  .folio-toolbar > a:first-child, .folio-toolbar > button:first-child {
+    border-color: #a9cbed; background: #e2f0ff; color: #1e5c94;
+  }
+  .folio-toolbar button:disabled { opacity: .48; }
+  .folio-toolbar > form { display: flex; margin: 0; }
+  .folio-toolbar > form > button { height: 100%; }
+  .folio-toolbar .folio-cancel-menu > summary { list-style: none; }
+  .folio-toolbar .folio-cancel-menu > summary::-webkit-details-marker { display: none; }
+  .folio-toolbar .folio-cancel-menu[open] .folio-cancel-options {
+    position: absolute; z-index: 50; top: 100%; left: auto; right: 0;
+    min-width: 190px; border-radius: 10px; box-shadow: 0 8px 24px #1c355526;
+  }
+  .folio-top { display: flex; flex-direction: column; height: auto; gap: 10px; }
+  .folio-guests, .folio-details, .folio-ledger, .folio-summary {
+    overflow: hidden; border: 1px solid #d2e0ef; border-radius: 15px;
+    background: #fff; box-shadow: 0 3px 12px #24486b0d;
+  }
+  .folio-guests { min-height: 0; }
+  .folio-table { min-width: 590px; font-size: 12px; }
+  .guest-table { min-width: 590px; }
+  .folio-table th, .folio-table td { padding: 9px 8px; font-size: 11px; }
+  .folio-pagination { min-height: 34px; padding: 8px 10px; }
+  .folio-details { min-height: 0; padding: 12px; gap: 10px; }
+  .folio-detail-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px 9px; }
+  .folio-field { grid-template-columns: 1fr; gap: 3px; }
+  .folio-field b { font-size: 10px; }
+  .folio-field span, .folio-field input, .folio-field select {
+    min-height: 30px; padding: 6px 7px; font-size: 12px;
+  }
+  .folio-detail-actions { flex-wrap: wrap; margin-top: 8px; }
+  .folio-detail-actions a, .folio-detail-actions button { min-height: 34px; }
+  .folio-bottom { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .folio-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 12px; }
+  .summary-counts, .summary-contact { grid-column: 1/-1; }
+  .summary-counts { margin: 0; }
+  .summary-counts div { padding: 7px; border-radius: 8px; }
+  .summary-field { margin: 0; }
+  .summary-field strong { font-size: 14px; }
+  .folio-ledger { min-height: 260px; }
+  .folio-note { min-height: 38px; padding: 9px 11px; }
+  .folio-filters { flex-wrap: wrap; gap: 8px 13px; min-height: 38px; }
+  .folio-ledger-body { min-height: 170px; overflow: auto; }
+  .movement-table { min-width: 960px; }
+  .folio-ledger-footer { justify-content: flex-start; }
+  .folio-statusbar { gap: 4px; padding: 8px; }
+  .folio-statusbar span { padding: 3px 5px; }
+  .guest-transfer-form { align-items: stretch; }
+}
+@media (max-width: 390px) {
+  .folio-title strong { font-size: 13px; }
+  .folio-title > span { font-size: 10px; }
+  .folio-mobile-stay, .folio-mobile-guest-room { gap: 8px; padding: 10px; }
+  .folio-mobile-icon, .folio-mobile-avatar { flex-basis: 44px; width: 44px; height: 44px; }
+  .folio-mobile-reservation strong, .folio-mobile-lead strong { font-size: 14px; }
+  .folio-mobile-dates { padding-left: 7px; }
+  .folio-mobile-dates span { font-size: 10px; }
+  .folio-toolbar { gap: 6px; padding: 8px; }
+  .folio-toolbar > a, .folio-toolbar > button, .folio-toolbar > form > button,
+  .folio-toolbar > details > summary { min-height: 54px; font-size: 11px; }
+}
+
+@media (max-width: 760px) {
+  .folio-toolbar > .folio-more-actions { grid-column: 1 / -1; display: block; }
+  .folio-toolbar > .folio-more-actions > summary {
+    display: flex; width: 100%; min-height: 46px; box-sizing: border-box;
+    flex-direction: row; justify-content: flex-start; gap: 10px;
+    padding: 9px 12px; border-radius: 11px;
+    background: #eaf3fd; color: #254d76; font-size: 14px;
+    list-style: none; cursor: pointer;
+  }
+  .folio-toolbar > .folio-more-actions > summary::-webkit-details-marker { display:none; }
+  .folio-more-chevron { margin-left: auto; }
+  .folio-more-grid {
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 7px; padding: 9px 0 1px;
+  }
+  .folio-more-grid > a, .folio-more-grid > button, .folio-more-grid > details {
+    display:flex; min-width:0; min-height:54px; box-sizing:border-box;
+    flex-direction:column; justify-content:center; align-items:center; gap:4px;
+    padding:6px 3px; border:1px solid #d4e0ed; border-radius:10px;
+    background:#fff; color:#526a82; font:600 11px/1.2 "Segoe UI",Arial,sans-serif;
+    text-align:center; text-decoration:none;
+  }
+  .folio-more-grid .folio-cancel-menu > summary {
+    display:flex; min-height:54px; justify-content:center; align-items:center;
+    padding:6px 3px; border:0; background:transparent; color:#b42318;
+    font:600 11px/1.2 "Segoe UI",Arial,sans-serif; text-align:center;
+  }
+  .folio-mobile-tabs {
+    position:sticky; bottom:6px; z-index:35;
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:3px; padding:4px; border:1px solid #d2e0ef; border-radius:15px;
+    background:rgba(255,255,255,.96); box-shadow:0 5px 18px #1e3d5b20;
+    backdrop-filter:blur(12px);
+  }
+  .folio-mobile-tabs a {
+    display:grid; min-height:48px; place-content:center; justify-items:center; gap:2px;
+    border-radius:10px; color:#4a5d73; font-size:11px; font-weight:650;
+    text-decoration:none;
+  }
+  .folio-mobile-tabs a span { font-size:18px; line-height:1; }
+  .folio-mobile-tabs a.is-active { background:linear-gradient(145deg,#3989ce,#1f639f); color:#fff; }
+  .folio-guests { overflow-x:auto; }
+  .folio-mobile-guests-heading {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-width:0; padding:12px 13px; border-bottom:1px solid #e2ebf5;
+    background:#eaf5fd; color:#284968; font-size:15px;
+  }
+  .folio-mobile-guests-heading a {
+    flex:0 0 auto; padding:7px 10px; border:1px solid #b8cde4;
+    border-radius:9px; background:#fff; color:#245f98;
+    font-size:11px; font-weight:700; text-decoration:none;
+  }
+  .folio-ledger, .folio-summary { scroll-margin-bottom:80px; }
+}
+@media (min-width: 761px) {
+  .folio-mobile-tabs { display:none; }
+}
+
+
+/* Approved compact Folyo Detay mobile composition. */
+.folio-mobile-financial,
+.folio-mobile-section-tabs,
+.folio-mobile-actionbar { display: none; }
+
+@media (max-width: 760px) {
+  .folio-page { padding-bottom: 94px; }
+  .folio-mobile-overview { gap: 8px; }
+  .folio-mobile-financial {
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px;
+  }
+  .folio-mobile-financial > div {
+    display: grid; align-content: center; gap: 5px; min-width: 0;
+    min-height: 72px; padding: 9px 7px; border: 1px solid #d4dfed;
+    border-radius: 13px; background: #fff; text-align: center;
+  }
+  .folio-mobile-financial span { color: #65778d; font-size: 11px; font-weight: 650; }
+  .folio-mobile-financial strong { color: #172d49; font-size: clamp(12px,3.6vw,16px); overflow-wrap: anywhere; }
+  .folio-mobile-financial .is-paid { color: #138044; }
+  .folio-mobile-financial .is-balance { color: #b42332; }
+  .folio-mobile-section-tabs {
+    position: sticky; top: 58px; z-index: 34;
+    display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px;
+    padding: 4px; border: 1px solid #d3dfed; border-radius: 13px;
+    background: rgba(255,255,255,.97); box-shadow: 0 3px 12px #24486b10;
+    backdrop-filter: blur(10px);
+  }
+  .folio-mobile-section-tabs a {
+    display: grid; min-height: 43px; place-content: center; justify-items: center; gap: 2px;
+    border-radius: 9px; color: #425b76; font-size: 10px; font-weight: 700;
+    text-align: center; text-decoration: none;
+  }
+  .folio-mobile-section-tabs a span { font-size: 16px; line-height: 1; }
+  .folio-mobile-section-tabs a:focus-visible { outline: 2px solid #286bd6; outline-offset: 1px; }
+  .folio-mobile-actionbar {
+    position: fixed; right: 0; bottom: 0; left: 0; z-index: 60;
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px;
+    padding: 10px max(10px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+    border-top: 1px solid #d8e0ed; border-radius: 17px 17px 0 0;
+    background: rgba(255,255,255,.97); box-shadow: 0 -5px 20px #1c35551a;
+    backdrop-filter: blur(14px);
+  }
+  .folio-mobile-actionbar > button,
+  .folio-mobile-actionbar > form > button {
+    display: flex; width: 100%; min-width: 0; min-height: 58px;
+    box-sizing: border-box; flex-direction: column; align-items: center;
+    justify-content: center; gap: 3px; padding: 6px 3px;
+    border: 1px solid #cbd7e6; border-radius: 12px; background: #fff;
+    color: #1b2d48; font: 700 11px/1.2 "Segoe UI",Arial,sans-serif;
+  }
+  .folio-mobile-actionbar > button span,
+  .folio-mobile-actionbar > form > button span { font-size: 19px; }
+  .folio-mobile-actionbar > button:disabled { opacity: .72; }
+  .folio-mobile-actionbar > form { display: flex; min-width: 0; margin: 0; }
+  .folio-mobile-actionbar > form > button {
+    border-color: #3922bd; background: linear-gradient(135deg,#5534dc,#3921bd);
+    color: #fff; box-shadow: 0 3px 8px #3922bd30;
+  }
+  .folio-mobile-tabs { display: none !important; }
+  #folio-general, #folio-movements, #folio-reservation, #folio-notes, #folio-balance {
+    scroll-margin-top: 116px; scroll-margin-bottom: 90px;
+  }
+}
