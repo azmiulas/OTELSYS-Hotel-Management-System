@@ -167,7 +167,32 @@
     </aside>
     <section class="report-content" aria-label="{% translate 'Rapor görünümü' %}">
 
-      {% if report_name == "inside" and ran_report %}
+      {% if report_name == "finance_list" and ran_report %}
+        <nav class="report-toolbar"><a href="{% url 'reports' %}?catalog=maliye-listesi">Parametreler</a><button type="button" onclick="window.print()">Yazdır</button><a href="{% url 'reports' %}">Kapat</a></nav>
+        <article class="report-paper aston-finance-paper">
+          <header class="aston-finance-header">
+            <div class="aston-finance-meta"><span><b>Tarih</b>{{ report_generated_at|date:"d.m.Y" }}</span><span><b>Saat</b>{{ report_generated_at|date:"H:i" }}</span><span><b>Kullanıcı</b>{{ request.user.get_username }}</span></div>
+            <h2>Maliye Listesi</h2>
+          </header>
+          <div class="aston-finance-date">Tarih {{ report_date|date:"d.m.Y" }}</div>
+          <div class="aston-finance-table-wrap"><table class="aston-finance-table">
+            <thead><tr><th>Oda</th><th>Folyo</th><th>K</th><th>C</th><th>B</th><th>Acente</th><th>Pan</th><th>Grup</th><th>Müşteri</th><th>Checkin</th><th>Checkout</th><th>Fiyat</th></tr></thead>
+            <tbody>{% for row in finance_rows %}
+              <tr><td>{{ row.room }}</td><td>{{ row.folio }}</td><td>{{ row.adults }}</td><td>{{ row.children }}</td><td>{{ row.babies }}</td><td>{{ row.agency }}</td><td>{{ row.board }}</td><td>{{ row.group }}</td><td>{{ row.guest }}</td><td>{{ row.check_in|date:"d.m.Y" }}</td><td>{{ row.check_out|date:"d.m.Y" }}</td><td>{{ row.price|floatformat:2 }}</td></tr>
+            {% empty %}<tr><td colspan="12" class="aston-finance-empty">Kayıt bulunamadı.</td></tr>{% endfor %}</tbody>
+          </table></div>
+          <section class="aston-finance-totals">
+            <div><b>Toplam Oda Geliri</b><span>{{ finance_totals.room_revenue|floatformat:2 }}</span></div>
+            <div><b>Toplam Ücretsiz</b><span>{{ finance_totals.free_revenue|floatformat:2 }}</span></div>
+            <div><b>Basılacak Gelir</b><span>{{ finance_totals.posted_revenue|floatformat:2 }}</span></div>
+            <div><b>Toplam Oda</b><span>{{ finance_totals.rooms }}</span></div>
+            <div><b>Toplam Kişi</b><span>{{ finance_totals.guests }}</span></div>
+            <div><b>Toplam Çocuk</b><span>{{ finance_totals.children }}</span></div>
+            <div><b>Toplam Bebek</b><span>{{ finance_totals.babies }}</span></div>
+          </section>
+          <footer class="aston-finance-footer"><span>{{ report_date|date:"d F Y l" }}</span><span>Page 1 of 1</span></footer>
+        </article>
+      {% elif report_name == "inside" and ran_report %}
         <nav class="report-toolbar"><a href="{% url 'reports' %}?report=inside">Parametreler</a><a href="?{{ request.GET.urlencode }}&amp;export=csv">Excel'e Aktar</a><button type="button" onclick="window.print()">Yazdır</button><a href="{% url 'reports' %}">Kapat</a></nav>
         <article class="report-paper aston-housekeeping-paper"><header class="aston-report-heading"><strong class="aston-hotel-name">OTELSYS</strong><h2>İçeridekiler Raporu</h2><div class="aston-report-meta"><span><b>Tarih</b>{{ report_generated_at|date:"d.m.Y" }}</span><span><b>Saat</b>{{ report_generated_at|date:"H:i" }}</span><span><b>Kullanıcı</b>{{ request.user.get_username }}</span></div></header>
         <div class="aston-main-table-wrap"><table class="aston-main-table"><thead><tr><th>Rez No</th><th>Misafir</th><th>Oda</th><th>Oda Tipi</th><th>Şirket</th><th>Şube</th><th>Ülke</th><th>Pansiyon</th><th>Fiyat Statüsü</th><th>Grup</th><th>Otopark</th><th>Check-in</th><th>Checkout</th>{% if not hide_prices %}<th>Fiyat</th><th>Döviz</th>{% endif %}</tr></thead><tbody>
@@ -239,6 +264,18 @@
   </div>
 </div>
 
+{% if report_name == "finance_list" and not ran_report %}
+<div class="report-dialog-backdrop"><section class="report-dialog aston-finance-dialog" role="dialog" aria-modal="true" aria-labelledby="finance-report-title">
+  <header><div><p class="eyebrow">GRUP: POSTING</p><h2 id="finance-report-title">Maliye Listesi</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
+  <form method="get" action="{% url 'reports' %}">
+    <input type="hidden" name="report" value="finance_list"><input type="hidden" name="run" value="1">
+    <label class="report-filter"><span>Tarih</span><input type="date" name="date" value="{{ report_date|date:'Y-m-d' }}"></label>
+    <label class="report-filter"><span>Fiyat Statü</span><select name="price_status" multiple size="4"><option value="standard">Standart</option><option value="free">Ücretsiz</option><option value="internal">İç Kullanım</option><option value="disaster">Afetzede</option></select></label>
+    <label class="report-filter"><span>Oda Blok</span><select name="block" multiple size="4">{% for block in finance_blocks %}<option value="{{ block }}">{{ block }}</option>{% endfor %}</select></label>
+    <div class="report-dialog-actions"><a class="button secondary" href="{% url 'reports' %}">Kapat</a><button class="button primary" type="submit">Görüntüle</button></div>
+  </form>
+</section></div>
+{% endif %}
 {% if report_name == "inside" and not ran_report %}
 <div class="report-dialog-backdrop"><section class="report-dialog" role="dialog" aria-modal="true" aria-labelledby="inside-report-title"><header><div><p class="eyebrow">GRUP: FRONTDESK</p><h2 id="inside-report-title">İçeridekiler Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
 <form id="inside-report-form" method="get" action="{% url 'reports' %}"><input type="hidden" name="report" value="inside"><input type="hidden" name="run" value="1">
