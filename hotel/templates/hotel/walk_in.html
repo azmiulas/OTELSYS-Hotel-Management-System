@@ -187,6 +187,7 @@
   }
 
   async function lookupIdentity() {
+    if (applyingCustomer) return;
     const tcValue = (tc?.value || "").replace(/\s+/g, "");
     const docValue = (documentNo?.value || "").trim();
     const country = String(nationality?.value || "").trim();
@@ -395,29 +396,23 @@
 })();
 </script>
 
+
+<style>
+.walkin-registered-customers{margin:8px 12px 10px;padding:9px 11px;border:1px solid #a9bfd3;border-radius:7px;background:#f7fbff;color:#20364b}
+.walkin-registered-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;font-size:12px}
+.walkin-registered-heading span{color:#61778d;font-weight:600}
+.walkin-registered-customers>input{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #b8c8d8;border-radius:5px;background:#fff;font:12px Tahoma,Arial,sans-serif}
+.walkin-registered-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:5px;margin-top:7px;max-height:116px;overflow:auto}
+.walkin-registered-customer{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:6px 8px;border:1px solid #d2deea;border-radius:5px;background:#fff;color:#20364b;text-align:left;cursor:pointer}
+.walkin-registered-customer strong,.walkin-registered-customer span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.walkin-registered-customer span{color:#687d91}
+.walkin-registered-customer:hover,.walkin-registered-customer.is-selected{border-color:#4b83b8;background:#eaf3fc}
+.walkin-registered-empty{padding:8px;color:#687d91;font-size:11px}
+.walkin-counts label{position:relative;display:flex;flex-direction:column;gap:6px}
+.walkin-counts input[type=number]{width:100%;box-sizing:border-box;padding-right:66px}
+.walkin-count-stepper{position:absolute;right:7px;bottom:7px;display:flex;gap:3px}
+.walkin-count-stepper button{width:27px;height:27px;border:1px solid #cbd5e1;border-radius:7px;background:#eef5fc;color:#254a70;font-size:19px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+.walkin-counts output{grid-column:1/-1;font-weight:700;color:#315b83;padding:4px 2px}
+</style>
 </body>
 </html>
-
-<script>
-(() => {
-  "use strict";
-  const focusWalkinName = () => {
-    const form = document.getElementById("walkin-form");
-    const field = form?.querySelector('[name="guest_first_name"]');
-    if (!field || field.disabled || field.readOnly) return;
-    if (field.value.trim().toUpperCase() === "WALKIN") {
-      field.focus({ preventScroll: true });
-      field.select();
-    }
-  };
-  // The Walk-in iframe can finish loading before its parent modal is shown.
-  // Focus again when the iframe receives focus as the modal opens.
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", focusWalkinName, { once: true });
-  } else {
-    requestAnimationFrame(focusWalkinName);
-  }
-  window.addEventListener("focus", () => requestAnimationFrame(focusWalkinName));
-  window.addEventListener("pageshow", () => requestAnimationFrame(focusWalkinName));
-})();
-</script>
