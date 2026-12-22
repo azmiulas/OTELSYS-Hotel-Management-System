@@ -2,12 +2,12 @@
 {% load static i18n l10n %}
 {% block title %}{% translate "Gün Sonu" %} · OTELSYS{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'hotel/night_audit.css' %}?v=20261223-pricing-reference-v1">
+<link rel="stylesheet" href="{% static 'hotel/night_audit.css' %}?v=20261223-audit-workflow-exact-v2">
 <script src="{% static 'hotel/night_audit.js' %}" defer></script>
 {% endblock %}
 {% block content %}
 <main class="night-audit-window" data-audit-workspace>
-  <header class="audit-date-bar"><strong>{{ day.date|date:"j F Y l" }}</strong></header>
+  <header class="audit-date-bar"><strong>{{ day.date|date:"j F Y l" }}</strong><span class="audit-app-title">Gün Sonu (Audit)</span></header>
   <div class="audit-toolbar" role="toolbar" aria-label="{% translate 'Gün sonu işlemleri' %}">
     {% if stage == "review" %}
   <div class="audit-reference-workspace" data-audit-reference>
@@ -115,12 +115,7 @@
   </section>
   <p class="audit-review-note">{% translate "Kontrol ettiğiniz fiyatlarla gün sonunu tamamlayın. İşlemden sonra bu tarih tekrar işlenemez." %}</p>
   {% else %}
-  <div class="audit-action-toolbar" data-audit-general-toolbar role="toolbar" aria-label="{% translate 'Seçili kayıt işlemleri' %}">
-    <button type="button" class="audit-tool-button" data-audit-action="cancel_no_show" disabled>{% translate "İptal" %}</button>
-    <a class="audit-tool-button" href="{% url 'night_audit' %}">{% translate "Güncelle" %}</a>
-    <button type="button" class="audit-tool-button" data-audit-open-reservation disabled>{% translate "Rezervasyon" %}</button>
-    <button type="button" class="audit-tool-button" data-audit-action="mark_no_show" disabled>{% translate "Ödemeli no-show yap" %}</button>
-  </div>
+
   <section class="audit-desktop-summary" aria-label="{% translate 'Gün sonu özeti' %}">
     <h2 class="audit-summary-heading">▥ {% translate "Özet Bilgi" %}</h2>
     <div class="audit-summary-rows">
@@ -145,6 +140,14 @@
       <button type="button" data-audit-tab="printed" aria-selected="false"><span class="audit-check-icon" aria-hidden="true"></span><span class="audit-check-copy"><span class="audit-check-label">{% translate "Basılmış Fiyat" %}</span><small>Daha önce gün sonuna işlenmiş fiyat kayıtları.</small></span><span class="audit-check-value">{{ printed_rows|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
     </nav>
     <div class="audit-grid-area">
+        <div class="audit-action-toolbar" data-audit-general-toolbar role="toolbar" aria-label="{% translate 'Seçili kayıt işlemleri' %}">
+    <button type="button" class="audit-tool-button" data-audit-action="cancel_no_show" disabled>{% translate "İptal" %}</button>
+    <a class="audit-tool-button" href="{% url 'night_audit' %}">{% translate "Güncelle" %}</a>
+    <button type="button" class="audit-tool-button" data-audit-open-reservation disabled>{% translate "Rezervasyon" %}</button>
+    <button type="button" class="audit-tool-button" data-audit-action="mark_no_show" disabled>{% translate "Ödemeli no-show yap" %}</button>
+  </div>
+      <div class="audit-step-heading"><div><h1 data-audit-current-title>Gelmeyenler</h1><p data-audit-current-subtitle>Check-in yapmayan (No Show) rezervasyonlar</p></div><span data-audit-step-count>1 / 5. Adım</span></div>
+      <div class="audit-panel-tools"><label><span>⌕</span><input type="search" data-audit-search placeholder="Ara (Rez No, Grup, Açıklama, Şirket...)"></label><button type="button" data-audit-export title="Excel’e aktar">▦</button><button type="button" data-audit-print title="Yazdır">▤</button><button type="button" data-audit-columns title="Sütunlar">☷</button></div>
       <section data-audit-panel="missing">
         <div class="audit-table-scroll">
           <table class="audit-grid">
@@ -256,6 +259,7 @@
       </section>
     </div>
   </div>
+  <footer class="audit-flow-footer" data-audit-flow-footer><button type="button" class="audit-flow-cancel" data-audit-cancel>✕ &nbsp; Gün Sonunu İptal Et</button><span class="audit-flow-spacer"></span><button type="button" class="audit-flow-skip" data-audit-skip>» &nbsp; Geç (İşlem Yok)</button><button type="button" class="audit-flow-next" data-audit-next>İleri &nbsp; ›</button></footer>
   {% endif %}
 
   {% if stage != "review" %}
