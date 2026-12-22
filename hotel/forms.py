@@ -721,6 +721,12 @@ class DepartureSearchForm(forms.Form):
     )
 
 
+class DepartedSearchForm(forms.Form):
+    date = forms.DateField(
+        label=_("Gidenler tarihi"), widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+
 class RoomBlockDateForm(forms.Form):
     date = forms.DateField(
         label=_("Tarih"), widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
