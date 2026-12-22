@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% translate "Rezervasyon Arama Ekranı" %}</title>
-  <link rel="stylesheet" href="{% static 'hotel/reservation_search_popup.css' %}?v=all-history-columns-20261222-departure-date-css1">
+  <link rel="stylesheet" href="{% static 'hotel/reservation_search_popup.css' %}?v=all-history-columns-20261222-history-search-fix2">
   <link rel="stylesheet" href="{% static 'hotel/unified_date_picker.css' %}?v=reservation-search-unified-calendar-20261222-fix1">
   <script src="{% static 'hotel/reservation_search_popup.js' %}?v=all-history-columns-20261222" defer></script>
   <script src="{% static 'hotel/unified_date_picker.js' %}?v=reservation-search-unified-calendar-20261222-fix1" defer></script>
@@ -44,6 +44,16 @@
       <label for="{{ departure_form.date.id_for_label }}" class="visually-hidden">{{ departure_form.date.label }}</label>{{ departure_form.date }}
       <button type="submit">{% translate "Getir" %}</button>
       {% if departure_form.errors %}<span role="alert">{{ departure_form.errors }}</span>{% endif %}
+    </form>
+    <a data-search-detail aria-disabled="true" target="_blank" rel="noopener">{% translate "▤ Oda Detay" %}</a>
+  </div>
+  {% elif active_tab == "departed" %}
+  <div class="search-actions departure-actions">
+    <form method="get" class="departure-filters">
+      <input type="hidden" name="tab" value="departed">
+      <label for="{{ departed_form.date.id_for_label }}" class="visually-hidden">{{ departed_form.date.label }}</label>{{ departed_form.date }}
+      <button type="submit">{% translate "Getir" %}</button>
+      {% if departed_form.errors %}<span role="alert">{{ departed_form.errors }}</span>{% endif %}
     </form>
     <a data-search-detail aria-disabled="true" target="_blank" rel="noopener">{% translate "▤ Oda Detay" %}</a>
   </div>
