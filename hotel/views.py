@@ -8647,7 +8647,7 @@ def customer_identity_lookup(request):
             key = f"customer:{customer.pk}" if customer else f"guest:{guest.pk}"
             # Keep one item per master customer. The most recent matching
             # Guest snapshot enriches, but never duplicates, that customer.
-            if key not in records or customer:
+            if key not in records:
                 records[key] = record
         results = list(records.values())
         results.sort(key=lambda item: (item["name"].casefold(), str(item["customer_id"])))
