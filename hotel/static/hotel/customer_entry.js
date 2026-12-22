@@ -104,6 +104,11 @@
   const genderIdentityField = form.querySelector("#id_gender");
   const birthDateField = form.querySelector("#id_birth_date");
   if (birthDateField) {
+    // Never let the browser turn this into an ISO native date input:
+    // the customer form uses the hotel's DD.MM.YYYY format.
+    birthDateField.type = "text";
+    const isoDate = birthDateField.value.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+    if (isoDate) birthDateField.value = `${isoDate[3]}.${isoDate[2]}.${isoDate[1]}`;
     birthDateField.setAttribute("inputmode", "numeric");
     birthDateField.setAttribute("pattern", "[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}");
     birthDateField.setAttribute("maxlength", "10");
