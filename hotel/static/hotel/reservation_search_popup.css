@@ -194,3 +194,5 @@ body {
 .checkout-undo{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:5px 10px;border:1px solid #e5bcbc;border-radius:7px;background:#fff4f4;color:#963b3b;font-weight:650;font-size:12px;cursor:pointer}
 .checkout-undo:hover{background:#ffe8e8;border-color:#d99b9b}
 [data-checkout-undo-form]{display:inline-block;margin:0 6px 0 0}
+
+.folio-view-button{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:5px 11px;border:1px solid #bfd6e9;border-radius:7px;background:#edf6fd;color:#24618f;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s,transform .15s}.folio-view-button:hover{background:#dceefa;border-color:#8fb9d8;transform:translateY(-1px)}.folio-view-button:focus-visible{outline:2px solid #2f78b7;outline-offset:2px}
