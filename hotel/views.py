@@ -1923,26 +1923,22 @@ def reservation_search_popup(request):
         departed_form = DepartedSearchForm(
             request.GET if "date" in request.GET else None, initial={"date": day},
         )
-        if departed_form.is_bound:
-            if departed_form.is_valid():
-                report_date = departed_form.cleaned_data["date"]
-                departed_filter = (
-                    Q(status=Reservation.Status.CHECKED_OUT, checked_out_on__lte=report_date)
-                    | Q(room_plans__status=Reservation.Status.CHECKED_OUT, room_plans__checked_out_on__lte=report_date)
-                )
-                queryset = Reservation.objects.filter(departed_filter).filter(
-                    Q(room__isnull=False) | Q(room_plans__room__isnull=False)
-                ).distinct()
-            else:
-                queryset = Reservation.objects.none()
-        else:
+        # Gidenler is an explicit date search: do not preload every past
+        # checkout. Show only records checked out on the date the user submits.
+        if departed_form.is_bound and departed_form.is_valid():
+            report_date = departed_form.cleaned_data["date"]
             departed_filter = (
-                Q(status=Reservation.Status.CHECKED_OUT, checked_out_on__lte=day)
-                | Q(room_plans__status=Reservation.Status.CHECKED_OUT, room_plans__checked_out_on__lte=day)
+                Q(status=Reservation.Status.CHECKED_OUT, checked_out_on=report_date)
+                | Q(
+                    room_plans__status=Reservation.Status.CHECKED_OUT,
+                    room_plans__checked_out_on=report_date,
+                )
             )
             queryset = Reservation.objects.filter(departed_filter).filter(
                 Q(room__isnull=False) | Q(room_plans__room__isnull=False)
             ).distinct()
+        else:
+            queryset = Reservation.objects.none()
         queryset = queryset.order_by("checked_out_on", "room__number", "pk")
     else:
         queryset = Reservation.objects.filter(filters[tab], room__isnull=False).order_by("room__number", "pk")
