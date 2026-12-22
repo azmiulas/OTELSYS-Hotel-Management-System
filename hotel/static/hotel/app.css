@@ -2263,3 +2263,85 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
     font-size: 17px;
   }
 }
+
+
+/* Restore the compact occupied-room information bubble; leave empty-room tooltip and placement logic untouched. */
+.rooms-page .room-info:not(.room-info-empty) {
+  width: min(320px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: min(460px, calc(100dvh - 32px));
+  padding: 7px 9px 9px;
+  border: 1px solid #d5deee;
+  border-radius: 12px;
+  background: #fff;
+  color: #27324a;
+  box-shadow: 0 10px 26px rgba(38,61,112,.16);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-size: 12px;
+  line-height: 1.32;
+}
+.rooms-page .room-info:not(.room-info-empty) > strong {
+  margin: 0 0 6px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: #e5edfc;
+  color: #173365;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.rooms-page .room-info:not(.room-info-empty) > div:not(.room-info-guest-list):not(.room-info-reservation-note) {
+  min-height: 24px;
+  padding: 3px 6px;
+  gap: 5px;
+}
+.rooms-page .room-info:not(.room-info-empty) > div:nth-of-type(6),
+.rooms-page .room-info:not(.room-info-empty) > div:nth-of-type(7) {
+  min-height: 28px;
+  margin: 5px 2px 6px 0;
+  padding: 5px 7px;
+  border-radius: 9px;
+  gap: 1px;
+}
+.rooms-page .room-info-guest-list {
+  margin-top: 2px;
+  padding: 0 0 5px;
+  border-radius: 9px;
+}
+.rooms-page .room-info-guest-list-label {
+  margin-bottom: 3px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.rooms-page .room-info-guest-list > span:not(.room-info-guest-list-label) {
+  padding: 3px 9px 0;
+}
+.rooms-page .room-info:not(.room-info-empty) > div:nth-of-type(8) {
+  padding: 4px 7px;
+  font-size: 11px;
+}
+.rooms-page .room-info-reservation-note {
+  margin-top: 6px;
+  border-radius: 9px;
+}
+.rooms-page .room-info-reservation-note strong {
+  margin-bottom: 4px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+@media (max-width:760px) {
+  .rooms-page .room-info:not(.room-info-empty) {
+    width: min(320px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 112px);
+    padding: 7px 8px 8px;
+    border-radius: 11px;
+    font-size: 11px;
+    line-height: 1.32;
+  }
+  .rooms-page .room-info:not(.room-info-empty) > strong {
+    padding: 8px 9px;
+    font-size: 14px;
+  }
+}
