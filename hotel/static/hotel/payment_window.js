@@ -109,6 +109,15 @@ if (paymentForm) {
       event.preventDefault();
       return;
     }
+    const roomAccountCode = paymentForm.dataset.roomAccountCode;
+    const account = paymentForm.querySelector("#id_account");
+    if (
+      roomAccountCode && account?.value === roomAccountCode
+      && !window.confirm(paymentForm.dataset.roomAccountWarning)
+    ) {
+      event.preventDefault();
+      return;
+    }
     submitting = true;
     notifyParent("payment-submitting");
     calculate();
