@@ -973,3 +973,105 @@
   .audit-ai-panel { grid-area:assistant; align-self:stretch; }
   .night-audit-window.audit-panel-open .audit-grid-area { grid-area:3 / 2 / 5 / 3; z-index:2; }
 }
+
+
+/* 2026-12-22 reference dashboard implementation: presentation only. */
+@media (min-width: 761px) {
+  .night-audit-view .page { height:calc(100dvh - 78px); padding:18px 20px 20px; }
+  .night-audit-window {
+    display:grid; grid-template-columns:minmax(0,1.08fr) minmax(360px,.78fr);
+    grid-template-rows:auto auto minmax(0,1fr);
+    grid-template-areas:"date date" "toolbar toolbar" "checklist right";
+    gap:16px 18px; height:100%; min-height:0;
+  }
+  .audit-date-bar {
+    grid-area:date; min-height:66px; display:flex; align-items:center;
+    padding:10px 18px; border:1px solid #e2ebf8; border-radius:18px;
+    background:linear-gradient(110deg,#fff 0%,#f5f9ff 100%);
+    box-shadow:0 5px 18px rgba(30,65,120,.06); color:#172b50; font-size:25px;
+  }
+  .audit-date-bar::before { content:"▣  Gün Sonu (Audit)"; margin-right:auto; color:#1558b9; font-size:23px; font-weight:800; }
+  .audit-toolbar {
+    grid-area:toolbar; display:flex; align-items:stretch; gap:12px;
+    min-height:82px; padding:0; border:0; background:transparent; box-shadow:none;
+  }
+  .audit-metric-strip { flex:1 1 auto; min-width:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+  .audit-metric-card {
+    min-width:0; min-height:76px; display:flex; align-items:center; gap:10px;
+    padding:10px 12px; border:1px solid #e4ebf7; border-bottom:3px solid var(--metric-accent);
+    border-radius:17px; background:linear-gradient(145deg,#fff,var(--metric-tint));
+    box-shadow:0 4px 13px rgba(30,65,120,.07);
+  }
+  .audit-metric-missing { --metric-accent:#8050ed; --metric-tint:#f7f3ff; }
+  .audit-metric-departures { --metric-accent:#0ca875; --metric-tint:#effcf6; }
+  .audit-metric-problems { --metric-accent:#2685e9; --metric-tint:#f0f7ff; }
+  .audit-metric-rates { --metric-accent:#e5a000; --metric-tint:#fff9eb; }
+  .audit-metric-printed { --metric-accent:#8050ed; --metric-tint:#f7f3ff; }
+  .audit-metric-icon {
+    flex:0 0 43px; width:43px; height:43px; display:grid; place-items:center;
+    border-radius:13px; background:color-mix(in srgb,var(--metric-accent) 13%,white);
+    color:var(--metric-accent); font-size:25px; font-weight:800;
+  }
+  .audit-metric-copy { min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .audit-metric-copy small { color:#344765; font-size:12px; line-height:1.2; font-weight:650; }
+  .audit-metric-copy strong { color:#10264c; font-size:27px; line-height:1; font-weight:800; }
+  .audit-start-form { flex:0 0 176px; display:flex; align-items:center; margin:0; }
+  .audit-tool-primary { width:100%; min-width:0; min-height:58px; border:0; border-radius:15px; background:linear-gradient(135deg,#1479f5,#0752c5); box-shadow:0 6px 16px rgba(14,91,202,.2); color:#fff; font-size:16px; font-weight:750; }
+  .audit-tool-primary:disabled { opacity:.48; box-shadow:none; }
+  .audit-action-toolbar { display:none!important; }
+  .audit-work-area { display:contents; }
+  .audit-categories {
+    grid-area:checklist; align-self:stretch; min-height:0; padding:17px;
+    border:1px solid #dce7f6; border-radius:19px; background:#fff;
+    box-shadow:0 5px 18px rgba(30,65,120,.07);
+  }
+  .audit-categories::before { content:"☷  Gün Sonu Kontrol Listesi"; margin:0 0 10px; padding:0 0 13px; border-bottom:1px solid #e8eef7; font-size:21px; }
+  .audit-categories button { min-height:76px; gap:13px; padding:12px 9px; border:0; border-bottom:1px solid #e8eef7; border-radius:0; background:#fff; }
+  .audit-categories button:last-child { border-bottom:0; }
+  .audit-categories button[aria-selected="true"] { border-radius:12px; background:#f3f7ff; }
+  .audit-check-icon { flex:0 0 48px; width:48px; height:48px; border-radius:13px; background:#edf4ff; }
+  .audit-check-icon::after { color:#1465cf; font-size:27px; }
+  .audit-categories button .audit-check-label { color:#142b53; font-size:16px; }
+  .audit-check-copy small { color:#6a7890; font-size:12px; }
+  .audit-categories button .audit-check-value { min-width:40px; justify-content:center; padding:7px 12px; border-radius:18px; background:#edf3ff; color:#155dc2; font-size:18px; }
+  .audit-checkmark { display:none; }
+  .audit-desktop-summary {
+    grid-area:right; display:block; align-self:start; margin:0 0 14px; padding:0;
+    overflow:hidden; border:1px solid #dce7f6; border-radius:19px; background:#fff;
+    box-shadow:0 5px 18px rgba(30,65,120,.07);
+  }
+  .audit-summary-heading { margin:0; padding:14px 18px; background:#eaf2ff; color:#142b53; font-size:20px; }
+  .audit-summary-rows { padding:7px 17px 12px; }
+  .audit-summary-row { min-height:39px; font-size:14px; }
+  .audit-summary-row strong { font-size:16px; }
+  .audit-ai-panel {
+    grid-area:right; align-self:end; min-height:220px; max-height:300px;
+    margin:0; padding:18px; border:1px solid #dce7f6; border-radius:19px;
+    background:linear-gradient(145deg,#fff,#f9fbff); box-shadow:0 5px 18px rgba(30,65,120,.07);
+  }
+  .audit-ai-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .audit-ai-heading strong { color:#142b53; font-size:19px; }
+  .audit-ai-messages { flex:1; min-height:40px; max-height:100px; padding:10px; border:1px solid #e8eef8; border-radius:13px; background:#fbfcff; }
+  .audit-ai-form { display:flex; gap:9px; margin-top:9px; }
+  .audit-ai-form input { min-width:0; min-height:48px; border:1px solid #aebfdd; border-radius:12px; }
+  .audit-ai-form button { min-width:86px; border-radius:12px; background:linear-gradient(135deg,#1479f5,#0752c5); }
+  .audit-ai-disclaimer { display:block; margin-top:8px; color:#65758f; font-size:11px; line-height:1.4; }
+}
+@media (max-width: 760px) {
+  .audit-metric-strip { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; width:100%; }
+  .audit-metric-card { min-height:64px; display:flex; align-items:center; gap:8px; padding:8px; border:1px solid #e4ebf7; border-bottom:3px solid var(--metric-accent); border-radius:13px; background:linear-gradient(145deg,#fff,var(--metric-tint)); }
+  .audit-metric-missing { --metric-accent:#8050ed; --metric-tint:#f7f3ff; }
+  .audit-metric-departures { --metric-accent:#0ca875; --metric-tint:#effcf6; }
+  .audit-metric-problems { --metric-accent:#2685e9; --metric-tint:#f0f7ff; }
+  .audit-metric-rates { --metric-accent:#e5a000; --metric-tint:#fff9eb; }
+  .audit-metric-printed { --metric-accent:#8050ed; --metric-tint:#f7f3ff; }
+  .audit-metric-icon { flex:0 0 34px; width:34px; height:34px; display:grid; place-items:center; border-radius:10px; background:color-mix(in srgb,var(--metric-accent) 13%,white); color:var(--metric-accent); font-size:20px; }
+  .audit-metric-copy { min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .audit-metric-copy small { color:#344765; font-size:10px; line-height:1.15; }
+  .audit-metric-copy strong { color:#10264c; font-size:21px; line-height:1; }
+  .audit-toolbar { display:flex; flex-direction:column; align-items:stretch; gap:10px; padding:10px 12px 14px; }
+  .audit-start-form { margin:0; }
+  .audit-tool-primary { width:100%; min-height:48px; border-radius:12px; background:linear-gradient(135deg,#1479f5,#0752c5); color:#fff; }
+  .audit-date-bar::before { content:none; }
+  .audit-desktop-summary { display:none!important; }
+}
