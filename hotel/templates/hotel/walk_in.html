@@ -298,5 +298,34 @@
 .walkin-identity-status{margin:5px 0 8px;padding:6px 9px;border-radius:6px;background:#eef5fc;color:#315b83;font-size:11px;font-weight:600}
 </style>
 
+<script>
+(() => {
+  const form = document.getElementById("walkin-form");
+  const dialog = document.getElementById("walkin-price-confirm");
+  const confirmed = document.getElementById("walkin-confirm-empty-price");
+  const price = form?.querySelector('[name="price"]');
+  if (!form || !dialog || !price) return;
+  let waiting = false;
+  form.addEventListener("submit", event => {
+    if (event.submitter?.value === "quick_hold" || (price.value || "").trim() !== "" || confirmed.value === "yes") return;
+    event.preventDefault();
+    if (waiting) return;
+    waiting = true;
+    dialog.hidden = false;
+  });
+  dialog.querySelector('[data-price-confirm="yes"]').addEventListener("click", () => {
+    confirmed.value = "yes";
+    dialog.hidden = true;
+    waiting = false;
+    form.requestSubmit();
+  });
+  dialog.querySelector('[data-price-confirm="no"]').addEventListener("click", () => {
+    dialog.hidden = true;
+    waiting = false;
+    price.focus();
+  });
+})();
+</script>
+
 </body>
 </html>
