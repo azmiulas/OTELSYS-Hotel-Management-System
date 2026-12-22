@@ -269,3 +269,9 @@
 @media (max-width: 760px) {
   .folio-toolbar { display: none !important; }
 }
+
+
+/* Mobile: hide the full desktop action list; keep only the compact bottom bar. */
+@media (max-width: 760px) {
+  .folio-toolbar { display: none !important; }
+}
