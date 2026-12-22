@@ -8,7 +8,7 @@
   <title>{% translate "Rezervasyon Arama Ekranı" %}</title>
   <link rel="stylesheet" href="{% static 'hotel/reservation_search_popup.css' %}?v=all-history-columns-20261222-history-search-fix2">
   <link rel="stylesheet" href="{% static 'hotel/unified_date_picker.css' %}?v=reservation-search-unified-calendar-20261222-fix1">
-  <script src="{% static 'hotel/reservation_search_popup.js' %}?v=all-history-columns-20261222" defer></script>
+  <script src="{% static 'hotel/reservation_search_popup.js' %}?v=departed-legacy-layout-20261222-v1" defer></script>
   <script src="{% static 'hotel/unified_date_picker.js' %}?v=reservation-search-unified-calendar-20261222-fix1" defer></script>
   <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
 </head>
@@ -93,11 +93,11 @@
       <thead><tr><th>{% translate "Ünvan" %}</th><th>{% translate "Grup" %}</th><th>{% translate "Folyo" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Oda Tip" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "Çıkış Saat" %}</th></tr></thead>
       <tbody>
       {% for reservation in reservations %}
-        {% with undo_plan=reservation.room_plans.all|first %}
-        <tr tabindex="0" data-search-row data-detail-url="{% url 'room_folio' reservation.pk %}" data-folio-url="{% url 'room_folio' reservation.pk %}"{% if reservation.checked_out_on == today %} data-undo-url="{% url 'undo_checkout' reservation.pk %}"{% elif undo_plan and undo_plan.checked_out_on == today %} data-undo-url="{% url 'undo_room_plan_checkout' reservation.pk undo_plan.pk %}"{% endif %}>
-          <td>{{ reservation.agency|default:"" }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.search_room_numbers|default:reservation.assigned_room_numbers }}</td><td>{{ reservation.assigned_room_types }}</td><td>{{ reservation.checked_in_on|date:"d.m.Y" }}</td><td>{{ reservation.checked_out_on|date:"d.m.Y" }}</td><td>{{ reservation.checked_out_at|date:"H:i" }}</td>
+        
+        <tr tabindex="0" data-search-row data-detail-url="{% url 'room_folio' reservation.pk %}" data-folio-url="{% url 'room_folio' reservation.pk %}"{% if reservation.checked_out_on == today %} data-undo-url="{% url 'undo_checkout' reservation.pk %}"{% elif reservation.search_undo_plan %} data-undo-url="{% url 'undo_room_plan_checkout' reservation.pk reservation.search_undo_plan.pk %}"{% endif %}>
+          <td>{{ reservation.agency|default:"" }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.search_room_numbers|default:reservation.assigned_room_numbers }}</td><td>{{ reservation.assigned_room_types }}</td><td>{{ reservation.search_checkin_date|date:"d.m.Y" }}</td><td>{{ reservation.search_checkout_date|date:"d.m.Y" }}</td><td>{{ reservation.search_checkout_time|date:"H:i" }}</td>
         </tr>
-        {% endwith %}
+        
       {% empty %}<tr><td colspan="8">{% translate "Bu tarihte checkout kaydı bulunamadı." %}</td></tr>{% endfor %}
       </tbody>
     </table>
