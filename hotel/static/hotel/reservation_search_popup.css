@@ -112,3 +112,81 @@ body {
     max-height: none;
   }
 }
+
+
+/* ARRIVALS: keep the two date controls compact instead of stretching them
+   across the entire right side of the action bar. */
+.arrivals-actions {
+  align-items: center;
+}
+.arrival-filters {
+  display: grid !important;
+  grid-template-columns: 76px 170px 66px 170px auto auto;
+  align-items: center;
+  justify-content: end;
+  column-gap: 7px;
+  row-gap: 6px;
+  width: auto;
+  min-width: 0;
+  margin-left: auto;
+}
+.arrival-filters > label {
+  white-space: nowrap;
+  margin: 0;
+}
+.arrival-filters .otelsys-date-input-wrap {
+  display: block;
+  width: 170px !important;
+  min-width: 0;
+  flex: none;
+}
+.arrival-filters .otelsys-date-display {
+  width: 100% !important;
+  min-height: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 9px;
+  border: 1px solid #cbd7e4;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: 13px system-ui;
+}
+.arrival-filters > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.arrival-filters button {
+  min-height: 34px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+@media (max-width: 1050px) {
+  .arrival-filters {
+    grid-template-columns: 76px minmax(120px, 1fr) 66px minmax(120px, 1fr);
+    width: min(100%, 520px);
+  }
+  .arrival-filters > div,
+  .arrival-filters > button {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 760px) {
+  .arrival-filters {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .arrival-filters > label {
+    grid-column: auto;
+  }
+  .arrival-filters .otelsys-date-input-wrap {
+    width: 100% !important;
+  }
+  .arrival-filters > div,
+  .arrival-filters > button {
+    grid-column: 1 / -1;
+  }
+}
