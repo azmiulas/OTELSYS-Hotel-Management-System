@@ -7263,7 +7263,7 @@ def room_folio(request, pk):
 @login_required
 @require_POST
 def cancel_folio_movement(request, pk):
-    """Cancel a payment recorded on the room folio."""
+    """Cancel a payment or a manually entered posting on the room folio."""
     movement_type = request.POST.get("movement_type", "")
     movement_id = request.POST.get("movement_id", "")
     reason = request.POST.get("reason", "")
@@ -7275,7 +7275,10 @@ def cancel_folio_movement(request, pk):
         "other": _("Diğer"),
         "room_change": _("oda değişecek"),
     }
-    if not movement_id.isascii() or not movement_id.isdecimal() or reason not in allowed_reasons:
+    if (
+        not movement_id.isascii() or not movement_id.isdecimal()
+        or reason not in allowed_reasons or movement_type not in {"payment", "manual"}
+    ):
         messages.error(request, _("İptal bilgileri geçersiz. Kayıt silinmedi."))
         return redirect("room_folio", pk=pk)
 
@@ -7283,18 +7286,33 @@ def cancel_folio_movement(request, pk):
         reservation = get_object_or_404(
             Reservation.objects.select_for_update(), pk=pk,
         )
-        if movement_type != "payment":
-            messages.error(request, _("Bu ekrandan yalnızca oda ödemeleri iptal edilebilir."))
-            return redirect("room_folio", pk=pk)
-        movement = get_object_or_404(
-            RoomPayment.objects.select_for_update(),
-            pk=int(movement_id), reservation=reservation,
-        )
-        movement.delete()
+        if movement_type == "payment":
+            movement = get_object_or_404(
+                RoomPayment.objects.select_for_update(),
+                pk=int(movement_id), reservation=reservation,
+            )
+            movement.delete()
+            movement_label = _("Ödeme")
+        else:
+            movement = get_object_or_404(
+                ManualPosting.objects.select_for_update(),
+                pk=int(movement_id), reservation=reservation,
+            )
+            # A posting already transferred to MASTER is referenced by a
+            # protected allocation and must not be removed from its source folio.
+            if movement.folio_transfers.exists():
+                messages.error(
+                    request,
+                    _("MASTER folyoya transfer edilmiş posting iptal edilemez."),
+                )
+                return redirect("room_folio", pk=pk)
+            movement.delete()
+            movement_label = _("Posting")
 
     messages.success(
         request,
-        _("Ödeme kaydı iptal edildi. İptal sebebi: %(reason)s") % {
+        _("%(movement)s kaydı iptal edildi. İptal sebebi: %(reason)s") % {
+            "movement": movement_label,
             "reason": allowed_reasons[reason],
         },
     )
