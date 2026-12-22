@@ -8,8 +8,8 @@
     const text = String(value || "").trim();
     const date = text.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
     if (date) return { numeric: true, value: Number(date[3] + date[2].padStart(2,"0") + date[1].padStart(2,"0")) };
-    const number = text.replace(/\s/g,"").replace(/\\.(?=\d{3}(?:\\D|$))/g,"").replace(",",".");
-    if (number && /^-?\d+(?:\\.\d+)?$/.test(number)) return { numeric: true, value: Number(number) };
+    const number = text.replace(/\s/g,"").replace(/\.(?=\d{3}(?:\D|$))/g,"").replace(",",".");
+    if (number && /^-?\d+(?:\.\d+)?$/.test(number)) return { numeric: true, value: Number(number) };
     return { numeric: false, value: normalize(text) };
   };
   tables.forEach(table => {
