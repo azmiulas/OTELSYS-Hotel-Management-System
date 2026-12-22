@@ -175,6 +175,18 @@ LOCKED_PROJECT_ITEMS = (
         "kartı ve Folyo Detay için kilitlidir; regresyon testleri korunur.",
     ),
     (
+        "Ülke otomatik tamamlama klavye seçimi ve sonraki alana geçiş",
+        "Ülke arama alanına yazılan kod veya isimle eşleşen seçenekler listelenir. "
+        "Aşağı/yukarı ok tuşları seçenekler arasında gezinir. Kullanıcı bir "
+        "seçeneği ok tuşuyla vurguladıktan sonra Tab tuşuna bastığında vurgulanan "
+        "ülke seçilir ve formdaki sonraki boş, etkin alana odaklanılır. Shift+Tab "
+        "geri gezinme davranışını korur. Bu standart misafir bilgi formları ve "
+        "aynı ülke seçici bileşenini kullanan tüm ekranlarda geçerlidir. "
+        "Fareyle seçim ve mobil dokunmatik kullanım da çalışmaya devam eder. "
+        "Bu klavye akışı kullanıcı açıkça izin vermedikçe değiştirilemez; "
+        "regresyon testleri korunur.",
+    ),
+    (
         "Gemini proje checklist başlık hizası",
         "OTELSYS PROJE CHECKLIST başlığı, ekranın veya sohbet panelinin değil, "
         "Gemini yanıt baloncuğunun kendi kullanılabilir iç genişliğine göre "
@@ -199,7 +211,9 @@ LOCKED_UI_CHANGE_POLICY = (
     "ek misafir satırları bu tarihsel değeri hiçbir koşulda değiştiremez. "
     "Satır ekleme/çıkarma sonrasında Rezervasyon > Müşteri ve Folyo Detay "
     "ekranlarının operasyonel satır sayısı birlikte güncellenir ve eşit kalır. "
-    "Yeni özellikler mümkün olduğunca bu alanlardan bağımsız uygulanır. "
+    "Ülke otomatik tamamlama klavye akışı da kilitlidir: ok tuşlarıyla " 
+    "seçenek vurgulama, Tab ile seçimi onaylayıp sonraki boş etkin alana " 
+    "ilerleme ve Shift+Tab ile geri gezinme korunur. "    "Yeni özellikler mümkün olduğunca bu alanlardan bağımsız uygulanır. "
     "Kilitli alanlara dokunabilecek her değişiklikte ilgili regresyon kontrolleri "
     "yapılır. Mavi bilgi penceresinin metin içeriği bu korumanın dışındadır ve "
     "kullanıcı isteğiyle güncellenebilir. Gemini PROJE CHECKLIST başlığı "
