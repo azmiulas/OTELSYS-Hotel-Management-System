@@ -14,6 +14,7 @@
   </style>
   <link rel="stylesheet" href="{% static 'hotel/walk_in_modular.css' %}?v=20261218-1">
 <script src="{% static 'hotel/country_search_select.js' %}?v=20261221-turkiye-fix" defer></script>
+<script src="{% static 'hotel/capital_input.js' %}?v=walkin-integrated-20261222" defer></script>
 </head>
 <body class="walkin-view">
 <main class="walkin-desktop">
@@ -171,7 +172,7 @@
   const documentField=form.querySelector('[name="guest-document_number"]');
   const documentTypeField=form.querySelector('[name="guest-document_type"]');
   const guestFieldNames=["nationality","turkish_identity_number","document_number","document_type","title","last_name","first_name","birth_date","marital_status","gender","residence_address","birthplace","registry_province","registry_district"];
-  let lookupTimer=null, lookupKey="", requestNumber=0, listTimer=null, selectedCustomerId="";
+  let lookupTimer=null, lookupKey="", identityRequestNumber=0, listRequestNumber=0, listTimer=null, selectedCustomerId="", applyingCustomer=false;
   const fieldFor=name=>form.querySelector('[name="guest-'+name+'"]');
   const normalize=value=>String(value||"").replace(/\s+/g,"").trim();
   const visibleFields=()=>[...form.querySelectorAll("input:not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']):not([type='checkbox']):not([type='radio']):not([type='file']),select,textarea")].filter(field=>!field.disabled&&!field.readOnly&&field.tabIndex>=0&&!field.closest("[hidden],[inert],[aria-hidden='true']")&&field.getClientRects().length>0&&getComputedStyle(field).visibility!=="hidden");
@@ -201,6 +202,7 @@
     if(status)status.textContent=message;
   }
   function applyGuestValues(values,id){
+    applyingCustomer=true;
     values=values||{};
     const first=values.first_name||"",last=values.last_name||"";
     if(Object.prototype.hasOwnProperty.call(values,"nationality")){setFieldValue(nationalityField,values.nationality);applyIdentityMode();}
@@ -208,6 +210,7 @@
     if(reservationFirstName)setFieldValue(reservationFirstName,first);
     if(reservationLastName)setFieldValue(reservationLastName,last);
     updateCustomerSelection(id);
+    applyingCustomer=false;
   }
   function renderCustomers(items){
     if(!results||!count)return;
@@ -222,32 +225,32 @@
     }
   }
   async function loadCustomers(query=""){
-    if(!picker)return;const current=++requestNumber;const params=new URLSearchParams();
+    if(!picker)return;const current=++listRequestNumber;const params=new URLSearchParams();
     if(query)params.set("search",query);else params.set("list","1");
     try{const response=await fetch(lookupUrl+"?"+params.toString(),{credentials:"same-origin",headers:{"X-Requested-With":"XMLHttpRequest"}});
       if(!response.ok)throw new Error("Kayıtlı misafirler alınamadı.");
-      const payload=await response.json();if(current!==requestNumber)return;renderCustomers(payload.results||[]);
-    }catch(error){if(current!==requestNumber)return;results?.replaceChildren();if(results){const empty=document.createElement("div");empty.className="walkin-registered-empty";empty.textContent=error.message;results.append(empty);}if(count)count.textContent="—";}
+      const payload=await response.json();if(current!==listRequestNumber)return;renderCustomers(payload.results||[]);
+    }catch(error){if(current!==listRequestNumber)return;results?.replaceChildren();if(results){const empty=document.createElement("div");empty.className="walkin-registered-empty";empty.textContent=error.message;results.append(empty);}if(count)count.textContent="—";}
   }
   async function lookupExistingCustomer(){
     const tc=normalize(tcField?.value),doc=normalize(documentField?.value),country=String(nationalityField?.value||"").trim().toUpperCase();
     const tcReady=/^\d{11}$/.test(tc),docReady=doc.length>=3;if(!tcReady&&!docReady)return;
     const key=tcReady?"TC|"+tc:"DOC|"+doc.toLocaleUpperCase("tr-TR");if(key===lookupKey)return;lookupKey=key;
-    const request=++requestNumber,params=new URLSearchParams();
+    const request=++identityRequestNumber,params=new URLSearchParams();
     if(tcReady)params.set("tc",tc);else{params.set("document_number",doc);if(documentTypeField?.value)params.set("document_type",documentTypeField.value);if(country)params.set("nationality",country);}
     try{
       const response=await fetch(lookupUrl+"?"+params.toString(),{credentials:"same-origin",headers:{"X-Requested-With":"XMLHttpRequest"}});
       if(!response.ok)throw new Error("Kimlik sorgusu başarısız oldu.");
       const result=await response.json();
-      if(request!==requestNumber||normalize(tcField?.value)!==tc||normalize(documentField?.value)!==doc||String(nationalityField?.value||"").trim().toUpperCase()!==country)return;
+      if(request!==identityRequestNumber||normalize(tcField?.value)!==tc||normalize(documentField?.value)!==doc||String(nationalityField?.value||"").trim().toUpperCase()!==country)return;
       if(!result.found){updateCustomerSelection("");showIdentityMessage("Kayıtlı misafir bulunamadı.");return;}
       applyGuestValues(result.values||{},result.customer_id||"");showIdentityMessage("Kayıtlı misafir bilgileri getirildi.");
     }catch(error){lookupKey="";showIdentityMessage(error.message||"Kimlik sorgusu yapılamadı.");console.error("Walk-in misafir kimlik araması başarısız",error);}
   }
-  function scheduleIdentityLookup(){clearTimeout(lookupTimer);updateCustomerSelection("");lookupKey="";lookupTimer=setTimeout(lookupExistingCustomer,350);}
+  function scheduleIdentityLookup(){if(applyingCustomer)return;clearTimeout(lookupTimer);identityRequestNumber++;updateCustomerSelection("");lookupKey="";lookupTimer=setTimeout(lookupExistingCustomer,350);}
   tcField?.addEventListener("input",scheduleIdentityLookup);
   documentField?.addEventListener("input",scheduleIdentityLookup);
-  nationalityField?.addEventListener("change",()=>{lookupKey="";applyIdentityMode();scheduleIdentityLookup();});
+  nationalityField?.addEventListener("change",()=>{if(applyingCustomer)return;lookupKey="";applyIdentityMode();scheduleIdentityLookup();});
   search?.addEventListener("input",()=>{clearTimeout(listTimer);listTimer=setTimeout(()=>loadCustomers(search.value.trim()),180);});
   form.querySelectorAll("input,select,textarea").forEach(field=>{if(!field.disabled&&field.type!=="hidden"&&!field.readOnly)field.setAttribute("enterkeyhint","next");});
   form.addEventListener("keydown",event=>{
@@ -260,7 +263,7 @@
     event.preventDefault();fields[nextIndex].focus();
     if(fields[nextIndex] instanceof HTMLInputElement&&/^(text|search|tel|number)$/i.test(fields[nextIndex].type))fields[nextIndex].select();
   },true);
-  for(const name of ["first_name","last_name"])fieldFor(name)?.addEventListener("input",()=>{if(selectedCustomerId)updateCustomerSelection("");});
+  for(const name of ["first_name","last_name"])fieldFor(name)?.addEventListener("input",()=>{if(!applyingCustomer&&selectedCustomerId)updateCustomerSelection("");});
   applyIdentityMode();if(picker)loadCustomers();
 
   const walkinName=reservationFirstName;
