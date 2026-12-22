@@ -1139,7 +1139,9 @@ class OptionalPrefilledGuestForm(GuestForm):
         return super().has_changed()
 
 
-def guest_formset(reservation, data=None, prefix="form", allow_empty=False):
+def guest_formset(
+    reservation, data=None, prefix="form", allow_empty=False, prefill_reservation_holder=False,
+):
     remaining = reservation.guest_count
     if reservation.status == Reservation.Status.CHECKED_IN:
         remaining -= reservation.guests.count()
@@ -1150,8 +1152,11 @@ def guest_formset(reservation, data=None, prefix="form", allow_empty=False):
         max_num=MAX_GUESTS_PER_CHECK_IN, validate_max=True,
     )
     initial = None
-    if reservation.status == Reservation.Status.RESERVED:
-        initial = [{"first_name": reservation.guest_first_name, "last_name": reservation.guest_last_name}]
+    if reservation.status == Reservation.Status.RESERVED or prefill_reservation_holder:
+        initial = [{
+            "first_name": reservation.guest_first_name,
+            "last_name": reservation.guest_last_name,
+        }]
     formset = formset_class(data=data, initial=initial, prefix=prefix)
     if allow_empty and formset.forms:
         formset.forms[0].empty_permitted = True
