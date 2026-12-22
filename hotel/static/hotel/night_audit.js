@@ -22,7 +22,53 @@
     });
     if (generalToolbar) generalToolbar.hidden = tab.dataset.auditTab === "problems";
     selectedRow = null;
-    updateActions();
+  
+  // Spreadsheet-like sorting and drag-to-resize for the final pricing review.
+  workspace.querySelectorAll("[data-audit-spreadsheet]").forEach(table => {
+    const headers = [...table.querySelectorAll("thead th")];
+    headers.forEach((th, index) => {
+      th.style.position = "sticky";
+      const grip = document.createElement("span");
+      grip.className = "audit-col-resize";
+      grip.setAttribute("aria-hidden", "true");
+      th.appendChild(grip);
+      th.addEventListener("click", event => {
+        if (event.target === grip) return;
+        const body = table.tBodies[0];
+        const rows = [...body.rows].filter(row => row.cells.length === headers.length);
+        const ascending = th.dataset.sortDirection !== "asc";
+        rows.sort((a,b) => {
+          const av = a.cells[index].querySelector("input")?.value ?? a.cells[index].textContent.trim();
+          const bv = b.cells[index].querySelector("input")?.value ?? b.cells[index].textContent.trim();
+          const an = Number(av.replace(",", ".")), bn = Number(bv.replace(",", "."));
+          return Number.isFinite(an) && Number.isFinite(bn) && av !== "" && bv !== ""
+            ? (ascending ? an-bn : bn-an)
+            : (ascending ? av.localeCompare(bv,"tr") : bv.localeCompare(av,"tr"));
+        });
+        rows.forEach(row => body.appendChild(row));
+        headers.forEach(header => delete header.dataset.sortDirection);
+        th.dataset.sortDirection = ascending ? "asc" : "desc";
+      });
+      grip.addEventListener("mousedown", event => {
+        event.preventDefault(); event.stopPropagation();
+        const startX = event.clientX, startWidth = th.getBoundingClientRect().width;
+        const move = moveEvent => {
+          const width = Math.max(48, startWidth + moveEvent.clientX - startX);
+          const col = table.querySelectorAll("colgroup col")[index];
+          if (col) col.style.width = width + "px";
+          th.style.width = width + "px";
+        };
+        const up = () => {
+          document.removeEventListener("mousemove", move);
+          document.removeEventListener("mouseup", up);
+        };
+        document.addEventListener("mousemove", move);
+        document.addEventListener("mouseup", up);
+      });
+    });
+  });
+
+  updateActions();
   }
 
   function updateActions() {
