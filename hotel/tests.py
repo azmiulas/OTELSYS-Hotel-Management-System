@@ -6273,7 +6273,7 @@ class ReservationWorkflowTests(TestCase):
         screen = self.client.get(screen_url)
         self.assertContains(
             screen,
-            f'data-save-action="{reverse("reservation_edit", args=[reservation.pk])}?close_on_save=1"',
+            f'data-save-action="{reverse("reservation_edit", args=[reservation.pk])}?close_on_save=1&amp;return_to=folio"',
         )
 
         payload = {
@@ -6297,13 +6297,14 @@ class ReservationWorkflowTests(TestCase):
             "booking_status": "guaranteed",
         }
         response = self.client.post(
-            f'{reverse("reservation_edit", args=[reservation.pk])}?close_on_save=1',
+            f'{reverse("reservation_edit", args=[reservation.pk])}?close_on_save=1&return_to=folio',
             payload,
         )
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "hotel/reservation_saved.html")
         self.assertTrue(response.context["close_window"])
+        self.assertEqual(response.context["return_url"], reverse("room_folio", args=[reservation.pk]))
         self.assertContains(response, "Rezervasyon kaydedildi.")
         reservation.refresh_from_db()
         self.assertEqual(
