@@ -503,6 +503,11 @@ def _room_daily_price_rows(reservation):
     incomplete = False
     for room_plan in plans:
         source = mapping.get(room_plan.pk) or room_plan.room_type_plan
+        # Older single-room reservations may have a room-type price plan but
+        # no direct room-plan relation. In that unambiguous case use the sole
+        # reservation price plan instead of losing its nightly price.
+        if source is None and len(type_plans) == 1 and len(plans) == 1:
+            source = type_plans[0]
         rates = {
             rate.service_date: rate for rate in source.nightly_rates.all()
         } if source else legacy_rates
@@ -515,7 +520,14 @@ def _room_daily_price_rows(reservation):
             # Daily rates override the plan price when present. If a night has
             # no explicit override, use the saved room-plan/reservation nightly
             # price so the reservation total remains calculable.
-            fallback_price = source.price if source else reservation.price
+            plan_price = source.price if source else None
+            # A blank/zero legacy room-type price must not hide a valid parent
+            # reservation price. Preserve an intentional free rate when set.
+            fallback_price = (
+                plan_price if plan_price is not None and plan_price > 0
+                else reservation.price if reservation.price is not None
+                else plan_price
+            )
             missing_daily_rate = bool(
                 source and source.daily_rate_enabled and rate is None
                 and fallback_price is None
