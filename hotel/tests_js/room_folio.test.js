@@ -91,7 +91,7 @@ test("room-scoped folio excludes checked-out guests from the active guest list",
   const start = views.indexOf("def room_folio(request, pk):");
   const end = views.indexOf("\n@login_required", start);
   const handler = views.slice(start, end);
-  assert.match(handler, /reservation_id=reservation\.pk,[\s\S]*?room_id=selected_room\.pk,[\s\S]*?checked_out_at__isnull=True/);
+  assert.match(handler, /reservation_id=reservation\.pk,[\s\S]*?Q\(room_id=selected_room\.pk\)[\s\S]*?checked_out_at__isnull=True/);
 });
 
 test("reservation guest history is rendered as a locked dark-red row", () => {
