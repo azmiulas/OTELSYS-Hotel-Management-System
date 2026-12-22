@@ -33,6 +33,13 @@
             window.location.assign(roomsUrl);
           }
         }, 900);
+      } else if ({{ close_window|yesno:"true,false" }}) {
+        // Reservation screens opened in their own tab should close after a
+        // confirmed save. If the browser blocks script-close, return to rooms.
+        window.close();
+        window.setTimeout(() => {
+          if (!window.closed) window.location.replace(roomsUrl);
+        }, 150);
       } else {
         window.location.replace(roomsUrl);
       }
