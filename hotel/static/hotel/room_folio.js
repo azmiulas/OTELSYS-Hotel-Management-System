@@ -127,6 +127,11 @@ folioMenus.forEach((menu) => {
 const guestRows = document.querySelector(".guest-table tbody");
 const customerCheckoutForm = document.querySelector("[data-customer-checkout-form]");
 const customerCheckoutDialog = document.querySelector("[data-customer-checkout-confirm]");
+// Never leave a stale native confirmation dialog visible after page restore/navigation.
+if (customerCheckoutDialog?.open) customerCheckoutDialog.close();
+window.addEventListener("pageshow", () => {
+  if (customerCheckoutDialog?.open) customerCheckoutDialog.close();
+});
 if (customerCheckoutForm && customerCheckoutDialog) {
   const guestName = customerCheckoutDialog.querySelector("[data-customer-checkout-name]");
   customerCheckoutForm.addEventListener("submit", (event) => {
