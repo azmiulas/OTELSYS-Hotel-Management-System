@@ -11,15 +11,20 @@
   <div class="audit-toolbar" role="toolbar" aria-label="{% translate 'Gün sonu işlemleri' %}">
     {% if stage == "review" %}
     <button class="audit-tool-button audit-tool-primary" type="submit" form="audit-review-form">{% translate "Gün Sonunu Tamamla" %}</button>
+    <a class="audit-tool-button" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
     {% else %}
+    <div class="audit-metric-strip" aria-label="{% translate 'Gün sonu göstergeleri' %}">
+      <div class="audit-metric-card audit-metric-missing"><span class="audit-metric-icon" aria-hidden="true">♙</span><span class="audit-metric-copy"><small>{% translate "Gelmeyenler" %}</small><strong>{{ missing_rows|length }}</strong></span></div>
+      <div class="audit-metric-card audit-metric-departures"><span class="audit-metric-icon" aria-hidden="true">⇥</span><span class="audit-metric-copy"><small>{% translate "Checkout Olacaklar" %}</small><strong>{{ departure_rows|length }}</strong></span></div>
+      <div class="audit-metric-card audit-metric-problems"><span class="audit-metric-icon" aria-hidden="true">▤</span><span class="audit-metric-copy"><small>{% translate "Sorunlu Folyolar" %}</small><strong>{{ problem_count }}</strong></span></div>
+      <div class="audit-metric-card audit-metric-rates"><span class="audit-metric-icon" aria-hidden="true">₺</span><span class="audit-metric-copy"><small>{% translate "Basılacak Fiyatlar" %}</small><strong>{{ snapshot.postings|length }}</strong></span></div>
+      <div class="audit-metric-card audit-metric-printed"><span class="audit-metric-icon" aria-hidden="true">✓</span><span class="audit-metric-copy"><small>{% translate "Basılmış Fiyat" %}</small><strong>{{ printed_rows|length }}</strong></span></div>
+    </div>
     <form method="post" class="audit-start-form">
       {% csrf_token %}
-      <button class="audit-tool-button audit-tool-primary" name="action" value="start" {% if snapshot.missing or snapshot.departures or snapshot.problems %}disabled{% endif %}>{% translate "Audit Başlat" %}</button>
+      <button class="audit-tool-button audit-tool-primary" name="action" value="start" {% if snapshot.missing or snapshot.departures or snapshot.problems %}disabled{% endif %}><span aria-hidden="true">▶</span> {% translate "Audit Başlat" %}</button>
     </form>
     {% endif %}
-    <span class="audit-toolbar-spacer"></span>
-    <button type="button" class="audit-tool-button" disabled>{% translate "Not" %}</button>
-    <a class="audit-tool-button" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
   </div>
 
   {% if stage == "review" %}
