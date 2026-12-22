@@ -112,7 +112,7 @@
   }
 
   function normalizedCompactBirthDate(value) {
-    const digits = String(value || "").replace(/\\D/g, "");
+    const digits = String(value || "").replace(/\D/g, "");
     if (digits.length !== 8) return null;
     const day = Number(digits.slice(0, 2));
     const month = Number(digits.slice(2, 4));
@@ -137,7 +137,7 @@
       birthDateField.setCustomValidity("");
       return true;
     }
-    const digits = value.replace(/\\D/g, "");
+    const digits = value.replace(/\D/g, "");
     if (digits.length === 8) {
       birthDateField.setCustomValidity("Geçerli bir doğum tarihi girin. Örnek: 01011990");
       birthDateField.reportValidity();
@@ -148,7 +148,7 @@
   }
 
   birthDateField?.addEventListener("input", () => {
-    const digits = birthDateField.value.replace(/\\D/g, "");
+    const digits = birthDateField.value.replace(/\D/g, "");
     if (digits.length === 8) {
       const normalized = normalizedCompactBirthDate(digits);
       if (normalized) {
