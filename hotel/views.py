@@ -1426,7 +1426,9 @@ def rooms_dashboard(request):
     rooms = list(Room.objects.all())
     reservations = list(
         Reservation.objects.filter(
-            Q(room__isnull=False) | Q(additional_room_assignments__isnull=False),
+            Q(room__isnull=False)
+            | Q(additional_room_assignments__isnull=False)
+            | Q(room_plans__room__isnull=False),
         ).filter(
             Q(status__in=[Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN])
             | Q(status=Reservation.Status.CHECKED_OUT, checked_in_on=business_day.date)
@@ -1447,10 +1449,23 @@ def rooms_dashboard(request):
         room_guests_by_room[guest.room_id].append(guest)
     reservations_by_room = defaultdict(list)
     for reservation in reservations:
+        # ReservationRoomPlan is an authoritative room assignment source.
+        # Include its rooms even when the legacy Reservation.room field is empty.
+        assigned_room_ids = set()
         if reservation.room_id:
-            reservations_by_room[reservation.room_id].append(reservation)
-        for assignment in reservation.additional_room_assignments.all():
-            reservations_by_room[assignment.room_id].append(reservation)
+            assigned_room_ids.add(reservation.room_id)
+        assigned_room_ids.update(
+            assignment.room_id
+            for assignment in reservation.additional_room_assignments.all()
+            if assignment.room_id
+        )
+        assigned_room_ids.update(
+            plan.room_id
+            for plan in reservation.room_plans.all()
+            if plan.room_id
+        )
+        for assigned_room_id in assigned_room_ids:
+            reservations_by_room[assigned_room_id].append(reservation)
     active_ooo_by_room = {
         order.room_id: order
         for order in WorkOrder.objects.filter(
@@ -8015,7 +8030,10 @@ def _has_individual_stays(reservation):
 
 
 def _sync_reservation_status(reservation, plans, day):
-    statuses = {plan.status for plan in plans}
+    # A NULL plan status inherits its reservation/sibling state. Aggregate from
+    # effective statuses so an implicit RESERVED/CHECKED_IN plan is never
+    # mistaken for CHECKED_OUT merely because its explicit status is NULL.
+    statuses = {plan.effective_status for plan in plans}
     if Reservation.Status.CHECKED_IN in statuses:
         reservation.status = Reservation.Status.CHECKED_IN
     elif Reservation.Status.RESERVED in statuses:
@@ -8984,31 +9002,39 @@ def cancel_room_check_in(request, pk):
         )
         if cancellation_error:
             messages.error(request, cancellation_error)
-        elif reservation.room_id is None:
-            messages.error(request, _("Rezervasyona atanmış oda bulunamadı."))
         else:
-            room_ids = [room.pk for room in reservation.assigned_rooms]
-            list(Room.objects.select_for_update().filter(pk__in=room_ids).order_by("pk"))
-            reservation.guests.all().delete()
-            if has_individual_stays:
-                plans = list(
-                    reservation.room_plans.select_for_update(of=("self",))
-                    .select_related("room").order_by("position")
-                )
-                for plan in plans:
-                    if plan.status == Reservation.Status.CHECKED_IN:
-                        plan.status = Reservation.Status.RESERVED
-                        plan.checked_in_on = None
-                        plan.checked_out_on = None
-                        plan.checked_out_at = None
-                        plan.save(update_fields=["status", "checked_in_on", "checked_out_on", "checked_out_at"])
-                for room in Room.objects.select_for_update().filter(
-                    pk__in=[plan.room_id for plan in plans if plan.room_id]
-                ).order_by("pk"):
-                    room.housekeeping_status = Room.HousekeepingStatus.DIRTY
-                    room.housekeeping_updated_at = timezone.now()
-                    room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
-                _sync_reservation_status(reservation, plans, day)
+            plans = list(
+                reservation.room_plans.select_for_update(of=("self",))
+                .select_related("room").order_by("position")
+            )
+            room_ids = {reservation.room_id} if reservation.room_id else set()
+            room_ids.update(
+                reservation.additional_room_assignments.values_list("room_id", flat=True)
+            )
+            room_ids.update(plan.room_id for plan in plans if plan.room_id)
+            if not room_ids:
+                messages.error(request, _("Rezervasyona atanmış oda bulunamadı."))
+            else:
+                list(Room.objects.select_for_update().filter(pk__in=room_ids).order_by("pk"))
+                reservation.guests.all().delete()
+                if has_individual_stays:
+                    for plan in plans:
+                        # A NULL plan status inherits the parent's CHECKED_IN state.
+                        # Compare effective_status before changing the aggregate,
+                        # then explicitly restore that plan to RESERVED.
+                        if plan.effective_status == Reservation.Status.CHECKED_IN:
+                            plan.status = Reservation.Status.RESERVED
+                            plan.checked_in_on = None
+                            plan.checked_out_on = None
+                            plan.checked_out_at = None
+                            plan.save(update_fields=["status", "checked_in_on", "checked_out_on", "checked_out_at"])
+                    for room in Room.objects.select_for_update().filter(
+                        pk__in=[plan.room_id for plan in plans if plan.room_id]
+                    ).order_by("pk"):
+                        room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                        room.housekeeping_updated_at = timezone.now()
+                        room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+                    _sync_reservation_status(reservation, plans, day)
             else:
                 reservation.status = Reservation.Status.RESERVED
                 reservation.checked_in_on = None
