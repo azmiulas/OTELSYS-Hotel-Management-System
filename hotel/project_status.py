@@ -120,7 +120,12 @@ LOCKED_PROJECT_ITEMS = (
         "ilk rezervasyon sayısı her durumda 2 kalır. Folyo Detay operasyonel "
         "misafir satırlarını gösterir; çıkış yapmış dolu misafir satırları "
         "Rezervasyon ekranında geçmiş kaydı olarak kırmızı gösterilir, boş "
-        "satırlar tamamlanmış misafir gibi işaretlenmez.",
+        "satırlar tamamlanmış misafir gibi işaretlenmez. Kırmızı geçmiş satırında "
+        "Check-in ve Check-out tarihleri beyaz/disabled tarih kutuları olarak "
+        "gösterilmez; aynı sütunlarda okunur GG.AA.YYYY metni olarak kalır. "
+        "Check-out metni önce Guest.check_out_date, bu alan boşsa Guest.checked_out_at "
+        "tarihinden üretilir. Tarihler salt okunur kalır; geçmiş kaydın diğer "
+        "işlemleri ve kırmızı görünümü değişmez.",
     ),
     (
         "Rezervasyon > Müşteri sekmesi misafir tablosu",
