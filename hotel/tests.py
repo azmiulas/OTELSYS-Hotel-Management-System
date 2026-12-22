@@ -6285,6 +6285,53 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.checked_in_on, self.today)
         self.assertEqual(reservation.guests.count(), 0)
 
+    def test_walk_in_lists_searches_and_reuses_registered_customer(self):
+        customer = Customer.objects.create(
+            first_name="ADA", last_name="YILMAZ", nationality="DEU",
+            document_number="WALKIN-PASS-42", document_type="Pasaport",
+            title="Bay", birth_date=date(1990, 1, 1),
+            marital_status="Bekar", gender="Erkek",
+            residence_address="Berlin", birthplace="Berlin",
+        )
+        walkin_url = f'{reverse("reservation_create")}?room={self.room.pk}&modal=1'
+        page = self.client.get(walkin_url)
+        self.assertContains(page, 'data-walkin-customer-picker')
+        self.assertContains(page, 'data-walkin-customer-search')
+
+        listed = self.client.get(reverse("customer_identity_lookup"), {"list": "1"})
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(listed.json()["results"][0]["customer_id"], customer.pk)
+        searched = self.client.get(
+            reverse("customer_identity_lookup"), {"search": "ada yilmaz"},
+        )
+        self.assertEqual(
+            [row["customer_id"] for row in searched.json()["results"]],
+            [customer.pk],
+        )
+
+        guest_values = self.guest_data(
+            nationality="DEU", document_number="WALKIN-PASS-42",
+            first_name="ADA", last_name="YILMAZ",
+        )
+        payload = {
+            "guest_first_name": "ADA", "guest_last_name": "YILMAZ",
+            "room": self.room.pk, "room_type": self.room.room_type,
+            "room_count": "1", "guest_count": "1", "children_count": "0",
+            "price": "120", "currency": "TRY",
+            "check_in": self.business_date.isoformat(),
+            "check_out": (self.business_date + timedelta(days=1)).isoformat(),
+            "guest_customer_id": str(customer.pk),
+            **{f"guest-{key}": value for key, value in guest_values.items()},
+        }
+        saved = self.client.post(walkin_url, payload)
+        self.assertContains(saved, "data-walk-in-saved")
+        reservation = Reservation.objects.get()
+        guest = reservation.guests.get()
+        self.assertEqual(guest.customer_id, customer.pk)
+        self.assertEqual((guest.first_name, guest.last_name), ("ADA", "YILMAZ"))
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(reservation.room_plans.get().status, Reservation.Status.CHECKED_IN)
+
     def test_walk_in_quick_confirm_checks_in_with_walkin_default_without_guest_details(self):
         url = f'{reverse("reservation_create")}?room={self.room.pk}&modal=1'
         opened = self.client.get(url)

@@ -8482,6 +8482,47 @@ def customer_photo(request, pk):
 @login_required
 @require_GET
 def customer_identity_lookup(request):
+    search_term = (request.GET.get("search") or "").strip()
+    if request.GET.get("list") == "1" or search_term:
+        customers = Customer.objects.all()
+        if search_term:
+            for token in search_term.split()[:5]:
+                customers = customers.filter(
+                    Q(first_name__icontains=token)
+                    | Q(last_name__icontains=token)
+                    | Q(turkish_identity_number__icontains=token)
+                    | Q(document_number__icontains=token)
+                    | Q(phone__icontains=token)
+                    | Q(email__icontains=token)
+                    | Q(nationality__icontains=token)
+                )
+            customers = customers.order_by("last_name", "first_name", "pk")
+        else:
+            customers = customers.order_by("-pk")
+        results = []
+        for customer in customers[:30]:
+            values = {}
+            for field_name in (
+                "first_name", "last_name", "turkish_identity_number", "document_number",
+                "document_type", "nationality", "title", "birth_date", "marital_status",
+                "gender", "residence_address", "birthplace", "registry_province",
+                "registry_district",
+            ):
+                value = getattr(customer, field_name, "")
+                values[field_name] = value.isoformat() if hasattr(value, "isoformat") else value
+            results.append({
+                "customer_id": customer.pk,
+                "name": f"{customer.first_name} {customer.last_name}".strip(),
+                "summary": " · ".join(
+                    value for value in (
+                        customer.nationality,
+                        customer.document_number or customer.turkish_identity_number,
+                    ) if value
+                ),
+                "values": values,
+            })
+        return JsonResponse({"results": results})
+
     identity_number = (request.GET.get("tc") or "").strip()
     document_number = (request.GET.get("document_number") or "").strip()
     document_type = (request.GET.get("document_type") or "").strip()

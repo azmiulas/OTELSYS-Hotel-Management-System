@@ -63,6 +63,16 @@
           </div>
         </div>
       </div>
+      <section class="walkin-registered-customers" data-walkin-customer-picker aria-label="Kayıtlı misafirler">
+        <div class="walkin-registered-heading">
+          <strong>Kayıtlı Misafirler</strong>
+          <span data-walkin-customer-count>Yükleniyor…</span>
+        </div>
+        <input type="search" data-walkin-customer-search placeholder="Ad, soyad, T.C. veya pasaport no ile ara" autocomplete="off" aria-label="Kayıtlı misafir ara">
+        <div class="walkin-registered-results" data-walkin-customer-results role="listbox" aria-label="Kayıtlı misafir sonuçları">
+          <div class="walkin-registered-empty">Kayıtlı misafirler yükleniyor…</div>
+        </div>
+      </section>
       <div class="walkin-guest-area">
         <div class="walkin-guest-heading"><span>✎</span><strong>Detay Gir</strong></div>
         {% if guest_form.errors %}<div class="walkin-errors">{{ guest_form.errors }}</div>{% endif %}
@@ -404,5 +414,121 @@
 })();
 </script>
 
+<script>
+(() => {
+  "use strict";
+  const form = document.getElementById("walkin-form");
+  const picker = document.querySelector("[data-walkin-customer-picker]");
+  if (!form || !picker) return;
+  const search = picker.querySelector("[data-walkin-customer-search]");
+  const results = picker.querySelector("[data-walkin-customer-results]");
+  const count = picker.querySelector("[data-walkin-customer-count]");
+  const customerId = form.querySelector("#walkin-customer-id");
+  const lookupUrl = "{% url 'customer_identity_lookup' %}";
+  let timer = null;
+  let requestNumber = 0;
+
+  function setGuestField(name, value) {
+    const field = form.querySelector('[name="guest-' + name + '"]');
+    if (!field || field.type === "file") return;
+    field.value = value == null ? "" : String(value);
+    field.dispatchEvent(new Event("change", {bubbles: true}));
+  }
+
+  function chooseCustomer(customer) {
+    const values = customer.values || {};
+    const firstName = values.first_name || "";
+    const lastName = values.last_name || "";
+    // Set nationality first so the identity-mode handler can prepare the
+    // document controls; then restore the selected customer's exact values.
+    setGuestField("nationality", values.nationality || "");
+    for (const name of [
+      "turkish_identity_number", "document_number", "document_type", "title",
+      "last_name", "first_name", "birth_date", "marital_status", "gender",
+      "residence_address", "birthplace", "registry_province", "registry_district"
+    ]) setGuestField(name, values[name] || "");
+    const reservationFirstName = form.querySelector('[name="guest_first_name"]');
+    const reservationLastName = form.querySelector('[name="guest_last_name"]');
+    if (reservationFirstName) reservationFirstName.value = firstName;
+    if (reservationLastName) reservationLastName.value = lastName;
+    if (customerId) customerId.value = String(customer.customer_id || "");
+    results.querySelectorAll("[data-walkin-customer]").forEach(button => {
+      button.classList.toggle("is-selected", button.dataset.customerId === String(customer.customer_id));
+      button.setAttribute("aria-selected", button.dataset.customerId === String(customer.customer_id) ? "true" : "false");
+    });
+  }
+
+  function render(items) {
+    results.replaceChildren();
+    count.textContent = items.length + " kayıt";
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "walkin-registered-empty";
+      empty.textContent = "Eşleşen kayıtlı misafir bulunamadı.";
+      results.append(empty);
+      return;
+    }
+    items.forEach(customer => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "walkin-registered-customer";
+      button.dataset.walkinCustomer = "";
+      button.dataset.customerId = String(customer.customer_id);
+      button.setAttribute("role", "option");
+      button.setAttribute("aria-selected", "false");
+      const name = document.createElement("strong");
+      name.textContent = customer.name || "İsimsiz misafir";
+      const detail = document.createElement("span");
+      detail.textContent = customer.summary || "Ek kimlik bilgisi yok";
+      button.append(name, detail);
+      button.addEventListener("click", () => chooseCustomer(customer));
+      results.append(button);
+    });
+  }
+
+  async function loadCustomers(query = "") {
+    const currentRequest = ++requestNumber;
+    const params = new URLSearchParams();
+    if (query) params.set("search", query);
+    else params.set("list", "1");
+    try {
+      const response = await fetch(lookupUrl + "?" + params.toString(), {
+        credentials: "same-origin",
+        headers: {"X-Requested-With": "XMLHttpRequest"}
+      });
+      if (!response.ok) throw new Error("Kayıtlı misafirler alınamadı.");
+      const payload = await response.json();
+      if (currentRequest !== requestNumber) return;
+      render(payload.results || []);
+    } catch (error) {
+      if (currentRequest !== requestNumber) return;
+      results.replaceChildren();
+      const empty = document.createElement("div");
+      empty.className = "walkin-registered-empty";
+      empty.textContent = error.message;
+      results.append(empty);
+      count.textContent = "—";
+    }
+  }
+
+  search?.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => loadCustomers(search.value.trim()), 180);
+  });
+  loadCustomers();
+})();
+</script>
+<style>
+.walkin-registered-customers{margin:8px 12px 10px;padding:9px 11px;border:1px solid #a9bfd3;border-radius:7px;background:#f7fbff;color:#20364b}
+.walkin-registered-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;font-size:12px}
+.walkin-registered-heading span{color:#61778d;font-weight:600}
+.walkin-registered-customers>input{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #b8c8d8;border-radius:5px;background:#fff;font:12px Tahoma,Arial,sans-serif}
+.walkin-registered-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:5px;margin-top:7px;max-height:116px;overflow:auto}
+.walkin-registered-customer{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:6px 8px;border:1px solid #d2deea;border-radius:5px;background:#fff;color:#20364b;text-align:left;cursor:pointer}
+.walkin-registered-customer strong,.walkin-registered-customer span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.walkin-registered-customer span{color:#687d91}
+.walkin-registered-customer:hover,.walkin-registered-customer.is-selected{border-color:#4b83b8;background:#eaf3fc}
+.walkin-registered-empty{padding:8px;color:#687d91;font-size:11px}
+</style>
 </body>
 </html>
