@@ -1857,36 +1857,39 @@ def reservation_search_popup(request):
     departure_form = None
     show_guests = False
     if tab == "arrivals":
-        # On first opening, show the complete reservation register.
-        # Date-range filtering is opt-in by changing dates and pressing Göster.
-        initial = {"start": day, "end": day, "all_reservations": True}
+        # Gelecekler is always an arrival-date report. On first opening,
+        # show arrivals for the current business date; users can select one day
+        # or a range to retrieve historical/future arrivals.
+        initial = {"start": day, "end": day, "all_reservations": False}
         arrival_form = ArrivalSearchForm(
             request.GET if "start" in request.GET or "end" in request.GET else None,
             initial=initial,
         )
         if arrival_form.is_bound:
-            if arrival_form.is_valid():
-                data = arrival_form.cleaned_data
+            data = arrival_form.cleaned_data if arrival_form.is_valid() else None
+            if data:
                 show_guests = data["show_guests"]
-                # A selected date range is a historical arrival report:
-                # include every non-cancelled reservation whose planned check-in
-                # falls in the range, regardless of its current lifecycle status.
-                # The unfiltered default tab below remains today's operational arrivals.
-                arrival_filter = Q() if data["all_reservations"] else Q(
-                    status__in=[
+                # The date condition is never bypassed. "Tüm Rezervasyonlar"
+                # includes cancelled records too, but still only for this arrival date range.
+                arrival_filter = Q(check_in__range=(data["start"], data["end"]))
+                if not data["all_reservations"]:
+                    arrival_filter &= Q(status__in=[
                         Reservation.Status.RESERVED,
                         Reservation.Status.CHECKED_IN,
                         Reservation.Status.CHECKED_OUT,
-                    ],
-                    check_in__range=(data["start"], data["end"]),
-                )
+                    ])
                 queryset = Reservation.objects.filter(arrival_filter)
             else:
                 queryset = Reservation.objects.none()
         else:
-            # Default Gelecekler view is the full reservation register, not only
-            # arrivals scheduled for the current business date.
-            queryset = Reservation.objects.all()
+            queryset = Reservation.objects.filter(
+                check_in=day,
+                status__in=[
+                    Reservation.Status.RESERVED,
+                    Reservation.Status.CHECKED_IN,
+                    Reservation.Status.CHECKED_OUT,
+                ],
+            )
         queryset = queryset.prefetch_related("nightly_rates")
         if show_guests:
             queryset = queryset.prefetch_related("guests")
