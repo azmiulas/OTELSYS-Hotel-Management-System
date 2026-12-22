@@ -26,3 +26,10 @@ test("country autocomplete filters by English country names and ISO alpha-3 alia
   assert.match(source, /searchAliases\(o\)\.some/);
   assert.match(source, /PK:PAK/);
 });
+
+test("Tab confirms the highlighted country and advances to the next empty enabled field", () => {
+  assert.match(source, /e\.key==="Tab"&&!e\.shiftKey&&!menu\.hidden&&active>=0&&shown\[active\]/);
+  assert.match(source, /choose\(shown\[active\]\);if\(focusNextEmptyField\(\)\)e\.preventDefault\(\)/);
+  assert.match(source, /const focusNextEmptyField=\(\)=>/);
+  assert.match(source, /ordered\.find\(el=>!String\(el\.value\|\|""\)\.trim\(\)\)/);
+});
