@@ -1440,6 +1440,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(page, 'data-reservation-tab="customers"')
         self.assertNotContains(page, 'data-reservation-tab="customers" disabled')
         self.assertContains(page, 'data-room-plan-distribution-form')
+        self.assertContains(page, reverse("registration_card_room", args=[reservation.pk, self.room.pk]))
+        self.assertContains(page, reverse("registration_card_room", args=[reservation.pk, second_room.pk]))
 
         invalid_sum = self.client.post(url, {
             "action": "save_room_distribution",
