@@ -188,8 +188,10 @@
     // In-house check-in dates are disabled in the room row and must not
     // become editable after the custom picker replaces the native control.
     display.disabled = input.disabled;
-    display.readOnly = input.readOnly;
-    if (display.disabled || display.readOnly) display.setAttribute("aria-disabled", "true");
+    // The visible field is always calendar-only; the hidden source field may remain editable internally.
+    display.readOnly = true;
+    if (display.disabled) display.setAttribute("aria-disabled", "true");
+    else display.removeAttribute("aria-disabled");
     display.setAttribute("aria-label", input.getAttribute("aria-label") || input.labels?.[0]?.textContent || "Tarih");
     display.setAttribute("aria-haspopup", "dialog");
     display.setAttribute("aria-expanded", "false");
