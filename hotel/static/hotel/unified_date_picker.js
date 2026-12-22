@@ -179,7 +179,9 @@
     display.className = (input.className || "") + " otelsys-date-display";
     display.placeholder = "GG.AA.YYYY";
     display.autocomplete = "off";
-    display.inputMode = "numeric";
+    display.readOnly = true;
+    display.setAttribute("aria-readonly", "true");
+    display.inputMode = "none";
     display.value = toDisplay(input.value);
     display.required = input.required;
     // Mirror the native date field state on the visible text control.
