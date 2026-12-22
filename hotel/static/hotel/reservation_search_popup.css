@@ -285,3 +285,26 @@ body {
     margin-left: auto;
   }
 }
+
+
+/* Gidenler — Checkoutlar legacy screen layout */
+.departed-legacy-actions{display:flex;align-items:center;gap:6px;padding:5px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.departed-legacy-actions form{margin:0}
+.departed-legacy-actions button,.departed-legacy-actions a{min-height:30px;padding:0 10px;border:1px solid #b9c9d9;border-radius:5px;background:linear-gradient(#fff,#e8eef5);color:#26394b;font:600 12px system-ui}
+.departed-legacy-actions .checkout-undo-toolbar{background:linear-gradient(#fff,#e9f1fa);color:#244f78}
+.departed-legacy-actions button:disabled{opacity:.48;cursor:not-allowed}
+.departed-mode-bar{display:flex;align-items:center;gap:24px;min-height:30px;padding:3px 9px;border:1px solid #d8c18a;background:#f7e4b8;color:#26394b;font-weight:650}
+.departed-mode-bar label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.departed-mode-bar input{margin:0;accent-color:#2778b9}
+.departed-date-actions{min-height:38px;padding:4px 8px;border:0;border-radius:0;background:#dbe7f2;box-shadow:none}
+.departed-date-actions .departure-filters{margin:0}
+.departed-date-actions input[type=date]{min-height:27px;border-radius:3px;padding:1px 7px;font-size:12px}
+.departed-date-actions button{min-height:27px;border-radius:3px;padding:0 12px}
+.departed-legacy-table{min-width:100%;font:12px/1.25 Arial,sans-serif}
+.departed-legacy-table th,.departed-legacy-table td{height:22px;padding:3px 7px;border:1px solid #c4d0dc;border-left:0;border-top:0}
+.departed-legacy-table th{position:sticky;top:0;background:#e5e9ee;color:#111;font-size:11px;font-weight:700}
+.departed-legacy-table tbody tr:nth-child(even){background:#b8cce2}
+.departed-legacy-table tbody tr.is-selected{background:#6f9bd1;color:#fff}
+.departed-legacy-table tbody tr:hover{background:#d7e5f4}
+.departed-legacy-table td{max-width:none}
+@media(max-width:760px){.departed-mode-bar{gap:15px;flex-wrap:wrap}.departed-legacy-actions{flex-wrap:wrap}.departed-date-actions .departure-filters{display:flex;flex-wrap:wrap}}
