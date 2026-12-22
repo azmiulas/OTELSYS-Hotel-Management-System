@@ -299,3 +299,81 @@
     font-weight: 650 !important;
   }
 }
+
+
+/* Compact horizontal mobile action buttons. Keep every existing action and route. */
+@media (max-width: 760px) {
+  .folio-toolbar {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 8px !important;
+    align-items: stretch !important;
+  }
+  .folio-toolbar > a,
+  .folio-toolbar > button,
+  .folio-toolbar > details,
+  .folio-toolbar > form {
+    display: flex !important;
+    min-width: 0 !important;
+    min-height: 42px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    padding: 5px 3px !important;
+    border: 1px solid #d2deeb !important;
+    border-radius: 9px !important;
+    background: #fff !important;
+    color: #294663 !important;
+    font: 650 10px/1.15 "Segoe UI", Arial, sans-serif !important;
+    text-align: center !important;
+    text-decoration: none !important;
+  }
+  .folio-toolbar > a > span,
+  .folio-toolbar > button > span,
+  .folio-toolbar > details > summary > span {
+    font-size: 14px !important;
+    line-height: 1 !important;
+  }
+  .folio-toolbar > details > summary {
+    display: flex !important;
+    min-height: 30px !important;
+    width: 100% !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    padding: 0 !important;
+    list-style: none !important;
+    text-align: center !important;
+  }
+  .folio-toolbar > details > summary::-webkit-details-marker { display: none !important; }
+  .folio-toolbar > details[open] {
+    grid-column: span 2 !important;
+  }
+  .folio-toolbar .folio-menu-options {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 4px !important;
+    width: 100% !important;
+    padding-top: 5px !important;
+  }
+  .folio-toolbar .folio-menu-options a,
+  .folio-toolbar .folio-menu-options button {
+    min-width: 0 !important;
+    padding: 6px 4px !important;
+    font-size: 10px !important;
+  }
+  .folio-toolbar > form > button {
+    min-height: 30px !important;
+    width: 100% !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: inherit !important;
+    font: inherit !important;
+  }
+}
