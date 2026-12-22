@@ -82,8 +82,7 @@
       <summary><span>▣</span> Checkout</summary>
       <div class="folio-menu-options">
         <a href="{% url 'check_out' reservation.pk %}">{% translate "Oda Checkout" %}</a>
-        <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Müşteri Checkout" %}</button>
-      </div>
+          </div>
     </details>
     {% elif reservation.status == "Rezervasyon" and reservation.has_all_rooms_assigned %}<a href="{% url 'check_out' reservation.pk %}"><span>▣</span> Checkout</a>{% elif reservation.status == "Rezervasyon" %}<a target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}"><span>▣</span> {% translate "Odaları ata" %}</a>{% else %}<button type="button" disabled>{% translate "▣ Checkout" %}</button>{% endif %}
     <details class="folio-menu">
