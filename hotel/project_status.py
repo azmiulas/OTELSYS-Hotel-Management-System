@@ -149,6 +149,17 @@ LOCKED_PROJECT_ITEMS = (
         "ayrıca doğrulanmalıdır.",
     ),
     (
+        "Rezervasyon Kaydet sonrası Folyo Detay'a dönüş",
+        "Rezervasyon ekranında Kaydet işlemi başarılı biçimde tamamlandığında aynı "
+        "rezervasyonun Folyo Detay ekranına dönülür. Ayrı sekmede açılan rezervasyon "
+        "penceresi kapanır; tarayıcı pencereyi kapatmayı engellerse aynı rezervasyonun "
+        "Folyo Detay adresine yönlendirilir. Modal/iframe içindeki rezervasyon ekranı "
+        "kaydedildiğinde üst pencere Folyo Detay'a geçer. Kaydet başarısızsa pencere "
+        "kapanmaz ve hata ekranda kalır. Bu yönlendirme, kişi bilgisi otomatik "
+        "senkronizasyonunu, ilk rezervasyon kişi sayısı kilidini ve M.SİL'in yalnızca "
+        "satır silme davranışını değiştiremez.",
+    ),
+    (
         "Gemini proje checklist başlık hizası",
         "OTELSYS PROJE CHECKLIST başlığı, ekranın veya sohbet panelinin değil, "
         "Gemini yanıt baloncuğunun kendi kullanılabilir iç genişliğine göre "
