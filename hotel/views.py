@@ -4195,6 +4195,8 @@ def reports(request):
     report_name = request.GET.get("report", "")
     if request.GET.get("catalog") == "maliye-listesi":
         report_name = "finance_list"
+    elif request.GET.get("catalog") == "gelecekler-listesi-raporu":
+        report_name = "arrivals_list"
     ran_report = request.GET.get("run") == "1"
     form = HousekeepingReportForm(
         request.GET if report_name == "housekeeping" and ran_report else None,
@@ -4211,6 +4213,46 @@ def reports(request):
     hide_prices = request.GET.get("hide_prices") == "1"
     report_date = business_date
     finance_rows = []
+    arrivals_rows = []
+    arrivals_date = parse_date(request.GET.get("date", "")) or business_date
+    arrivals_companies = [value for value in request.GET.getlist("company") if value]
+    arrivals_groups = [value for value in request.GET.getlist("group") if value]
+    arrivals_company_choices = sorted({value.strip() for value in Reservation.objects.exclude(agency="").values_list("agency", flat=True) if value and value.strip()}, key=str.casefold)
+    arrivals_group_choices = list(Reservation.ReservationGroup.choices)
+    if report_name == "arrivals_list" and ran_report:
+        arrivals_queryset = Reservation.objects.filter(
+            check_in__range=(arrivals_date, arrivals_date + timedelta(days=1)),
+        ).exclude(status=Reservation.Status.CANCELLED).select_related("room").prefetch_related(
+            "guests", "room_plans__room", "additional_room_assignments__room",
+            "room_plans__guest_drafts",
+        ).order_by("check_in", "reservation_id", "pk")
+        for reservation in arrivals_queryset:
+            if arrivals_companies and reservation.agency not in arrivals_companies:
+                continue
+            if arrivals_groups and str(reservation.reservation_group) not in arrivals_groups:
+                continue
+            guest_names = [
+                " ".join(part for part in (guest.first_name, guest.last_name) if part).strip()
+                for guest in reservation.guests.all()
+            ]
+            guest_names = [name for name in guest_names if name]
+            if not guest_names:
+                guest_names = [reservation.guest_name] if reservation.guest_name else []
+            room_numbers = [
+                str(plan.room.number) for plan in reservation.room_plans.all() if plan.room_id
+            ]
+            if not room_numbers:
+                room_numbers = ([str(reservation.room.number)] if reservation.room_id else [])
+                room_numbers += [str(item.room.number) for item in reservation.additional_room_assignments.all() if item.room_id]
+            arrivals_rows.append({
+                "reservation_no": reservation.reservation_id,
+                "room_no": ", ".join(dict.fromkeys(room_numbers)) or "—",
+                "guest": ", ".join(guest_names) or "—",
+                "agency": reservation.agency or reservation.get_source_display(),
+                "check_in": reservation.check_in,
+                "check_out": reservation.check_out,
+                "description": reservation.reservation_description or "",
+            })
     finance_blocks = sorted({block for block, _floor in locations.values() if block})
     finance_selected_statuses = request.GET.getlist("price_status")
     finance_selected_blocks = request.GET.getlist("block")
@@ -4461,6 +4503,12 @@ def reports(request):
     return render(request, "hotel/reports.html", {
         "report_name": report_name,
         "finance_rows": finance_rows,
+        "arrivals_rows": arrivals_rows,
+        "arrivals_date": arrivals_date,
+        "arrivals_company_choices": arrivals_company_choices,
+        "arrivals_group_choices": arrivals_group_choices,
+        "arrivals_companies": arrivals_companies,
+        "arrivals_groups": arrivals_groups,
         "finance_blocks": finance_blocks,
         "finance_selected_statuses": finance_selected_statuses,
         "finance_selected_blocks": finance_selected_blocks,
