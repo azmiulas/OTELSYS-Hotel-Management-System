@@ -59,6 +59,38 @@
     panel.classList.remove("is-open");
     toggle.setAttribute("aria-expanded", "false");
   };
+
+  // Allow the mobile filter panel to be moved by its title bar.
+  const dragHandle = panel.querySelector(".room-filters-heading");
+  let dragState = null;
+  dragHandle.style.touchAction = "none";
+  dragHandle.addEventListener("pointerdown", (event) => {
+    if (!window.matchMedia("(max-width: 760px)").matches) return;
+    if (event.target.closest("[data-filters-close]")) return;
+    const rect = panel.getBoundingClientRect();
+    dragState = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+    dragHandle.setPointerCapture(event.pointerId);
+    panel.style.left = rect.left + "px";
+    panel.style.top = rect.top + "px";
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
+    panel.style.transform = "none";
+    event.preventDefault();
+  });
+  dragHandle.addEventListener("pointermove", (event) => {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+    const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
+    const maxTop = Math.max(0, window.innerHeight - panel.offsetHeight);
+    const left = Math.min(maxLeft, Math.max(0, dragState.left + event.clientX - dragState.x));
+    const top = Math.min(maxTop, Math.max(0, dragState.top + event.clientY - dragState.y));
+    panel.style.left = left + "px";
+    panel.style.top = top + "px";
+  });
+  const stopDragging = (event) => {
+    if (dragState && event.pointerId === dragState.pointerId) dragState = null;
+  };
+  dragHandle.addEventListener("pointerup", stopDragging);
+  dragHandle.addEventListener("pointercancel", stopDragging);
   toggle.addEventListener("click", () => {
     const open = panel.classList.toggle("is-open");
     toggle.setAttribute("aria-expanded", String(open));
