@@ -1762,3 +1762,11 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
 .otelsys-column-sortable[aria-sort="ascending"]::after{content:" ↑";color:#216da8}
 .otelsys-column-sortable[aria-sort="descending"]::after{content:" ↓";color:#216da8}
 .otelsys-column-sortable:focus-visible{outline:2px solid #2f78b7;outline-offset:-3px}
+
+/* Mobile: make the room-filter drawer slightly narrower without changing its contents. */
+@media (max-width: 760px) {
+  .room-filters {
+    width: min(250px, calc(100vw - 32px));
+    right: 8px;
+  }
+}
