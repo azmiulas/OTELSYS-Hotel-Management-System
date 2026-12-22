@@ -190,3 +190,7 @@ body {
     grid-column: 1 / -1;
   }
 }
+
+.checkout-undo{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:5px 10px;border:1px solid #e5bcbc;border-radius:7px;background:#fff4f4;color:#963b3b;font-weight:650;font-size:12px;cursor:pointer}
+.checkout-undo:hover{background:#ffe8e8;border-color:#d99b9b}
+[data-checkout-undo-form]{display:inline-block;margin:0 6px 0 0}
