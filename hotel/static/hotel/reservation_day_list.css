@@ -1,8 +1,8 @@
 /* Reservation main detail — compact, modern OTELSYS table styling. */
-body.reservation-day-view {
+body:has(.reservation-day-page) {
   background: #f4f7fb;
 }
-body.reservation-day-view .page.reservation-day-main {
+.page.reservation-day-main {
   width: 100%;
   max-width: none;
   margin: 0;
