@@ -297,6 +297,7 @@ document.addEventListener("dblclick", (event) => {
   const nameField = event.target.closest('[data-guest-field="first_name"], [data-guest-field="last_name"]');
   if (!nameField) return;
   const row = nameField.closest("[data-customer-detail-url]");
+  if (row?.classList.contains("guest-checked-out")) return;
   const url = row?.dataset.customerDetailUrl;
   if (!url) return;
   event.preventDefault();
