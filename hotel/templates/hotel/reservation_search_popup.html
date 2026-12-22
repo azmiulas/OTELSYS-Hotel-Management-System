@@ -49,7 +49,7 @@
   </div>
   {% elif active_tab == "departed" %}
   <div class="search-actions departed-legacy-actions">
-    <button type="button" class="checkout-undo-toolbar" data-departed-undo disabled>{% translate "C.O Geri Al" %}</button>
+    <form method="post" data-departed-undo-form>{% csrf_token %}<button type="submit" class="checkout-undo-toolbar" data-departed-undo disabled>{% translate "C.O Geri Al" %}</button></form>
     <a class="folio-view-button" data-departed-folio aria-disabled="true" target="_blank" rel="noopener">{% translate "Folyo Görüntüle" %}</a>
     <button type="button" class="customer-card-button" disabled>{% translate "Müşteri Kartı" %}</button>
     <button type="button" data-search-close>{% translate "Kapat" %}</button>
