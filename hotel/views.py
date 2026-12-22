@@ -8274,9 +8274,22 @@ def check_in(request, pk):
     if reservation.guest_count > MAX_GUESTS_PER_CHECK_IN:
         messages.error(request, _("Bir check-in işleminde en fazla 50 misafir alanı açılabilir."))
         return redirect("reservation_detail", pk=pk)
-    allow_empty = reservation.status == Reservation.Status.RESERVED
+    single_room_plan = (
+        reservation.room_plans.select_related("room").order_by("position").first()
+        if reservation.room_count == 1 else None
+    )
+    single_plan_waiting = bool(
+        single_room_plan
+        and single_room_plan.effective_status == Reservation.Status.RESERVED
+    )
+    allow_empty = (
+        reservation.status == Reservation.Status.RESERVED or single_plan_waiting
+    )
     formset = guest_formset(
-        reservation, request.POST if request.method == "POST" else None, allow_empty=allow_empty,
+        reservation,
+        request.POST if request.method == "POST" else None,
+        allow_empty=allow_empty,
+        prefill_reservation_holder=allow_empty,
     )
     # A reserved room can be checked in even when guest forms are blank or incomplete.
     # Guest data is saved only for individually valid guest forms; invalid/empty
@@ -8298,21 +8311,45 @@ def check_in(request, pk):
                 return redirect("reservation_detail", pk=pk)
             list(Room.objects.select_for_update().filter(pk__in=current_room_ids).order_by("pk"))
             reservation = locked_reservation
+            locked_plans = list(
+                reservation.room_plans.select_for_update(of=("self",))
+                .select_related("room").order_by("position")
+            )
+            locked_single_plan = locked_plans[0] if reservation.room_count == 1 and locked_plans else None
+            locked_plan_waiting = bool(
+                locked_single_plan
+                and locked_single_plan.effective_status == Reservation.Status.RESERVED
+            )
+            locked_allow_empty = (
+                reservation.status == Reservation.Status.RESERVED or locked_plan_waiting
+            )
             if reservation.room_count > 1 and _has_individual_stays(reservation):
                 messages.error(request, _("Çok odalı rezervasyonda check-in işlemini seçilen oda üzerinden yapın."))
                 return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
             if reservation.status in (Reservation.Status.CHECKED_OUT, Reservation.Status.CANCELLED):
                 messages.error(request, _("Check-out yapılmış veya iptal edilmiş bir rezervasyona misafir eklenemez."))
                 return redirect("reservation_detail", pk=pk)
-            if allow_empty and reservation.status != Reservation.Status.RESERVED:
-                messages.error(request, _("Rezervasyon değişti; lütfen yeniden deneyin."))
+            if allow_empty and not locked_allow_empty:
+                messages.error(request, _("Oda durumu değişti; lütfen yeniden deneyin."))
                 return redirect("reservation_detail", pk=pk)
             if len(current_room_ids) < max(1, reservation.room_count):
                 messages.error(request, _("Check-in öncesinde rezervasyonun tüm odalarını atayın."))
                 return redirect("reservation_detail", pk=pk)
-            if reservation.status == Reservation.Status.RESERVED and any(
+            target_room = (
+                locked_single_plan.room if locked_single_plan and locked_single_plan.room_id
+                else reservation.room
+            )
+            if locked_allow_empty and any(
                 not room_available_for_stay(
-                    room, reservation.check_in, reservation.check_out,
+                    room, (
+                        locked_single_plan.effective_check_in
+                        if locked_single_plan and room.pk == locked_single_plan.room_id
+                        else reservation.check_in
+                    ), (
+                        locked_single_plan.effective_check_out
+                        if locked_single_plan and room.pk == locked_single_plan.room_id
+                        else reservation.check_out
+                    ),
                     ignore_reservation_id=reservation.pk,
                 )
                 for room in reservation.assigned_rooms
@@ -8342,15 +8379,29 @@ def check_in(request, pk):
                     continue
                 guest = form.save(commit=False)
                 guest.reservation = reservation
-                guest.room = reservation.room
+                guest.room = target_room
+                if locked_single_plan:
+                    guest.room_plan = locked_single_plan
                 guest.customer = customer_from_guest(guest)
                 guest.save()
                 saved_guests += 1
             save_only = request.POST.get("save_only") == "1"
-            if reservation.status == Reservation.Status.RESERVED and not save_only:
-                reservation.status = Reservation.Status.CHECKED_IN
-                reservation.checked_in_on = day.date
-                reservation.save(update_fields=["status", "checked_in_on"])
+            if locked_allow_empty and not save_only:
+                # If the parent is already CHECKED_IN but its single room plan is
+                # still RESERVED (the post-cancellation recovery case), transition
+                # that room plan explicitly instead of rejecting the guest form.
+                if locked_single_plan and locked_single_plan.status == Reservation.Status.RESERVED:
+                    locked_single_plan.status = Reservation.Status.CHECKED_IN
+                    locked_single_plan.checked_in_on = day.date
+                    locked_single_plan.checked_out_on = None
+                    locked_single_plan.checked_out_at = None
+                    locked_single_plan.save(update_fields=[
+                        "status", "checked_in_on", "checked_out_on", "checked_out_at",
+                    ])
+                if reservation.status == Reservation.Status.RESERVED:
+                    reservation.status = Reservation.Status.CHECKED_IN
+                    reservation.checked_in_on = day.date
+                    reservation.save(update_fields=["status", "checked_in_on"])
                 for checked_room in reservation.assigned_rooms:
                     _log_reservation_activity(
                         reservation=reservation, user=request.user, room=checked_room,
