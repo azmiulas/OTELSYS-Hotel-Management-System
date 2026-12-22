@@ -275,3 +275,27 @@
 @media (max-width: 760px) {
   .folio-toolbar { display: none !important; }
 }
+
+
+/* Mobile guest names must be readable before a row is tapped.
+   The active-row styling previously turned links white while later table
+   background rules kept the cells white, hiding the names until selection. */
+@media (max-width: 760px) {
+  body.folio-view .guest-table tbody tr[data-guest-row] td,
+  body.folio-view .guest-table tbody tr[data-guest-row] a,
+  body.folio-view .guest-table tbody tr.guest-row-active td,
+  body.folio-view .guest-table tbody tr.guest-row-active a {
+    color: #26384f !important;
+    -webkit-text-fill-color: #26384f !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  body.folio-view .guest-table tbody tr.guest-row-active td {
+    background: #e8f3ff !important;
+  }
+  body.folio-view .guest-table tbody tr[data-guest-row] a {
+    display: block !important;
+    min-height: 20px !important;
+    font-weight: 650 !important;
+  }
+}
