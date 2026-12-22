@@ -3858,6 +3858,42 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation.check_out, day - timedelta(days=1))
 
+    def test_blank_guest_draft_does_not_block_night_audit_start(self):
+        reservation = self.create_reservation(
+            check_in=self.business_date - timedelta(days=1),
+            check_out=self.business_date + timedelta(days=1),
+            status=Reservation.Status.CHECKED_IN,
+            price=Decimal("100.00"),
+            guest_count=1,
+        )
+        self.create_saved_guest(reservation)
+        room_plan = reservation.room_plans.get()
+        ReservationGuestDraft.objects.create(room_plan=room_plan, slot_number=2)
+
+        response = self.client.post(reverse("night_audit"), {"action": "start"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["stage"], "review")
+        self.assertFalse(response.context["snapshot"]["missing"])
+
+    def test_fully_checked_in_room_plan_is_not_counted_as_future_arrival(self):
+        reservation = self.create_reservation(
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+            status=Reservation.Status.RESERVED,
+            price=Decimal("100.00"),
+        )
+        room_plan = reservation.room_plans.get()
+        room_plan.status = Reservation.Status.CHECKED_IN
+        room_plan.checked_in_on = self.business_date
+        room_plan.save(update_fields=["status", "checked_in_on"])
+
+        dashboard = self.client.get(reverse("rooms"))
+        arrivals = self.client.get(reverse("reservation_search_popup"), {"tab": "arrivals"})
+
+        self.assertEqual(dashboard.context["room_counts"]["arrivals"], 0)
+        self.assertNotContains(arrivals, reservation.reservation_id)
+
     def test_night_audit_posts_fixed_price_once_and_updates_balance(self):
         Room.objects.update(housekeeping_status=Room.HousekeepingStatus.CLEAN)
         Room.objects.exclude(pk=self.room.pk).update(housekeeping_status=Room.HousekeepingStatus.DND)
