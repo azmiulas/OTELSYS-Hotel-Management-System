@@ -280,13 +280,18 @@ guestRows?.addEventListener("click", (event) => {
   const target = event.target instanceof Element ? event.target : event.target.parentElement;
   const row = target?.closest("tr[data-guest-row]");
   if (!row || !guestRows.contains(row)) return;
+
+  // A first click only selects the guest. Cancel native anchor navigation
+  // and inline handlers so the row cannot open its detail accidentally.
   event.preventDefault();
+  event.stopPropagation();
   selectGuestRow(row);
+
+  // The second click opens the selected guest in the existing in-app detail
+  // dialog, never in a new tab or through a first-click navigation.
   if (event.detail >= 2) {
-    // Future reservations may link an empty guest slot rather than an
-    // existing /guests/<id>/ record. Open either destination in a new tab.
-    const link = target.closest("a") || row.querySelector("a");
-    if (link) window.open(link.href, "_blank", "noopener");
+    const link = target.closest("a[href]") || row.querySelector("a[href]");
+    if (link) openCustomerDetail(link.href);
   }
 }, true);
 
