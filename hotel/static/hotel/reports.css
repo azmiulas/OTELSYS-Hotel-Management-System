@@ -223,9 +223,9 @@
   margin:0; padding:42px 28px 52px; color:#111; background:#fff;
   box-shadow:none; font-family:"Times New Roman",serif;
 }
-.aston-finance-header { position:relative; min-height:265px; }
+.aston-finance-header { position:relative; min-height:310px; }
 .aston-finance-header h2 {
-  position:absolute; top:155px; left:0; right:0; margin:0;
+  position:absolute; top:200px; left:0; right:0; margin:0;
   text-align:center; font:normal 18px "Times New Roman",serif;
 }
 .aston-finance-meta {
@@ -262,8 +262,8 @@
 @page { size:A4 portrait; margin:10mm; }
 @media print {
   .aston-finance-paper { width:100%; min-height:0; margin:0; padding:8mm 5mm 12mm; }
-  .aston-finance-header { min-height:66mm; }
-  .aston-finance-header h2 { top:40mm; }
+  .aston-finance-header { min-height:78mm; }
+  .aston-finance-header h2 { top:52mm; }
   .aston-finance-meta { top:4mm; right:8mm; }
   .aston-finance-date { margin-bottom:4mm; }
   .aston-finance-table { font-size:8.5px; }
