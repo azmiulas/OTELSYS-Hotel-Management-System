@@ -595,12 +595,25 @@ function showRoomInfo(room) {
   const card = room.querySelector(".room-card").getBoundingClientRect();
   info.hidden = false;
 
-  // Measure the compact panel, then place it away from the room card.
-  const box = info.getBoundingClientRect();
   const gap = 8;
   const margin = 8;
+  const isMobile = window.matchMedia("(max-width: 760px)").matches;
+  // The fixed OTELSYS header is not part of the viewport's usable popup area.
+  const headerBottom = isMobile
+    ? (document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0)
+    : 0;
+  const topLimit = Math.max(margin, headerBottom + (isMobile ? 8 : 0));
+  if (isMobile) {
+    info.style.maxHeight = `${Math.max(120, window.innerHeight - topLimit - margin)}px`;
+  } else {
+    info.style.maxHeight = "";
+  }
+
+  // Measure after applying the mobile height limit, then keep the panel inside
+  // the usable viewport instead of allowing it to cover the fixed header.
+  const box = info.getBoundingClientRect();
   const placeLeft = card.left + card.width / 2 > window.innerWidth / 2;
-  const placeAbove = card.top + card.height / 2 > window.innerHeight / 2;
+  const placeAbove = card.top + card.height / 2 > (topLimit + window.innerHeight) / 2;
 
   const preferredLeft = placeLeft ? card.left - box.width - gap : card.right + gap;
   const alternateLeft = placeLeft ? card.right + gap : card.left - box.width - gap;
@@ -608,13 +621,13 @@ function showRoomInfo(room) {
   const alternateTop = placeAbove ? card.bottom + gap : card.top - box.height - gap;
 
   const fitsHorizontally = (left) => left >= margin && left + box.width <= window.innerWidth - margin;
-  const fitsVertically = (top) => top >= margin && top + box.height <= window.innerHeight - margin;
+  const fitsVertically = (top) => top >= topLimit && top + box.height <= window.innerHeight - margin;
   const left = fitsHorizontally(preferredLeft) ? preferredLeft
     : fitsHorizontally(alternateLeft) ? alternateLeft
     : Math.max(margin, Math.min(preferredLeft, window.innerWidth - box.width - margin));
   const top = fitsVertically(preferredTop) ? preferredTop
     : fitsVertically(alternateTop) ? alternateTop
-    : Math.max(margin, Math.min(preferredTop, window.innerHeight - box.height - margin));
+    : Math.max(topLimit, Math.min(preferredTop, window.innerHeight - box.height - margin));
 
   info.style.left = `${left}px`;
   info.style.top = `${top}px`;
