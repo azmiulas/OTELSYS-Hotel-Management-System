@@ -6951,6 +6951,47 @@ class ReservationWorkflowTests(TestCase):
         self.assertRedirects(response, reverse("reservation_detail", args=[reservation.pk]))
         self.assertEqual(reservation.guests.get().room, second_room)
 
+    def test_checkin_uses_one_prefilled_holder_and_one_blank_slot_when_single_room_plan_is_reserved(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=self.business_date,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=1),
+            guest_first_name="Kamil",
+            guest_last_name="Murtazaoglu",
+            guest_count=2,
+        )
+        plan = reservation.room_plans.order_by("position").first()
+        self.assertIsNotNone(plan)
+        plan.status = Reservation.Status.RESERVED
+        plan.checked_in_on = None
+        plan.checked_out_on = None
+        plan.checked_out_at = None
+        plan.save(update_fields=["status", "checked_in_on", "checked_out_on", "checked_out_at"])
+
+        url = reverse("check_in", args=[reservation.pk])
+        page = self.client.get(url)
+        self.assertEqual(page.status_code, 200)
+        formset = page.context["formset"]
+        self.assertEqual(len(formset.forms), 2)
+        self.assertEqual(formset.forms[0].initial["first_name"], "Kamil")
+        self.assertEqual(formset.forms[0].initial["last_name"], "Murtazaoglu")
+        self.assertFalse(formset.forms[1].initial.get("first_name"))
+        self.assertFalse(formset.forms[1].initial.get("last_name"))
+
+        response = self.client.post(
+            f"{url}?modal=1",
+            self.guest_formset({}, {}, initial_forms=1),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "otelsys-checkin-close")
+        self.assertFalse(reservation.guests.exists())
+        plan.refresh_from_db()
+        reservation.refresh_from_db()
+        self.assertEqual(plan.status, Reservation.Status.CHECKED_IN)
+        self.assertEqual(plan.checked_in_on, self.business_date)
+        self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+
     def test_check_in_without_guest_information_can_be_completed_later(self):
         reservation = self.create_reservation(
             check_in=self.today - timedelta(days=1),
