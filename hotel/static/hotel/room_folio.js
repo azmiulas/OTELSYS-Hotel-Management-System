@@ -74,20 +74,23 @@ if (cancelDialog && cancelForm && cancelMenuButton) {
     if (checked.length !== 1) return;
     const input = checked[0];
     const [kind, id] = input.value.split("-");
-    if (kind !== "payment" || !id) return;
+    if (!["payment", "manual"].includes(kind) || !id) return;
     const cells = [...input.closest("tr").cells];
-    const amountIndex = kind === "payment" ? 7 : 9;
+    const amountIndex = kind === "payment" ? 8 : 9;
+    const accountIndex = kind === "payment" ? 6 : 6;
     cancelForm.querySelector("[data-cancel-type]").value = kind;
     cancelForm.querySelector("[data-cancel-id]").value = id;
-    cancelDialog.querySelector("[data-cancel-date]").textContent = cells[0]?.textContent.trim() || "—";
+    cancelDialog.querySelector("[data-cancel-date]").textContent = cells[1]?.textContent.trim() || "—";
     cancelDialog.querySelector("[data-cancel-amount]").textContent =
       `${cells[amountIndex]?.textContent.trim() || "—"} TL`;
-    cancelDialog.querySelector("[data-cancel-account]").textContent = cells[5]?.textContent.trim() || "—";
+    cancelDialog.querySelector("[data-cancel-account]").textContent = cells[accountIndex]?.textContent.trim() || "—";
     cancelDialog.showModal();
   });
   cancelDialog.querySelector("[data-cancel-close]")?.addEventListener("click", () => cancelDialog.close());
   cancelForm.addEventListener("submit", (event) => {
-    if (!window.confirm("Seçilen ödeme kaydı iptal edilsin mi?")) event.preventDefault();
+    const kind = cancelForm.querySelector("[data-cancel-type]")?.value;
+    const label = kind === "manual" ? "posting" : "ödeme";
+    if (!window.confirm(`Seçilen ${label} kaydı iptal edilsin mi?`)) event.preventDefault();
   });
 }
 
