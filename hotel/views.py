@@ -31,7 +31,7 @@ from django.utils.translation import gettext as _
 
 from .forms import (
     MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CashVoucherForm, CustomerForm,
-    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, FolioExtendStayForm, FolioSaveForm,
+    AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, DepartedSearchForm, FolioExtendStayForm, FolioSaveForm,
     FolioInvoiceForm, FolioManualPriceForm, HousekeepingReportForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, GuestForm, guest_formset,
 )
@@ -1920,11 +1920,24 @@ def reservation_search_popup(request):
             queryset = Reservation.objects.filter(filters[tab], room__isnull=False)
         queryset = queryset.order_by("room__number", "pk")
     elif tab == "departed":
-        # A checked-out reservation may have its room assignment only on
-        # ReservationRoomPlan (the legacy reservation.room FK can be empty).
-        queryset = Reservation.objects.filter(filters[tab]).filter(
-            Q(room__isnull=False) | Q(room_plans__room__isnull=False)
-        ).distinct().order_by("room__number", "pk")
+        departed_form = DepartedSearchForm(
+            request.GET if "date" in request.GET else None, initial={"date": day},
+        )
+        if departed_form.is_bound:
+            if departed_form.is_valid():
+                report_date = departed_form.cleaned_data["date"]
+                departed_filter = Q(status=Reservation.Status.CHECKED_OUT) & Q(checked_out_on__lte=report_date)
+                queryset = Reservation.objects.filter(departed_filter).filter(
+                    Q(room__isnull=False) | Q(room_plans__room__isnull=False)
+                ).distinct()
+            else:
+                queryset = Reservation.objects.none()
+        else:
+            departed_filter = Q(status=Reservation.Status.CHECKED_OUT) & Q(checked_out_on__lte=day)
+            queryset = Reservation.objects.filter(departed_filter).filter(
+                Q(room__isnull=False) | Q(room_plans__room__isnull=False)
+            ).distinct()
+        queryset = queryset.order_by("checked_out_on", "room__number", "pk")
     else:
         queryset = Reservation.objects.filter(filters[tab], room__isnull=False).order_by("room__number", "pk")
     reservations = list(
@@ -2097,7 +2110,8 @@ def reservation_search_popup(request):
                 )
     return render(request, "hotel/reservation_search_popup.html", {
         "reservations": reservations, "active_tab": tab, "arrival_form": arrival_form,
-        "show_guests": show_guests, "departure_form": departure_form, "today": day,
+        "show_guests": show_guests, "departure_form": departure_form,
+        "departed_form": departed_form if tab == "departed" else None, "today": day,
     })
 
 
