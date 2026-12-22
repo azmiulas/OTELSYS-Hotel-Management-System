@@ -4193,6 +4193,8 @@ def reports(request):
         key=lambda value: int(value),
     )
     report_name = request.GET.get("report", "")
+    if request.GET.get("catalog") == "maliye-listesi":
+        report_name = "finance_list"
     ran_report = request.GET.get("run") == "1"
     form = HousekeepingReportForm(
         request.GET if report_name == "housekeeping" and ran_report else None,
