@@ -3951,3 +3951,28 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 .reservation-rooms-panel .room-assignment-picker-cell > button[data-room-picker-open][hidden] {
   display: none !important;
 }
+
+/* Individual check-out is historical: keep the reservation row visible,
+   dark red with white text, and entirely non-editable. */
+.reservation-customer-table tr.guest-checked-out,
+.reservation-customer-table tr.guest-checked-out > td {
+  background: #8b0000 !important;
+  color: #fff !important;
+  opacity: 1 !important;
+}
+.reservation-customer-table tr.guest-checked-out input,
+.reservation-customer-table tr.guest-checked-out select,
+.reservation-customer-table tr.guest-checked-out button,
+.reservation-customer-table tr.guest-checked-out a,
+.reservation-customer-table tr.guest-checked-out [data-guest-field] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: #8b0000 !important;
+  border-color: #b76a6a !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  cursor: not-allowed !important;
+}
+.reservation-customer-table tr.guest-checked-out a {
+  text-decoration: none !important;
+}
