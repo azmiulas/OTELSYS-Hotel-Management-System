@@ -30,27 +30,25 @@
           <input type="hidden" name="signature" value="{{ signature }}">
           <table class="audit-grid audit-reference-grid" data-audit-spreadsheet>
             <colgroup>
-              <col style="width:95px"><col style="width:185px"><col style="width:145px"><col style="width:80px"><col style="width:105px"><col style="width:75px"><col style="width:95px"><col style="width:250px"><col style="width:330px"><col style="width:120px">
+              <col style="width:95px"><col style="width:145px"><col style="width:80px"><col style="width:105px"><col style="width:75px"><col style="width:95px"><col style="width:250px"><col style="width:330px">
             </colgroup>
             <thead><tr>
-              <th>{% translate "Oda" %}</th><th>{% translate "Posting Folyo" %}</th><th>{% translate "Oda Folyo" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "D. Tutar" %}</th><th>{% translate "Kur" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Belge No" %}</th>
+              <th>{% translate "Oda" %}</th><th>{% translate "Oda Folyo" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "D. Tutar" %}</th><th>{% translate "Kur" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th>
             </tr></thead>
             <tbody>
             {% for row in review_rows %}
             <tr data-audit-reservation="{{ row.reservation.pk }}">
-              <td>{% if row.plan and row.room_plans %}{% for room_plan in row.room_plans %}{{ room_plan.room.number }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{{ row.reservation.assigned_room_numbers }}{% endif %}</td>
-              <td></td>
+              <td>{% if row.room_plans %}{% for room_plan in row.room_plans %}{{ room_plan.room.number }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{{ row.reservation.assigned_room_numbers }}{% endif %}</td>
               <td>{{ row.reservation.reservation_id }}{% if row.plan %}-{{ row.plan.position|stringformat:"02d" }}{% endif %}</td>
               <td>{{ row.currency }}</td>
               <td><input type="number" data-audit-price data-rate="{{ row.rate|unlocalize }}" data-room-count="{{ row.room_count }}" name="price_{{ row.reservation.pk }}_{% if row.plan %}{{ row.plan.pk }}{% else %}0{% endif %}" min="0.01" step="0.01" required value="{{ row.amount|unlocalize }}"></td>
               <td>{{ row.rate|floatformat:5 }}</td>
               <td data-audit-total>{{ row.total|floatformat:2 }}</td>
               <td>{% translate "Konaklama Bedeli / Accommodation" %}</td>
-              <td>{% if row.plan %}{{ row.plan.room_type }} · {% endif %}{{ row.reservation.guest_name }}</td>
-              <td>{% if row.room_plans %}{% for room_plan in row.room_plans %}{{ room_plan.room.number }}{% if not forloop.last %}-{% endif %}{% endfor %}{% else %}{{ row.reservation.assigned_room_numbers }}{% endif %}-{{ forloop.counter|stringformat:"02d" }}</td>
+              <td>{% if row.plan %}{{ row.plan.room_type }} · {% endif %}{{ row.reservation.guest_name }} · {{ day.date|date:"d.m.Y" }}</td>
             </tr>
             {% empty %}
-            <tr><td colspan="10" class="audit-empty">{% translate "Bu gün için oda ücreti işlenecek konaklama yok." %}</td></tr>
+            <tr><td colspan="8" class="audit-empty">{% translate "Bu gün için oda ücreti işlenecek konaklama yok." %}</td></tr>
             {% endfor %}
             </tbody>
           </table>
@@ -243,10 +241,17 @@
 
       <section data-audit-panel="rates" hidden>
         <div class="audit-table-scroll"><table class="audit-grid">
-          <thead><tr><th>{% translate "Rez No" %}</th><th>{% translate "Misafir" %}</th><th>{% translate "Oda tipi" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Gecelik fiyat" %}</th><th>{% translate "Tutar" %}</th></tr></thead>
+          <thead><tr><th>{% translate "Oda" %}</th><th>{% translate "Oda Folyo" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "D. Tutar" %}</th><th>{% translate "Kur" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th></tr></thead>
           <tbody>
-          {% for row in review_rows %}<tr><td>{{ row.reservation.reservation_id }}</td><td>{{ row.reservation.guest_name }}</td><td>{% if row.plan %}{{ row.plan.room_type }} × {{ row.room_count }}{% else %}{{ row.reservation.room_type }}{% endif %}</td><td>{{ row.currency }}</td><td>{{ row.amount|floatformat:2 }}</td><td>{{ row.total|floatformat:2 }} TL</td></tr>
-          {% empty %}<tr><td colspan="6" class="audit-empty">{% translate "Basılacak fiyat yok." %}</td></tr>{% endfor %}
+          {% for row in review_rows %}
+          <tr>
+            <td>{% if row.room_plans %}{% for room_plan in row.room_plans %}{{ room_plan.room.number }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{{ row.reservation.assigned_room_numbers }}{% endif %}</td>
+            <td>{{ row.reservation.reservation_id }}{% if row.plan %}-{{ row.plan.position|stringformat:"02d" }}{% endif %}</td>
+            <td>{{ row.currency }}</td><td>{{ row.amount|floatformat:2 }}</td><td>{{ row.rate|floatformat:5 }}</td><td>{{ row.total|floatformat:2 }} TL</td>
+            <td>{% translate "Konaklama Bedeli / Accommodation" %}</td>
+            <td>{% if row.plan %}{{ row.plan.room_type }} · {% endif %}{{ row.reservation.guest_name }} · {{ day.date|date:"d.m.Y" }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="8" class="audit-empty">{% translate "Basılacak fiyat yok." %}</td></tr>{% endfor %}
           </tbody>
         </table></div>
       </section>
