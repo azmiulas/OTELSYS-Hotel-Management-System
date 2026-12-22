@@ -1866,13 +1866,17 @@ def reservation_search_popup(request):
             if arrival_form.is_valid():
                 data = arrival_form.cleaned_data
                 show_guests = data["show_guests"]
-                arrival_filter = Q() if data["all_reservations"] else (
-                    Q(status=Reservation.Status.RESERVED, check_in__range=(data["start"], data["end"]))
-                    | Q(
-                        status=Reservation.Status.CHECKED_IN,
-                        check_in__range=(data["start"], data["end"]),
-                        room_plans__status=Reservation.Status.RESERVED,
-                    )
+                # A selected date range is a historical arrival report:
+                # include every non-cancelled reservation whose planned check-in
+                # falls in the range, regardless of its current lifecycle status.
+                # The unfiltered default tab below remains today's operational arrivals.
+                arrival_filter = Q() if data["all_reservations"] else Q(
+                    status__in=[
+                        Reservation.Status.RESERVED,
+                        Reservation.Status.CHECKED_IN,
+                        Reservation.Status.CHECKED_OUT,
+                    ],
+                    check_in__range=(data["start"], data["end"]),
                 )
                 queryset = Reservation.objects.filter(arrival_filter)
             else:
