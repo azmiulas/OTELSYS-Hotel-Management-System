@@ -8552,105 +8552,126 @@ def customer_photo(request, pk):
 def customer_identity_lookup(request):
     search_term = (request.GET.get("search") or "").strip()
     if request.GET.get("list") == "1" or search_term:
-        customers = Customer.objects.all()
+        customer_query = Customer.objects.all()
+        guest_query = Guest.objects.select_related("customer").all()
         if search_term:
             for token in search_term.split()[:5]:
-                customers = customers.filter(
-                    Q(first_name__icontains=token)
-                    | Q(last_name__icontains=token)
+                customer_filter = (
+                    Q(first_name__icontains=token) | Q(last_name__icontains=token)
                     | Q(turkish_identity_number__icontains=token)
-                    | Q(document_number__icontains=token)
-                    | Q(phone__icontains=token)
-                    | Q(email__icontains=token)
-                    | Q(nationality__icontains=token)
+                    | Q(document_number__icontains=token) | Q(phone__icontains=token)
+                    | Q(email__icontains=token) | Q(nationality__icontains=token)
                 )
-            customers = customers.order_by("last_name", "first_name", "pk")
+                guest_filter = (
+                    Q(first_name__icontains=token) | Q(last_name__icontains=token)
+                    | Q(turkish_identity_number__icontains=token)
+                    | Q(document_number__icontains=token) | Q(nationality__icontains=token)
+                    | Q(customer__phone__icontains=token) | Q(customer__email__icontains=token)
+                )
+                customer_query = customer_query.filter(customer_filter)
+                guest_query = guest_query.filter(guest_filter)
+            customer_query = customer_query.order_by("last_name", "first_name", "pk")
+            guest_query = guest_query.order_by("-created_at", "-pk")
         else:
-            customers = customers.order_by("-pk")
-        results = []
-        for customer in customers[:30]:
-            values = {}
-            for field_name in (
-                "first_name", "last_name", "turkish_identity_number", "document_number",
-                "document_type", "nationality", "title", "birth_date", "marital_status",
-                "gender", "residence_address", "birthplace", "registry_province",
-                "registry_district",
-            ):
-                value = getattr(customer, field_name, "")
-                values[field_name] = value.isoformat() if hasattr(value, "isoformat") else value
-            results.append({
-                "customer_id": customer.pk,
-                "name": f"{customer.first_name} {customer.last_name}".strip(),
-                "summary": " · ".join(
-                    value for value in (
-                        customer.nationality,
-                        customer.document_number or customer.turkish_identity_number,
-                    ) if value
-                ),
-                "values": values,
-            })
-        return JsonResponse({"results": results})
+            customer_query = customer_query.order_by("-pk")
+            guest_query = guest_query.order_by("-created_at", "-pk")
 
-    identity_number = (request.GET.get("tc") or "").strip()
+        field_names = (
+            "first_name", "last_name", "turkish_identity_number", "document_number",
+            "document_type", "nationality", "title", "birth_date", "marital_status",
+            "gender", "residence_address", "birthplace", "registry_province",
+            "registry_district",
+        )
+
+        def serialize_person(person, customer=None):
+            values = {}
+            for field_name in field_names:
+                value = getattr(person, field_name, "")
+                values[field_name] = value.isoformat() if hasattr(value, "isoformat") else value
+            return {
+                "customer_id": customer.pk if customer else None,
+                "name": f"{person.first_name} {person.last_name}".strip(),
+                "summary": " · ".join(value for value in (
+                    person.nationality,
+                    person.document_number or person.turkish_identity_number,
+                ) if value),
+                "values": values,
+            }
+
+        results = []
+        seen_customer_ids = set()
+        for customer in customer_query[:40]:
+            results.append(serialize_person(customer, customer))
+            seen_customer_ids.add(customer.pk)
+        for guest in guest_query[:80]:
+            if guest.customer_id and guest.customer_id in seen_customer_ids:
+                continue
+            person = guest.customer or guest
+            results.append(serialize_person(person, guest.customer))
+            if guest.customer_id:
+                seen_customer_ids.add(guest.customer_id)
+            if len(results) >= 50:
+                break
+        return JsonResponse({"results": results[:50]})
+
+    identity_number = "".join((request.GET.get("tc") or "").split())
     document_number = (request.GET.get("document_number") or "").strip()
     document_type = (request.GET.get("document_type") or "").strip()
     nationality = (request.GET.get("nationality") or "").strip()
     customer = None
     guest = None
+
     if len(identity_number) == 11 and identity_number.isascii() and identity_number.isdigit():
-        customer = Customer.objects.filter(turkish_identity_number=identity_number).first()
+        customer = Customer.objects.filter(turkish_identity_number__iexact=identity_number).first()
         if customer is None:
             guest = (
                 Guest.objects.select_related("customer")
-                .filter(turkish_identity_number=identity_number)
+                .filter(turkish_identity_number__iexact=identity_number)
                 .order_by("-created_at", "-pk")
                 .first()
             )
             if guest and guest.customer_id:
                 customer = guest.customer
+
     if customer is None and guest is None and len(document_number) >= 3:
-        # Passport lookup must work even before a country is selected. If the
-        # form supplied a document type or nationality, use it to narrow the
-        # match; otherwise search by the exact passport/document number.
         customer_matches = Customer.objects.filter(document_number__iexact=document_number)
         guest_matches = Guest.objects.select_related("customer").filter(
             document_number__iexact=document_number,
         )
         if document_type:
-            customer_matches = customer_matches.filter(document_type=document_type)
-            guest_matches = guest_matches.filter(document_type=document_type)
+            customer_matches = customer_matches.filter(document_type__iexact=document_type)
+            guest_matches = guest_matches.filter(document_type__iexact=document_type)
         if nationality:
-            customer_matches = customer_matches.filter(nationality=nationality)
-            guest_matches = guest_matches.filter(nationality=nationality)
+            customer_matches = customer_matches.filter(nationality__iexact=nationality)
+            guest_matches = guest_matches.filter(nationality__iexact=nationality)
         customer = customer_matches.order_by("pk").first()
         if customer is None:
             guest = guest_matches.order_by("-created_at", "-pk").first()
             if guest and guest.customer_id:
                 customer = guest.customer
+
     if customer is None and guest is None:
         return JsonResponse({"found": False})
-    values = {}
-    source = customer or guest
-    for field_name in (
+
+    field_names = (
         "first_name", "last_name", "turkish_identity_number", "document_number",
         "document_type", "nationality", "title", "birth_date", "marital_status",
         "gender", "residence_address", "birthplace", "registry_province",
         "registry_district",
-    ):
+    )
+    values = {}
+    source = customer or guest
+    for field_name in field_names:
         value = getattr(source, field_name, "")
         values[field_name] = value.isoformat() if hasattr(value, "isoformat") else value
-    # Guest stay details are the best source for registration-form fields when
-    # the customer master record is incomplete or has older information.
+    # Preserve the most recent stay snapshot when it contains a value missing
+    # from, or newer than, the master customer profile.
     if guest is not None:
-        for field_name in (
-            "first_name", "last_name", "turkish_identity_number", "document_number",
-            "document_type", "nationality", "title", "birth_date", "marital_status",
-            "gender", "residence_address", "birthplace", "registry_province",
-            "registry_district",
-        ):
+        for field_name in field_names:
             value = getattr(guest, field_name, "")
             if value not in (None, ""):
                 values[field_name] = value.isoformat() if hasattr(value, "isoformat") else value
+
     return JsonResponse({
         "found": True,
         "customer_id": customer.pk if customer else None,
