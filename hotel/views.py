@@ -1892,7 +1892,10 @@ def reservation_search_popup(request):
             )
         queryset = queryset.prefetch_related("nightly_rates")
         if show_guests:
-            queryset = queryset.prefetch_related("guests")
+            queryset = queryset.prefetch_related(
+                "guests__room", "guests__room_plan",
+                "room_plans__room", "room_plans__guest_drafts",
+            )
         queryset = queryset.order_by("check_in", "pk")
     elif tab == "departing":
         departure_form = DepartureSearchForm(
@@ -1947,6 +1950,58 @@ def reservation_search_popup(request):
             if plan.room_id
         ]
         reservation.search_room_numbers = ", ".join(planned_room_numbers) or reservation.assigned_room_numbers
+        if tab == "arrivals" and show_guests:
+            # Expand every room into its actual guest rows. Guest records can be
+            # attached through room_plan or the legacy room FK; drafts with names
+            # fill remaining planned slots until their Guest records are created.
+            room_plans = list(
+                reservation.room_plans.select_related("room")
+                .prefetch_related("guest_drafts").order_by("position")
+            )
+            plans_by_id = {plan.pk: plan for plan in room_plans}
+            plans_by_room_id = {plan.room_id: plan for plan in room_plans if plan.room_id}
+            guests_by_plan = {plan.pk: [] for plan in room_plans}
+            unassigned_guests = []
+            for guest in reservation.guests.all():
+                plan = plans_by_id.get(guest.room_plan_id) if guest.room_plan_id else None
+                if plan is None and guest.room_id:
+                    plan = plans_by_room_id.get(guest.room_id)
+                if plan is None and len(room_plans) == 1:
+                    plan = room_plans[0]
+                if plan:
+                    guests_by_plan[plan.pk].append(guest)
+                else:
+                    unassigned_guests.append(guest)
+            guest_rows = []
+            for plan in room_plans:
+                plan_guests = guests_by_plan[plan.pk]
+                room_number = plan.room.number if plan.room_id else "—"
+                guest_rows.extend({
+                    "room_number": room_number,
+                    "first_name": guest.first_name,
+                    "last_name": guest.last_name,
+                } for guest in plan_guests)
+                # Guest drafts represent additional occupied/planned slots whose
+                # identity form has not yet been converted into a Guest record.
+                occupied_slots = len(plan_guests)
+                guest_rows.extend({
+                    "room_number": room_number,
+                    "first_name": draft.first_name,
+                    "last_name": draft.last_name,
+                } for draft in plan.guest_drafts.all()
+                  if draft.slot_number > occupied_slots and (draft.first_name or draft.last_name))
+            guest_rows.extend({
+                "room_number": guest.room.number if guest.room_id else "—",
+                "first_name": guest.first_name,
+                "last_name": guest.last_name,
+            } for guest in unassigned_guests)
+            if not room_plans:
+                guest_rows = [{
+                    "room_number": guest.room.number if guest.room_id else reservation.assigned_room_numbers or "—",
+                    "first_name": guest.first_name,
+                    "last_name": guest.last_name,
+                } for guest in reservation.guests.all()]
+            reservation.search_guest_rows = guest_rows
         if tab == "departed" and reservation.checked_in_on and reservation.checked_out_on:
             # Gidenler shows actual stay duration, not the originally booked duration.
             reservation.search_nights = max(
