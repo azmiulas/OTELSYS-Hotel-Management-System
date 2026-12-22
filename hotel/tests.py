@@ -3894,6 +3894,31 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(dashboard.context["room_counts"]["arrivals"], 0)
         self.assertNotContains(arrivals, reservation.reservation_id)
 
+    def test_checked_in_parent_still_shows_waiting_room_plan_in_arrivals(self):
+        reservation = self.create_reservation(
+            reservation_id="mixed-room-status",
+            room_count=2,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+            status=Reservation.Status.CHECKED_IN,
+            price=Decimal("100.00"),
+        )
+        first_plan = reservation.room_plans.get()
+        first_plan.status = Reservation.Status.CHECKED_IN
+        first_plan.checked_in_on = self.business_date
+        first_plan.save(update_fields=["status", "checked_in_on"])
+        second_room = Room.objects.create(number="T-MIXED", room_type="STD")
+        ReservationRoomPlan.objects.create(
+            reservation=reservation, room=second_room, position=2,
+            status=Reservation.Status.RESERVED,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+        )
+
+        response = self.client.get(reverse("reservation_search_popup"), {"tab": "arrivals"})
+
+        self.assertIn(reservation, response.context["reservations"])
+
     def test_night_audit_posts_fixed_price_once_and_updates_balance(self):
         Room.objects.update(housekeeping_status=Room.HousekeepingStatus.CLEAN)
         Room.objects.exclude(pk=self.room.pk).update(housekeeping_status=Room.HousekeepingStatus.DND)
