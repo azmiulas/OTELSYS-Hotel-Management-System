@@ -776,8 +776,12 @@ function initializeRoomCards(root = document) {
   card.addEventListener("pointerleave", (event) => {
     if (event.pointerType !== "touch" && info && !menu.open) info.hidden = true;
   });
-  card.addEventListener("focus", () => {
-    if (!touchClick) showRoomInfo(room);
+  card.addEventListener("focus", (event) => {
+    // Mobile browsers may restore focus to the last room card after a
+    // navigation/refresh. Do not reopen the blue room-info popup for that
+    // restored touch focus; keep focus details for keyboard/desktop users.
+    const isTouchDevice = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+    if (!touchClick && !isTouchDevice && event.target === card) showRoomInfo(room);
   });
   card.addEventListener("blur", () => { if (info && !menu.open) info.hidden = true; });
   card.addEventListener("pointerdown", (event) => {
