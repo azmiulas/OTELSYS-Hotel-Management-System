@@ -79,18 +79,9 @@
 
     <a data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' reservation.pk %}{% if selected_plan and selected_plan.room_id %}?room={{ selected_plan.room_id }}{% endif %}"><span>▣</span> Posting</a>
     {% if reservation.status != "Iptal" %}<a data-payment-modal href="{% url 'room_payment' reservation.pk %}{% if selected_plan.room_id %}?room={{ selected_plan.room_id }}{% endif %}"><span>▤</span> {% translate "Ödeme al" %}</a>{% else %}<button type="button" disabled>{% translate "▤ Ödeme" %}</button>{% endif %}
-    {% if selected_plan and selected_plan.room_id and selected_plan.effective_status == "Check-in" %}<a href="{% url 'room_plan_check_out' reservation.pk selected_plan.pk %}"><span>▣</span> Checkout</a>
-    {% elif selected_plan and selected_plan.room_id and selected_plan.effective_status == "Rezervasyon" %}<a href="{% url 'room_plan_check_in' reservation.pk selected_plan.pk %}"><span>▣</span> Check-in</a>
-    {% elif scope_active %}<button type="button" disabled><span>▣</span> Checkout</button>
-    {% elif reservation.room_count > 1 %}<a href="{% url 'reservation_screen' reservation.pk %}?tab=rooms"><span>▣</span> {% translate "Oda seç" %}</a>
-    {% elif reservation.status == "Check-in" and reservation.has_all_rooms_assigned %}
-    <details class="folio-menu">
-      <summary><span>▣</span> Checkout</summary>
-      <div class="folio-menu-options">
-        <a href="{% url 'check_out' reservation.pk %}">{% translate "Oda Checkout" %}</a>
-      </div>
-    </details>
-    {% elif reservation.status == "Rezervasyon" and reservation.has_all_rooms_assigned %}<a href="{% url 'check_out' reservation.pk %}"><span>▣</span> Checkout</a>{% elif reservation.status == "Rezervasyon" %}<a target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}"><span>▣</span> {% translate "Odaları ata" %}</a>{% else %}<button type="button" disabled>{% translate "▣ Checkout" %}</button>{% endif %}
+    {% if selected_plan and selected_plan.room_id and selected_plan.effective_status == "Rezervasyon" %}<a href="{% url 'room_plan_check_in' reservation.pk selected_plan.pk %}"><span>▣</span> Check-in</a>
+    {% elif not scope_active and reservation.room_count > 1 %}<a href="{% url 'reservation_screen' reservation.pk %}?tab=rooms"><span>▣</span> {% translate "Oda seç" %}</a>
+    {% elif not scope_active and reservation.status == "Rezervasyon" and not reservation.has_all_rooms_assigned %}<a target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}"><span>▣</span> {% translate "Odaları ata" %}</a>{% endif %}
     <details class="folio-menu">
       <summary><span>⇄</span> Transfer</summary>
       <div class="folio-menu-options">
@@ -117,13 +108,7 @@
     {% else %}<button class="folio-checkin-cancel" type="button" disabled title="{{ check_in_cancel_error|default:'Check-in iptali yalnızca bugün giriş yapılmış odalarda kullanılabilir.' }}"><span>■</span> {% translate "Checkin İptal" %}</button>{% endif %}
     
     <dialog class="customer-checkout-confirm" data-customer-checkout-confirm aria-labelledby="customer-checkout-confirm-title"><h2 id="customer-checkout-confirm-title">{% translate "Onay Ekranı" %}</h2><p><strong data-customer-checkout-name></strong> {% translate "isimli müşteri Check-Out edilecektir. Onaylıyor musunuz?" %}</p><div class="customer-checkout-confirm-actions"><button type="button" data-customer-checkout-no>{% translate "Hayır" %}</button><button type="button" data-customer-checkout-yes>{% translate "Evet" %}</button></div></dialog>
-    <details class="folio-menu">
-      <summary><span>♙</span> {% translate "Misafir" %}</summary>
-      <div class="folio-menu-options">
-        {% if reservation.status == "Check-in" %}{% if guest_page.object_list %}<a data-guest-detail data-guest-base-url="{% url 'folio_guest' reservation.pk 0 %}" href="{% url 'folio_guest' reservation.pk guest_page.object_list.0.pk %}">{% translate "Kişi Detay" %}</a>{% elif selected_room_plan %}<a data-guest-detail data-guest-slot-url="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}?popup=1&amp;return_to=folio" href="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}?popup=1&amp;return_to=folio">{% translate "Kişi Detay" %}</a>{% elif reservation.room_count == 1 %}<a data-guest-detail data-guest-slot-url="{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}?popup=1&amp;return_to=folio" href="{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}?popup=1&amp;return_to=folio">{% translate "Kişi Detay" %}</a>{% else %}<button type="button" disabled title="{% translate 'Önce oda planını seçin' %}">{% translate "Kişi Detay" %}</button>{% endif %}{% else %}<button type="button" disabled title="{% translate 'Yalnızca check-in yapılmış konaklamalarda kullanılabilir' %}">{% translate "Kişi Detay" %}</button>{% endif %}
-
-      </div>
-    </details>
+    
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>⇄</span> {% translate "Bağla" %}</button>
     {% if reservation.room_count == 1 %}<a target="_blank" rel="noopener" href="{% url 'registration_card' reservation.pk %}"><span>▤</span> Reg.Kart</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için henüz kullanılamıyor' %}"><span>▤</span> Reg.Kart</button>{% endif %}
     <a href="{% url 'rooms' %}"{% if modal %} data-folio-close{% endif %}><span>×</span> {% translate "Kapat" %}</a>
