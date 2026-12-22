@@ -6490,15 +6490,14 @@ class ReservationWorkflowTests(TestCase):
             check_in=self.business_date,
             check_out=self.business_date + timedelta(days=1),
         )
-        plan = ReservationRoomPlan.objects.create(
-            reservation=reservation,
-            room=self.room,
-            position=1,
-            check_in=self.business_date,
-            check_out=self.business_date + timedelta(days=1),
-            status=None,
-            planned_guest_count=1,
-        )
+        plan = reservation.room_plans.order_by("position").first()
+        self.assertIsNotNone(plan)
+        plan.room = self.room
+        plan.check_in = self.business_date
+        plan.check_out = self.business_date + timedelta(days=1)
+        plan.status = None
+        plan.planned_guest_count = 1
+        plan.save(update_fields=["room", "check_in", "check_out", "status", "planned_guest_count"])
         self.create_saved_guest(
             reservation, room=self.room, room_plan=plan,
             first_name="Hamad", last_name="Akram",
