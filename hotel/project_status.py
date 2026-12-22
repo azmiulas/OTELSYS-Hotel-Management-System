@@ -105,6 +105,22 @@ LOCKED_PROJECT_ITEMS = (
         "gösterilir, boş satırlar tamamlanmış misafir gibi işaretlenmez.",
     ),
     (
+        "Rezervasyon > Müşteri sekmesi misafir tablosu",
+        "Rezervasyon düzenleme ekranındaki Müşteri sekmesinin mevcut görünümü, "
+        "yerleşimi, tablo genişliği, satır aralıkları, satır renklendirmesi, "
+        "başlıkları, sütun sırası ve işlem kontrolleri kilitlidir. Tablo sütun "
+        "sırası TIP, ODA, SIRA, AD, SOYAD, M.DETAY, CHECK-IN, CHECK-OUT, "
+        "KAYIT ZAMANI, M.ARAMA, M.SİL, REG.KART ve ODA İPTAL olarak korunur. "
+        "Tablonun üstündeki 'İlk rezervasyon kişi sayısı' değeri daima "
+        "Reservation.original_guest_count alanından gelir ve tarihsel değer "
+        "olarak değişmez. Sonradan eklenen operasyonel misafir satırları "
+        "SIRA alanında devam eder; satır ekleme/silme tablo düzenini veya ilk "
+        "rezervasyon kişi sayısını değiştirmez. Dinamik oda, kişi, tarih ve "
+        "satır verileri güncel kayıtlardan gösterilir. Bu kilit ekranın "
+        "sunumunu ve onaylanmış davranışını korur; veritabanı senkronizasyonunun "
+        "tamamlandığı anlamına gelmez.",
+    ),
+    (
         "Gemini proje checklist başlık hizası",
         "OTELSYS PROJE CHECKLIST başlığı, ekranın veya sohbet panelinin değil, "
         "Gemini yanıt baloncuğunun kendi kullanılabilir iç genişliğine göre "
@@ -121,6 +137,12 @@ LOCKED_UI_CHANGE_POLICY = (
     "ve Gelecekler/oda kartı görünümü birlikte korunur. "
     "Kilitli alanlar, kullanıcı ilgili alanı açıkça değiştirmeye izin vermedikçe "
     "yeniden tasarlanmaz, taşınmaz, boyutlandırılmaz veya davranışı değiştirilmez. "
+    "Rezervasyon > Müşteri sekmesindeki misafir tablosunun görünümü, "
+    "TIP/ODA/SIRA/AD/SOYAD/M.DETAY/CHECK-IN/CHECK-OUT/KAYIT ZAMANI/"
+    "M.ARAMA/M.SİL/REG.KART/ODA İPTAL sütun sırası ve işlem kontrolleri de "
+    "kullanıcı açıkça izin vermedikçe değiştirilmez. 'İlk rezervasyon kişi "
+    "sayısı' göstergesi Reservation.original_guest_count alanını yansıtır; "
+    "ek misafir satırları bu tarihsel değeri değiştiremez. "
     "Yeni özellikler mümkün olduğunca bu alanlardan bağımsız uygulanır. "
     "Kilitli alanlara dokunabilecek her değişiklikte ilgili regresyon kontrolleri "
     "yapılır. Mavi bilgi penceresinin metin içeriği bu korumanın dışındadır ve "
