@@ -311,7 +311,8 @@ const applyAllReservationsMode = () => {
   document.querySelectorAll("[data-search-row]").forEach(row => {
     row.dataset.historyMode = String(historyMode);
   });
-  document.querySelectorAll(".arrivals-actions a").forEach(link => {
+  document.querySelectorAll(".arrivals-actions a, .search-tabs a, [data-search-new]").forEach(link => {
+    link.setAttribute("aria-disabled", String(historyMode));
     link.onclick = event => {
       if (allReservations.checked && link !== edit) event.preventDefault();
     };
