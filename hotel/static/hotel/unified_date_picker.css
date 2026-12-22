@@ -27,7 +27,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{display:none!important;opa
 /* All date controls display Turkish day-month-year while their original ISO fields remain form values. */
 .otelsys-date-input-wrap{position:relative;display:inline-block;width:100%;min-width:0}
 .otelsys-date-input-wrap>.otelsys-date-display{width:100%;box-sizing:border-box}
-.otelsys-date-input-wrap>.otelsys-date-source{position:absolute!important;inset:0 auto auto 0!important;width:1px!important;height:1px!important;min-width:0!important;max-width:1px!important;padding:0!important;margin:0!important;border:0!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important}
+.otelsys-date-input-wrap>.otelsys-date-source{display:none!important;visibility:hidden!important;width:0!important;height:0!important;min-width:0!important;max-width:0!important;padding:0!important;margin:0!important;border:0!important;opacity:0!important;pointer-events:none!important}
 
 
 /* Disabled date display mirrors the locked native date input. */
@@ -36,5 +36,10 @@ input[type="date"]::-webkit-calendar-picker-indicator{display:none!important;opa
   background: #f1f4f8 !important;
   color: #7b8795 !important;
   opacity: 1 !important;
-  cursor: not-allowed !important;
+  cursor: pointer !important;
 }
+
+/* Suppress native date UI consistently on desktop and mobile; only the custom field is visible. */
+.otelsys-date-input-wrap input[type="date"].otelsys-date-source,
+.otelsys-date-input-wrap input[type="date"] { display:none!important; }
+.otelsys-date-input-wrap > input.otelsys-date-display[readonly]:not(:disabled) { background:#fff!important; color:inherit!important; cursor:pointer!important; }
