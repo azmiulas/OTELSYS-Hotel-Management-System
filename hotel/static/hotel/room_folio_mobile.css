@@ -262,3 +262,10 @@
     scroll-margin-top:116px; scroll-margin-bottom:90px;
   }
 }
+
+
+/* Mobile: remove the oversized vertical transaction toolbar.
+   The compact fixed bottom actions remain available. */
+@media (max-width: 760px) {
+  .folio-toolbar { display: none !important; }
+}
