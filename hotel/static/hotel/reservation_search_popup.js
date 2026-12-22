@@ -43,7 +43,7 @@ for (const row of rows) {
 if (rows.length) selectRow(rows[0]);
 const filterRow = document.querySelector("[data-search-filters]");
 const headers = [...document.querySelectorAll("thead tr:first-child th")];
-const filters = headers.map((header, index) => {
+let filters = headers.map((header, index) => {
   if (!filterRow) return null;
   const cell = document.createElement("th");
   filterRow.append(cell);
@@ -67,7 +67,7 @@ for (const filter of filters) {
   filter?.addEventListener("input", () => {
     for (const row of rows) {
       row.hidden = filters.some((input, index) =>
-        input && !normalize(row.cells[index].textContent).includes(normalize(input.value.trim()))
+        input && !normalize(row.cells[[...headers].indexOf(headers[index])]?.textContent || "").includes(normalize(input.value.trim()))
       );
       let guestRow = row.nextElementSibling;
       while (guestRow?.hasAttribute("data-search-guest")) {
@@ -191,8 +191,9 @@ if (table) {
       const visible = groups.filter(group => !group.row.hidden);
       const hidden = groups.filter(group => group.row.hidden);
       visible.sort((a,b) => {
-        const av = parseSortValue(a.row.cells[column]?.textContent || "");
-        const bv = parseSortValue(b.row.cells[column]?.textContent || "");
+        const activeColumn = [...header.parentElement.cells].indexOf(header);
+        const av = parseSortValue(a.row.cells[activeColumn]?.textContent || "");
+        const bv = parseSortValue(b.row.cells[activeColumn]?.textContent || "");
         const result = av.type === "number" && bv.type === "number"
           ? av.value - bv.value
           : String(av.value).localeCompare(String(bv.value),"tr",{numeric:true,sensitivity:"base"});
@@ -229,6 +230,7 @@ if (activeTable) {
       else reference.before(cell);
     }
     columnHeaders.splice(to, 0, columnHeaders.splice(from, 1)[0]);
+    if (filterRow) filters = [...filterRow.querySelectorAll("input")].map(input => input);
   };
   columnHeaders.forEach((header, index) => {
     if (index === 0) return;
@@ -301,15 +303,18 @@ const applyAllReservationsMode = () => {
   [checkin, detail].forEach(link => {
     if (!link) return;
     link.setAttribute("aria-disabled", String(historyMode));
-    if (historyMode) link.removeAttribute("href");
   });
   document.querySelectorAll(".arrivals-actions > a[href]").forEach(link => {
     if (link === edit) return;
     link.setAttribute("aria-disabled", String(historyMode));
-    if (historyMode) link.removeAttribute("href");
   });
   document.querySelectorAll("[data-search-row]").forEach(row => {
     row.dataset.historyMode = String(historyMode);
+  });
+  document.querySelectorAll(".arrivals-actions a").forEach(link => {
+    link.onclick = event => {
+      if (allReservations.checked && link !== edit) event.preventDefault();
+    };
   });
 };
 allReservations?.addEventListener("change", () => arrivalForm.requestSubmit());
