@@ -2030,11 +2030,33 @@ def reservation_search_popup(request):
                     "last_name": guest.last_name,
                 } for guest in reservation.guests.all()]
             reservation.search_guest_rows = guest_rows
-        if tab == "departed" and reservation.checked_in_on and reservation.checked_out_on:
-            # Gidenler shows actual stay duration, not the originally booked duration.
-            reservation.search_nights = max(
-                0, (reservation.checked_out_on - reservation.checked_in_on).days,
+        if tab == "departed":
+            checked_out_plans = [
+                plan for plan in reservation.room_plans.all()
+                if plan.status == Reservation.Status.CHECKED_OUT and plan.checked_out_on is not None
+            ]
+            reservation.search_undo_plan = next(
+                (plan for plan in checked_out_plans if plan.checked_out_on == day), None
             )
+            if checked_out_plans and reservation.checked_out_on is None:
+                latest_plan = max(checked_out_plans, key=lambda plan: (plan.checked_out_on, plan.checked_out_at or timezone.now()))
+                reservation.search_checkout_date = latest_plan.checked_out_on
+                reservation.search_checkout_time = latest_plan.checked_out_at
+                reservation.search_checkin_date = latest_plan.checked_in_on
+                reservation.search_room_numbers = ", ".join(
+                    plan.room.number for plan in checked_out_plans if plan.room_id
+                )
+                reservation.assigned_room_types = ", ".join(dict.fromkeys(
+                    plan.room.room_type for plan in checked_out_plans if plan.room_id
+                ))
+            else:
+                reservation.search_checkout_date = reservation.checked_out_on
+                reservation.search_checkout_time = reservation.checked_out_at
+                reservation.search_checkin_date = reservation.checked_in_on
+            if reservation.search_checkin_date and reservation.search_checkout_date:
+                reservation.search_nights = max(
+                    0, (reservation.search_checkout_date - reservation.search_checkin_date).days,
+                )
         if tab == "arrivals":
             plans = list(reservation.room_type_plans.all())
             if plans:
