@@ -107,6 +107,10 @@ folioMenus.forEach((menu) => {
   });
   menu.addEventListener("pointerleave", (event) => {
     if (event.pointerType !== "mouse") return;
+    // The submenu is absolutely positioned outside the summary's visual
+    // bounds. Keep the menu open while the pointer moves into any descendant
+    // (Kişi Detay / Kişi Ekle); close only after leaving the whole menu.
+    if (event.relatedTarget instanceof Node && menu.contains(event.relatedTarget)) return;
     mouseInside = false;
     menu.open = false;
   });
