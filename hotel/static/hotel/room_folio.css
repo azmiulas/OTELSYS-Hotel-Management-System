@@ -2841,3 +2841,34 @@ body.folio-view .folio-room-transfer-inline .folio-room-transfer-target-cell:foc
     font-size: 11px;
   }
 }
+
+
+/* Keep target selector and transfer button as one compact group at the far right. */
+body.folio-view .folio-room-identity {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+}
+body.folio-view .folio-room-transfer-inline {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  width: max-content !important;
+  max-width: 100% !important;
+  gap: 8px !important;
+  margin-left: auto !important;
+  padding: 0 !important;
+}
+body.folio-view .folio-room-transfer-inline .folio-room-transfer-target-cell {
+  flex: 0 0 148px !important;
+  width: 148px !important;
+  min-width: 148px !important;
+}
+body.folio-view .folio-room-transfer-inline > button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  margin: 0 !important;
+}
