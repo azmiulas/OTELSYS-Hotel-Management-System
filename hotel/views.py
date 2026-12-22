@@ -7200,6 +7200,26 @@ def room_folio(request, pk):
             reservation=reservation, business_date=business_date,
             initial={"check_out": reservation.check_out, "room": reservation.room_id},
         )
+    room_transfer_targets = []
+    if (
+        reservation.status == Reservation.Status.CHECKED_IN
+        and not scope_active
+        and not master_folio_selected
+        and not shared_folio
+    ):
+        transfer_source_room = selected_room or reservation.room
+        transfer_start = selected_room_plan.effective_check_in if selected_room_plan else reservation.check_in
+        transfer_end = selected_room_plan.effective_check_out if selected_room_plan else reservation.check_out
+        assigned_room_ids = {room.pk for room in reservation.assigned_rooms}
+        room_transfer_targets = [
+            room for room in Room.objects.exclude(pk__in=assigned_room_ids).order_by("number")
+            if transfer_source_room
+            and room_available_for_stay(
+                room, transfer_start, transfer_end,
+                ignore_reservation_id=reservation.pk,
+            )
+        ]
+
     return render(request, "hotel/room_folio.html", {
         "modal": request.GET.get("modal") == "1",
         "reservation": reservation,
