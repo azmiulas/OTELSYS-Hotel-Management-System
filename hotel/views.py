@@ -8664,7 +8664,16 @@ def customer_identity_lookup(request):
         identity_number = "".join(character for character in identity_number if character.isdigit())
     if len(identity_number) == 11 and identity_number.isascii() and identity_number.isdigit():
         customer = Customer.objects.filter(turkish_identity_number=identity_number).first()
-        if customer is None:
+        if customer is not None:
+            # A master profile can be sparse while the latest stay snapshot
+            # contains the completed registration-card details.
+            guest = (
+                Guest.objects.select_related("customer")
+                .filter(customer=customer, turkish_identity_number=identity_number)
+                .order_by("-created_at", "-pk")
+                .first()
+            )
+        else:
             guest = (
                 Guest.objects.select_related("customer")
                 .filter(turkish_identity_number=identity_number)
