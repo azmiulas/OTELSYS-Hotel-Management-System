@@ -6482,7 +6482,53 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(both_response, reverse("folio_preview", args=[both_reservation.pk]))
         self.assertContains(both_response, reverse("room_invoice", args=[both_reservation.pk]))
 
-    def test_room_check_in_cancel_returns_room_to_reservation(self):
+    def test_checkin_cancel_restores_null_status_room_plan_and_plan_only_room_assignment(self):
+        reservation = self.create_reservation(
+            room=None,
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=self.business_date,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=1),
+        )
+        plan = ReservationRoomPlan.objects.create(
+            reservation=reservation,
+            room=self.room,
+            position=1,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=1),
+            status=None,
+            planned_guest_count=1,
+        )
+        self.create_saved_guest(
+            reservation, room=self.room, room_plan=plan,
+            first_name="Hamad", last_name="Akram",
+        )
+
+        response = self.client.post(
+            reverse("cancel_room_check_in", args=[reservation.pk]),
+            {"return_to": "rooms"},
+        )
+
+        self.assertRedirects(response, reverse("rooms"))
+        reservation.refresh_from_db()
+        plan.refresh_from_db()
+        self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+        self.assertEqual(plan.status, Reservation.Status.RESERVED)
+        self.assertIsNone(plan.checked_in_on)
+        self.assertIsNone(reservation.checked_in_on)
+        self.assertEqual(reservation.guests.count(), 0)
+
+        dashboard = self.client.get(reverse("rooms"))
+        self.assertEqual(dashboard.status_code, 200)
+        room_card = next(
+            card for card in dashboard.context["room_cards"]
+            if card["room"].pk == self.room.pk
+        )
+        self.assertEqual(room_card["reservation"].pk, reservation.pk)
+        self.assertEqual(room_card["room_status"], Reservation.Status.RESERVED)
+        self.assertTrue(room_card["reserved"])
+
+        def test_room_check_in_cancel_returns_room_to_reservation(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, guest_count=2,
             checked_in_on=self.business_date,
