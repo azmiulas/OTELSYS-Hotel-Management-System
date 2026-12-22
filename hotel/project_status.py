@@ -92,9 +92,21 @@ LOCKED_PROJECT_ITEMS = (
         "ve misafir satırı numarasını taşır. Oda planındaki ilk planlanan kişi "
         "sayısı, ek misafir satırının müşteri kartını açmasını engellemez. "
         "İkinci misafir satırının Müşteri Bilgi ekranını açması doğrulanmıştır. "
-        "Bu kilit yalnızca doğru oda planı üzerinden müşteri detay ekranına "
-        "erişimi kapsar; kaydetme sonrası veritabanı kalıcılığı ve Rezervasyon/Folyo "
-        "Detay senkronizasyonu henüz tamamlanmış kabul edilmez.",
+        "Bu kilit, doğru oda planı üzerinden müşteri detay ekranının açılmasını "
+        "kapsar. Müşteri Bilgi ekranında girilen/kaydedilen kişi bilgilerinin "
+        "Rezervasyon > Müşteri ve Folyo Detay ekranlarında karşılıklı güncellenmesi "
+        "ayrıca doğrulanmış ve ayrı bir kilitli standart olarak kaydedilmiştir. "
+        "Bu madde yalnızca müşteri kartına erişim davranışını tarif eder.",
+    ),
+    (
+        "Kişi bilgilerinin Rezervasyon ve Folyo Detay arasında senkronizasyonu",
+        "Bir misafirin kişi bilgileri Rezervasyon > Müşteri ekranından veya Folyo "
+        "Detay üzerinden düzenlendiğinde diğer ekran da aynı güncel bilgileri "
+        "göstermelidir. Ad, soyad ve misafir formunda kaydedilen kişi bilgileri "
+        "tek ve tutarlı misafir kaydını yansıtır; ekranlardan biri eski bilgiyle "
+        "kalamaz. Bu karşılıklı güncelleme davranışı kullanıcı tarafından "
+        "doğrulanmış ve kilitlenmiştir. Yeni geliştirmeler bu senkronizasyonu "
+        "bozamaz; ilgili kayıt ve ekran regresyon testleri korunmalıdır.",
     ),
     (
         "Misafir sayısı ve geçmiş kayıt ayrımı",
@@ -166,13 +178,15 @@ LOCKED_UI_CHANGE_POLICY = (
 
 OPEN_PROJECT_ITEMS = (
     (
-        "Misafir kaydı ve ekranlar arası senkronizasyon — AÇIK",
-        "Müşteri Bilgi ekranında Kaydet işleminden sonra kaydın doğru Reservation, "
-        "ReservationRoomPlan ve misafir satırına kalıcı bağlanması; Rezervasyon ve "
-        "Folyo Detay ekranlarında aynı misafirin doğru oda altında görünmesi; "
-        "ekleme, boş satır silme, check-in ve check-out akışlarının birlikte "
-        "doğrulanması bekleniyor. Bu iş tamamlanmadan misafir senkronizasyonu "
-        "kilitli/tamamlandı olarak raporlanamaz.",
+        "Misafirin doğru oda planına bağlanması ve tüm yaşam döngüsü testleri — AÇIK",
+        "Kişi bilgilerinin Rezervasyon > Müşteri ve Folyo Detay ekranlarında "
+        "karşılıklı güncellenmesi kilitlidir ve tamamlanmıştır. Açık kalan iş; "
+        "her misafirin doğru Reservation, ReservationRoomPlan ve satır numarasına "
+        "kalıcı bağlandığının veritabanı düzeyinde doğrulanması, çok odalı "
+        "rezervasyonlarda doğru odada görünmesi ve ekleme/boş satır silme/"
+        "check-in/check-out akışlarının regresyon testleriyle birlikte "
+        "tamamlanmasıdır. Bu kalan işler kişi bilgisi senkronizasyonu kilidini "
+        "geri açmaz veya değiştirmez.",
     ),
 )
 
