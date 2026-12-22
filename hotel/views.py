@@ -5601,6 +5601,11 @@ def reservation_edit(request, pk):
                             return render(request, "hotel/reservation_saved.html", {
                                 "reservation": updated,
                                 "close_window": close_on_save and not modal,
+                                "return_url": (
+                                    reverse("night_audit")
+                                    if request.GET.get("return_to") == "night_audit"
+                                    else reverse("room_folio", args=[pk])
+                                ),
                             })
                         if request.GET.get("return_to") == "night_audit":
                             return redirect("night_audit")
