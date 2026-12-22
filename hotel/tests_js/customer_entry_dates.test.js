@@ -16,6 +16,14 @@ test("birth date accepts eight uninterrupted digits and formats DD.MM.YYYY", () 
   assert.match(source, /setAttribute\("placeholder", "GG\.AA\.YYYY"\)/);
 });
 
+
+test("customer and guest detail card focuses the surname field on open", () => {
+  assert.match(source, /const surnameField = form\?\.querySelector\("#id_last_name, \[data-initial-focus\]"\)/);
+  assert.match(source, /requestAnimationFrame\(\(\) => \{/);
+  assert.match(source, /surnameField\.focus\(\{preventScroll: true\}\)/);
+  assert.match(source, /surnameField\.setSelectionRange\(end, end\)/);
+});
+
 test("Tab and mobile Next normalize the birth date before moving to the next field", () => {
   assert.match(source, /current === birthDateField && !normalizeBirthDateBeforeLeaving\(\)/);
   assert.match(source, /const next = fields\[index \+ direction\]/);
