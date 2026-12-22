@@ -4215,13 +4215,14 @@ def reports(request):
     finance_rows = []
     arrivals_rows = []
     arrivals_date = parse_date(request.GET.get("date", "")) or business_date
+    arrivals_end_date = arrivals_date + timedelta(days=1)
     arrivals_companies = [value for value in request.GET.getlist("company") if value]
     arrivals_groups = [value for value in request.GET.getlist("group") if value]
     arrivals_company_choices = sorted({value.strip() for value in Reservation.objects.exclude(agency="").values_list("agency", flat=True) if value and value.strip()}, key=str.casefold)
     arrivals_group_choices = list(Reservation.ReservationGroup.choices)
     if report_name == "arrivals_list" and ran_report:
         arrivals_queryset = Reservation.objects.filter(
-            check_in__range=(arrivals_date, arrivals_date + timedelta(days=1)),
+            check_in__range=(arrivals_date, arrivals_end_date),
         ).exclude(status=Reservation.Status.CANCELLED).select_related("room").prefetch_related(
             "guests", "room_plans__room", "additional_room_assignments__room",
             "room_plans__guest_drafts",
@@ -4505,6 +4506,7 @@ def reports(request):
         "finance_rows": finance_rows,
         "arrivals_rows": arrivals_rows,
         "arrivals_date": arrivals_date,
+        "arrivals_end_date": arrivals_end_date,
         "arrivals_company_choices": arrivals_company_choices,
         "arrivals_group_choices": arrivals_group_choices,
         "arrivals_companies": arrivals_companies,
