@@ -10,7 +10,7 @@
   <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
 </head>
 <body class="registered-customers-page">
-<main class="registered-shell customer-search" data-customer-assignment="{% if assignment_guest or assignment_plan or assignment_slot %}true{% else %}false{% endif %}" data-customer-error="{% translate 'Müşteri seçimi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.' %}">
+<main class="registered-shell customer-search" data-customer-popup="{% if request.GET.popup == '1' %}true{% else %}false{% endif %}" data-customer-assignment="{% if assignment_guest or assignment_plan or assignment_slot %}true{% else %}false{% endif %}" data-customer-error="{% translate 'Müşteri seçimi kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.' %}">
   <header class="rc-topbar">
     <div class="rc-brand"><strong>OTELSYS</strong><i></i><span class="rc-person-icon">♙</span><h1>{% translate "Kayıtlı Müşteriler" %}</h1></div>
     <div class="rc-hotel-meta"><span>Aston Hotel</span><b></b><span>{% now "d.m.Y" %}</span><span>{% now "D" %}</span><span>{% now "H:i" %}</span><span class="rc-bell">♧</span><span class="rc-user">♙</span></div>
