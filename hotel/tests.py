@@ -4522,6 +4522,39 @@ class ReservationWorkflowTests(TestCase):
         self.assertContains(response, 'data-reservation-search-tab="arrivals"')
         self.assertContains(response, 'data-reservation-search-tab="departed"')
 
+    def test_arrivals_date_range_includes_historical_checked_in_and_checked_out_reservations(self):
+        start = self.business_date - timedelta(days=21)
+        end = self.business_date - timedelta(days=1)
+        reserved = self.create_reservation(
+            reservation_id="range-reserved", status=Reservation.Status.RESERVED,
+            check_in=start, check_out=start + timedelta(days=2),
+        )
+        checked_in = self.create_reservation(
+            reservation_id="range-checked-in", status=Reservation.Status.CHECKED_IN,
+            check_in=start + timedelta(days=5), check_out=start + timedelta(days=7),
+        )
+        checked_out = self.create_reservation(
+            reservation_id="range-checked-out", status=Reservation.Status.CHECKED_OUT,
+            check_in=end, check_out=end + timedelta(days=2),
+            checked_in_on=end, checked_out_on=end + timedelta(days=2),
+        )
+        cancelled = self.create_reservation(
+            reservation_id="range-cancelled", status=Reservation.Status.CANCELLED,
+            check_in=start + timedelta(days=8), check_out=start + timedelta(days=10),
+        )
+
+        response = self.client.get(reverse("reservation_search_popup"), {
+            "tab": "arrivals",
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+        })
+
+        self.assertEqual(
+            {reservation.pk for reservation in response.context["reservations"]},
+            {reserved.pk, checked_in.pk, checked_out.pk},
+        )
+        self.assertNotIn(cancelled, response.context["reservations"])
+
     def test_reservation_search_popup_uses_business_day_and_selected_tab(self):
         day = self.business_date
         arrived = self.create_reservation(
