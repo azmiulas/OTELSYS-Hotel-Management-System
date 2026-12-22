@@ -459,3 +459,47 @@
     text-decoration: none; box-shadow: 0 1px 3px #24486b12;
   }
 }
+
+
+/* Keep the full Kişi Transfer control visible beside the Misafirler heading. */
+@media (max-width: 760px) {
+  .folio-guest-heading-actions .folio-guest-transfer-inline {
+    display: flex !important;
+    flex: 0 1 auto !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .folio-guest-heading-actions .folio-guest-transfer-inline select {
+    display: block !important;
+    width: clamp(76px, 22vw, 112px) !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    padding: 0 5px !important;
+    font-size: 11px !important;
+  }
+  .folio-guest-heading-actions .folio-guest-transfer-inline button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 34px !important;
+    width: auto !important;
+    min-width: max-content !important;
+    padding: 0 9px !important;
+    white-space: nowrap !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+  }
+  .folio-guest-heading-actions .folio-guest-transfer-disabled {
+    display: inline-flex !important;
+    width: auto !important;
+    min-width: max-content !important;
+    padding: 0 9px !important;
+    white-space: nowrap !important;
+    font-size: 11px !important;
+  }
+}
