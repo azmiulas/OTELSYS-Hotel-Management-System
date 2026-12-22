@@ -1120,14 +1120,33 @@ def _room_type_plan_context(reservation=None, *, form=None, rows=None):
             reservation.room_type_plans.prefetch_related("nightly_rates").order_by("position")
         )
         if plans:
+            # A legacy single-room reservation may have its nightly amount
+            # saved on Reservation.price while the newer room-type plan still
+            # carries the model's default zero. Surface that value in the
+            # authoritative Room Type price field as well as in calculations.
+            single_legacy_price = (
+                reservation.price
+                if len(plans) == 1
+                and plans[0].price == 0
+                and reservation.price is not None
+                and reservation.price > 0
+                and not plans[0].daily_rate_enabled
+                else None
+            )
             return [{
                 "pk": plan.pk,
                 "position": plan.position,
                 "room_type": plan.room_type,
                 "room_count": plan.room_count,
                 "guest_count": plan.guest_count,
-                "price": plan.price,
-                "currency": plan.currency,
+                "price": (
+                    single_legacy_price
+                    if plan.pk == plans[0].pk and single_legacy_price is not None
+                    else plan.price
+                ),
+                "currency": plan.currency or (
+                    reservation.currency if single_legacy_price is not None else plan.currency
+                ),
                 "channel_room_type": plan.channel_room_type or plan.room_type,
                 "daily_rate_enabled": plan.daily_rate_enabled,
                 "daily_rates_json": json.dumps({
