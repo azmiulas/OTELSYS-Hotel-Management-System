@@ -112,3 +112,26 @@ test("guest row single click only selects; double click opens in-app detail", ()
   assert.match(handler, /openCustomerDetail\(link\.href\)/);
   assert.doesNotMatch(handler, /window\.open/);
 });
+
+
+test("customer checkout exists only inside the existing Checkout menu", () => {
+  const template = fs.readFileSync(path.join(__dirname, "../templates/hotel/room_folio.html"), "utf8");
+  assert.equal((template.match(/data-customer-checkout-form/g) || []).length, 1);
+  assert.match(template, /<summary><span>▣<\/span> Checkout<\/summary>[\s\S]*?data-customer-checkout-form/);
+  assert.doesNotMatch(template, /<button[^>]*data-customer-checkout[^>]*>[^<]*Müşteri Checkout/);
+});
+
+test("checkout uses only the named yes/no confirmation and not a generic browser confirm", () => {
+  const script = fs.readFileSync(path.join(__dirname, "../static/hotel/room_folio.js"), "utf8");
+  assert.match(script, /data-customer-checkout-name/);
+  assert.match(script, /customerCheckoutDialog\.showModal\(\)/);
+  assert.doesNotMatch(script, /window\.confirm\(/);
+});
+
+test("guest selection is blue and row navigation is controlled by click handler", () => {
+  const script = fs.readFileSync(path.join(__dirname, "../static/hotel/room_folio.js"), "utf8");
+  assert.match(script, /cell\.style\.setProperty\("background-color", "#729cdb"/);
+  const template = fs.readFileSync(path.join(__dirname, "../templates/hotel/room_folio.html"), "utf8");
+  assert.doesNotMatch(template, /onpointerdown="\(function\(r\)/);
+  assert.doesNotMatch(template, /onclick="\(function\(r\)/);
+});
