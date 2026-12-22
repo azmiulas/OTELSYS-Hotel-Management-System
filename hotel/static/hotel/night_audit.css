@@ -671,3 +671,30 @@
     overflow: visible;
   }
 }
+
+/* Desktop: freeze the audit controls and let only the records pane scroll. */
+@media (min-width: 761px) {
+  .night-audit-view {
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .night-audit-view .page {
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  .night-audit-window {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  }
+  .audit-grid-area {
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
