@@ -6372,7 +6372,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn("identityRequestNumber", html)
         self.assertIn("listRequestNumber", html)
 
-def test_walk_in_lists_searches_and_reuses_registered_customer(self):
+    def test_walk_in_lists_searches_and_reuses_registered_customer(self):
         customer = Customer.objects.create(
             first_name="ADA", last_name="YILMAZ", nationality="DEU", turkish_identity_number="11111111111",
             document_number="WALKIN-PASS-42", document_type="Pasaport",
