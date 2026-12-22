@@ -8367,7 +8367,7 @@ def check_in(request, pk):
                 candidate_customer = Customer(**{
                     field: getattr(candidate_guest, field) for field in CUSTOMER_GUEST_FIELDS
                 })
-                if _customer_is_staying_in_another_room(candidate_customer, reservation.room):
+                if _customer_is_staying_in_another_room(candidate_customer, target_room):
                     guest_form.add_error(
                         None,
                         _("Bu misafir şu anda başka bir odada konaklıyor; aynı misafir başka odaya eklenemez."),
