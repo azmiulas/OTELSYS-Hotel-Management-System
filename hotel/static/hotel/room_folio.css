@@ -2528,3 +2528,76 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
 .customer-checkout-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .customer-checkout-confirm-actions button { min-width: 82px; padding: 8px 16px; border: 1px solid #aebdce; border-radius: 6px; background: #f5f8fc; color: #18324d; font-weight: 700; cursor: pointer; }
 .customer-checkout-confirm-actions [data-customer-checkout-yes] { background: #dcefe2; border-color: #83b895; color: #155b2c; }
+
+
+/* Mobile fix: individual guest checkout confirmation must stack its content. */
+@media (max-width: 760px) {
+  dialog.customer-checkout-confirm[open] {
+    display: block !important;
+    box-sizing: border-box !important;
+    width: min(440px, calc(100vw - 28px)) !important;
+    max-width: calc(100vw - 28px) !important;
+    max-height: calc(100dvh - 32px) !important;
+    margin: auto !important;
+    padding: 18px !important;
+    overflow-y: auto !important;
+    position: fixed !important;
+    inset: 0 !important;
+  }
+
+  dialog.customer-checkout-confirm h2,
+  dialog.customer-checkout-confirm p {
+    display: block !important;
+    float: none !important;
+    position: static !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+
+  dialog.customer-checkout-confirm h2 {
+    margin-top: 0 !important;
+    margin-bottom: 10px !important;
+    font-size: 20px !important;
+    line-height: 1.25 !important;
+  }
+
+  dialog.customer-checkout-confirm p {
+    margin-top: 0 !important;
+    margin-bottom: 18px !important;
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+  }
+
+  dialog.customer-checkout-confirm .customer-checkout-confirm-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  dialog.customer-checkout-confirm .customer-checkout-confirm-actions button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 12px 8px !important;
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+}
