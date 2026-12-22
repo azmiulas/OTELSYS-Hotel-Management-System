@@ -512,6 +512,77 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
 .room-statistics-types div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .room-statistics-types span { min-height: 19px; padding: 3px; border: 1px solid #9aa9bb; background: #e5e8ee; text-align: center; }
 .room-statistics-report { display: flex; justify-content: flex-end; gap: 8px; margin-top: 15px; }
+/* Compact OTELSYS statistics dialog */
+.rooms-page .room-statistics-dialog {
+  width: min(540px, calc(100vw - 28px));
+  max-height: min(78dvh, 680px);
+  border: 1px solid #d7e0ee;
+  border-radius: 13px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 18px 48px rgba(23,32,51,.22);
+  font: 12px/1.35 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.rooms-page .room-statistics-dialog::backdrop { background: rgba(23,32,51,.38); backdrop-filter: blur(3px); }
+.rooms-page .room-statistics-titlebar {
+  height: 42px;
+  padding: 0 13px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: 700 13px/1.2 inherit;
+}
+.rooms-page .room-statistics-titlebar button {
+  width: 29px;
+  height: 29px;
+  border: 0;
+  border-radius: 8px;
+  background: #eef1f7;
+  color: #344054;
+  font: 20px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+.rooms-page .room-statistics-body {
+  min-height: 0;
+  max-height: calc(min(78dvh, 680px) - 42px);
+  overflow: auto;
+  grid-template-columns: 1.2fr 1fr;
+}
+.rooms-page .room-statistics-column { padding: 10px 12px; }
+.rooms-page .room-statistics-right { border-left: 1px solid var(--line); padding-left: 12px; }
+.rooms-page .room-statistics-row { grid-template-columns: minmax(0,1fr) 64px; gap: 6px; min-height: 24px; }
+.rooms-page .room-statistics-row strong { font-size: 11px; line-height: 1.25; }
+.rooms-page .room-statistics-row output,
+.rooms-page .room-statistics-types span,
+.rooms-page .room-statistics-currency-select select {
+  min-height: 22px;
+  padding: 3px 6px;
+  border: 1px solid #e1e7f0;
+  border-radius: 6px;
+  background: #f7f9fc;
+  color: var(--ink);
+  font: 11px/1.2 inherit;
+}
+.rooms-page .room-statistics-currency-select select { width: 64px; }
+.rooms-page .room-statistics-types { margin-top: 14px; gap: 6px; }
+.rooms-page .room-statistics-report { margin-top: 12px; }
+.rooms-page .room-statistics-report button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #eef1f7;
+  color: #344054;
+  font: inherit;
+  font-weight: 700;
+}
+.rooms-page .room-statistics-report button[data-statistics-close] { background: var(--blue); color: #fff; }
+@media (max-width: 560px) {
+  .rooms-page .room-statistics-dialog { width: min(440px, calc(100vw - 28px)); max-height: 74dvh; }
+  .rooms-page .room-statistics-body { grid-template-columns: minmax(0,1fr); max-height: calc(74dvh - 42px); }
+  .rooms-page .room-statistics-right { border-top: 1px solid var(--line); border-left: 0; padding: 10px 12px; }
+  .rooms-page .room-statistics-column { padding: 9px 11px; }
+}
 .room-statistics-report button { min-width: 86px; min-height: 31px; border: 1px solid #65758d; background: linear-gradient(#fff, #d9d9e4); color: #111; font: 700 11px Arial, sans-serif; }
 @media (max-width: 560px) { .room-statistics-body { grid-template-columns: 1fr; } .room-statistics-right { border-top: 2px solid #526f91; border-left: 0; } }
 
