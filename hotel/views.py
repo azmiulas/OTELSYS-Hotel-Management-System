@@ -6817,7 +6817,8 @@ def room_folio(request, pk):
             Guest.objects.filter(
                 reservation_id=reservation.pk,
                 reservation__status=Reservation.Status.CHECKED_IN,
-                room_id=selected_room.pk,
+            ).filter(
+                Q(room_id=selected_room.pk) | Q(room_plan__room_id=selected_room.pk),
                 checked_out_at__isnull=True,
             ).select_related("customer").order_by("created_at", "pk")
         )
