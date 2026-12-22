@@ -1953,3 +1953,32 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
     background: rgba(255,255,255,.98);
   }
 }
+
+/* Mobile filter visibility and drag affordance. */
+@media (max-width: 760px) {
+  .room-filters:not(.is-open) { display: none !important; }
+  .room-filters.is-open { display: flex !important; }
+  .room-filters-heading {
+    position: relative;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+  .room-filters-heading:active { cursor: grabbing; }
+  .room-filters-close {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 30px;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .room-filters-heading::after {
+    content: "⠿";
+    margin-left: auto;
+    padding: 0 9px;
+    color: #8994a8;
+    font-size: 19px;
+    line-height: 1;
+  }
+  .room-filters-heading:has(.room-filters-close)::after { margin-right: 7px; }
+}
