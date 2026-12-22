@@ -144,7 +144,7 @@
   const documentField=form.querySelector('[name="guest-document_number"]');
   const documentTypeField=form.querySelector('[name="guest-document_type"]');
   const guestFieldNames=["nationality","turkish_identity_number","document_number","document_type","title","last_name","first_name","birth_date","marital_status","gender","residence_address","birthplace","registry_province","registry_district"];
-  let lookupTimer=null, lookupKey="", identityRequestNumber=0, listRequestNumber=0, listTimer=null, selectedCustomerId="", applyingCustomer=false;
+  let lookupTimer=null, lookupKey="", identityRequestNumber=0, listRequestNumber=0, listTimer=null, selectedCustomerId="", applyingCustomer=false, profileApplied=false;
   const fieldFor=name=>form.querySelector('[name="guest-'+name+'"]');
   const normalize=value=>String(value||"").replace(/\s+/g,"").trim();
   const visibleFields=()=>[...form.querySelectorAll("input:not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']):not([type='checkbox']):not([type='radio']):not([type='file']),select,textarea")].filter(field=>!field.disabled&&!field.readOnly&&field.tabIndex>=0&&!field.closest("[hidden],[inert],[aria-hidden='true']")&&field.getClientRects().length>0&&getComputedStyle(field).visibility!=="hidden");
@@ -225,16 +225,20 @@
     identityRequestNumber++;
     updateCustomerSelection("");
     lookupKey="";
-    // Prevent stale guest details from being carried into a different identity.
-    for(const name of guestFieldNames){
-      if(name==="nationality"||fieldFor(name)===sourceField)continue;
-      const field=fieldFor(name);
-      if(field)field.value="";
+    if(profileApplied){
+      // Clear only an automatically applied old profile. Keep the WALKIN
+      // default and any manually entered details on a new, unmatched guest.
+      for(const name of guestFieldNames){
+        if(name==="nationality"||fieldFor(name)===sourceField)continue;
+        const field=fieldFor(name);
+        if(field)field.value="";
+      }
+      if(sourceField!==tcField&&tcField)tcField.value="";
+      if(sourceField!==documentField&&documentField)documentField.value="";
+      if(reservationFirstName)reservationFirstName.value="";
+      if(reservationLastName)reservationLastName.value="";
+      profileApplied=false;
     }
-    if(sourceField!==tcField&&tcField)tcField.value="";
-    if(sourceField!==documentField&&documentField)documentField.value="";
-    if(reservationFirstName)reservationFirstName.value="";
-    if(reservationLastName)reservationLastName.value="";
     lookupTimer=setTimeout(lookupExistingCustomer,350);
   }
   tcField?.addEventListener("input",()=>scheduleIdentityLookup(tcField));
