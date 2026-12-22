@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% translate "Kayıtlı Müşteriler" %} · OTELSYS</title>
   <link rel="stylesheet" href="{% static 'hotel/customer.css' %}?v=customer-details-mobile-pairing-20261215">
-  <script src="{% static 'hotel/customer_search.js' %}?v=approved-registered-customers-20261215" defer></script>
+  <script src="{% static 'hotel/customer_search.js' %}?v=customer-popup-navigation-20261223" defer></script>
   <script src="{% static 'hotel/initial_focus.js' %}" defer></script>
 </head>
 <body class="registered-customers-page">
@@ -28,7 +28,7 @@
     <div class="rc-action-right">
       <label for="room-filter">{% translate "Oda No" %}</label>
       <select id="room-filter"><option value="">{% translate "Tümü" %}</option>{% for room in rooms %}<option value="{{ room.number }}">{{ room.number }}</option>{% endfor %}</select>
-      {% if assignment_guest or assignment_slot %}<a class="rc-button rc-close" href="{% url 'reservation_screen' reservation.pk %}?tab=customers">✕ {% translate "Kapat" %}</a>{% elif reservation %}<a class="rc-button rc-close" href="{% url 'customer_entry' reservation.pk %}">✕ {% translate "Kapat" %}</a>{% else %}<a class="rc-button rc-close" href="{% url 'rooms' %}">✕ {% translate "Kapat" %}</a>{% endif %}
+      {% if assignment_guest or assignment_slot %}<a class="rc-button rc-close" href="{% url 'reservation_screen' reservation.pk %}?tab=customers{% if request.GET.popup == '1' %}&amp;popup=1{% endif %}">✕ {% translate "Kapat" %}</a>{% elif reservation %}<a class="rc-button rc-close" href="{% url 'customer_entry' reservation.pk %}{% if request.GET.popup == '1' %}?popup=1{% endif %}">✕ {% translate "Kapat" %}</a>{% else %}<a class="rc-button rc-close" href="{% url 'rooms' %}{% if request.GET.popup == '1' %}?popup=1{% endif %}">✕ {% translate "Kapat" %}</a>{% endif %}
     </div>
   </nav>
 
