@@ -5269,6 +5269,7 @@ def reservation_edit(request, pk):
         messages.error(request, _("Bu durumdaki rezervasyon düzenlenemez."))
         return redirect("reservation_screen", pk=pk)
     modal = request.GET.get("modal") == "1"
+    close_on_save = request.GET.get("close_on_save") == "1"
     old_currency = reservation.currency
     post_data = request.POST.copy() if request.method == "POST" else None
     guest_drafts, guest_draft_error = _new_guest_drafts(post_data)
@@ -5596,7 +5597,7 @@ def reservation_edit(request, pk):
                         if updated.currency != locked_currency:
                             updated.nightly_rates.filter(room_type_plan__isnull=True).delete()
                         messages.success(request, _("Rezervasyon kaydedildi."))
-                        if modal:
+                        if modal or close_on_save:
                             return render(request, "hotel/reservation_saved.html", {"reservation": updated})
                         if request.GET.get("return_to") == "night_audit":
                             return redirect("night_audit")
