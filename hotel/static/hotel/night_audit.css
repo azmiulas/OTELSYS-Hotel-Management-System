@@ -1089,3 +1089,53 @@
   .audit-desktop-summary { grid-area:summary; }
   .audit-ai-panel { grid-area:assistant; align-self:stretch; min-height:0; max-height:none; }
 }
+
+
+/* Pricing review: recreate the legacy Oda Fiyatları Basma layout. */
+@media (min-width:761px) {
+  .night-audit-view .page { height:calc(100dvh - 78px); padding:0; }
+  .night-audit-window { display:flex; height:100%; min-height:0; gap:0; border:1px solid #78899c; border-radius:0; background:#9db2c9; }
+  .night-audit-window:has(.audit-reference-workspace) { display:flex; }
+  .night-audit-window:has(.audit-reference-workspace) .audit-date-bar { min-height:48px; border:0; border-radius:0; background:#4a87b6; box-shadow:none; font-size:19px; }
+  .night-audit-window:has(.audit-reference-workspace) .audit-date-bar::before { content:none; }
+  .night-audit-window:has(.audit-reference-workspace) .audit-toolbar { min-height:34px; padding:2px 4px; border:1px solid #182a74; border-radius:0; background:#ff8050; }
+  .night-audit-window:has(.audit-reference-workspace) .audit-toolbar > :not(.audit-start-form) { display:none; }
+  .night-audit-window:has(.audit-reference-workspace) .audit-start-form { display:none; }
+  .audit-reference-workspace { display:flex; flex:1; min-height:0; overflow:hidden; background:#9db2c9; }
+  .audit-reference-checklist { flex:0 0 118px; display:flex; flex-direction:column; align-items:stretch; gap:1px; padding:3px 0; background:#4a87b6; border-right:1px solid #667b91; }
+  .audit-reference-checklist button { min-height:24px; display:flex; align-items:center; justify-content:space-between; gap:4px; padding:3px 5px; border:1px solid #9ba8b7; border-left:0; border-radius:0; background:linear-gradient(#fff,#e8e9ef); color:#111; font: bold 12px Arial,sans-serif; text-align:left; cursor:pointer; }
+  .audit-reference-checklist button b { display:none; }
+  .audit-reference-checklist button.is-active { background:#fff; border-right-color:#fff; }
+  .audit-reference-price-area { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+  .audit-reference-table-toolbar { min-height:31px; display:flex; align-items:center; gap:20px; padding:3px 7px; border-bottom:1px solid #7c8da2; background:#b7c8dc; color:#111; font-size:12px; }
+  .audit-reference-table-toolbar strong { display:none; }
+  .audit-reference-table-toolbar label { margin-left:auto; font-weight:bold; }
+  .audit-reference-scroll { flex:1; min-height:0; height:auto; overflow:auto; }
+  .audit-reference-grid { width:max-content; min-width:100%; table-layout:fixed; }
+  .audit-reference-grid th { position:sticky; top:0; height:21px; padding:2px 5px; border:1px solid #8795a5; background:#e9e9ed; font-size:11px; cursor:pointer; user-select:none; }
+  .audit-reference-grid td { height:19px; padding:1px 5px; border:1px solid #8a9aac; font-size:10px; }
+  .audit-reference-grid tbody tr:nth-child(even) { background:#d3deea; }
+  .audit-reference-grid tbody tr:hover { background:#c3d2e2; }
+  .audit-reference-grid td input[data-audit-price] { width:100%; height:18px; min-height:18px; padding:0 3px; border:0; border-radius:0; background:transparent; color:#111; font:10px Arial,sans-serif; text-align:right; }
+  .audit-reference-grid td input[data-audit-price]:focus { outline:1px solid #315b9a; background:#fff; }
+  .audit-reference-grid th .audit-col-resize { position:absolute; top:0; right:-3px; z-index:3; width:7px; height:100%; cursor:col-resize; }
+  .audit-reference-footer { min-height:29px; display:flex; align-items:center; justify-content:flex-end; gap:5px; padding:3px 5px; border-top:1px solid #7c8da2; background:#b7c8dc; }
+  .audit-reference-footer [data-audit-grand-total] { margin-right:auto; padding:2px 8px; border:1px solid #8995a5; background:#fff; font-size:10px; }
+  .audit-reference-footer .audit-tool-button { min-height:23px; padding:2px 10px; font-size:11px; }
+}
+@media (max-width:760px) {
+  .audit-reference-workspace { display:flex; flex-direction:column; min-height:0; }
+  .audit-reference-checklist { display:flex; flex-direction:row; overflow-x:auto; gap:4px; padding:6px; background:#4a87b6; }
+  .audit-reference-checklist button { flex:0 0 auto; min-height:34px; padding:6px 9px; border:1px solid #9ba8b7; border-radius:0; background:#fff; color:#111; font-size:11px; }
+  .audit-reference-checklist button b { display:inline; }
+  .audit-reference-price-area { min-height:360px; }
+  .audit-reference-scroll { overflow:auto; }
+  .audit-reference-grid { min-width:1100px; width:max-content; display:table; }
+  .audit-reference-grid thead { display:table-header-group; }
+  .audit-reference-grid tbody { display:table-row-group; }
+  .audit-reference-grid tr { display:table-row; padding:0; border:0; border-radius:0; box-shadow:none; }
+  .audit-reference-grid td,.audit-reference-grid th { display:table-cell; height:22px; padding:2px 5px; border:1px solid #8795a5; white-space:nowrap; font-size:11px; }
+  .audit-reference-grid td::before { display:none; }
+  .audit-reference-grid td input[data-audit-price] { min-height:20px; }
+  .audit-reference-footer { position:sticky; bottom:0; }
+}
