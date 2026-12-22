@@ -4586,11 +4586,11 @@ class ReservationWorkflowTests(TestCase):
             check_in=day - timedelta(days=2), check_out=day,
         )
         expected = {
-            # Gelecekler opens as the complete reservation register, including
-            # reservations that have already checked in/out or were cancelled.
+            # Default Gelecekler is limited to today's planned arrival date,
+            # regardless of whether those reservations are still reserved,
+            # checked in, or checked out.
             "arrivals": {
-                arrived.pk, departing.pk, arrival.pk, departed.pk,
-                checked_out_today.pk, old.pk,
+                arrived.pk, arrival.pk, checked_out_today.pk,
             },
             "arrived": {arrived.pk},
             "departing": {departing.pk},
