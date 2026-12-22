@@ -6334,6 +6334,7 @@ class ReservationWorkflowTests(TestCase):
     def test_walk_in_lists_searches_and_reuses_registered_customer(self):
         customer = Customer.objects.create(
             first_name="ADA", last_name="YILMAZ", nationality="DEU",
+            turkish_identity_number="12345678901",
             document_number="WALKIN-PASS-42", document_type="Pasaport",
             title="Bay", birth_date=date(1990, 1, 1),
             marital_status="Bekar", gender="Erkek",
@@ -6354,6 +6355,34 @@ class ReservationWorkflowTests(TestCase):
             [row["customer_id"] for row in searched.json()["results"]],
             [customer.pk],
         )
+        by_tc = self.client.get(
+            reverse("customer_identity_lookup"), {"tc": "12345678901"},
+        )
+        self.assertTrue(by_tc.json()["found"])
+        self.assertEqual(by_tc.json()["customer_id"], customer.pk)
+        self.assertEqual(by_tc.json()["values"]["first_name"], "ADA")
+
+        historical = self.create_reservation(
+            reservation_id="WALKIN-HISTORY-1",
+            check_in=self.business_date - timedelta(days=4),
+            check_out=self.business_date - timedelta(days=2),
+            status=Reservation.Status.CHECKED_OUT,
+        )
+        Guest.objects.create(
+            reservation=historical, room=self.room,
+            first_name="BURAK", last_name="ULAS",
+            nationality="TR", turkish_identity_number="10987654321",
+        )
+        historical_search = self.client.get(
+            reverse("customer_identity_lookup"), {"search": "10987654321"},
+        )
+        self.assertEqual(historical_search.status_code, 200)
+        self.assertEqual(historical_search.json()["results"][0]["values"]["first_name"], "BURAK")
+        historical_lookup = self.client.get(
+            reverse("customer_identity_lookup"), {"tc": "10987654321"},
+        )
+        self.assertTrue(historical_lookup.json()["found"])
+        self.assertIsNone(historical_lookup.json()["customer_id"])
 
         guest_values = self.guest_data(
             nationality="DEU", document_number="WALKIN-PASS-42",
