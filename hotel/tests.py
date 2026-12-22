@@ -5039,6 +5039,52 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(url, params)
         self.assertContains(response, "Bitiş tarihi başlangıç tarihinden önce olamaz.")
 
+    def test_arrival_show_guests_lists_every_guest_by_assigned_room(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            reservation_id="arrival-room-guests", room=None, room_count=2,
+            guest_count=4, check_in=day, check_out=day + timedelta(days=2),
+        )
+        room_a = Room.objects.get(number="100A")
+        room_b = Room.objects.get(number="100B")
+        plan_a = ReservationRoomPlan.objects.create(
+            reservation=reservation, room=room_a, position=1, planned_guest_count=3,
+        )
+        plan_b = ReservationRoomPlan.objects.create(
+            reservation=reservation, room=room_b, position=2, planned_guest_count=1,
+        )
+        self.create_saved_guest(
+            reservation, first_name="ADA", last_name="BIR", room=room_a, room_plan=plan_a,
+        )
+        self.create_saved_guest(
+            reservation, first_name="CAN", last_name="IKI", room=room_a, room_plan=plan_a,
+        )
+        self.create_saved_guest(
+            reservation, first_name="ECE", last_name="UC", room=room_b, room_plan=plan_b,
+        )
+        ReservationGuestDraft.objects.create(
+            room_plan=plan_a, slot_number=3, first_name="DENIZ", last_name="DORT",
+        )
+
+        response = self.client.get(reverse("reservation_search_popup"), {
+            "tab": "arrivals", "start": day.isoformat(), "end": day.isoformat(),
+            "show_guests": "on",
+        })
+
+        result = response.context["reservations"][0]
+        self.assertEqual(
+            [(row["first_name"], row["last_name"], row["room_number"])
+             for row in result.search_guest_rows],
+            [
+                ("ADA", "BIR", "100A"),
+                ("CAN", "IKI", "100A"),
+                ("DENIZ", "DORT", "100A"),
+                ("ECE", "UC", "100B"),
+            ],
+        )
+        self.assertContains(response, "DENIZ DORT")
+        self.assertContains(response, "100B")
+
     def test_checked_in_reservation_edit_extension_populates_daily_and_folio_rates(self):
         day = self.business_date
         old_checkout = day + timedelta(days=2)
