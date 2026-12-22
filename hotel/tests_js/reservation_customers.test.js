@@ -8,24 +8,28 @@ const source = fs.readFileSync(
   "utf8",
 );
 
-test("guest detail edits are queued and saved only with the main reservation submit", () => {
-  assert.match(source, /data-guest-dirty/);
-  assert.match(source, /savePendingGuestFields/);
-  assert.match(source, /reservationForm\?\.addEventListener\("submit"/);
-  assert.match(source, /reservationForm\.requestSubmit\(\)/);
-  assert.doesNotMatch(source, /addEventListener\("blur"/);
-  assert.doesNotMatch(source, /input\.addEventListener\("blur"/);
+test("guest detail changes keep their existing autosave and cross-screen update flow", () => {
+  assert.match(source, /function bindGuestField\(input\)/);
+  assert.match(source, /input\.addEventListener\("blur", async/);
+  assert.match(source, /fetch\(input\.closest\("\[data-guest-edit-row\]"\)\.dataset\.updateUrl/);
+  assert.match(source, /input\.dataset\.guestField/);
+  assert.match(source, /room\.dataset\.guestMin/);
 });
 
-test("removing a guest row uses fetch and does not submit or reload the reservation form", () => {
+test("removing a blank guest slot does not submit or navigate the reservation form", () => {
+  assert.match(source, /document\.addEventListener\("click", async/);
+  assert.match(source, /target\?\.closest\("\[data-guest-remove\]"\)/);
   assert.match(source, /fetch\(removeUrl/);
   assert.match(source, /new FormData\(guestRemoveForm\)/);
-  assert.match(source, /replaceChildren/);
+  assert.match(source, /currentTable\.replaceWith\(replacement\)/);
   assert.doesNotMatch(source, /guestRemoveForm\.requestSubmit\(\)/);
   assert.doesNotMatch(source, /window\.location\.(?:reload|assign|replace)/);
 });
 
-test("the customer toolbar is outside the table update scope", () => {
-  assert.match(source, /customerTables\(freshPanel\)/);
-  assert.match(source, /table\.querySelector\("tbody"\)\.replaceChildren/);
+test("row deletion updates only the customer table and retains the outer reservation toolbar", () => {
+  assert.match(source, /querySelectorAll\("table\.reservation-customer-table"\)/);
+  assert.match(source, /currentTable\.replaceWith\(replacement\)/);
+  assert.match(source, /replacement\.querySelectorAll\("\[data-guest-field\]"\)\.forEach\(bindGuestField\)/);
+  assert.doesNotMatch(source, /reservationForm\.submit\(/);
+  assert.doesNotMatch(source, /reservationForm\.requestSubmit\(/);
 });
