@@ -2,6 +2,10 @@
 
 OTELSYS is a hotel Property Management System. The existing Tkinter desktop app (`otelsys.py`) is kept intact; this repository now also includes the first Django web milestone for room operations and reservations.
 
+## Check-in form guest slots
+
+For a single-room reservation with two booked guests, the check-in form must render exactly two guest cards: the first card's first/last name is prefilled from the reservation holder/group label, and the second card is completely blank. If the parent reservation aggregate says CHECKED_IN but its single `ReservationRoomPlan.effective_status` is RESERVED, treat the room as awaiting check-in. The empty second card or incomplete guest details must not block the room status transition. Save only individually valid, completed guest forms. On confirmation, explicitly transition an outstanding RESERVED room plan to CHECKED_IN. Do not change multi-room per-room check-in behavior.
+
 ## Room check-in cancellation integrity
 
 When cancelling check-in, determine each room plan's state from `effective_status`, not only its nullable explicit `status`. A plan with `status=NULL` that inherits the reservation's `CHECKED_IN` state must be explicitly restored to `RESERVED` before recalculating the reservation aggregate. Aggregate synchronization must evaluate each plan's effective status so a NULL status is never misclassified as checked out. The room dashboard must include room assignments stored only on `ReservationRoomPlan.room`, even when `Reservation.room` and `ReservationAdditionalRoom` are empty. After cancellation, the assigned room must remain visible in the dashboard with reservation status, not disappear as vacant. Keep regression tests for this case.
