@@ -44,6 +44,7 @@ if (rows.length) selectRow(rows[0]);
 const filterRow = document.querySelector("[data-search-filters]");
 const headers = [...document.querySelectorAll("thead tr:first-child th")];
 const filters = headers.map((header, index) => {
+  if (!filterRow) return null;
   const cell = document.createElement("th");
   filterRow.append(cell);
   if (index === 0) return null;
@@ -208,3 +209,108 @@ if (table) {
     });
   });
 }
+
+
+/* Excel-like column controls: resize from the right edge and drag headers to reorder.
+   Keep every cell in a column aligned, including the filter row and guest rows. */
+const activeTable = document.querySelector(".search-table-wrap table");
+if (activeTable) {
+  const allRows = [...activeTable.querySelectorAll("tr")];
+  const mainHeader = activeTable.querySelector("thead tr:first-child");
+  const columnHeaders = [...mainHeader.cells];
+  const minColumnWidth = 42;
+  const moveColumn = (from, to) => {
+    if (from === to || from < 0 || to < 0) return;
+    for (const row of allRows) {
+      const cell = row.cells[from];
+      if (!cell) continue;
+      const reference = row.cells[to];
+      if (from < to) reference.after(cell);
+      else reference.before(cell);
+    }
+    columnHeaders.splice(to, 0, columnHeaders.splice(from, 1)[0]);
+  };
+  columnHeaders.forEach((header, index) => {
+    if (index === 0) return;
+    header.classList.add("column-resizable", "column-draggable");
+    header.draggable = true;
+    const grip = document.createElement("span");
+    grip.className = "column-resize-grip";
+    grip.setAttribute("role", "separator");
+    grip.setAttribute("aria-orientation", "vertical");
+    grip.setAttribute("aria-label", header.textContent.trim() + " sütun genişliği");
+    header.append(grip);
+    grip.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const startX = event.clientX;
+      const startWidth = header.getBoundingClientRect().width;
+      const columnIndex = [...header.parentElement.cells].indexOf(header);
+      const cells = allRows.map(row => row.cells[columnIndex]).filter(Boolean);
+      header.classList.add("is-resizing");
+      grip.setPointerCapture?.(event.pointerId);
+      const move = pointerEvent => {
+        const width = Math.max(minColumnWidth, startWidth + pointerEvent.clientX - startX);
+        cells.forEach(cell => { cell.style.width = width + "px"; cell.style.minWidth = width + "px"; });
+      };
+      const stop = () => {
+        header.classList.remove("is-resizing");
+        grip.removeEventListener("pointermove", move);
+        grip.removeEventListener("pointerup", stop);
+        grip.removeEventListener("pointercancel", stop);
+      };
+      grip.addEventListener("pointermove", move);
+      grip.addEventListener("pointerup", stop);
+      grip.addEventListener("pointercancel", stop);
+    });
+    header.addEventListener("dragstart", event => {
+      if (event.target === grip) { event.preventDefault(); return; }
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String([...header.parentElement.cells].indexOf(header)));
+      header.classList.add("is-dragging");
+    });
+    header.addEventListener("dragend", () => {
+      columnHeaders.forEach(cell => cell.classList.remove("is-dragging", "is-drop-target"));
+    });
+    header.addEventListener("dragover", event => {
+      event.preventDefault();
+      header.classList.add("is-drop-target");
+      event.dataTransfer.dropEffect = "move";
+    });
+    header.addEventListener("dragleave", () => header.classList.remove("is-drop-target"));
+    header.addEventListener("drop", event => {
+      event.preventDefault();
+      header.classList.remove("is-drop-target");
+      const from = Number(event.dataTransfer.getData("text/plain"));
+      const to = [...header.parentElement.cells].indexOf(header);
+      moveColumn(from, to);
+    });
+  });
+}
+
+/* "Tüm Rezervasyonlar" is a read-only history mode. Only Düzenle remains available. */
+const allReservations = document.querySelector('.arrival-filters input[name="all_reservations"]');
+const arrivalForm = document.querySelector(".arrival-filters");
+const applyAllReservationsMode = () => {
+  if (!allReservations || !arrivalForm) return;
+  const historyMode = allReservations.checked;
+  arrivalForm.querySelectorAll('input[name="start"], input[name="end"], input[name="show_guests"], button[type="submit"]').forEach(control => {
+    control.disabled = historyMode;
+    control.setAttribute("aria-disabled", String(historyMode));
+  });
+  [checkin, detail].forEach(link => {
+    if (!link) return;
+    link.setAttribute("aria-disabled", String(historyMode));
+    if (historyMode) link.removeAttribute("href");
+  });
+  document.querySelectorAll(".arrivals-actions > a[href]").forEach(link => {
+    if (link === edit) return;
+    link.setAttribute("aria-disabled", String(historyMode));
+    if (historyMode) link.removeAttribute("href");
+  });
+  document.querySelectorAll("[data-search-row]").forEach(row => {
+    row.dataset.historyMode = String(historyMode);
+  });
+};
+allReservations?.addEventListener("change", () => arrivalForm.requestSubmit());
+applyAllReservationsMode();
