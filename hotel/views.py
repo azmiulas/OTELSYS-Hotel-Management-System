@@ -4523,7 +4523,7 @@ def reports(request):
         "report_form": form,
         "report_rows": report_rows,
         "report_date": report_date,
-        "ran_report": (ran_report if report_name == "inside" else ran_report and form.is_valid()),
+        "ran_report": (ran_report if report_name in ("inside", "finance_list", "arrivals_list") else ran_report and form.is_valid()),
         "room_count": len(report_rows),
         "occupied_count": sum(row["occupied"] for row in report_rows),
         "vacant_count": sum(not row["occupied"] for row in report_rows),
