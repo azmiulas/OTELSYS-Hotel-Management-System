@@ -161,6 +161,15 @@
       birthDateField.setCustomValidity("");
     }
   });
+  birthDateField?.addEventListener("change", () => {
+    const normalized = normalizedCompactBirthDate(birthDateField.value);
+    if (normalized) {
+      birthDateField.value = normalized;
+      birthDateField.setCustomValidity("");
+    } else if (!birthDateField.value.trim()) {
+      birthDateField.setCustomValidity("");
+    }
+  });
   const hiddenMirrors = new Map();
 
   // Disabled controls are not submitted by browsers. Keep their current values
