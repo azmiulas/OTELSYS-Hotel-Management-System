@@ -2031,7 +2031,7 @@ def reservation_search_popup(request):
                 )
     return render(request, "hotel/reservation_search_popup.html", {
         "reservations": reservations, "active_tab": tab, "arrival_form": arrival_form,
-        "show_guests": show_guests, "departure_form": departure_form,
+        "show_guests": show_guests, "departure_form": departure_form, "today": day,
     })
 
 
@@ -9168,6 +9168,45 @@ def cancel_room_plan_check_in(request, pk, room_plan_id):
             messages.success(request, _("Oda check-in işlemi iptal edildi; diğer odalar ve finansal hareketler korunuldu."))
     return redirect("rooms")
 
+
+
+@login_required
+@require_POST
+def undo_checkout(request, pk, room_plan_id=None):
+    with transaction.atomic():
+        day = lock_business_day()
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if room_plan_id is not None:
+            plans = list(reservation.room_plans.select_for_update().select_related("room").order_by("position"))
+            plan = next((item for item in plans if item.pk == room_plan_id), None)
+            if not plan or plan.status != Reservation.Status.CHECKED_OUT or plan.checked_out_on != day.date or not plan.room_id:
+                messages.error(request, _("Checkout yalnızca yapıldığı iş gününde geri alınabilir."))
+                return redirect(f'{reverse("reservation_search_popup")}?tab=departed')
+            room = Room.objects.select_for_update().get(pk=plan.room_id)
+            plan.status = Reservation.Status.RESERVED
+            plan.checked_out_on = None
+            plan.checked_out_at = None
+            plan.save(update_fields=["status", "checked_out_on", "checked_out_at"])
+            room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+            room.housekeeping_updated_at = timezone.now()
+            room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+            _sync_reservation_status(reservation, plans, day)
+        else:
+            if reservation.status != Reservation.Status.CHECKED_OUT or reservation.checked_out_on != day.date:
+                messages.error(request, _("Checkout yalnızca yapıldığı iş gününde geri alınabilir."))
+                return redirect(f'{reverse("reservation_search_popup")}?tab=departed')
+            room_ids = [room.pk for room in reservation.assigned_rooms]
+            rooms = list(Room.objects.select_for_update().filter(pk__in=room_ids).order_by("pk"))
+            reservation.status = Reservation.Status.RESERVED
+            reservation.checked_out_on = None
+            reservation.checked_out_at = None
+            reservation.save(update_fields=["status", "checked_out_on", "checked_out_at"])
+            for room in rooms:
+                room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                room.housekeeping_updated_at = timezone.now()
+                room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+        messages.success(request, _("Checkout geri alındı. Rezervasyon yeniden açıldı; oda kirli durumda bırakıldı."))
+    return redirect(f'{reverse("reservation_search_popup")}?tab=departed')
 
 
 @login_required
