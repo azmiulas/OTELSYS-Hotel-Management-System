@@ -82,3 +82,33 @@ tbody tr.is-selected{background:#dcecf9;color:#1d4e76}
 .arrivals-actions a[aria-disabled="true"]{opacity:.45;cursor:not-allowed;pointer-events:none}
 
 .search-tabs a[aria-disabled="true"],.search-toolbar a[aria-disabled="true"]{opacity:.42;pointer-events:none;cursor:not-allowed}
+
+
+/* Keep the reservation-search document fitted to its iframe; let the results
+   table use the available height instead of leaving a dead blank area below. */
+html, body {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+body {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.search-table-wrap {
+  flex: 1 1 auto;
+  min-height: 150px;
+  max-height: none;
+}
+.arrival-totals {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+@media (max-width: 760px) {
+  .search-table-wrap {
+    flex: 1 1 auto;
+    min-height: 120px;
+    max-height: none;
+  }
+}
