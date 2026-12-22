@@ -29,6 +29,12 @@ const openReservation = (row) => {
     );
   }
 };
+document.querySelectorAll("[data-checkout-undo-form]").forEach(form => {
+  form.addEventListener("click", event => event.stopPropagation());
+  form.addEventListener("submit", event => {
+    if (!window.confirm("Checkout geri alınsın mı? Oda kirli durumda kalacak ve rezervasyon yeniden açılacak.")) event.preventDefault();
+  });
+});
 for (const row of rows) {
   row.addEventListener("click", () => {
     selectRow(row);
