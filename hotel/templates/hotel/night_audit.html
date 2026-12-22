@@ -196,7 +196,7 @@
           <button type="button" class="audit-tool-button" data-audit-open-folio disabled>▧ &nbsp;{% translate "Folyo Detay" %}</button>
           <button type="button" class="audit-tool-button" data-audit-action="approve_complimentary" disabled>✓ &nbsp;{% translate "Ücretsiz Onayla" %}</button>
           <button type="button" class="audit-tool-button" data-audit-bulk-action="approve_all_complimentary">↪ &nbsp;{% translate "Ücretsiz Onayla Tümü" %}</button>
-          <button type="button" class="audit-tool-button" data-audit-rate-tool>♧ &nbsp;{% translate "Kur" %}</button>
+          <a class="audit-tool-button" href="{% url 'tcmb_rates' %}">♧ &nbsp;{% translate "Kur" %}</a>
         </div>
         {% if unpriced_rows %}
         <div class="audit-table-scroll">
