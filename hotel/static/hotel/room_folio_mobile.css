@@ -448,3 +448,14 @@
   .folio-ledger-heading-actions a, .folio-ledger-heading-actions button { display:inline-flex; align-items:center; justify-content:center; min-width:58px; min-height:28px; padding:3px 9px; border:1px solid #b8cde4; border-radius:7px; background:#fff; color:#245f98; font:700 10px/1.1 "Segoe UI",Arial,sans-serif; text-decoration:none; cursor:pointer; }
   .folio-ledger-heading-actions button:disabled { opacity:.45; cursor:not-allowed; }
 }
+
+/* Compact room-transfer shortcut beside the reservation identity. */
+@media (max-width: 760px) {
+  .folio-room-identity-transfer {
+    display: grid; flex: 0 0 34px; width: 34px; height: 34px;
+    place-items: center; margin-left: auto; border: 1px solid #b9d0e7;
+    border-radius: 9px; background: #fff; color: #286da7;
+    font: 700 19px/1 "Segoe UI", Arial, sans-serif;
+    text-decoration: none; box-shadow: 0 1px 3px #24486b12;
+  }
+}
