@@ -239,7 +239,7 @@
   }
   tcField?.addEventListener("input",()=>scheduleIdentityLookup(tcField));
   documentField?.addEventListener("input",()=>scheduleIdentityLookup(documentField));
-  nationalityField?.addEventListener("change",()=>{if(applyingCustomer)return;lookupKey="";applyIdentityMode();scheduleIdentityLookup();});
+  nationalityField?.addEventListener("change",()=>{if(applyingCustomer)return;lookupKey="";applyIdentityMode();identityRequestNumber++;updateCustomerSelection("");clearTimeout(lookupTimer);lookupTimer=setTimeout(lookupExistingCustomer,350);});
   search?.addEventListener("input",()=>{clearTimeout(listTimer);listTimer=setTimeout(()=>loadCustomers(search.value.trim()),180);});
   form.querySelectorAll("input,select,textarea").forEach(field=>{if(!field.disabled&&field.type!=="hidden"&&!field.readOnly)field.setAttribute("enterkeyhint","next");});
   form.addEventListener("keydown",event=>{
