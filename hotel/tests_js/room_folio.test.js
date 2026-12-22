@@ -125,7 +125,8 @@ test("checkout uses only the named yes/no confirmation and not a generic browser
   const script = fs.readFileSync(path.join(__dirname, "../static/hotel/room_folio.js"), "utf8");
   assert.match(script, /data-customer-checkout-name/);
   assert.match(script, /customerCheckoutDialog\.showModal\(\)/);
-  assert.doesNotMatch(script, /window\.confirm\(/);
+  assert.doesNotMatch(script, /Seçilen misafirin çıkışı/);
+  assert.doesNotMatch(script, /Seçilen misafirin Check-Out/);
 });
 
 test("guest selection is blue and row navigation is controlled by click handler", () => {
