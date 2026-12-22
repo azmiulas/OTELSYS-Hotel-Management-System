@@ -271,3 +271,24 @@
   .aston-finance-totals { margin-top:5mm; }
   .aston-finance-footer { right:5mm; bottom:2mm; left:5mm; }
 }
+
+
+/* Gelecekler Listesi — seven-column print layout. */
+.aston-arrivals-paper{box-sizing:border-box;width:100%;min-height:700px;margin:0;padding:34px 24px 42px;color:#111;background:#fff;box-shadow:none;font-family:"Times New Roman",serif}
+.aston-arrivals-header{position:relative;display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:start;gap:8px;min-height:82px}
+.aston-arrivals-header>strong{padding:8px 0 0 8px;font-size:16px}
+.aston-arrivals-header h2{margin:5px 0 0;text-align:center;font:normal 19px "Times New Roman",serif}
+.aston-arrivals-header>div{display:grid;gap:3px;justify-self:end;min-width:150px;font:10px "Times New Roman",serif}
+.aston-arrivals-header>div span{display:grid;grid-template-columns:48px 1fr}
+.aston-arrivals-range{margin:8px 0 18px;font:bold 11px "Times New Roman",serif}
+.aston-arrivals-table-wrap{width:100%;overflow:visible}
+.aston-arrivals-table{width:100%;border-collapse:collapse;table-layout:auto;color:#111;font:10px "Times New Roman",serif}
+.aston-arrivals-table th,.aston-arrivals-table td{padding:6px 5px;border:0;border-bottom:1px dotted #777;text-align:left;line-height:1.2;vertical-align:top}
+.aston-arrivals-table th{border-bottom:1px solid #444;font-weight:700;white-space:nowrap}
+.aston-arrivals-table th:nth-child(1){width:11%}.aston-arrivals-table th:nth-child(2){width:8%}.aston-arrivals-table th:nth-child(3){width:17%}.aston-arrivals-table th:nth-child(4){width:15%}.aston-arrivals-table th:nth-child(5),.aston-arrivals-table th:nth-child(6){width:10%}.aston-arrivals-table th:nth-child(7){width:29%;white-space:normal}
+.aston-arrivals-empty{text-align:center;padding:20px!important}
+.aston-arrivals-footer{display:flex;justify-content:space-between;margin-top:16px;font:bold 10px "Times New Roman",serif}
+.aston-arrivals-dialog form{grid-template-columns:1fr}
+.aston-arrivals-dialog .report-filter select[multiple]{min-height:90px;padding:3px 6px}
+@page{size:A4 landscape;margin:10mm}
+@media print{.aston-arrivals-paper{width:100%;min-height:0;padding:5mm 3mm 8mm}.aston-arrivals-table{font-size:9px}.aston-arrivals-table th,.aston-arrivals-table td{padding:4px 3px}}
