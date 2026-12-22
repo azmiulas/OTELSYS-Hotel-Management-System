@@ -882,3 +882,84 @@
   .audit-categories button .audit-check-value { gap:5px; padding:4px 9px; border-radius:15px; background:#edf3ff; color:#1458bd; font-size:15px; }
   .audit-desktop-summary { display:none!important; }
 }
+
+
+/* Reference-matched Gün Sonu dashboard: checklist left, summary and Gemini right. */
+@media (min-width: 761px) {
+  .night-audit-view .page { height:100vh; padding:18px 22px 22px; }
+  .night-audit-window {
+    display:grid;
+    grid-template-columns:minmax(350px,1fr) minmax(360px,.72fr);
+    grid-template-rows:auto auto minmax(0,1fr);
+    grid-template-areas:"date date" "toolbar toolbar" "checklist right";
+    gap:16px 18px;
+    height:100%; min-height:0;
+  }
+  .audit-date-bar { grid-area:date; min-height:62px; padding:4px 8px; font-size:26px; }
+  .audit-toolbar { grid-area:toolbar; min-height:72px; justify-content:flex-end; }
+  .audit-start-form { margin-right:0; }
+  .audit-tool-primary { min-width:210px; min-height:56px; }
+  .audit-action-toolbar { display:none; }
+  .audit-work-area { display:contents; }
+  .audit-categories {
+    grid-area:checklist; min-height:0; align-self:start;
+    padding:16px; border:1px solid #e1e9f5; border-radius:18px;
+    background:#fff; box-shadow:0 5px 18px rgba(30,65,120,.07);
+  }
+  .audit-categories::before { content:"▤  Gün Sonu Kontrol Listesi"; font-size:20px; padding:0 0 12px; }
+  .audit-categories button {
+    min-height:68px; padding:11px 13px; border:0;
+    border-bottom:1px solid #e8eef7; border-radius:0; background:#fff;
+    font-size:15px; box-shadow:none;
+  }
+  .audit-categories button:last-child { border-bottom:0; }
+  .audit-categories button[aria-selected="true"] { background:#f5f8ff; border-radius:10px; }
+  .audit-grid-area { display:none; }
+  .night-audit-window.audit-panel-open .audit-grid-area {
+    display:block; grid-area:right; min-height:0; overflow:auto;
+    padding:16px; border:1px solid #e1e9f5; border-radius:18px; background:#fff;
+  }
+  .audit-desktop-summary {
+    grid-area:right; display:grid; grid-template-columns:1fr 1fr;
+    align-content:start; gap:0; padding:14px 16px;
+    border:1px solid #e1e9f5; border-radius:18px; background:#fff;
+    box-shadow:0 5px 18px rgba(30,65,120,.07);
+  }
+  .audit-summary-card {
+    min-height:74px; padding:12px; border:0; border-bottom:1px solid #e8eef7;
+    border-radius:0; background:#fff; box-shadow:none;
+  }
+  .audit-summary-card:nth-child(odd) { border-right:1px solid #e8eef7; }
+  .audit-summary-card:last-child { border-bottom:0; }
+  .audit-summary-primary { background:#fff; color:#253c62; }
+  .audit-summary-warning { background:#fff; }
+  .audit-ai-panel {
+    grid-area:right; align-self:end; margin-top:0; min-height:200px;
+    padding:16px; border-radius:18px;
+  }
+  .audit-ai-messages { min-height:55px; max-height:100px; flex:1; }
+}
+@media (max-width:760px) {
+  .night-audit-view .page { height:auto; min-height:100dvh; overflow:visible; padding:0; }
+  .night-audit-view { height:auto; min-height:100dvh; overflow-y:auto; }
+  .night-audit-window { height:auto; min-height:100dvh; overflow:visible; display:flex; flex-direction:column; gap:0; }
+  .audit-date-bar { padding:16px 16px 10px; font-size:22px; }
+  .audit-toolbar { padding:4px 14px 14px; }
+  .audit-action-toolbar { display:none; }
+  .audit-work-area { display:flex; flex-direction:column; gap:0; overflow:visible; }
+  .audit-categories { padding:0 14px 12px; gap:0; }
+  .audit-categories::before { content:"▤  Gün Sonu Kontrol Listesi"; padding:0 2px 10px; font-size:17px; }
+  .audit-categories button {
+    min-height:64px; flex:0 0 auto; width:100%; padding:9px 12px;
+    border:0; border-bottom:1px solid #e8eef7; border-radius:0;
+    background:#fff; box-shadow:0 2px 6px rgba(24,48,86,.04);
+    font-size:14px;
+  }
+  .audit-categories button:first-of-type { border-radius:12px 12px 0 0; }
+  .audit-categories button:last-child { border-radius:0 0 12px 12px; border-bottom:0; }
+  .audit-categories button[aria-selected="true"] { background:#f4f8ff; }
+  .audit-grid-area { display:none; }
+  .night-audit-window.audit-panel-open .audit-grid-area { display:block; padding:0 12px 14px; }
+  .audit-desktop-summary { display:none!important; }
+  .audit-ai-panel { margin:0 14px 18px; }
+}
