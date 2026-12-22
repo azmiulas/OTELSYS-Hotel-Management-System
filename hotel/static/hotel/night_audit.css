@@ -1075,3 +1075,17 @@
   .audit-date-bar::before { content:none; }
   .audit-desktop-summary { display:none!important; }
 }
+
+/* Keep summary and Gemini as separate right-column rows. */
+@media (min-width:761px) {
+  .night-audit-window {
+    grid-template-rows:auto auto minmax(180px,.9fr) minmax(170px,.85fr);
+    grid-template-areas:
+      "date date"
+      "toolbar toolbar"
+      "checklist summary"
+      "checklist assistant";
+  }
+  .audit-desktop-summary { grid-area:summary; }
+  .audit-ai-panel { grid-area:assistant; align-self:stretch; min-height:0; max-height:none; }
+}
