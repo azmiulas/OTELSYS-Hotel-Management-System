@@ -512,13 +512,16 @@ def _room_daily_price_rows(reservation):
         for offset in range((end - start).days):
             service_date = start + timedelta(days=offset)
             rate = rates.get(service_date)
+            # Daily rates override the plan price when present. If a night has
+            # no explicit override, use the saved room-plan/reservation nightly
+            # price so the reservation total remains calculable.
+            fallback_price = source.price if source else reservation.price
             missing_daily_rate = bool(
                 source and source.daily_rate_enabled and rate is None
+                and fallback_price is None
             )
-            amount = (
-                rate.amount if rate else
-                None if missing_daily_rate else
-                source.price if source else reservation.price
+            amount = rate.amount if rate else (
+                None if missing_daily_rate else fallback_price
             )
             currency = (
                 (rate.currency or (source.currency if source else reservation.currency))
