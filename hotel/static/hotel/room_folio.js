@@ -266,8 +266,23 @@ function selectGuestRow(row) {
   if (cancelGuestInput) cancelGuestInput.value = guestId;
   const checkoutForm = document.querySelector("[data-customer-checkout-form]");
   if (checkoutForm) {
-    checkoutForm.querySelector('input[name="guest_id"]').value = guestId;
-    checkoutForm.querySelector("[data-customer-checkout]").disabled = !guestId;
+    const checkoutId = checkoutForm.querySelector('input[name="guest_id"]');
+    const checkoutButton = checkoutForm.querySelector("[data-customer-checkout]");
+    const eligibleGuests = [...(guestRows?.querySelectorAll("tr[data-guest-id]") || [])]
+      .filter((guestRow) => !guestRow.classList.contains("guest-checked-out"));
+    const selectedIsEligible = Boolean(
+      guestId &&
+      row.isConnected &&
+      row.hasAttribute("data-guest-id") &&
+      !row.classList.contains("guest-checked-out")
+    );
+    if (checkoutId) checkoutId.value = selectedIsEligible ? guestId : "";
+    if (checkoutButton) {
+      checkoutButton.disabled = eligibleGuests.length < 2 || !selectedIsEligible;
+      checkoutButton.title = checkoutButton.disabled
+        ? "En az iki aktif misafir bulunmalı ve Check-Out yapılacak misafir seçilmelidir."
+        : "Seçili misafiri Check-Out yap";
+    }
   }
   if (guestTransferLink) {
     const allowed = Boolean(guestId);
@@ -288,6 +303,16 @@ function selectGuestRow(row) {
 }
 
 // Mobil dokunmada seçim click olayından önce garanti altına alınır.
+// Radio selection also updates the guest checkout control, including keyboard selection.
+guestRows?.addEventListener("change", (event) => {
+  const input = event.target instanceof Element
+    ? event.target.closest('input.guest-transfer-select[type="radio"]')
+    : null;
+  if (!input || !input.checked) return;
+  const row = input.closest("tr[data-guest-row]");
+  if (row) selectGuestRow(row);
+});
+
 guestRows?.addEventListener("pointerdown", (event) => {
   const target = event.target instanceof Element ? event.target : event.target.parentElement;
   const row = target?.closest("tr[data-guest-row]");
