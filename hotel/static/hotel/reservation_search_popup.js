@@ -108,54 +108,6 @@ document.querySelector("[data-search-new]").addEventListener("click", (event) =>
   window.parent.postMessage("reservation-search-new", window.location.origin);
 });
 
-/* Show reservation search dates in Turkish day.month.year order.
-   Convert back to ISO immediately before native form submission. */
-for (const form of document.querySelectorAll(".arrival-filters, .departure-filters")) {
-  const dateFields = [...form.querySelectorAll('input[type="date"]')];
-  for (const field of dateFields) {
-    const iso = field.value;
-    field.type = "text";
-    field.inputMode = "numeric";
-    field.placeholder = "GG.AA.YYYY";
-    field.autocomplete = "off";
-    field.maxLength = 10;
-    field.value = iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)
-      ? iso.slice(8,10) + "." + iso.slice(5,7) + "." + iso.slice(0,4)
-      : "";
-    field.dataset.dateDisplay = "dmy";
-    field.addEventListener("input", () => {
-      const digits = field.value.replace(/\D/g, "").slice(0, 8);
-      field.value = digits.length > 4
-        ? digits.slice(0,2) + "." + digits.slice(2,4) + "." + digits.slice(4)
-        : digits.length > 2 ? digits.slice(0,2) + "." + digits.slice(2) : digits;
-    });
-  }
-  form.addEventListener("submit", (event) => {
-    for (const field of dateFields) {
-      const value = field.value.trim();
-      if (!value) continue;
-      const match = value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
-      if (!match) {
-        event.preventDefault();
-        field.setCustomValidity("Tarihi GG.AA.YYYY biçiminde girin.");
-        field.reportValidity();
-        field.addEventListener("input", () => field.setCustomValidity(""), { once: true });
-        return;
-      }
-      const [, day, month, year] = match;
-      const parsed = new Date(Number(year), Number(month)-1, Number(day));
-      if (parsed.getFullYear() !== Number(year) || parsed.getMonth() !== Number(month)-1 || parsed.getDate() !== Number(day)) {
-        event.preventDefault();
-        field.setCustomValidity("Geçerli bir tarih girin.");
-        field.reportValidity();
-        field.addEventListener("input", () => field.setCustomValidity(""), { once: true });
-        return;
-      }
-      field.value = year + "-" + month + "-" + day;
-    }
-  });
-}
-
 /* Click a column heading to sort its reservation rows; click again to reverse. */
 const table = document.querySelector(".search-table-wrap table");
 if (table) {
