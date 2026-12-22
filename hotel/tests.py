@@ -6374,7 +6374,7 @@ class ReservationWorkflowTests(TestCase):
 
 def test_walk_in_lists_searches_and_reuses_registered_customer(self):
         customer = Customer.objects.create(
-            first_name="ADA", last_name="YILMAZ", nationality="DEU",
+            first_name="ADA", last_name="YILMAZ", nationality="DEU", turkish_identity_number="11111111111",
             document_number="WALKIN-PASS-42", document_type="Pasaport",
             title="Bay", birth_date=date(1990, 1, 1),
             marital_status="Bekar", gender="Erkek",
@@ -6384,6 +6384,13 @@ def test_walk_in_lists_searches_and_reuses_registered_customer(self):
         page = self.client.get(walkin_url)
         self.assertContains(page, 'data-walkin-customer-picker')
         self.assertContains(page, 'data-walkin-customer-search')
+
+        identity = self.client.get(
+            reverse("customer_identity_lookup"), {"tc": "11111111111"},
+        )
+        self.assertTrue(identity.json()["found"])
+        self.assertEqual(identity.json()["customer_id"], customer.pk)
+        self.assertEqual(identity.json()["values"]["first_name"], "ADA")
 
         listed = self.client.get(reverse("customer_identity_lookup"), {"list": "1"})
         self.assertEqual(listed.status_code, 200)
