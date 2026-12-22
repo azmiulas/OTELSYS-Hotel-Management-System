@@ -963,3 +963,13 @@
   .audit-desktop-summary { display:none!important; }
   .audit-ai-panel { margin:0 14px 18px; }
 }
+
+@media (min-width:761px) {
+  .night-audit-window {
+    grid-template-rows:auto auto minmax(0,1fr) minmax(180px,.8fr);
+    grid-template-areas:"date date" "toolbar toolbar" "checklist summary" "checklist assistant";
+  }
+  .audit-desktop-summary { grid-area:summary; }
+  .audit-ai-panel { grid-area:assistant; align-self:stretch; }
+  .night-audit-window.audit-panel-open .audit-grid-area { grid-area:summary / 2 / 5 / 3; z-index:2; }
+}
