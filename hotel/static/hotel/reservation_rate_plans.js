@@ -300,7 +300,7 @@
       const currentRows = rows();
       const plansReadOnly = planList.dataset.roomTypePlansReadonly === "true";
       currentRows.forEach((row) => {
-        row.querySelector("[data-room-type-remove]").disabled = plansReadOnly || currentRows.length < 2;
+        row.querySelector("[data-room-type-remove]").disabled = (plansReadOnly && planList.dataset.inhouseAddEnabled !== "true") || currentRows.length < 2;
       });
       roomTypeField.value = currentRows[0]?.querySelector('[data-room-type-plan-field="room_type"]').value || "";
       roomCountField.value = currentRows.reduce((total, row) =>
