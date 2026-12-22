@@ -83,6 +83,19 @@ LOCKED_PROJECT_ITEMS = (
         "standardını korur.",
     ),
     (
+        "Check-in formu: rezervasyon sahibi dolu + ikinci misafir boş",
+        "Tek oda rezervasyonunda check-in formu açılırken iki kişilik rezervasyonda "
+        "tam iki misafir kartı gösterilir: Misafir 1 Soyad/Ad alanları rezervasyon "
+        "başlık adından (ör. Kamil Murtazaoğlu) ön doldurulur; Misafir 2 tüm alanları "
+        "boş bırakılır. Ana rezervasyon durumu CHECKED_IN görünse bile tek oda "
+        "ReservationRoomPlan.effective_status RESERVED ise oda yeniden check-in "
+        "bekliyor kabul edilir. İkinci boş kart veya eksik kimlik bilgileri check-in "
+        "işlemini engellemez; yalnızca geçerli ve tamamlanmış misafir formları Guest "
+        "kaydı olarak kaydedilir. Check-in onayında bekleyen oda planı CHECKED_IN "
+        "yapılır. Çok odalı oda-bazlı check-in davranışı ve diğer kilitli kurallar "
+        "değiştirilmez.",
+    ),
+    (
         "Check-in sonrası oda ekranına güvenli dönüş",
         "Başarılı bireysel check-in işleminden sonra kullanıcı mutlaka oda ekranına yönlendirilir. Geçici veya eksik misafir kaydı, oda kartlarının/konaklama sayısının oluşturulması sırasında HTTP 500 hatasına neden olamaz. Eksik ilişkiler güvenli biçimde ele alınır ve bu akış için regresyon testi korunur.",
     ),
