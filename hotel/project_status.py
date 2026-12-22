@@ -138,8 +138,14 @@ LOCKED_PROJECT_ITEMS = (
         "2 iken eklemede iki ekranda 3 satır, boş satır silmede iki ekranda "
         "yeniden 2 satır görünür; tarihsel ilk rezervasyon sayısı daima 2 kalır. "
         "Dinamik oda, kişi, tarih ve satır verileri güncel kayıtlardan gösterilir. "
+        "M.SİL yalnızca seçilen boş misafir satırını kaldırır; ana rezervasyon "
+        "formunu göndermemeli, sayfayı/rezervasyon penceresini kapatmamalı veya "
+        "Kaydet/Yeni/Sil/Vazgeç ve diğer araç çubuğu düğmelerini gizlememelidir. "
+        "Satır kaldırıldıktan sonra yalnızca müşteri tablosu güncellenir. "
+        "Ad/soyad alanlarının odak kaybında çalışan mevcut kişi bilgisi otomatik "
+        "senkronizasyonu korunur; bu davranış M.SİL işlemiyle karıştırılmaz. "
         "Bu kilit ekranın sunumunu ve doğrulanmış satır sayısı davranışını "
-        "korur; gerçek misafir profilinin kaydedilmesi ve oda planına bağlanması "
+        "korur; gerçek misafir profilinin kalıcılığı ve oda planına bağlanması "
         "ayrıca doğrulanmalıdır.",
     ),
     (
