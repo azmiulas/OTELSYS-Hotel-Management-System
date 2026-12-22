@@ -70,6 +70,19 @@ LOCKED_PROJECT_ITEMS = (
         "Folyo Detay ekranındaki misafir satırından veya Rezervasyon M Detay ekranındaki misafir satırından açılan Misafir Bilgi ekranının mevcut tasarımı, ölçüleri, alan yerleşimi, hizaları ve açılma davranışı kilitlidir. Her iki giriş noktası aynı misafir bilgi ekranını kullanır; kullanıcı açıkça izin vermedikçe bu ekran yeniden tasarlanmaz veya mevcut düzeni değiştirilmez.",
     ),
     (
+        "Check-in iptali sonrası oda rezervasyona geri döner",
+        "Check-in iptalinde oda planının mevcut durumu plan.status yerine "
+        "plan.effective_status üzerinden değerlendirilir. NULL durumlu fakat "
+        "ana rezervasyondan CHECKED_IN miras alan oda planı açıkça RESERVED "
+        "yapılır; rezervasyonun toplu durumu NULL planları yanlışlıkla CHECKED_OUT "
+        "sayamaz. Oda planından atanmış oda, Reservation.room veya "
+        "ReservationAdditionalRoom boş olsa bile Oda Durumu ekranında görünür. "
+        "İptal sonrası oda pembe Rezervasyon durumuna geri dönmeli; boş/müsait "
+        "olarak kaybolmamalıdır. Tek oda ve plan-only oda ataması için regresyon "
+        "testi zorunludur. Bu kural oda durum ekranının kilitli renk ve davranış "
+        "standardını korur.",
+    ),
+    (
         "Check-in sonrası oda ekranına güvenli dönüş",
         "Başarılı bireysel check-in işleminden sonra kullanıcı mutlaka oda ekranına yönlendirilir. Geçici veya eksik misafir kaydı, oda kartlarının/konaklama sayısının oluşturulması sırasında HTTP 500 hatasına neden olamaz. Eksik ilişkiler güvenli biçimde ele alınır ve bu akış için regresyon testi korunur.",
     ),
