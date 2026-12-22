@@ -299,8 +299,13 @@
       for (const [planIndex, row] of rows().entries()) {
         const roomCount = Number(row.querySelector('[data-room-type-plan-field="room_count"]').value);
         const priceValue = row.querySelector('[data-room-type-plan-field="price"]').value;
-        const basePrice = priceValue === "" ? NaN : Number(priceValue);
-        const currency = row.querySelector('[data-room-type-plan-field="currency"]').value;
+        // Existing legacy reservations can store their nightly amount on the
+        // parent reservation while the room-type plan price is blank.
+        const parentPriceValue = priceField?.value?.trim() || "";
+        const basePrice = priceValue.trim() !== "" ? Number(priceValue)
+          : parentPriceValue !== "" ? Number(parentPriceValue) : NaN;
+        const planCurrency = row.querySelector('[data-room-type-plan-field="currency"]').value;
+        const currency = planCurrency || currencyField?.value || "";
         // A complete set of nightly rates can calculate the stay even when
         // the plan's fallback/base price is blank. The nightly loop below
         // validates the actual amount for every service date.
