@@ -377,3 +377,51 @@
     font: inherit !important;
   }
 }
+
+
+/* Guest actions live beside the Misafirler heading on mobile. */
+@media (max-width: 760px) {
+  .folio-guests-heading {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    min-height: 54px !important;
+    padding: 10px 14px !important;
+    box-sizing: border-box !important;
+    background: #e5f3fc !important;
+    border-bottom: 1px solid #d3e2ee !important;
+  }
+  .folio-guests-heading > strong {
+    color: #29445f !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+  }
+  .folio-guest-heading-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    flex: 0 0 auto !important;
+  }
+  .folio-guest-heading-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    padding: 0 !important;
+    border: 1px solid #c7d8e8 !important;
+    border-radius: 9px !important;
+    background: #fff !important;
+    color: #28669b !important;
+    font: 700 23px/1 Arial, sans-serif !important;
+    text-decoration: none !important;
+    box-shadow: 0 1px 2px rgba(25,55,85,.08) !important;
+  }
+  .folio-guest-heading-checkout { margin: 0 !important; padding: 0 !important; }
+  .folio-guest-heading-checkout button:disabled {
+    opacity: .42 !important;
+    cursor: not-allowed !important;
+  }
+}
