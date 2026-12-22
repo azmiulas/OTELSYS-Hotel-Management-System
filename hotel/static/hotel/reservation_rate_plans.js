@@ -81,6 +81,25 @@
     let previewKey = 0;
 
     const rows = () => [...planList.querySelectorAll("[data-room-type-plan-row]")];
+    // A single-room reservation uses the compact Oda-tab controls rather than
+    // a data-room-stay row. Mirror those editable values back to the visible,
+    // read-only Oda Tip price and recalculate immediately while the user types.
+    for (const control of form.querySelectorAll(
+      '[data-single-room-field="price"], [data-single-room-field="currency"]'
+    )) {
+      const syncSingleRoomPrice = () => {
+        const fieldName = control.dataset.singleRoomField;
+        const planField = rows()[0]?.querySelector(
+          `[data-room-type-plan-field="${fieldName}"]`
+        );
+        if (planField && planField.value !== control.value) {
+          planField.value = control.value;
+        }
+        updateTotal();
+      };
+      control.addEventListener("input", syncSingleRoomPrice);
+      control.addEventListener("change", syncSingleRoomPrice);
+    }
     // Older/migrated reservations can have room-plan rows without a saved
     // room_type_plan_id. Resolve those rows only when the relation is
     // unambiguous: one plan in total, or one unique plan for that room type.
