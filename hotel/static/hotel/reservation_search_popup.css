@@ -66,3 +66,17 @@ tbody tr.is-selected{background:#dcecf9;color:#1d4e76}
 .search-table-wrap th.is-sortable[aria-sort="ascending"]::after{content:"↑";color:#216da8}
 .search-table-wrap th.is-sortable[aria-sort="descending"]::after{content:"↓";color:#216da8}
 .search-table-wrap th.is-sortable:focus-visible{outline:2px solid #2f78b7;outline-offset:-3px;border-radius:5px}
+
+
+/* Excel-like table column sizing and ordering. */
+.search-table-wrap th.column-resizable{position:sticky;overflow:visible}
+.search-table-wrap th.column-draggable{cursor:grab}
+.search-table-wrap th.column-draggable.is-dragging{opacity:.45;cursor:grabbing}
+.search-table-wrap th.column-draggable.is-drop-target{box-shadow:inset 3px 0 #2f78b7}
+.search-table-wrap th.is-resizing{user-select:none}
+.column-resize-grip{position:absolute;z-index:4;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;touch-action:none}
+.column-resize-grip::after{content:"";position:absolute;top:20%;bottom:20%;left:3px;width:1px;background:#9aabba;opacity:0}
+.search-table-wrap th:hover .column-resize-grip::after,.column-resize-grip:focus-visible::after,.search-table-wrap th.is-resizing .column-resize-grip::after{opacity:1;background:#2f78b7}
+.column-resize-grip:focus-visible{outline:2px solid #2f78b7;outline-offset:-2px}
+.arrival-filters input:disabled,.arrival-filters button:disabled{opacity:.45;cursor:not-allowed}
+.arrivals-actions a[aria-disabled="true"]{opacity:.45;cursor:not-allowed;pointer-events:none}
