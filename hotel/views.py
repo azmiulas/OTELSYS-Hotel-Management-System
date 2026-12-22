@@ -1449,11 +1449,7 @@ def rooms_dashboard(request):
         if selected and selected[2] == Reservation.Status.CHECKED_IN:
             owner_first = selected[0].guest_first_name.strip()
             owner_last = selected[0].guest_last_name.strip()
-            owner_is_listed = any(
-                guest.first_name.strip().casefold() == owner_first.casefold()
-                and guest.last_name.strip().casefold() == owner_last.casefold()
-                for guest in displayed_room_guests
-            ) if owner_first or owner_last else False
+            reservation_has_guest_records = bool(selected[0].guests.all())
             owner_is_assigned_to_another_room = any(
                 guest.room_id != room.pk
                 and guest.first_name.strip().casefold() == owner_first.casefold()
@@ -1463,9 +1459,10 @@ def rooms_dashboard(request):
             if (
                 (owner_first or owner_last)
                 and selected[0].guest_name.strip().casefold() != "oda blokaj"
-                # The reservation's primary/group name is not a guest
-                # when real Guest records already exist for this room.
-                and not displayed_room_guests
+                # Reservation holder/group labels are never extra guests
+                # when the reservation already has real Guest records, even if
+                # those records are assigned to a different room.
+                and not reservation_has_guest_records
                 and not owner_is_assigned_to_another_room
             ):
                 displayed_room_guests.insert(0, {
@@ -6811,6 +6808,7 @@ def room_folio(request, pk):
     else:
         total_revenue_try = total_revenue_try.quantize(Decimal("0.01"))
         total_revenue_eur = total_revenue_eur.quantize(Decimal("0.01"))
+    reservation_has_guest_records = reservation.guests.exists()
     guest_queryset = reservation.guests.filter(checked_out_at__isnull=True)
     if selected_room:
         guest_queryset = [
@@ -6848,10 +6846,10 @@ def room_folio(request, pk):
         if (
             (owner_first or owner_last)
             and reservation.guest_name.strip().casefold() != "oda blokaj"
-            # The reservation holder is a group/booking label, not an
-            # additional guest. Use it only as a fallback when no real guest
-            # records exist for the selected room.
-            and not saved_guests
+            # Reservation holder/group labels are never extra guests
+            # when any real Guest record exists in this reservation, including
+            # when the selected room has no guest assigned yet.
+            and not reservation_has_guest_records
         ):
             guest_rows.insert(0, {
                 "pk": None,
@@ -6859,7 +6857,7 @@ def room_folio(request, pk):
                 "last_name": reservation.guest_last_name,
             })
             owner_added_to_room = True
-    if not guest_rows and not scope_active:
+    if not guest_rows and not scope_active and not reservation_has_guest_records:
         owner_name = reservation.guest_name.strip()
         if owner_name and owner_name.casefold() != "oda blokaj":
             guest_rows.append({
