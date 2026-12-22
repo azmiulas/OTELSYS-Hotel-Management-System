@@ -2124,3 +2124,142 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
     font: bold 12px/16px Arial, sans-serif;
   }
 }
+
+
+/* OTELSYS reservation room-info card — clean ice-blue / white / soft lavender finish.
+   Keep the existing tooltip content, positioning and click behavior unchanged. */
+.rooms-page .room-info:not(.room-info-empty) {
+  box-sizing: border-box;
+  width: min(390px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: min(620px, calc(100dvh - 28px));
+  padding: 10px 12px 12px;
+  overflow: auto;
+  border: 1px solid #cbd8f2;
+  border-radius: 17px;
+  background: rgba(255,255,255,.97);
+  color: #17264a;
+  box-shadow: 0 16px 42px rgba(38,61,112,.20), 0 3px 9px rgba(38,61,112,.08);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  backdrop-filter: blur(14px) saturate(1.12);
+  font-size: 13px;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+.rooms-page .room-info:not(.room-info-empty) > strong {
+  display: block;
+  margin: 0 0 8px;
+  padding: 12px 14px;
+  border: 1px solid #d5e1ff;
+  border-radius: 12px;
+  background: linear-gradient(110deg,#e8efff 0%,#dce7ff 100%);
+  color: #142b60;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.25px;
+}
+.rooms-page .room-info:not(.room-info-empty) > div:not(.room-info-guest-list):not(.room-info-reservation-note) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 5px 7px;
+  border-bottom: 1px solid #e8edf8;
+}
+.rooms-page .room-info:not(.room-info-empty) > div:nth-of-type(2) {
+  color: #164fba;
+  font-weight: 750;
+}
+.rooms-page .room-info:not(.room-info-empty) > div:nth-of-type(6),
+.rooms-page .room-info:not(.room-info-empty) > div:nth-of-type(7) {
+  display: inline-flex;
+  width: calc(50% - 5px);
+  min-height: 58px;
+  margin: 8px 2px 9px 0;
+  padding: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid #dce6f6;
+  border-radius: 12px;
+  background: #f1f6ff;
+  color: #1a376b;
+  font-weight: 750;
+  vertical-align: top;
+}
+.rooms-page .room-info:not(.room-info-empty) > div:nth-of-type(6) {
+  background: #edf9f5;
+  border-color: #d1eee4;
+}
+.rooms-page .room-info:not(.room-info-empty) > div:nth-of-type(7) {
+  background: #fff0f5;
+  border-color: #f5dce8;
+}
+.rooms-page .room-info-guest-list {
+  display: block;
+  margin-top: 3px;
+  padding: 0 0 8px;
+  border: 1px solid #d7e2fb;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+.rooms-page .room-info-guest-list-label {
+  display: block;
+  margin: 0 0 5px;
+  padding: 8px 11px;
+  background: #e8efff;
+  color: #174da8;
+  font-size: 14px;
+  font-weight: 800;
+}
+.rooms-page .room-info-guest-list > span:not(.room-info-guest-list-label) {
+  display: block;
+  padding: 5px 11px 0;
+  color: #1c2c4e;
+  font-weight: 650;
+}
+.rooms-page .room-info:not(.room-info-empty) > div:nth-of-type(8) {
+  padding: 6px 9px;
+  border: 0;
+  color: #53617a;
+  font-size: 12px;
+}
+.rooms-page .room-info-reservation-note {
+  display: block;
+  margin-top: 9px;
+  padding: 0;
+  border: 1px solid #f4dfa2;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fffaf0;
+  color: #27324a;
+}
+.rooms-page .room-info-reservation-note strong {
+  display: block;
+  margin: 0 0 7px;
+  padding: 8px 11px;
+  background: #fff0c9;
+  color: #8b6410;
+  font-size: 14px;
+}
+.rooms-page .room-info-reservation-note br { display: block; content: ""; margin-top: 3px; }
+@media (max-width:760px) {
+  .rooms-page .room-info:not(.room-info-empty) {
+    width: min(370px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 112px);
+    padding: 8px 9px 10px;
+    border-radius: 15px;
+    font-size: 12px;
+    line-height: 1.38;
+    box-shadow: 0 13px 34px rgba(38,61,112,.22), 0 2px 7px rgba(38,61,112,.08);
+  }
+  .rooms-page .room-info:not(.room-info-empty) > strong {
+    padding: 11px 12px;
+    font-size: 17px;
+  }
+}
