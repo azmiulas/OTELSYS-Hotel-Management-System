@@ -219,9 +219,26 @@
       applyGuestValues(result.values||{},result.customer_id||"");showIdentityMessage("Kayıtlı misafir bilgileri getirildi.");
     }catch(error){lookupKey="";showIdentityMessage(error.message||"Kimlik sorgusu yapılamadı.");console.error("Walk-in misafir kimlik araması başarısız",error);}
   }
-  function scheduleIdentityLookup(){if(applyingCustomer)return;clearTimeout(lookupTimer);identityRequestNumber++;updateCustomerSelection("");lookupKey="";lookupTimer=setTimeout(lookupExistingCustomer,350);}
-  tcField?.addEventListener("input",scheduleIdentityLookup);
-  documentField?.addEventListener("input",scheduleIdentityLookup);
+  function scheduleIdentityLookup(sourceField){
+    if(applyingCustomer)return;
+    clearTimeout(lookupTimer);
+    identityRequestNumber++;
+    updateCustomerSelection("");
+    lookupKey="";
+    // Prevent stale guest details from being carried into a different identity.
+    for(const name of guestFieldNames){
+      if(name==="nationality"||fieldFor(name)===sourceField)continue;
+      const field=fieldFor(name);
+      if(field)field.value="";
+    }
+    if(sourceField!==tcField&&tcField)tcField.value="";
+    if(sourceField!==documentField&&documentField)documentField.value="";
+    if(reservationFirstName)reservationFirstName.value="";
+    if(reservationLastName)reservationLastName.value="";
+    lookupTimer=setTimeout(lookupExistingCustomer,350);
+  }
+  tcField?.addEventListener("input",()=>scheduleIdentityLookup(tcField));
+  documentField?.addEventListener("input",()=>scheduleIdentityLookup(documentField));
   nationalityField?.addEventListener("change",()=>{if(applyingCustomer)return;lookupKey="";applyIdentityMode();scheduleIdentityLookup();});
   search?.addEventListener("input",()=>{clearTimeout(listTimer);listTimer=setTimeout(()=>loadCustomers(search.value.trim()),180);});
   form.querySelectorAll("input,select,textarea").forEach(field=>{if(!field.disabled&&field.type!=="hidden"&&!field.readOnly)field.setAttribute("enterkeyhint","next");});
@@ -236,6 +253,7 @@
     if(fields[nextIndex] instanceof HTMLInputElement&&/^(text|search|tel|number)$/i.test(fields[nextIndex].type))fields[nextIndex].select();
   },true);
   for(const name of ["first_name","last_name"])fieldFor(name)?.addEventListener("input",()=>{if(!applyingCustomer&&selectedCustomerId)updateCustomerSelection("");});
+  for(const field of [reservationFirstName,reservationLastName])field?.addEventListener("input",()=>{if(!applyingCustomer&&selectedCustomerId)updateCustomerSelection("");});
   applyIdentityMode();if(picker)loadCustomers();
 
   const walkinName=reservationFirstName;
