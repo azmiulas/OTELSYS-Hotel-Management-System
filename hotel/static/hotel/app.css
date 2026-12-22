@@ -1745,3 +1745,20 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
     transform: translateX(-50%);
   }
 }
+
+
+/* Shared Excel-like table controls on list screens. */
+.table-wrap th.otelsys-column-header,
+.plan-table-wrap th.otelsys-column-header,
+.report-table-wrap th.otelsys-column-header,
+.housekeeping-table-wrap th.otelsys-column-header,
+.activity-table-wrap th.otelsys-column-header,
+.cash-table-wrap th.otelsys-column-header{position:relative;cursor:grab;user-select:none}
+.otelsys-column-header.otelsys-column-dragging{opacity:.45;cursor:grabbing}
+.otelsys-column-header.otelsys-column-target{box-shadow:inset 3px 0 #2f78b7}
+.otelsys-column-grip{position:absolute;z-index:3;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;touch-action:none}
+.otelsys-column-grip::after{content:"";position:absolute;top:20%;bottom:20%;left:3px;width:1px;background:#8298ad;opacity:0}
+.otelsys-column-header:hover .otelsys-column-grip::after{opacity:1}
+.otelsys-column-sortable[aria-sort="ascending"]::after{content:" ↑";color:#216da8}
+.otelsys-column-sortable[aria-sort="descending"]::after{content:" ↓";color:#216da8}
+.otelsys-column-sortable:focus-visible{outline:2px solid #2f78b7;outline-offset:-3px}
