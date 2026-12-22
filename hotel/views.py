@@ -8443,10 +8443,10 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                 guest is not None
                 or reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
                 or slot_number < 1
-                or slot_number > max(
+                or slot_number > (max(
                     _room_plan_guest_queryset(room_plan).count(),
                     room_plan.planned_guest_count or 0,
-                )
+                ) + 1)
             ):
                 raise Http404
             draft = room_plan.guest_drafts.filter(slot_number=slot_number).first()
@@ -8552,10 +8552,10 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                         and reservation.status in (
                             Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
                         )
-                        and slot_number <= max(
-                            _room_plan_guest_queryset(room_plan).count(),
-                            room_plan.planned_guest_count or 0,
-                        )
+                        and slot_number <= (max(
+                    _room_plan_guest_queryset(room_plan).count(),
+                    room_plan.planned_guest_count or 0,
+                ) + 1)
                     )
                 if not slot_is_valid:
                     messages.error(request, _("Bu boş müşteri satırı artık kullanılamıyor."))
