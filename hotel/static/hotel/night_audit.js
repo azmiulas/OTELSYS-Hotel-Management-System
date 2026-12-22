@@ -141,6 +141,20 @@
     if(window.confirm("Gün sonu kontrolünden çıkmak istiyor musunuz?")) window.location.assign("/rooms/");
   });
   root.querySelector("[data-audit-print]")?.addEventListener("click",() => window.print());
+  root.querySelector("[data-audit-columns]")?.addEventListener("click",() => {
+    const panel=panels.find(item => item.dataset.auditPanel===active);
+    const table=panel?.querySelector("table");
+    if(!table) return;
+    [...table.rows].forEach(row => [...row.cells].forEach((cell,index) => {
+      if(row===table.tHead?.rows[0]) return;
+      const text=cell.querySelector("input")?.value ?? cell.textContent.trim();
+      const width=Math.max(55,Math.min(360,(text.length+3)*8));
+      cell.style.width=width+"px"; cell.style.minWidth=width+"px";
+    }));
+  });
+  root.querySelector("[data-audit-note]")?.addEventListener("click",() => {
+    window.alert("Gün sonu notları için OTELSYS Not alanını kullanın.");
+  });
   root.querySelector("[data-audit-export]")?.addEventListener("click",() => {
     const panel=panels.find(item => item.dataset.auditPanel===active), table=panel?.querySelector("table");
     if(!table) return;
