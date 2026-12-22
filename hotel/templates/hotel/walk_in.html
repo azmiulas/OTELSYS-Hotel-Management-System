@@ -128,34 +128,6 @@
 
 <script>
 (() => {
-  const form = document.getElementById("walkin-form");
-  if (!form) return;
-  const nationalityField = form.querySelector('[name="guest-nationality"]');
-  const tcField = form.querySelector('[name="guest-turkish_identity_number"]');
-  const documentField = form.querySelector('[name="guest-document_number"]');
-  const documentTypeField = form.querySelector('[name="guest-document_type"]');
-  const customerId = form.querySelector("#walkin-customer-id");
-  const lookupUrl = "{% url 'customer_identity_lookup' %}";
-  // Walk-in guest details are optional. Keep every field editable and in the
-  // normal Tab/Next sequence; nationality only selects the default document type.
-  function applyIdentityMode() {
-    if (!nationalityField) return;
-    const country = String(nationalityField.value || "").toUpperCase();
-    const isTurkey = country === "TC" || country === "TUR" || country === "TR";
-    if (documentTypeField) {
-      documentTypeField.value = isTurkey ? "Nüfus Hüviyet Cüzdanı" : "Pasaport";
-    }
-    form.querySelectorAll(".walkin-guest-fields input, .walkin-guest-fields select, .walkin-guest-fields textarea")
-      .forEach(field => {
-        field.disabled = false;
-        field.readOnly = false;
-        field.removeAttribute("aria-disabled");
-      });
-  }
-
-  
-<script>
-(() => {
   "use strict";
   const form = document.getElementById("walkin-form");
   if (!form) return;
