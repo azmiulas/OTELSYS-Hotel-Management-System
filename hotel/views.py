@@ -536,8 +536,8 @@ def _room_daily_price_rows(reservation):
                 None if missing_daily_rate else fallback_price
             )
             currency = (
-                (rate.currency or (source.currency if source else reservation.currency))
-                if rate else source.currency if source else reservation.currency
+                (rate.currency or (source.currency if source else "") or reservation.currency or "TRY")
+                if rate else (source.currency if source else "") or reservation.currency or "TRY"
             )
             if amount is None:
                 incomplete = True
