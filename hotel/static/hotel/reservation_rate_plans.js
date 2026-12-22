@@ -92,8 +92,19 @@
         const planField = rows()[0]?.querySelector(
           `[data-room-type-plan-field="${fieldName}"]`
         );
+        // Keep all three representations in sync: the editable Oda-tab
+        // control, the visible Oda Tip summary, and the parent reservation
+        // fields submitted when the reservation is saved.
         if (planField && planField.value !== control.value) {
           planField.value = control.value;
+          planField.dispatchEvent(new Event("input", {bubbles: true}));
+          planField.dispatchEvent(new Event("change", {bubbles: true}));
+        }
+        const parentField = fieldName === "price" ? priceField
+          : fieldName === "currency" ? currencyField : null;
+        if (parentField && parentField.value !== control.value) {
+          parentField.value = control.value;
+          parentField.dispatchEvent(new Event("change", {bubbles: true}));
         }
         updateTotal();
       };
