@@ -8905,7 +8905,7 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                     form.add_error(None, _("Bu misafir şu anda başka bir odada konaklıyor; aynı misafir başka odaya eklenemez."))
                     return render(request, "hotel/customer_entry.html", {
                         "reservation": reservation, "customer": customer, "guest": guest, "form": form,
-                        "slot_number": slot_number, "draft_signature": draft_signature,
+                        "slot_number": slot_number, "room_plan": room_plan, "draft_signature": draft_signature,
                         "has_photo": bool(customer and CustomerPhoto.objects.filter(customer=customer).exists()),
                         "left_fields": [form[name] for name in ("last_name", "first_name", "credit_type", "credit_description", "document_type", "nationality", "document_number", "language", "title", "vip", "currency", "wedding_date", "notification_type", "accepts_email", "email", "phone", "tax_office", "tax_number", "vehicle_plate", "occupation", "integration_code")],
                         "right_fields": [form[name] for name in ("turkish_identity_number", "gender", "father_name", "mother_name", "birthplace", "birth_date", "marital_status", "blood_type", "registry_province", "registry_district", "registry_village", "volume_number", "family_number", "sequence_number", "issued_date", "issued_place", "residence_address", "city", "district", "residence_country", "source", "description", "discount_percent")],
@@ -8992,6 +8992,7 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
     return render(request, "hotel/customer_entry.html", {
         "reservation": reservation, "customer": customer, "guest": guest, "form": form,
         "slot_number": slot_number,
+        "room_plan": room_plan,
         "draft_signature": draft_signature,
         "has_photo": bool(customer and CustomerPhoto.objects.filter(customer=customer).exists()),
         "left_fields": [form[name] for name in left],
