@@ -6811,14 +6811,16 @@ def room_folio(request, pk):
     reservation_has_guest_records = reservation.guests.exists()
     guest_queryset = reservation.guests.filter(checked_out_at__isnull=True)
     if selected_room:
-        guest_queryset = [
-            guest for guest in _unique_active_room_guests(
-                Guest.objects.filter(
-                    reservation__status=Reservation.Status.CHECKED_IN,
-                ).select_related("customer").order_by("created_at", "pk")
-            )
-            if guest.room_id == selected_room.pk
-        ]
+        # A room-scoped folio must show only active guests belonging to this
+        # reservation and room. Never re-introduce checked-out guests here.
+        guest_queryset = _unique_active_room_guests(
+            Guest.objects.filter(
+                reservation_id=reservation.pk,
+                reservation__status=Reservation.Status.CHECKED_IN,
+                room_id=selected_room.pk,
+                checked_out_at__isnull=True,
+            ).select_related("customer").order_by("created_at", "pk")
+        )
     elif selected_plan:
         guest_filter = Q(room_plan=selected_plan)
         if selected_plan.room_id:
