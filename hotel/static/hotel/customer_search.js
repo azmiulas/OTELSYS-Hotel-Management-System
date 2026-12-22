@@ -149,6 +149,17 @@
     renderPagination();
   }
   function visibleRows() { return filteredRows.filter(row => !row.hidden); }
+  const popupMode = root.dataset.customerPopup === "true";
+  function openCustomerRecord(url) {
+    if (!url) return;
+    if (popupMode) {
+      const target = new URL(url, window.location.href);
+      target.searchParams.set("popup", "1");
+      window.location.assign(target.href);
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  }
   function moveSelection(direction) {
     if (!filteredRows.length) return;
     const index = filteredRows.indexOf(selectedRow);
@@ -168,7 +179,7 @@
       if (assignmentForm && selectButton && !selectButton.disabled) selectButton.click();
       else {
         const url = row.dataset.entryUrl || row.dataset.selectUrl;
-        if (url) window.open(url, "_blank", "noopener,noreferrer");
+        if (url) openCustomerRecord(url);
       }
     });
     row.addEventListener("keydown", event => {
@@ -191,7 +202,7 @@
     applyFilters();
   });
   pageSizeSelect?.addEventListener("change", () => { currentPage = 1; renderPagination(); });
-  editButton?.addEventListener("click", () => { if (editButton.dataset.url) window.open(editButton.dataset.url, "_blank", "noopener,noreferrer"); });
+  editButton?.addEventListener("click", () => { if (editButton.dataset.url) openCustomerRecord(editButton.dataset.url); });
   root.querySelector(".rc-mobile-filter")?.addEventListener("click", () => root.querySelector(".rc-filterbar")?.classList.toggle("show-mobile-filters"));
   if (newReservationButton) newReservationButton.addEventListener("click", () => {
     if (!newReservationButton.disabled && newReservationButton.dataset.url) window.open(newReservationButton.dataset.url, "_blank", "noopener,noreferrer");
