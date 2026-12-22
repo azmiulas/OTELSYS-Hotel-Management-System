@@ -2,7 +2,7 @@
 {% load static i18n l10n %}
 {% block title %}{% translate "Gün Sonu" %} · OTELSYS{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'hotel/night_audit.css' %}?v=20261223-audit-workflow-exact-v2">
+<link rel="stylesheet" href="{% static 'hotel/night_audit.css' %}?v=20261223-audit-workflow-exact-v3">
 <script src="{% static 'hotel/night_audit.js' %}" defer></script>
 {% endblock %}
 {% block content %}
@@ -75,6 +75,9 @@
       {% csrf_token %}
       <button class="audit-tool-button audit-tool-primary" name="action" value="start" {% if snapshot.missing or snapshot.departures or snapshot.problems %}disabled{% endif %}><span aria-hidden="true">▶</span> {% translate "Audit Başlat" %}</button>
     </form>
+    <span class="audit-toolbar-spacer"></span>
+    <button type="button" class="audit-tool-button audit-note-button" data-audit-note>▤ &nbsp; Not</button>
+    <a class="audit-tool-button audit-close-button" href="{% url 'rooms' %}">✕ &nbsp; Kapat</a>
     {% endif %}
   </div>
 
