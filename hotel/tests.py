@@ -7363,6 +7363,47 @@ class ReservationWorkflowTests(TestCase):
         self.assertIn(f'href="{reverse("reservation_create")}?room={free_room.pk}"', free_card)
         self.assertNotIn(">İşlemler</summary>", response.content.decode())
 
+    def test_room_and_folio_guest_lists_exclude_reservation_holder_when_real_guests_exist(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            guest_first_name="Kamil",
+            guest_last_name="Murtazaoglu",
+            guest_count=2,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=1),
+            checked_in_on=self.business_date,
+        )
+        self.create_saved_guest(
+            reservation, first_name="Hamad", last_name="Akram", room=self.room,
+        )
+        self.create_saved_guest(
+            reservation, first_name="Hamza", last_name="Akram", room=self.room,
+        )
+
+        dashboard = self.client.get(reverse("rooms"))
+        self.assertEqual(dashboard.status_code, 200)
+        room_card = next(
+            item for item in dashboard.context["room_cards"]
+            if item["room"].pk == self.room.pk
+        )
+        dashboard_guest_names = [
+            f'{guest.first_name} {guest.last_name}'.strip()
+            for guest in room_card["room_guests"]
+        ]
+        self.assertEqual(dashboard_guest_names, ["Hamad Akram", "Hamza Akram"])
+        self.assertEqual(room_card["guest_count"], 2)
+
+        folio = self.client.get(
+            f'{reverse("room_folio", args=[reservation.pk])}?room={self.room.pk}',
+        )
+        self.assertEqual(folio.status_code, 200)
+        folio_guest_names = [
+            f'{guest.first_name} {guest.last_name}'.strip()
+            for guest in folio.context["guest_rows"]
+        ]
+        self.assertEqual(folio_guest_names, ["Hamad Akram", "Hamza Akram"])
+        self.assertEqual(reservation.guest_name, "Kamil Murtazaoglu")
+
     def test_room_folder_uses_reservation_name_when_no_guest_is_registered(self):
         self.create_reservation(status=Reservation.Status.CHECKED_IN)
         response = self.client.get(reverse("rooms"))
