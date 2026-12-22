@@ -1,149 +1,230 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Misafir Kartı" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=2"><script src="{% static 'hotel/room_folio.js' %}" defer></script>{% endblock %}
-{% block content %}
-{% translate "Oda ödemesi" as room_payment_label %}
-<section class="folio" aria-label="{% translate 'Misafir kartı' %}">
-  <div class="folio-title"><strong>{% translate "Misafir Kartı · Folyo Detay Ekranı" %}</strong><span>{% translate "Rezervasyon #" %}{{ reservation.reservation_id }} · {{ reservation.get_status_display }}{% if reservation.no_show %} · No-show{% endif %}</span></div>
-  <section class="folio-mobile-overview" aria-label="{% translate 'Konaklama özeti' %}">
-    <div class="folio-mobile-stay">
-      <span class="folio-mobile-icon" aria-hidden="true">▣</span>
-      <div class="folio-mobile-reservation"><strong>{% translate "Rezervasyon #" %}{{ reservation.reservation_id }}</strong><span class="folio-mobile-status">{{ reservation.get_status_display }}</span></div>
-      <div class="folio-mobile-dates"><span><b>{% translate "Giriş" %}</b>{{ reservation.check_in|date:"d.m.Y" }}</span><span><b>{% translate "Çıkış" %}</b>{{ reservation.check_out|date:"d.m.Y" }}</span></div>
-    </div>
-    <div class="folio-mobile-guest-room">
-      <span class="folio-mobile-avatar" aria-hidden="true">♙</span>
-      <div class="folio-mobile-lead"><strong>{{ reservation.guest_name|default:"—" }}</strong><span>{{ reservation.guest_count }} {% translate "Yetişkin" %} · {{ reservation.children_count }} {% translate "Çocuk" %}</span></div>
-      <div class="folio-mobile-room"><b>{% translate "Oda" %}</b><strong>{% if folio_room %}{{ folio_room.number }}{% else %}—{% endif %}</strong></div>
-    </div>
-    <div class="folio-mobile-financial" aria-label="{% translate 'Folyo özeti' %}">
-      <div><span>{% translate "Toplam" %}</span><strong>{{ posting_total|floatformat:2 }} TL</strong></div>
-      <div><span>{% translate "Tahsilat" %}</span><strong class="is-paid">{{ payment_total|floatformat:2 }} TL</strong></div>
-      <div><span>{% translate "Bakiye" %}</span><strong class="is-balance">{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</strong></div>
-    </div>
-  </section>
-  <nav class="folio-mobile-section-tabs" aria-label="{% translate 'Folyo bölümleri' %}">
-    <a href="#folio-movements"><span>☷</span>{% translate "Folyo" %}</a>
-    <a href="#folio-general"><span>♙</span>{% translate "Misafirler" %}</a>
-    <a href="#folio-reservation"><span>▦</span>{% translate "Rezervasyon" %}</a>
-    <a href="#folio-notes"><span>▤</span>{% translate "Notlar" %}</a>
-  </nav>
-  <nav class="folio-toolbar" aria-label="{% translate 'Folyo işlemleri' %}">
-    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▣</span> Posting</button>
-    {% if reservation.status != "Iptal" %}<a data-payment-modal href="{% if room_plan %}{% url 'room_plan_payment' room_plan.pk %}{% else %}{% url 'room_payment' reservation.pk %}{% endif %}"><span>▤</span> {% translate "Ödeme al" %}</a>{% else %}<button type="button" disabled>{% translate "▤ Ödeme" %}</button>{% endif %}
-    {% if reservation.status == "Check-in" %}<form method="post" action="{% url 'check_out' reservation.pk %}" data-confirm="{% translate 'Misafirin check-out işlemini yapmak istiyor musunuz?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<button type="submit"><span>▣</span> {% translate "Check-out yap" %}</button></form>{% elif reservation.status == "Rezervasyon" and reservation.room %}<a target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}"><span>▣</span> {% translate "Check-in yap" %}</a>{% else %}<button type="button" disabled>{% translate "▣ Checkout" %}</button>{% endif %}
-    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>⇄</span> Transfer</button>
-    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▣</span> {% translate "Folyo İşlem" %}</button>
-    {% if reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}"><span>♙</span> {% translate "Misafir ekle" %}</a>{% else %}<button type="button" disabled>{% translate "♙ Misafir" %}</button>{% endif %}
-    <details class="folio-more-actions">
-      <summary><span aria-hidden="true">▱</span> {% translate "Diğer İşlemler" %} <span class="folio-more-chevron" aria-hidden="true">⌃</span></summary>
-      <div class="folio-more-grid">
-    <a target="_blank" rel="noopener" href="{% if room_plan %}{% url 'room_plan_folio_print' room_plan.pk %}{% else %}{% url 'room_folio_print' reservation.pk %}{% endif %}"><span>▤</span> {% translate "Folyo Görüntüle" %}</a>
-    <a href="{% url 'master_folio' reservation.pk %}"><span>▤</span> MASTER Folyo</a>
-    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> {% translate "Fatura" %}</button>
-    <details class="folio-cancel-menu">
-      <summary class="folio-checkin-cancel"><span>■</span> {% translate "Checkin İptal" %}</summary>
-      <div class="folio-cancel-options">
-        {% if not check_in_cancel_error %}
-        <form method="post" action="{% url 'cancel_room_check_in' reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<button type="submit">{% translate "Check-in İptal" %}</button></form>
-        {% else %}<button type="button" disabled title="{{ check_in_cancel_error }}">{% translate "Check-in İptal" %}</button>{% endif %}
-      </div>
-    </details>
+{% block title %}{% translate "Misafir Kartı" %} · {{ reservation.reservation_id }} · OTELSYS
 
-    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>⇄</span> {% translate "Bağla" %}</button>
-    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span> Reg.Kart</button>
-    <a target="_blank" rel="noopener" href="{% url 'reservation_screen' reservation.pk %}"><span>▣</span> {% translate "Rezervasyon" %}</a>
+
+{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=checkout-confirm-click-only-v3-20261222"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=preserve-production-functions-20261222"><script src="{% static 'hotel/room_folio.js' %}?v=checkout-confirm-click-only-v3-20261222" defer></script>{% endblock %}
+{% block content %}
+<dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
+  <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
+    {% csrf_token %}
+    <input type="hidden" name="movement_type" data-cancel-type>
+    <input type="hidden" name="movement_id" data-cancel-id>
+    {% if selected_plan %}<input type="hidden" name="room_plan" value="{{ selected_plan.pk }}">{% endif %}
+    {% if shared_folio %}<input type="hidden" name="shared_folio" value="1">{% endif %}
+    <div class="folio-cancel-title" id="folio-cancel-title" data-folio-cancel-drag>ÖDEME İPTAL EKRANI</div>
+    <div class="folio-cancel-fields">
+      <label>{% translate "Tarih" %}</label><span data-cancel-date></span>
+      <label>{% translate "Kullanıcı" %}</label><span>{{ request.user.get_username }}</span>
+      <label>{% translate "Tutar" %}</label><span data-cancel-amount></span>
+      <label>{% translate "Hesap Ad" %}</label><span data-cancel-account></span>
+      <label for="folio-cancel-reason">{% translate "İptal Sebep" %}</label>
+      <select id="folio-cancel-reason" name="reason" required>
+        <option value="wrong_room">{% translate "Yanlış Oda" %}</option>
+        <option value="wrong_guest">{% translate "Yanlış Müşteri" %}</option>
+        <option value="wrong_amount">{% translate "Yanlış Miktar" %}</option>
+        <option value="wrong_account">{% translate "Yanlış Hesap" %}</option>
+        <option value="other">{% translate "Diğer" %}</option>
+        <option value="room_change">{% translate "oda değişecek" %}</option>
+      </select>
+    </div>
+    <div class="folio-cancel-actions">
+      <button type="submit">{% translate "Onayla" %}</button>
+      <button type="button" data-cancel-close>{% translate "Vazgeç" %}</button>
+    </div>
+  </form>
+</dialog>
+
+{% translate "Oda ödemesi" as room_payment_label %}
+<dialog class="customer-detail-dialog" data-customer-detail-dialog aria-label="{% translate 'Müşteri Ekranı' %}"><iframe title="{% translate 'Müşteri Ekranı' %}" data-customer-detail-frame></iframe></dialog>
+<section class="folio" data-folio-screen data-folio-rooms-url="{% url 'rooms' %}" aria-label="{% translate 'Misafir kartı' %}">
+  <div class="folio-title"><strong>{% translate "Misafir Kartı · Folyo Detay Ekranı" %}</strong><span>{% translate "Rezervasyon #" %}{{ reservation.reservation_id }} · {% if selected_plan %}{{ selected_plan.effective_status }}{% else %}{{ reservation.get_status_display }}{% endif %}{% if reservation.no_show %} · No-show{% endif %}</span></div>
+  <section class="folio-mobile-overview" aria-label="{% translate 'Konaklama özeti' %}">
+    <div class="folio-mobile-stay"><span class="folio-mobile-icon" aria-hidden="true">▣</span><div class="folio-mobile-reservation"><strong>{% translate "Rezervasyon #" %}{{ reservation.reservation_id }}</strong><span class="folio-mobile-status">{% if selected_plan %}{{ selected_plan.effective_status }}{% else %}{{ reservation.get_status_display }}{% endif %}</span></div><div class="folio-mobile-dates"><span><b>{% translate "Giriş" %}</b>{% if selected_plan %}{{ selected_plan.check_in|date:"d.m.Y" }}{% else %}{{ reservation.check_in|date:"d.m.Y" }}{% endif %}</span><span><b>{% translate "Çıkış" %}</b>{% if selected_plan %}{{ selected_plan.check_out|date:"d.m.Y" }}{% else %}{{ reservation.check_out|date:"d.m.Y" }}{% endif %}</span></div></div>
+    <div class="folio-mobile-guest-room"><span class="folio-mobile-avatar" aria-hidden="true">♙</span><div class="folio-mobile-lead"><strong>{{ reservation.guest_name|default:"—" }}</strong><span>{{ reservation.guest_count }} {% translate "Yetişkin" %} · {{ reservation.children_count }} {% translate "Çocuk" %}</span></div><div class="folio-mobile-room"><b>{% translate "Oda" %}</b><strong>{% if selected_room %}{{ selected_room.number }}{% elif reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</strong></div></div>
+    <div class="folio-mobile-financial" aria-label="{% translate 'Folyo özeti' %}"><div><span>{% translate "Toplam" %}</span><strong>{{ posting_total|floatformat:2 }} TL</strong></div><div><span>{% translate "Tahsilat" %}</span><strong class="is-paid">{{ payment_total|floatformat:2 }} TL</strong></div><div><span>{% translate "Bakiye" %}</span><strong class="is-balance">{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</strong></div></div>
+  </section>
+  <nav class="folio-mobile-section-tabs" aria-label="{% translate 'Folyo bölümleri' %}"><a href="#folio-movements"><span>☷</span>{% translate "Folyo" %}</a><a href="#folio-guests-mobile"><span>♙</span>{% translate "Misafirler" %}</a><a href="#folio-reservation-mobile"><span>▦</span>{% translate "Rezervasyon" %}</a><a href="#folio-notes-mobile"><span>▤</span>{% translate "Notlar" %}</a></nav>
+  {% if scope_active %}<div class="folio-scope-notice">{% if selected_plan %}{% translate "Oda folyosu" %}: {% if selected_plan.room %}{{ selected_plan.room.number }}{% else %}{{ selected_plan.position }}{% endif %}{% else %}{% translate "Ortak / eski hareketler" %}{% endif %} · {% translate "Ayrı oda yazdırma işlemleri henüz kullanılamıyor." %}</div>{% endif %}
+  {% if room_balances and not master_folio_selected %}
+  <section class="folio-room-balances" aria-label="{% translate 'Oda bakiyeleri' %}">
+    <strong>{% translate "Oda bakiyeleri" %}</strong>
+    <table class="folio-table">
+      <tbody>
+        {% for item in room_balances %}
+        <tr>
+          <td>{% translate "Oda" %} {% if item.plan.room %}{{ item.plan.room.number }}{% else %}{{ item.plan.position }}{% endif %}</td>
+          <td>{{ item.balance|floatformat:2 }} TL</td>
+          <td><a href="{% url 'room_folio' reservation.pk %}?room_plan={{ item.plan.pk }}">{% translate "Oda folyosunu aç" %}</a></td>
+        </tr>
+        {% endfor %}
+        {% if unassigned_balance is not None %}
+        <tr><td>{% translate "Ortak / eski hareketler" %}</td><td>{{ unassigned_balance|floatformat:2 }} TL</td><td><a href="{% url 'room_folio' reservation.pk %}?folio=shared">{% translate "Ortak folyoyu aç" %}</a></td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+  <nav class="folio-toolbar" aria-label="{% translate 'Folyo işlemleri' %}">
+    {% if master_folio_selected %}
+    <button type="button" disabled><span>▣</span> Posting</button>
+    <button type="button" disabled><span>▤</span> {% translate "Ödeme" %}</button>
+    <button type="button" disabled><span>▣</span> Checkout</button>
+    <button type="button" disabled><span>▣</span> {% translate "Folyo İşlem" %}</button>
+    <a href="{% url 'folio_preview' reservation.pk %}?folio=master"><span>▤</span> {% translate "Folyo" %}</a>
+    <a href="{% url 'room_invoice' reservation.pk %}?folio=master"><span>▤</span> {% translate "Fatura" %}</a>
+    <a href="{% url 'rooms' %}"{% if modal %} data-folio-close{% endif %}><span>×</span> {% translate "Kapat" %}</a>
+    {% else %}
+
+    <a data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' reservation.pk %}{% if selected_plan and selected_plan.room_id %}?room={{ selected_plan.room_id }}{% endif %}"><span>▣</span> Posting</a>
+    {% if reservation.status != "Iptal" %}<a data-payment-modal href="{% url 'room_payment' reservation.pk %}{% if selected_plan.room_id %}?room={{ selected_plan.room_id }}{% endif %}"><span>▤</span> {% translate "Ödeme al" %}</a>{% else %}<button type="button" disabled>{% translate "▤ Ödeme" %}</button>{% endif %}
+    {% if selected_plan and selected_plan.room_id and selected_plan.effective_status == "Check-in" %}<a href="{% url 'room_plan_check_out' reservation.pk selected_plan.pk %}"><span>▣</span> Checkout</a>
+    {% elif selected_plan and selected_plan.room_id and selected_plan.effective_status == "Rezervasyon" %}<a href="{% url 'room_plan_check_in' reservation.pk selected_plan.pk %}"><span>▣</span> Check-in</a>
+    {% elif scope_active %}<button type="button" disabled><span>▣</span> Checkout</button>
+    {% elif reservation.room_count > 1 %}<a href="{% url 'reservation_screen' reservation.pk %}?tab=rooms"><span>▣</span> {% translate "Oda seç" %}</a>
+    {% elif reservation.status == "Check-in" and reservation.has_all_rooms_assigned %}
+    <details class="folio-menu">
+      <summary><span>▣</span> Checkout</summary>
+      <div class="folio-menu-options">
+        <a href="{% url 'check_out' reservation.pk %}">{% translate "Oda Checkout" %}</a>
+        <form method="post" action="{% url 'room_folio' reservation.pk %}" class="folio-customer-checkout-form" data-customer-checkout-form>{% csrf_token %}<input type="hidden" name="action" value="customer_checkout"><input type="hidden" name="guest_id" value=""><button type="submit" data-customer-checkout disabled>{% translate "Müşteri Checkout" %}</button></form>
       </div>
     </details>
-    <a href="{% url 'rooms' %}"><span>×</span> {% translate "Kapat" %}</a>
+    {% elif reservation.status == "Rezervasyon" and reservation.has_all_rooms_assigned %}<a href="{% url 'check_out' reservation.pk %}"><span>▣</span> Checkout</a>{% elif reservation.status == "Rezervasyon" %}<a target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}"><span>▣</span> {% translate "Odaları ata" %}</a>{% else %}<button type="button" disabled>{% translate "▣ Checkout" %}</button>{% endif %}
+    <details class="folio-menu">
+      <summary><span>⇄</span> Transfer</summary>
+      <div class="folio-menu-options">
+        {% if reservation.status == "Check-in" and selected_plan and selected_plan.room_id %}<a href="{% url 'room_transfer' reservation.pk %}?source_room={{ selected_plan.room_id }}"><span>⇄</span> {% translate "Oda Transfer" %}</a>{% elif reservation.status == "Check-in" and reservation.room_id %}<a href="{% url 'room_transfer' reservation.pk %}?source_room={{ reservation.room_id }}"><span>⇄</span> {% translate "Oda Transfer" %}</a>{% else %}<button type="button" disabled title="{% translate 'Check-in yapılmış oda seçilmelidir' %}">{% translate "Oda Transfer" %}</button>{% endif %}
+        <a data-guest-transfer data-base-url="{% url 'room_transfer' reservation.pk %}" href="{% url 'room_transfer' reservation.pk %}" title="Misafir seçip transferi başlatın">{% translate "Kişi Transfer" %}</a>
+      </div>
+    </details>
+    <details class="folio-menu">
+      <summary><span>▣</span> {% translate "Folyo İşlem" %}</summary>
+      <div class="folio-menu-options">
+        <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Otomatik Posting" %}</button>
+        <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Provizyon" %}</button>
+      </div>
+    </details>
+    {% if master_folio_selected %}<a href="{% url 'folio_preview' reservation.pk %}?folio=master"><span>▤</span> {% translate "Folyo" %}</a>
+    <a href="{% url 'room_invoice' reservation.pk %}?folio=master"><span>▤</span> {% translate "Fatura" %}</a>
+    {% elif scope_active %}<button type="button" disabled title="{% translate 'Ayrı oda çıktısı henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Folyo" %}</button><button type="button" disabled title="{% translate 'Ayrı oda faturası henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Fatura" %}</button>
+    {% else %}<a href="{% url 'folio_preview' reservation.pk %}"><span>▤</span> {% translate "Folyo" %}</a>
+    <a href="{% url 'room_invoice' reservation.pk %}"><span>▤</span> {% translate "Fatura" %}</a>{% endif %}
+    {% if selected_plan and selected_plan.effective_status == "Check-in" and selected_plan.checked_in_on == business_day.date %}
+    <form class="folio-checkin-cancel-form" method="post" action="{% url 'cancel_room_plan_check_in' reservation.pk selected_plan.pk %}">{% csrf_token %}<button class="folio-checkin-cancel" type="submit"><span>■</span> {% translate "Checkin İptal" %}</button></form>
+    {% elif not selected_plan and not scope_active and not check_in_cancel_error %}
+    <form class="folio-checkin-cancel-form" method="post" action="{% url 'cancel_room_check_in' reservation.pk %}">{% csrf_token %}<button class="folio-checkin-cancel" type="submit"><span>■</span> {% translate "Checkin İptal" %}</button></form>
+    {% else %}<button class="folio-checkin-cancel" type="button" disabled title="{{ check_in_cancel_error|default:'Check-in iptali yalnızca bugün giriş yapılmış odalarda kullanılabilir.' }}"><span>■</span> {% translate "Checkin İptal" %}</button>{% endif %}
+    
+    <dialog class="customer-checkout-confirm" data-customer-checkout-confirm aria-labelledby="customer-checkout-confirm-title"><h2 id="customer-checkout-confirm-title">{% translate "Onay Ekranı" %}</h2><p><strong data-customer-checkout-name></strong> {% translate "isimli müşteri Check-Out edilecektir. Onaylıyor musunuz?" %}</p><div class="customer-checkout-confirm-actions"><button type="button" data-customer-checkout-no>{% translate "Hayır" %}</button><button type="button" data-customer-checkout-yes>{% translate "Evet" %}</button></div></dialog>
+    <details class="folio-menu">
+      <summary><span>♙</span> {% translate "Misafir" %}</summary>
+      <div class="folio-menu-options">
+        {% if reservation.status == "Check-in" %}{% if guest_page.object_list %}<a data-guest-detail data-guest-base-url="{% url 'folio_guest' reservation.pk 0 %}" href="{% url 'folio_guest' reservation.pk guest_page.object_list.0.pk %}">{% translate "Kişi Detay" %}</a>{% elif selected_room_plan %}<a data-guest-detail data-guest-slot-url="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}?popup=1&amp;return_to=folio" href="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}?popup=1&amp;return_to=folio">{% translate "Kişi Detay" %}</a>{% elif reservation.room_count == 1 %}<a data-guest-detail data-guest-slot-url="{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}?popup=1&amp;return_to=folio" href="{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}?popup=1&amp;return_to=folio">{% translate "Kişi Detay" %}</a>{% else %}<button type="button" disabled title="{% translate 'Önce oda planını seçin' %}">{% translate "Kişi Detay" %}</button>{% endif %}{% else %}<button type="button" disabled title="{% translate 'Yalnızca check-in yapılmış konaklamalarda kullanılabilir' %}">{% translate "Kişi Detay" %}</button>{% endif %}
+        {% if reservation.status == "Check-in" and not master_folio_selected and not shared_folio %}<a class="folio-add-guest-form" data-guest-detail data-guest-slot-url="{% if selected_room_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}{% endif %}?popup=1&amp;return_to=folio" href="{% if selected_room_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}{% endif %}?popup=1&amp;return_to=folio">{% translate "Kişi Ekle" %}</a>{% else %}<button type="button" disabled title="{% translate 'Yalnızca oda folyosunda ve check-in yapılmış konaklamalarda kullanılabilir' %}">{% translate "Kişi Ekle" %}</button>{% endif %}
+      </div>
+    </details>
+    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>⇄</span> {% translate "Bağla" %}</button>
+    {% if reservation.room_count == 1 %}<a target="_blank" rel="noopener" href="{% url 'registration_card' reservation.pk %}"><span>▤</span> Reg.Kart</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için henüz kullanılamıyor' %}"><span>▤</span> Reg.Kart</button>{% endif %}
+    <a href="{% url 'rooms' %}"{% if modal %} data-folio-close{% endif %}><span>×</span> {% translate "Kapat" %}</a>
+  
+    {% endif %}
   </nav>
   <div class="folio-top">
-    <section class="folio-guests" id="folio-general" aria-label="{% translate 'Misafirler' %}">
-      <div class="folio-mobile-guests-heading"><strong>{% translate "Misafirler" %} ({{ guest_record_count }})</strong>{% if reservation.status == "Check-in" %}<a target="_blank" rel="noopener" href="{% url 'check_in' reservation.pk %}">＋ {% translate "Misafir Ekle" %}</a>{% endif %}</div>
+    <section id="folio-guests-mobile" class="folio-guests" data-section-title="Misafirler ({{ guest_rows|length }})" aria-label="{% translate 'Misafirler' %}">
       <table class="folio-table guest-table">
-        <thead><tr><th>{% translate "Ad" %}</th><th>{% translate "Soyad" %}</th><th>Checkin</th><th>Checkout</th><th>{% translate "Bakiye" %}</th><th>{% translate "Vücut Isısı" %}</th></tr></thead>
+        <thead><tr><th>{% translate "Soyad" %}</th><th>{% translate "Ad" %}</th><th>Checkin</th><th>Checkout</th><th>{% translate "Bakiye" %}</th><th>{% translate "Vücut Isısı" %}</th><th>{% translate "Kayıt Zamanı" %}</th></tr></thead>
         <tbody>
-          {% for guest in guest_rows %}<tr><td>{% if reservation.status == "Check-in" and guest.pk %}<input class="guest-transfer-select" type="radio" name="guest_id" value="{{ guest.pk }}" form="guest-transfer-form" required aria-label="{% blocktranslate with first=guest.first_name last=guest.last_name %}Transfer için {{ first }} {{ last }} kişisini seç{% endblocktranslate %}">{% endif %}{{ guest.first_name }}</td><td>{{ guest.last_name }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>—</td><td>—</td></tr>
-          {% endfor %}
+          {% for guest in guest_rows %}{% if guest.pk %}<tr data-guest-row{% if not guest.pk and reservation.status != "Iptal" and not master_folio_selected and not shared_folio %}{% if reservation.room_count == 1 or selected_room_plan %} data-guest-slot-url="{% if selected_room_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk forloop.counter %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk forloop.counter %}{% endif %}?popup=1&amp;return_to=folio" onclick="if(!event.target.closest('a'))window.location.href=this.dataset.guestSlotUrl" style="cursor:pointer"{% endif %}{% endif %}{% if guest.checked_out_at %} class="guest-checked-out" aria-disabled="true"{% endif %}{% if guest.pk %} data-guest-id="{{ guest.pk }}"{% endif %}><td>{% if guest.pk %}<a href="{% url 'folio_guest' reservation.pk guest.pk %}">{{ guest.last_name }}</a>{% elif selected_room_plan and reservation.status != "Iptal" %}<a href="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk forloop.counter %}?popup=1&amp;return_to=folio">{{ guest.last_name }}</a>{% else %}{{ guest.last_name }}{% endif %}</td><td>{% if guest.pk %}<a href="{% url 'folio_guest' reservation.pk guest.pk %}">{{ guest.first_name }}</a>{% elif selected_room_plan and reservation.status != "Iptal" %}<a href="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk forloop.counter %}?popup=1&amp;return_to=folio">{{ guest.first_name }}</a>{% else %}{{ guest.first_name }}{% endif %}</td><td>{% if guest.check_in_date %}{{ guest.check_in_date|date:"d.m.Y" }}{% elif selected_plan %}{{ selected_plan.check_in|date:"d.m.Y"|default:"—" }}{% else %}{{ reservation.check_in|date:"d.m.Y"|default:"—" }}{% endif %}</td><td>{% if guest.check_out_date %}{{ guest.check_out_date|date:"d.m.Y" }}{% elif selected_plan %}{{ selected_plan.check_out|date:"d.m.Y"|default:"—" }}{% else %}{{ reservation.check_out|date:"d.m.Y"|default:"—" }}{% endif %}</td><td></td><td></td><td>{% if guest.pk %}{{ guest.created_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}</td></tr>{% endif %}{% endfor %}
         </tbody>
       </table>
-      {% if reservation.status == "Check-in" and guest_record_count > 1 and transfer_targets %}
-      <form id="guest-transfer-form" class="guest-transfer-form" method="post" action="{% url 'transfer_single_guest' reservation.pk %}">
-        {% csrf_token %}
-        <label for="guest-transfer-target">{% translate "Seçilen misafiri şu odaya transfer et" %}</label>
-        <select id="guest-transfer-target" name="target_reservation_id" required>
-          <option value="">{% translate "Hedef oda seçin" %}</option>
-          {% for target in transfer_targets %}
-          <option value="{{ target.pk }}">{{ target.room.number }} · {{ target.guest_name }} · {{ target.reservation_id }}</option>
-          {% endfor %}
-        </select>
-        <button type="submit" data-confirm="{% translate 'Seçilen misafir hedef rezervasyona aktarılsın mı?' %}" onclick="return confirm(this.dataset.confirm)">{% translate "Tek Kişiyi Transfer Et" %}</button>
-      </form>
-      {% endif %}
       <div class="folio-pagination">
-        <span>{{ guest_record_count }} {% translate "kayıtlı misafir" %} · {{ guest_rows|length }} {% translate "kişi satırı" %}</span>
+        <span>{{ guest_rows|length }} {% translate "kişi" %}</span>
+        {% if guest_page.has_previous %}<a href="?{{ folio_scope_query }}guests={{ guest_page.previous_page_number }}&amp;movements={{ movement_page.number }}">{% translate "‹ Önceki" %}</a>{% endif %}
+        {% if guest_page.paginator.num_pages > 1 %}<span>{{ guest_page.number }} / {{ guest_page.paginator.num_pages }}</span>{% endif %}
+        {% if guest_page.has_next %}<a href="?{{ folio_scope_query }}guests={{ guest_page.next_page_number }}&amp;movements={{ movement_page.number }}">{% translate "Sonraki ›" %}</a>{% endif %}
       </div>
     </section>
-    <aside class="folio-details" id="folio-reservation" aria-label="{% translate 'Rezervasyon bilgileri' %}">
-      <form id="folio-save-form" method="post" action="{% url 'save_folio' reservation.pk %}">{% csrf_token %}
-      {% if folio_form and folio_form.errors %}<div class="folio-form-errors" role="alert">{% for field, errors in folio_form.errors.items %}{% for error in errors %}<p>{{ error }}</p>{% endfor %}{% endfor %}</div>{% endif %}
+    <aside id="folio-reservation-mobile" class="folio-details" data-section-title="Rezervasyon Bilgileri" aria-label="{% translate 'Rezervasyon bilgileri' %}">
+      <form id="folio-save-form" method="post" action="{% url 'save_folio' reservation.pk %}{% if modal %}?modal=1{% endif %}">{% csrf_token %}
+      {% if folio_form %}<input type="hidden" name="{{ folio_form.room.html_name }}" value="{{ reservation.room_id|default_if_none:'' }}">{% endif %}
+      {% if selected_room or reservation.room_count == 1 and reservation.room %}<div class="folio-room-identity" aria-label="{% translate 'Oda numarası' %}"><span class="folio-room-identity-icon" aria-hidden="true">▣</span><span class="folio-room-identity-label">{% translate "ODA" %}</span><strong>{% if selected_room %}{{ selected_room.number }}{% else %}{{ reservation.room.number }}{% endif %}</strong><span class="folio-room-identity-separator"></span><span class="folio-room-identity-reservation">{% translate "Rez. No" %}<b>{{ reservation.reservation_id }}</b></span></div>{% endif %}
       <div class="folio-detail-grid">
         <div class="folio-field"><b>{% translate "Rez NO" %}</b><span title="{{ reservation.reservation_id }}">{{ reservation.reservation_id }}</span></div>
-        <div class="folio-field"><b>{% translate "Folyo Arama" %}</b><span class="blank">—</span></div>
-        <div class="folio-field"><b>{% translate "Acenta Karşı" %}</b><span>—</span></div>
-        <div class="folio-field"><b>{% translate "Kredi Tip" %}</b><span class="blank">—</span></div>
-        <div class="folio-field"><b>{% translate "Acente" %}</b><span>{{ reservation.agency|default:"—" }}</span></div>
-        <div class="folio-field"><b>{% translate "Ödeme Tip" %}</b><span class="blank">—</span></div>
+        <div class="folio-field folio-search-field"><b>{% translate "Folyo Arama" %}</b>
+          <details class="folio-search-dropdown"{% if master_folio_selected %} data-selected="master"{% elif selected_plan or not master_folio_selected %} data-selected="room"{% endif %}>
+            <summary aria-label="{% translate 'Folyo seç' %}" title="{% translate 'Folyo listesini aç' %}"></summary>
+            <div class="folio-search-popup">
+              <table aria-label="{% translate 'Folyo arama sonuçları' %}">
+                <thead><tr><th>FOLYO</th><th>FOLYO TİP</th><th>MÜŞTERİ / FİRMA</th></tr></thead>
+                <tbody>
+                  {% if master_folio %}
+                  <tr{% if master_folio_selected %} class="is-current"{% endif %}><td><a href="{% url 'room_folio' reservation.pk %}?folio=master">{{ master_folio.folio_number }}</a></td><td><a href="{% url 'room_folio' reservation.pk %}?folio=master">MASTER</a></td><td><a href="{% url 'room_folio' reservation.pk %}?folio=master">{{ master_folio.agency|default:reservation.guest_name }}</a></td></tr>
+                  {% endif %}
+                  {% if reservation.room_count == 1 %}
+                  <tr{% if not master_folio_selected %} class="is-current"{% endif %}><td><a href="{% url 'room_folio' reservation.pk %}?room={{ selected_room.pk|default:reservation.room_id }}">{{ room_folio_number|default:"" }}</a></td><td><a href="{% url 'room_folio' reservation.pk %}?room={{ selected_room.pk|default:reservation.room_id }}">ODA</a></td><td><a href="{% url 'room_folio' reservation.pk %}?room={{ selected_room.pk|default:reservation.room_id }}">{{ reservation.guest_name }}</a></td></tr>
+                  {% else %}
+                  {% for item in room_balances %}
+                  <tr{% if selected_plan and selected_plan.pk == item.plan.pk %} class="is-current"{% endif %}><td><a href="{% url 'room_folio' reservation.pk %}?room_plan={{ item.plan.pk }}">{{ item.folio_number|default:"" }}</a></td><td><a href="{% url 'room_folio' reservation.pk %}?room_plan={{ item.plan.pk }}">ODA</a></td><td><a href="{% url 'room_folio' reservation.pk %}?room_plan={{ item.plan.pk }}">{{ reservation.guest_name }}</a></td></tr>
+                  {% endfor %}
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+        <div class="folio-field"><b>{% translate "Acenta Karşı" %}</b><span></span></div>
+        <div class="folio-field"><b>{% translate "Kredi Tip" %}</b><span>{% if selected_plan %}{{ selected_plan.effective_credit_type_display|default:"" }}{% else %}{{ reservation.get_credit_type_display|default:"" }}{% endif %}</span></div>
+        <div class="folio-field"><b>{% translate "Acente" %}</b><span>{% if master_folio_selected and master_folio %}{{ master_folio.agency|default:"" }}{% else %}{{ reservation.agency|default:"" }}{% endif %}</span></div>
+        <div class="folio-field"><b>{% translate "Ödeme Tip" %}</b><span>{% if selected_plan %}{{ selected_plan.effective_payment_type_display|default:"" }}{% else %}{{ reservation.get_payment_type_display|default:"" }}{% endif %}</span></div>
         <div class="folio-field"><b>{% translate "Grup" %}</b><span title="{{ reservation.guest_name }}">{{ reservation.guest_name }}</span></div>
-        <div class="folio-field"><b>{% translate "Pansiyon Tip" %}</b><span title="{{ reservation.board }}">{{ reservation.board|default:"—" }}</span></div>
-        <div class="folio-field"><b>{% translate "Fiyat" %}</b><span>{{ folio_price|floatformat:2 }} {{ folio_currency }}</span></div>
-        <div class="folio-field"><b>{% translate "Kaynak" %}</b><span>—</span></div>
-        <div class="folio-field"><b>{% translate "Gecelik" %}</b><span>{{ folio_price|floatformat:2 }} {{ folio_currency }}</span></div>
-        <div class="folio-field"><b>{% translate "Kur" %}</b><span>{% if reservation.currency == "TRY" %}1{% else %}{{ reservation.exchange_rate|default:"—" }}{% endif %}</span></div>
-        <div class="folio-field"><b>{% translate "Folyo No" %}</b><span>{% if folio_record %}{{ folio_record.folio_number }}{% else %}—{% endif %}</span></div>
-        <div class="folio-field"><b>{% translate "Folyo ID" %}</b><span>{% if folio_record %}{{ folio_record.pk }}{% else %}—{% endif %}</span></div>
-        <div class="folio-field"><b>Check-in</b><span>{{ reservation.check_in|date:"d.m.Y" }}</span></div>
+        <div class="folio-field"><b>{% translate "Pansiyon Tip" %}</b><span>{% if selected_plan %}{{ selected_plan.effective_board|default:"" }}{% else %}{{ reservation.board|default:"" }}{% endif %}</span></div>
+        <div class="folio-field"><b>{% translate "Fiyat" %}</b><span>{% if displayed_price is not None %}{{ displayed_price|floatformat:2 }} {{ displayed_currency }}{% else %}{% endif %}</span></div>
+        <div class="folio-field"><b>{% translate "Kaynak" %}</b><span></span></div>
+        <div class="folio-field"><b>{% translate "Gecelik" %}</b><span>{% if displayed_price is not None %}{{ displayed_price|floatformat:2 }} {{ displayed_currency }}{% else %}{% endif %}</span></div>
+        <div class="folio-field"><b>{% translate "Kur" %}</b><span>{% if reservation.currency == "TRY" %}1{% else %}{{ reservation.exchange_rate|default:"" }}{% endif %}</span></div>
+        <div class="folio-field"><b>{% translate "Folyo No" %}</b><span>{{ folio_number|default:"" }}</span></div>
+        <div class="folio-field"><b>Check-in</b><span>{% if selected_plan and selected_plan.effective_status == "Check-out" and selected_plan.checked_in_on %}{{ selected_plan.checked_in_on|date:"d.m.Y" }}{% elif not selected_plan and reservation.status == "Check-out" and reservation.checked_in_on %}{{ reservation.checked_in_on|date:"d.m.Y" }}{% elif selected_plan %}{{ selected_plan.effective_check_in|date:"d.m.Y" }}{% else %}{{ reservation.check_in|date:"d.m.Y" }}{% endif %}</span></div>
         <div class="folio-field"><b>{% translate "Bakiye" %}</b><span class="balance">{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
-        <div class="folio-field"><b>Checkout</b>{% if folio_form %}<label class="sr-only" for="{{ folio_form.check_out.id_for_label }}">{% translate "Yeni çıkış tarihi" %}</label>{{ folio_form.check_out }}{% else %}<span>{{ reservation.check_out|date:"d.m.Y" }}</span>{% endif %}</div>
-        <div class="folio-field"><b>{% translate "Döviz Bakiye" %}</b><span>—</span></div>
-        <div class="folio-field"><b>{% translate "Rezervasyon Grup" %}</b><span>—</span></div>
-        <div class="folio-field"><b>{% translate "Oda" %}</b>{% if folio_form %}{{ folio_form.room }}{% else %}<span>{% if folio_room %}{{ folio_room.number }}{% else %}—{% endif %}</span>{% endif %}</div>
+        <div class="folio-field"><b>Checkout</b>{% if folio_form %}<label class="sr-only" for="{{ folio_form.check_out.id_for_label }}">{% translate "Yeni çıkış tarihi" %}</label><span class="checkout-date-frame">{{ folio_form.check_out }}</span>{% else %}<span class="checkout-date-frame">{% if selected_plan and selected_plan.effective_status == "Check-out" and selected_plan.checked_out_on %}{{ selected_plan.checked_out_on|date:"d.m.Y" }}{% elif not selected_plan and reservation.status == "Check-out" and reservation.checked_out_on %}{{ reservation.checked_out_on|date:"d.m.Y" }}{% elif selected_plan %}{{ selected_plan.effective_check_out|date:"d.m.Y" }}{% else %}{{ reservation.check_out|date:"d.m.Y" }}{% endif %}</span>{% endif %}</div>
+        <div class="folio-field"><b>{% translate "Döviz Bakiye" %}</b><span></span></div>
+        <div class="folio-field"><b>{% translate "Rezervasyon Grup" %}</b><span>{{ reservation.get_reservation_group_display|default:"—" }}</span></div>
+        
       </div>
-      <div class="folio-detail-actions">{% if folio_form %}<button type="submit">{% translate "Kaydet" %}</button>{% else %}<button type="button" disabled>{% translate "Kaydet" %}</button>{% endif %}<button type="button" disabled>{% translate "Fiyat" %}</button><a target="_blank" rel="noopener" href="{% url 'reservation_screen' reservation.pk %}">{% translate "Rezervasyon" %}</a></div>
-      </form>
-      <details class="folio-log"><summary>Log ({{ folio_logs|length }})</summary>{% for item in folio_logs %}<div>{{ item.created_at|date:"d.m.Y H:i" }} · {{ item.changed_by.get_username }} · {{ item.field_name }}: {{ item.old_value|default:"—" }} → {{ item.new_value|default:"—" }}</div>{% empty %}<div>{% translate "Henüz değişiklik kaydı yok." %}</div>{% endfor %}</details>
+      <div class="folio-detail-actions">{% if folio_form %}<button type="submit">{% translate "Kaydet" %}</button>{% else %}<button type="button" disabled>{% translate "Kaydet" %}</button>{% endif %}<a target="_blank" rel="noopener" href="{% url 'activity_log' %}?period=all&amp;reservation={{ reservation.reservation_id }}{% if selected_room %}&amp;room={{ selected_room.number|urlencode }}{% endif %}" title="{% translate 'Bu rezervasyonun işlem geçmişini yeni sekmede aç' %}">Log</a>{% if can_edit_folio_price and reservation.status == "Rezervasyon" or can_edit_folio_price and reservation.status == "Check-in" %}<button type="button" data-folio-price-open>{% translate "Fiyat" %}</button>{% else %}<button type="button" disabled>{% translate "Fiyat" %}</button>{% endif %}<a target="_blank" rel="noopener" href="{% url 'reservation_edit' reservation.pk %}">{% translate "Rezervasyon" %}</a></div></form>
     </aside>
   </div>
   <div class="folio-bottom">
     <div class="folio-ledger" id="folio-movements">
-      <div class="folio-note" id="folio-notes">{% translate "Oda mesajı / rezervasyon notu" %} <span>—</span></div>
+      <div class="folio-note" id="folio-notes-mobile" data-folio-note-wrap>
+        <label for="folio-reservation-description">{% translate "Oda mesajı / rezervasyon notu" %}</label>
+        <textarea id="folio-reservation-description" data-folio-reservation-description
+          name="reservation_description" form="folio-save-form"
+          {% if reservation.status == "Iptal" %}disabled{% endif %}
+          maxlength="10000" aria-label="{% translate 'Oda mesajı ve rezervasyon açıklaması' %}">{{ reservation.reservation_description }}</textarea>
+        {% csrf_token %}
+        <span data-folio-note-status aria-live="polite"></span>
+      </div>
       <div class="folio-filters"><label><input type="checkbox" disabled> {% translate "İptal Göster" %}</label><label><input type="checkbox" disabled> {% translate "Oda" %}</label><label><input type="checkbox" disabled> {% translate "Extralar" %}</label><label><input type="checkbox" disabled> Break Down</label></div>
-      <div class="folio-ledger-body">
-        <table class="folio-table movement-table" data-selection-key="folio-selection-{{ request.user.pk }}-{% if room_plan %}{{ room_plan.pk }}{% else %}{{ reservation.pk }}{% endif %}">
-          <thead><tr><th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Kod" %}</th><th>{% translate "Posting Id" %}</th><th>{% translate "Belge No" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Alacak" %}</th><th>{% translate "Seç" %}</th><th>{% translate "Borç" %}</th><th>{% translate "Faturasız Mı" %}</th><th>{% translate "Ref Oda No" %}</th></tr></thead>
+      <div class="folio-ledger-body" data-section-title="Folyo Hareketleri">
+        <table class="folio-table movement-table" data-selection-key="folio-selection-{{ request.user.pk }}-{{ reservation.pk }}">
+          <thead><tr><th>{% translate "Seç" %}</th><th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Kod" %}</th><th>{% translate "Posting Id" %}</th><th>{% translate "Belge No" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Alacak" %}</th><th>{% translate "Borç" %}</th><th>{% translate "Faturasız Mı" %}</th><th>{% translate "Ref Oda No" %}</th></tr></thead>
           <tbody>
             {% for row in movement_page %}
-            {% if row.kind == "payment" %}<tr class="payment-row{% if forloop.first %} movement-active{% endif %}" tabindex="0"><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.timestamp|date:"H:i" }}</td><td>—</td><td>—</td><td>{{ row.payment.document_number|default:"—" }}</td><td>{{ row.payment.get_method_display }}</td><td title="{{ row.payment.description }}">{{ row.payment.description|default:room_payment_label }} · {{ row.payment.total_currency|floatformat:2 }} {{ row.payment.currency }}</td><td>{{ row.payment.total_try|floatformat:2 }}</td><td><input class="movement-select" type="checkbox" name="selected-movement" value="payment-{{ row.payment.pk }}" aria-label="{% blocktranslate with day=row.date|date:'d.m.Y' amount=row.payment.total_try|floatformat:2 id=row.payment.pk %}Ödeme seç: {{ day }}, {{ amount }} TL, işlem {{ id }}{% endblocktranslate %}"></td><td>—</td><td>—</td><td>—</td></tr>
-            {% else %}<tr{% if forloop.first %} class="movement-active"{% endif %} tabindex="0"><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.timestamp|date:"H:i" }}</td><td>—</td><td>{{ row.posting.pk }}</td><td>—</td><td>{% translate "Konaklama Bedeli" %}</td><td>{{ row.posting.amount|floatformat:2 }} {{ row.posting.currency }} · {{ row.posting.guest_name }}</td><td>—</td><td><input class="movement-select" form="posting-transfer-form" type="checkbox" name="posting_ids" value="{{ row.posting.pk }}" aria-label="Konaklama hareketi seç: {{ row.date|date:'d.m.Y' }}, {{ row.posting.total_try|floatformat:2 }} TL, işlem {{ row.posting.pk }}"></td><td>{{ row.posting.total_try|floatformat:2 }}</td><td>—</td><td>{{ row.posting.room_number }}</td></tr>{% endif %}
+            {% if row.kind == "payment" %}<tr class="payment-row" tabindex="0"><td><input class="movement-select" type="checkbox" name="selected-movement" value="payment-{{ row.payment.pk }}" aria-label="{% blocktranslate with day=row.date|date:'d.m.Y' amount=row.payment.total_try|floatformat:2 id=row.payment.pk %}Ödeme seç: {{ day }}, {{ amount }} TL, işlem {{ id }}{% endblocktranslate %}"></td><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.timestamp|date:"H:i" }}</td><td></td><td></td><td>{{ row.payment.document_number|default:"" }}</td><td>{{ row.payment.get_method_display }}</td><td title="{{ row.payment.description }}">{{ row.payment.description|default:room_payment_label }} · {{ row.payment.total_currency|floatformat:2 }} {{ row.payment.currency }}</td><td>{{ row.payment.total_try|floatformat:2 }}</td><td></td><td></td><td>{% include "hotel/folio_movement_room.html" %}</td></tr>
+            {% elif row.kind == "manual" %}<tr{% if forloop.first %} class="movement-active"{% endif %} tabindex="0"><td><input class="movement-select" type="checkbox" name="selected-movement" value="manual-{{ row.posting.pk }}" aria-label="{% blocktranslate with id=row.posting.pk %}Posting seç: {{ id }}{% endblocktranslate %}"></td><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.timestamp|date:"H:i" }}</td><td>{{ row.posting.account }}</td><td>{{ row.posting.pk }}</td><td>{{ row.posting.document_number|default:"" }}</td><td>{{ row.posting.get_account_display }}</td><td title="{{ row.posting.description }}">{{ row.posting.description|default:"" }} · {{ row.posting.total_currency|floatformat:2 }} {{ row.posting.currency }}</td><td></td><td>{{ row.posting.total_try|floatformat:2 }}</td><td></td><td>{% include "hotel/folio_movement_room.html" %}</td></tr>
+            {% else %}<tr{% if forloop.first %} class="movement-active"{% endif %} tabindex="0"><td><input class="movement-select" type="checkbox" name="selected-movement" value="posting-{{ row.posting.pk }}" aria-label="Konaklama hareketi seç: {{ row.date|date:'d.m.Y' }}, {{ row.posting.total_try|floatformat:2 }} TL, işlem {{ row.posting.pk }}"></td><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.timestamp|date:"H:i" }}</td><td></td><td>{{ row.posting.pk }}</td><td></td><td>{% translate "Konaklama Bedeli" %}</td><td>{{ row.posting.amount|floatformat:2 }} × {{ row.posting.room_count }} {{ row.posting.currency }} · {{ row.posting.guest_name }}</td><td></td><td>{{ row.posting.total_try|floatformat:2 }}</td><td></td><td>{% include "hotel/folio_movement_room.html" %}</td></tr>{% endif %}
             {% empty %}<tr><td colspan="12" class="empty-row">{% translate "Henüz folyo hareketi yok." %}</td></tr>{% endfor %}
           </tbody>
         </table>
-        {% if room_plan and folio_record %}
-        <form id="posting-transfer-form" method="post" action="{% url 'transfer_folio_postings' room_plan.pk %}" class="posting-transfer-form">
-          {% csrf_token %}
-          <label for="posting-target-folio">Hedef Folyo No (5 haneli)</label>
-          <input id="posting-target-folio" name="target_folio_number" inputmode="numeric" pattern="[0-9]{5}" minlength="5" maxlength="5" placeholder="Örn. 48317" required>
-          <button type="submit">Seçili Postingleri Transfer Et</button>
-        </form>
-        {% endif %}
-        <div class="movement-menu" data-movement-menu data-transfer-url="{% if room_plan %}{% url 'transfer_folio_postings' room_plan.pk %}{% endif %}" role="menu" aria-label="{% translate 'Folyo hareket işlemleri' %}" tabindex="-1" hidden>
-          <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Ters Kayıt" %}</button>
+        <div class="movement-menu" data-movement-menu role="menu" aria-label="{% translate 'Folyo hareket işlemleri' %}" tabindex="-1" hidden>
+          <button type="button" role="menuitem" data-movement-cancel disabled>{% translate "İptal" %}</button>
           <hr>
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Böl" %}</button>
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Böl (İşlem İptal)" %}</button>
           <hr>
-          <button type="button" role="menuitem" data-transfer-postings {% if not room_plan %}disabled title="{% translate 'Oda folyosunda kullanılabilir' %}"{% endif %}>Transfer</button>
+          <button type="button" role="menuitem" data-movement-transfer disabled>Transfer</button>
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Tümünü Transfer" %}</button>
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Fatura Kes" %}</button>
           <hr>
@@ -157,31 +238,53 @@
           <button type="button" role="menuitem" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Diğer" %}</button>
         </div>
       </div>
-      <div class="folio-ledger-footer"><span data-selection-error role="alert" hidden>{% translate "Seçimler sayfa değiştirildiğinde korunamıyor." %}</span><span>{{ movement_page.paginator.count }} {% translate "hareket · TL" %}</span>{% if movement_page.has_previous %}<a href="?guests={{ guest_page.number }}&amp;movements={{ movement_page.previous_page_number }}">{% translate "‹ Önceki" %}</a>{% endif %}{% if movement_page.paginator.num_pages > 1 %}<span>{{ movement_page.number }} / {{ movement_page.paginator.num_pages }}</span>{% endif %}{% if movement_page.has_next %}<a href="?guests={{ guest_page.number }}&amp;movements={{ movement_page.next_page_number }}">{% translate "Sonraki ›" %}</a>{% endif %}<span>{% translate "Alacak:" %} <strong>{{ payment_total|floatformat:2 }} TL</strong></span><span>{% translate "Borç:" %} <strong>{{ posting_total|floatformat:2 }} TL</strong></span></div>
+      <div class="folio-ledger-footer"><span data-selection-error role="alert" hidden>{% translate "Seçimler sayfa değiştirildiğinde korunamıyor." %}</span><span>{{ movement_page.paginator.count }} {% translate "hareket · TL" %}</span>{% if movement_page.has_previous %}<a href="?{{ folio_scope_query }}guests={{ guest_page.number }}&amp;movements={{ movement_page.previous_page_number }}">{% translate "‹ Önceki" %}</a>{% endif %}{% if movement_page.paginator.num_pages > 1 %}<span>{{ movement_page.number }} / {{ movement_page.paginator.num_pages }}</span>{% endif %}{% if movement_page.has_next %}<a href="?{{ folio_scope_query }}guests={{ guest_page.number }}&amp;movements={{ movement_page.next_page_number }}">{% translate "Sonraki ›" %}</a>{% endif %}<span>{% translate "Alacak:" %} <strong>{{ payment_total|floatformat:2 }} TL</strong></span><span>{% translate "Borç:" %} <strong>{{ posting_total|floatformat:2 }} TL</strong></span></div>
     </div>
-    <aside class="folio-summary" id="folio-balance" aria-label="{% translate 'Oda özeti' %}">
-      <div class="summary-counts">
-        <div><b>{% translate "Kişi" %}</b><span>{% if room_plan %}{{ room_plan.guest_count }}{% else %}{{ reservation.guest_count }}{% endif %}</span></div><div><b>{% translate "Çocuk" %}</b><span>{% if room_plan %}{{ room_plan.children_count }}{% else %}{{ reservation.children_count }}{% endif %}</span></div>
-        <div><b>{% translate "Bebek" %}</b><span>—</span></div><div><b>{% translate "Yaşlı" %}</b><span>—</span></div>
-        <div class="summary-status"><b>{% translate "Statü" %}</b><span>{{ reservation.get_status_display }}</span></div>
-      </div>
-      <div class="summary-field"><b>{% translate "Oda No" %}</b><strong>{% if reservation.room %}{{ reservation.room.number }}{% else %}—{% endif %}</strong></div>
-      <div class="summary-field"><b>{% translate "Folyo Tip" %}</b><strong>{% translate "Oda" %}</strong></div>
-      <div class="summary-field"><b>{% translate "Folyo No" %}</b><strong>{% if folio_record %}{{ folio_record.folio_number }}{% else %}—{% endif %}</strong></div>
-      <div class="summary-field small"><b>T.O.Gelir D.</b><strong>—</strong></div>
-      <div class="summary-field small"><b>T.O.Gelir</b><strong>—</strong></div>
-      <div class="summary-contact"><b>{% translate "İletişim" %}</b><span>{{ reservation.phone|default:"—" }}</span><span>{{ reservation.email|default:"—" }}</span><span>{% if has_prepayment %}{% translate "Ön ödeme alındı" %}{% else %}{% translate "Ön ödeme yok" %}{% endif %}</span></div>
-    </aside>
+
   </div>
-  <nav class="folio-mobile-actionbar" aria-label="{% translate 'Hızlı folyo işlemleri' %}">
-    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▤</span>{% translate "Fatura" %}</button>
-    <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>▧</span>{% translate "Reg. Card" %}</button>
-    {% if reservation.status == "Check-in" %}
-    <form method="post" action="{% url 'check_out' reservation.pk %}" data-confirm="{% translate 'Misafirin check-out işlemini yapmak istiyor musunuz?' %}" onsubmit="return confirm(this.dataset.confirm)">
-      {% csrf_token %}<button type="submit"><span>⇥</span>{% translate "Check-Out" %}</button>
-    </form>
+    <nav class="folio-mobile-actionbar" aria-label="{% translate 'Hızlı folyo işlemleri' %}">
+    {% if master_folio_selected %}<a href="{% url 'room_invoice' reservation.pk %}?folio=master"><span>▤</span>{% translate "Fatura" %}</a>
+    {% elif scope_active %}<button type="button" disabled><span>▤</span>{% translate "Fatura" %}</button>
+    {% else %}<a href="{% url 'room_invoice' reservation.pk %}"><span>▤</span>{% translate "Fatura" %}</a>{% endif %}
+    {% if reservation.room_count == 1 %}<a target="_blank" rel="noopener" href="{% url 'registration_card' reservation.pk %}"><span>▧</span>{% translate "Reg. Card" %}</a>{% else %}<button type="button" disabled><span>▧</span>{% translate "Reg. Card" %}</button>{% endif %}
+    {% if selected_plan and selected_plan.room_id and selected_plan.effective_status == "Check-in" %}<a href="{% url 'room_plan_check_out' reservation.pk selected_plan.pk %}"><span>⇥</span>{% translate "Check-Out" %}</a>
+    {% elif not selected_plan and reservation.status == "Check-in" and reservation.has_all_rooms_assigned %}<a href="{% url 'check_out' reservation.pk %}"><span>⇥</span>{% translate "Check-Out" %}</a>
     {% else %}<button type="button" disabled><span>⇥</span>{% translate "Check-Out" %}</button>{% endif %}
   </nav>
-  <footer class="folio-statusbar"><span>{% translate "Kullanıcı:" %} {{ request.user.get_username }}</span><span>{% translate "İş Günü:" %} {{ business_day.date|date:"d.m.Y" }}</span><span>{% translate "OTELSYS · Misafir Kartı" %}</span><span>{% translate "Görsel taslak · Soluk işlemler henüz kullanılamıyor" %}</span></footer>
+<footer class="folio-statusbar"><span>{% translate "Kullanıcı:" %} {{ request.user.get_username }}</span><span>{% translate "İş Günü:" %} {{ business_day.date|date:"d.m.Y" }}</span><span>{% translate "OTELSYS · Misafir Kartı" %}</span><span>{% translate "Görsel taslak · Soluk işlemler henüz kullanılamıyor" %}</span></footer>
 </section>
+<dialog class="folio-price-dialog" data-folio-price-dialog aria-labelledby="folio-price-title"{% if price_dialog_open %} open{% endif %}>
+  <form method="post" action="{% url 'room_folio' reservation.pk %}" data-folio-price-form>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="set_manual_price">
+    <div class="folio-price-title" id="folio-price-title" data-folio-price-drag-handle>{% translate "MANUEL FİYAT" %}</div>
+    {% if price_form.errors %}<div class="folio-price-errors" role="alert">{{ price_form.errors }}</div>{% endif %}
+    <div class="folio-price-fields">
+      <label for="{{ price_form.price.id_for_label }}">{{ price_form.price.label }}</label>{{ price_form.price }}
+      <label for="{{ price_form.currency.id_for_label }}">{{ price_form.currency.label }}</label>{{ price_form.currency }}
+      <label for="{{ price_form.exchange_rate_type.id_for_label }}">{{ price_form.exchange_rate_type.label }}</label>{{ price_form.exchange_rate_type }}
+      <label for="{{ price_form.fixed_rate.id_for_label }}">{{ price_form.fixed_rate.label }}</label>
+      <span class="folio-fixed-rate-field">{{ price_form.fixed_rate }}</span>
+    </div>
+    <div class="folio-price-actions">
+      <button type="submit">{% translate "Kaydet" %}</button>
+      <button type="button" data-folio-price-close>{% translate "Kapat" %}</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="payment-dialog is-transfer" data-folio-transfer-dialog aria-label="{% translate 'Posting Transfer Ekranı' %}">
+  <iframe title="{% translate 'Posting Transfer Ekranı' %}" data-folio-transfer-frame></iframe>
+</dialog>
+{% if modal %}
+<dialog class="payment-dialog" aria-label="{% translate 'Ödeme penceresi' %}">
+  <iframe title="{% translate 'Ödeme penceresi' %}" data-payment-frame></iframe>
+  <div class="payment-dialog-error" data-payment-frame-error role="alert" hidden>
+    <span data-payment-error-text>{% translate "Ödeme işlemi tamamlanamadı veya sonucu doğrulanamadı. Tekrar denemeden önce ödemenin kaydedilip kaydedilmediğini kontrol edin." %}</span>
+    <span data-posting-error-text hidden>{% translate "İşlem tamamlanamadı veya sonucu doğrulanamadı. Tekrar denemeden önce kaydedilip kaydedilmediğini kontrol edin." %}</span>
+    <a data-payment-fallback data-payment-label="{% translate 'Ödeme sayfasını aç' %}" data-posting-label="{% translate 'İşlem sayfasını aç' %}">{% translate "Ödeme sayfasını aç" %}</a>
+    <button type="button" data-payment-dismiss>{% translate "Kapat" %}</button>
+  </div>
+</dialog>
+<script src="{% static 'hotel/payment_dialog.js' %}" defer></script>
+{% endif %}
 {% endblock %}
