@@ -4,7 +4,7 @@
 
 
 {% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=folio-room-transfer-inline-v1-20261223"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-room-transfer-inline-v1-20261223"><script src="{% static 'hotel/room_folio.js' %}?v=guest-checkout-selection-v4-20261223" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=folio-room-transfer-cell-v2-20261223"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-room-transfer-inline-v1-20261223"><script src="{% static 'hotel/room_folio.js' %}?v=guest-checkout-selection-v4-20261223" defer></script>{% endblock %}
 {% block content %}
 <dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
   <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
@@ -158,7 +158,7 @@
           <form class="folio-room-transfer-inline" method="post" action="{% url 'room_transfer' reservation.pk %}">
             {% csrf_token %}
             <input type="hidden" name="source_room" value="{% if selected_room %}{{ selected_room.pk }}{% else %}{{ reservation.room_id }}{% endif %}">
-            <select name="target_room" required aria-label="{% translate 'Oda transfer hedef odası' %}">
+            <select class="folio-room-transfer-target-cell" name="target_room" required aria-label="{% translate 'Oda transfer hedef odası' %}">
               <option value="">{% translate "Boş oda seç" %}</option>
               {% for target in room_transfer_targets %}<option value="{{ target.pk }}">{{ target.number }} · {{ target.room_type }}</option>{% endfor %}
             </select>
