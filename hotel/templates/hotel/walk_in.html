@@ -532,3 +532,27 @@
 </style>
 </body>
 </html>
+
+<script>
+(() => {
+  "use strict";
+  const focusWalkinName = () => {
+    const form = document.getElementById("walkin-form");
+    const field = form?.querySelector('[name="guest_first_name"]');
+    if (!field || field.disabled || field.readOnly) return;
+    if (field.value.trim().toUpperCase() === "WALKIN") {
+      field.focus({ preventScroll: true });
+      field.select();
+    }
+  };
+  // The Walk-in iframe can finish loading before its parent modal is shown.
+  // Focus again when the iframe receives focus as the modal opens.
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", focusWalkinName, { once: true });
+  } else {
+    requestAnimationFrame(focusWalkinName);
+  }
+  window.addEventListener("focus", () => requestAnimationFrame(focusWalkinName));
+  window.addEventListener("pageshow", () => requestAnimationFrame(focusWalkinName));
+})();
+</script>
