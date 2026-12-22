@@ -5598,7 +5598,10 @@ def reservation_edit(request, pk):
                             updated.nightly_rates.filter(room_type_plan__isnull=True).delete()
                         messages.success(request, _("Rezervasyon kaydedildi."))
                         if modal or close_on_save:
-                            return render(request, "hotel/reservation_saved.html", {"reservation": updated})
+                            return render(request, "hotel/reservation_saved.html", {
+                                "reservation": updated,
+                                "close_window": close_on_save and not modal,
+                            })
                         if request.GET.get("return_to") == "night_audit":
                             return redirect("night_audit")
                         target = reverse("reservation_screen", args=[pk])
