@@ -1642,13 +1642,24 @@ def rooms_dashboard(request):
                 reservation.room_count == 1
                 or registration_card_room_guests(reservation, item["room"].pk) is not None
             )
-    # "Gelecekler" is a reservation-level count for today's arrivals.
-    # It must include reservations with no room assignment or room-block plan;
-    # room-card iteration above intentionally counts only room-linked arrivals.
-    counts["arrivals"] = Reservation.objects.filter(
+    # Count a reservation as a future arrival only while at least one room
+    # plan is still waiting for check-in. The parent reservation can remain
+    # RESERVED while individual room plans have already checked in.
+    arrival_candidates = Reservation.objects.filter(
         status=Reservation.Status.RESERVED,
         check_in=business_day.date,
-    ).count()
+    ).prefetch_related("room_plans")
+    counts["arrivals"] = sum(
+        1 for candidate in arrival_candidates
+        if (
+            not candidate.room_plans.all()
+            or len(candidate.room_plans.all()) < max(1, candidate.room_count)
+            or any(
+                (plan.status or candidate.status) == Reservation.Status.RESERVED
+                for plan in candidate.room_plans.all()
+            )
+        )
+    )
     return render(request, "hotel/rooms.html", {
         "room_cards": room_cards,
         "business_day": business_day,
@@ -1887,6 +1898,21 @@ def reservation_search_popup(request):
             "room_plans__room",
         )
     )
+    if tab == "arrivals":
+        # A multi-room reservation remains in Gelecekler while any room is
+        # still RESERVED; once every assigned room plan is checked in/out,
+        # remove the aggregate reservation from the arrival list.
+        reservations = [
+            reservation for reservation in reservations
+            if (
+                not reservation.room_plans.all()
+                or len(reservation.room_plans.all()) < max(1, reservation.room_count)
+                or any(
+                    (plan.status or reservation.status) == Reservation.Status.RESERVED
+                    for plan in reservation.room_plans.all()
+                )
+            )
+        ]
     ids = [reservation.pk for reservation in reservations]
     payments = dict(RoomPayment.objects.filter(reservation_id__in=ids).filter(
         Q(reservation__opening_balance_at__isnull=True) |
