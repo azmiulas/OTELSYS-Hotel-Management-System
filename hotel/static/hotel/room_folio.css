@@ -2682,3 +2682,9 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
 
 /* Confirmation stays completely absent until the guest checkout action explicitly opens it. */
 dialog.customer-checkout-confirm:not([open]) { display: none !important; }
+
+/* Compact Posting and Payment controls in the existing Folyo Hareketleri heading. */
+.folio-ledger-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:30px; padding:3px 8px; border-bottom:1px solid #8195b4; background:#e4ebf5; color:#203b5c; font-weight:bold; }
+.folio-ledger-heading-actions { display:flex; align-items:center; gap:5px; }
+.folio-ledger-heading-actions a, .folio-ledger-heading-actions button { display:inline-flex; align-items:center; justify-content:center; min-width:58px; min-height:23px; padding:2px 8px; border:1px solid #8aa0bf; border-radius:5px; background:linear-gradient(#fff,#dce8f5); color:#174b87; font:bold 10px Arial,sans-serif; text-decoration:none; cursor:pointer; }
+.folio-ledger-heading-actions button:disabled { opacity:.5; cursor:not-allowed; }
