@@ -88,7 +88,6 @@
       <summary><span>▣</span> Checkout</summary>
       <div class="folio-menu-options">
         <a href="{% url 'check_out' reservation.pk %}">{% translate "Oda Checkout" %}</a>
-        <form method="post" action="{% url 'room_folio' reservation.pk %}" class="folio-customer-checkout-form" data-customer-checkout-form>{% csrf_token %}<input type="hidden" name="action" value="customer_checkout"><input type="hidden" name="guest_id" value=""><button type="submit" data-customer-checkout disabled>{% translate "Müşteri Checkout" %}</button></form>
       </div>
     </details>
     {% elif reservation.status == "Rezervasyon" and reservation.has_all_rooms_assigned %}<a href="{% url 'check_out' reservation.pk %}"><span>▣</span> Checkout</a>{% elif reservation.status == "Rezervasyon" %}<a target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}"><span>▣</span> {% translate "Odaları ata" %}</a>{% else %}<button type="button" disabled>{% translate "▣ Checkout" %}</button>{% endif %}
@@ -122,7 +121,7 @@
       <summary><span>♙</span> {% translate "Misafir" %}</summary>
       <div class="folio-menu-options">
         {% if reservation.status == "Check-in" %}{% if guest_page.object_list %}<a data-guest-detail data-guest-base-url="{% url 'folio_guest' reservation.pk 0 %}" href="{% url 'folio_guest' reservation.pk guest_page.object_list.0.pk %}">{% translate "Kişi Detay" %}</a>{% elif selected_room_plan %}<a data-guest-detail data-guest-slot-url="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}?popup=1&amp;return_to=folio" href="{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}?popup=1&amp;return_to=folio">{% translate "Kişi Detay" %}</a>{% elif reservation.room_count == 1 %}<a data-guest-detail data-guest-slot-url="{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}?popup=1&amp;return_to=folio" href="{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}?popup=1&amp;return_to=folio">{% translate "Kişi Detay" %}</a>{% else %}<button type="button" disabled title="{% translate 'Önce oda planını seçin' %}">{% translate "Kişi Detay" %}</button>{% endif %}{% else %}<button type="button" disabled title="{% translate 'Yalnızca check-in yapılmış konaklamalarda kullanılabilir' %}">{% translate "Kişi Detay" %}</button>{% endif %}
-        {% if reservation.status == "Check-in" and not master_folio_selected and not shared_folio %}<a class="folio-add-guest-form" data-guest-detail data-guest-slot-url="{% if selected_room_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}{% endif %}?popup=1&amp;return_to=folio" href="{% if selected_room_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}{% endif %}?popup=1&amp;return_to=folio">{% translate "Kişi Ekle" %}</a>{% else %}<button type="button" disabled title="{% translate 'Yalnızca oda folyosunda ve check-in yapılmış konaklamalarda kullanılabilir' %}">{% translate "Kişi Ekle" %}</button>{% endif %}
+
       </div>
     </details>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}"><span>⇄</span> {% translate "Bağla" %}</button>
@@ -133,6 +132,12 @@
   </nav>
   <div class="folio-top">
     <section id="folio-guests-mobile" class="folio-guests" data-section-title="Misafirler ({{ guest_rows|length }})" aria-label="{% translate 'Misafirler' %}">
+      <div class="folio-guests-heading"><strong>Misafirler ({{ guest_rows|length }})</strong><div class="folio-guest-heading-actions">
+        {% if reservation.status == "Check-in" and not master_folio_selected and not shared_folio %}
+        <a class="folio-guest-heading-button folio-guest-add-button" data-guest-detail data-guest-slot-url="{% if selected_room_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}{% endif %}?popup=1&amp;return_to=folio" href="{% if selected_room_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}{% endif %}?popup=1&amp;return_to=folio" aria-label="Misafir ekle" title="Misafir ekle">+</a>
+        <form method="post" action="{% url 'room_folio' reservation.pk %}" class="folio-customer-checkout-form folio-guest-heading-checkout" data-customer-checkout-form>{% csrf_token %}<input type="hidden" name="action" value="customer_checkout"><input type="hidden" name="guest_id" value=""><button class="folio-guest-heading-button folio-guest-checkout-button" type="submit" data-customer-checkout disabled aria-label="Seçili misafiri Check-Out yap" title="Seçili misafiri Check-Out yap">−</button></form>
+        {% endif %}
+      </div></div>
       <table class="folio-table guest-table">
         <thead><tr><th>{% translate "Soyad" %}</th><th>{% translate "Ad" %}</th><th>Checkin</th><th>Checkout</th><th>{% translate "Bakiye" %}</th><th>{% translate "Vücut Isısı" %}</th><th>{% translate "Kayıt Zamanı" %}</th></tr></thead>
         <tbody>
