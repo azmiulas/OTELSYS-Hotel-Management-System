@@ -8429,7 +8429,6 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                 guest is not None
                 or reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN)
                 or slot_number < 1
-                or slot_number > (room_plan.planned_guest_count or 0)
                 or slot_number != _room_plan_guest_queryset(room_plan).count() + 1
             ):
                 raise Http404
@@ -8536,7 +8535,6 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                         and reservation.status in (
                             Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
                         )
-                        and slot_number <= room_plan.planned_guest_count
                         and slot_number == _room_plan_guest_queryset(room_plan).count() + 1
                     )
                 if not slot_is_valid:
