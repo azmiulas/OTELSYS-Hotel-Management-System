@@ -6528,7 +6528,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(room_card["room_status"], Reservation.Status.RESERVED)
         self.assertTrue(room_card["reserved"])
 
-        def test_room_check_in_cancel_returns_room_to_reservation(self):
+    def test_room_check_in_cancel_returns_room_to_reservation(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, guest_count=2,
             checked_in_on=self.business_date,
