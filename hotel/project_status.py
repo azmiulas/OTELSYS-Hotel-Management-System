@@ -160,6 +160,21 @@ LOCKED_PROJECT_ITEMS = (
         "satır silme davranışını değiştiremez.",
     ),
     (
+        "Rezervasyon grup adı ile gerçek misafir listesinin ayrılması",
+        "Rezervasyonun ana/grup adı (örneğin Kamil Murtazaoğlu) rezervasyon "
+        "başlığı/grup etiketi olarak korunur; gerçek konaklayan misafir sayılmaz "
+        "ve Guest kaydı gibi oda kartı veya Folyo Detay Misafir Listesi'ne "
+        "eklenmez. Rezervasyona ait gerçek Guest kayıtları varsa, oda kartı ve "
+        "Folyo Detay misafir listeleri yalnızca ilgili rezervasyon/oda planına "
+        "bağlı gerçek misafir kayıtlarını gösterir. Kayıtlı misafir başka bir "
+        "odaya atanmışsa veya seçili odada henüz misafir yoksa grup adı o boş "
+        "listeye yedek misafir olarak eklenmez. Rezervasyon adı ve grup bilgisi "
+        "kendi alanlarında değişmeden kalır. Yalnızca rezervasyonda henüz hiçbir "
+        "Guest kaydı yoksa eski yedek başlık gösterimi kullanılabilir; bu "
+        "gösterim gerçek misafir kaydı veya kişi sayımı değildir. Bu kural oda "
+        "kartı ve Folyo Detay için kilitlidir; regresyon testleri korunur.",
+    ),
+    (
         "Gemini proje checklist başlık hizası",
         "OTELSYS PROJE CHECKLIST başlığı, ekranın veya sohbet panelinin değil, "
         "Gemini yanıt baloncuğunun kendi kullanılabilir iç genişliğine göre "
