@@ -17,3 +17,12 @@ test("the real Turks and Caicos ISO alpha-3 code remains mapped separately", () 
   assert.match(source, /TC:TCA/);
   assert.match(source, /const countryEnglishName=/);
 });
+
+test("country autocomplete filters by English country names and ISO alpha-3 aliases", () => {
+  assert.match(source, /const activeIso3=o=>/);
+  assert.match(source, /const searchAliases=o=>/);
+  assert.match(source, /countryEnglishName\(o\)/);
+  assert.match(source, /norm\(activeIso3\(o\)\)/);
+  assert.match(source, /searchAliases\(o\)\.some/);
+  assert.match(source, /PK:PAK/);
+});
