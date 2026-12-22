@@ -1,142 +1,37 @@
-const reservationForm = document.querySelector("[data-reservation-form]");
 const guestEditStatus = document.querySelector("[data-guest-edit-status]");
-const guestCsrfToken = reservationForm?.querySelector('input[name="csrfmiddlewaretoken"]')?.value || "";
+const guestCsrfToken = document.querySelector('[data-reservation-form] input[name="csrfmiddlewaretoken"]').value;
 const guestRemoveForm = document.querySelector("[data-guest-remove-form]");
-let committingGuestChanges = false;
-let replayingReservationSubmit = false;
 
-function showGuestStatus(message, isError = false) {
-  if (!guestEditStatus) return;
-  guestEditStatus.textContent = message;
-  guestEditStatus.hidden = !message;
-  guestEditStatus.setAttribute("data-error-state", isError ? "true" : "false");
+const mainDescription = document.querySelector('[name="reservation_description"]');
+const panelDescription = document.querySelector("[data-panel-description-readonly]");
+if (mainDescription && panelDescription) {
+  const syncDescription = () => { panelDescription.value = mainDescription.value; };
+  mainDescription.addEventListener("input", syncDescription);
+  syncDescription();
 }
-
-function bindGuestFields(root = document) {
-  root.querySelectorAll("[data-guest-field]").forEach((input) => {
-    if (!Object.prototype.hasOwnProperty.call(input.dataset, "savedValue")) {
-      input.dataset.savedValue = input.value;
-    }
-    input.addEventListener("input", () => {
-      const dirty = input.value.trim() !== input.dataset.savedValue;
-      input.toggleAttribute("data-guest-dirty", dirty);
-      if (dirty) {
-        showGuestStatus("Misafir değişiklikleri Kaydet düğmesine basıldığında kaydedilecek.");
-      } else if (!reservationForm.querySelector("[data-guest-field][data-guest-dirty]")) {
-        showGuestStatus("");
-      }
-    });
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        input.blur();
-      }
-    });
-  });
-}
-
-async function savePendingGuestFields() {
-  const pending = [...reservationForm.querySelectorAll("[data-guest-field][data-guest-dirty]")]
-    .filter((input) => !input.disabled);
-  for (const input of pending) {
-    const row = input.closest("[data-guest-edit-row]");
-    const updateUrl = row?.dataset.updateUrl;
-    if (!updateUrl) throw new Error("Misafir satırının kayıt adresi bulunamadı.");
-    const value = input.value.trim();
-    const expected = input.dataset.savedValue;
-    const body = new URLSearchParams({
-      field: input.dataset.guestField,
-      value,
-      expected,
-    });
-    const response = await fetch(updateUrl, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: {
-        "X-CSRFToken": guestCsrfToken,
-        "X-Requested-With": "XMLHttpRequest",
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Accept": "application/json",
-      },
-      body,
-    });
-    let result;
-    try {
-      result = await response.json();
-    } catch (_) {
-      throw new Error(guestEditStatus?.dataset.error || "Misafir bilgisi kaydedilemedi.");
-    }
-    if (!response.ok) {
-      throw new Error(result.error || guestEditStatus?.dataset.error || "Misafir bilgisi kaydedilemedi.");
-    }
-    input.dataset.savedValue = result.value ?? value;
-    input.value = result.value ?? value;
-    input.removeAttribute("data-guest-dirty");
-  }
-}
-
-reservationForm?.addEventListener("submit", (event) => {
-  if (replayingReservationSubmit) {
-    replayingReservationSubmit = false;
-    return;
-  }
-  if (committingGuestChanges) {
-    event.preventDefault();
-    return;
-  }
-  if (!reservationForm.querySelector("[data-guest-field][data-guest-dirty]")) return;
-  event.preventDefault();
-  committingGuestChanges = true;
-  showGuestStatus("Misafir bilgileri kaydediliyor…");
-  savePendingGuestFields().then(() => {
-    showGuestStatus("");
-    replayingReservationSubmit = true;
-    reservationForm.requestSubmit();
-  }).catch((error) => {
-    showGuestStatus(error.message || guestEditStatus?.dataset.error || "Misafir bilgisi kaydedilemedi.", true);
-  }).finally(() => {
-    committingGuestChanges = false;
-  });
+document.querySelector("[data-daily-price-open-first]")?.addEventListener("click", () => {
+  document.querySelector("[data-daily-rate-open]:not(:disabled)")?.click();
 });
 
-function customerTables(root) {
-  return [...root.querySelectorAll(".reservation-customer-table")]
-    .filter((table) => !table.closest("[data-new-guest-table]"));
-}
-
-function pendingValuesBeforeRowRemoval(panel, removedRow) {
-  const values = new Map();
-  panel.querySelectorAll("tr[data-customer-room-position]").forEach((row) => {
-    if (row === removedRow) return;
-    const position = row.dataset.customerRoomPosition;
-    const slot = Number(row.dataset.customerSlot || 0);
-    row.querySelectorAll("[data-guest-field][data-guest-dirty]").forEach((input) => {
-      const newSlot = slot > Number(removedRow.dataset.customerSlot || 0)
-        && position === removedRow.dataset.customerRoomPosition ? slot - 1 : slot;
-      values.set(`${position}:${newSlot}:${input.dataset.guestField}`, {
-        value: input.value,
-        savedValue: input.dataset.savedValue,
-      });
-    });
-  });
-  return values;
-}
-
+// Delete only the selected guest slot in place. Do not submit or navigate
+// the main reservation form: its toolbar and other actions must remain visible.
 document.addEventListener("click", async (event) => {
   const target = event.target instanceof Element ? event.target : event.target?.parentElement;
   const button = target?.closest("[data-guest-remove]");
   if (!button || button.disabled) return;
   event.preventDefault();
   event.stopPropagation();
-  const row = button.closest("tr");
   const panel = button.closest('[data-reservation-panel="customers"]');
-  if (!row || !panel || !guestRemoveForm) return;
+  const table = button.closest("table.reservation-customer-table");
+  if (!panel || !table || !guestRemoveForm) return;
   if (window.confirm && !window.confirm(guestRemoveForm.dataset.confirm || "Bu müşteri satırı kaldırılsın mı?")) return;
 
   const removeUrl = button.dataset.url;
-  const pendingValues = pendingValuesBeforeRowRemoval(panel, row);
   button.disabled = true;
-  showGuestStatus("Müşteri satırı kaldırılıyor…");
+  if (guestEditStatus) {
+    guestEditStatus.textContent = "Müşteri satırı kaldırılıyor…";
+    guestEditStatus.hidden = false;
+  }
   try {
     const response = await fetch(removeUrl, {
       method: "POST",
@@ -147,58 +42,39 @@ document.addEventListener("click", async (event) => {
     if (!response.ok) throw new Error("Müşteri satırı kaldırılamadı.");
     const html = await response.text();
     const parsed = new DOMParser().parseFromString(html, "text/html");
-    const freshPanel = parsed.querySelector('[data-reservation-panel="customers"]');
-    if (!freshPanel) throw new Error("Güncel müşteri tablosu alınamadı.");
-    const freshTables = customerTables(freshPanel);
-    const currentTables = customerTables(panel);
-    if (freshTables.length !== currentTables.length) {
-      throw new Error("Müşteri tablosu yapısı değişti; sayfayı yenileyip tekrar deneyin.");
+    const updatedPanel = parsed.querySelector('[data-reservation-panel="customers"]');
+    const updatedTables = [...(updatedPanel?.querySelectorAll("table.reservation-customer-table") || [])]
+      .filter((item) => !item.closest("[data-new-guest-table]"));
+    const currentTables = [...panel.querySelectorAll("table.reservation-customer-table")]
+      .filter((item) => !item.closest("[data-new-guest-table]"));
+    if (!updatedPanel || updatedTables.length !== currentTables.length) {
+      throw new Error("Güncel müşteri tablosu alınamadı. Sayfayı yenileyip tekrar deneyin.");
     }
-    const stillExists = freshTables.some((table) =>
-      [...table.querySelectorAll("[data-guest-remove]")].some((item) => item.dataset.url === removeUrl)
-    );
-    if (stillExists) {
+    if (updatedTables.some((item) =>
+      [...item.querySelectorAll("[data-guest-remove]")].some((removeButton) => removeButton.dataset.url === removeUrl)
+    )) {
       const message = parsed.querySelector(".messages")?.textContent?.trim();
       throw new Error(message || "Bu müşteri satırı kaldırılamadı.");
     }
-    currentTables.forEach((table, index) => {
-      table.querySelector("tbody").replaceChildren(...freshTables[index].querySelector("tbody").children
-        .length ? [...freshTables[index].querySelector("tbody").children].map((child) => child.cloneNode(true)) : []);
+    currentTables.forEach((currentTable, index) => {
+      const replacement = updatedTables[index].cloneNode(true);
+      currentTable.replaceWith(replacement);
+      replacement.querySelectorAll("[data-guest-field]").forEach(bindGuestField);
     });
-    bindGuestFields(panel);
-    panel.querySelectorAll("tr[data-customer-room-position]").forEach((freshRow) => {
-      const key = `${freshRow.dataset.customerRoomPosition}:${freshRow.dataset.customerSlot}:`;
-      freshRow.querySelectorAll("[data-guest-field]").forEach((input) => {
-        const savedValue = input.dataset.savedValue ?? input.value;
-        const pending = pendingValues.get(key + input.dataset.guestField);
-        input.dataset.savedValue = savedValue;
-        if (pending) {
-          input.value = pending.value;
-          input.dataset.savedValue = pending.savedValue;
-          input.setAttribute("data-guest-dirty", "");
-        }
-      });
-    });
-    showGuestStatus("Boş müşteri satırı kaldırıldı.");
+    if (guestEditStatus) {
+      guestEditStatus.textContent = "Boş müşteri satırı kaldırıldı.";
+      guestEditStatus.hidden = false;
+    }
   } catch (error) {
     button.disabled = false;
-    showGuestStatus(error.message || "Müşteri satırı kaldırılamadı.", true);
+    if (guestEditStatus) {
+      guestEditStatus.textContent = error.message || guestEditStatus.dataset.error;
+      guestEditStatus.hidden = false;
+    }
   }
 });
 
-bindGuestFields();
-document.querySelector("[data-daily-price-open-first]")?.addEventListener("click", () => {
-  document.querySelector("[data-daily-rate-open]:not(:disabled)")?.click();
-});
-
-document.querySelectorAll("[data-guest-remove]").forEach((button) => {
-  button.addEventListener("click", () => {
-    guestRemoveForm.action = button.dataset.url;
-    guestRemoveForm.requestSubmit();
-  });
-});
-
-document.querySelectorAll("[data-guest-field]").forEach((input) => {
+function bindGuestField(input) {
   let savedValue = input.value;
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -254,7 +130,9 @@ document.querySelectorAll("[data-guest-field]").forEach((input) => {
       input.disabled = false;
     }
   });
-});
+}
+
+document.querySelectorAll("[data-guest-field]").forEach(bindGuestField);
 
 (() => {
   const form = document.querySelector("[data-reservation-form]");
