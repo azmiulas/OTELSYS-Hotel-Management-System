@@ -503,3 +503,62 @@
     font-size: 11px !important;
   }
 }
+
+
+/* Final mobile alignment: keep room identity and all guest actions on the right,
+   with one consistent OTELSYS control treatment. */
+@media (max-width: 760px) {
+  body.folio-view .folio-room-identity {
+    width: 100% !important;
+    justify-content: flex-end !important;
+    margin-left: auto !important;
+    gap: 7px !important;
+    padding: 8px 9px !important;
+  }
+  body.folio-view .folio-guests-heading {
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+  body.folio-view .folio-guest-heading-actions {
+    justify-content: flex-end !important;
+    margin-left: auto !important;
+    gap: 6px !important;
+  }
+  body.folio-view .folio-guest-heading-actions .folio-guest-transfer-inline {
+    justify-content: flex-end !important;
+    gap: 5px !important;
+  }
+  body.folio-view .folio-guest-heading-actions .folio-guest-transfer-inline select {
+    min-width: 76px !important;
+    width: clamp(76px, 22vw, 112px) !important;
+    min-height: 34px !important;
+    height: 34px !important;
+    padding: 0 5px !important;
+    border: 1px solid #c6d7e8 !important;
+    border-radius: 8px !important;
+    background: #fff !important;
+    color: #29445f !important;
+    font: 600 11px/1.2 "Segoe UI", Arial, sans-serif !important;
+  }
+  body.folio-view .folio-guest-heading-actions button,
+  body.folio-view .folio-guest-heading-actions a.folio-guest-heading-button {
+    min-height: 34px !important;
+    border: 1px solid #b9cee3 !important;
+    border-radius: 8px !important;
+    background: linear-gradient(180deg, #fff, #f2f7fc) !important;
+    color: #245f94 !important;
+    box-shadow: 0 1px 3px rgba(31, 66, 99, .08) !important;
+  }
+  body.folio-view .folio-guest-heading-actions .folio-guest-add-button,
+  body.folio-view .folio-guest-heading-actions .folio-guest-checkout-button {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    font-size: 21px !important;
+  }
+  body.folio-view .folio-guest-heading-actions .folio-guest-checkout-button {
+    color: #b42332 !important;
+    border-color: #e3c5c9 !important;
+  }
+}
