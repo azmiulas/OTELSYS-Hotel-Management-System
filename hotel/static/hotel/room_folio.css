@@ -2781,3 +2781,22 @@ body.folio-view .folio-room-identity-transfer:focus-visible {
   outline: 2px solid #2875bd;
   outline-offset: 2px;
 }
+
+
+/* Folio guest action order: Transfer button -> target room -> add (+) -> checkout (-).
+   Keep the target selector and submit button inside the same transfer form. */
+body.folio-view .folio-guest-heading-actions .folio-guest-transfer-inline {
+  display: contents;
+}
+body.folio-view .folio-guest-heading-actions .folio-guest-transfer-inline > button[type="submit"] {
+  order: 1;
+}
+body.folio-view .folio-guest-heading-actions .folio-guest-transfer-inline > select[name="target_room"] {
+  order: 2;
+}
+body.folio-view .folio-guest-heading-actions > .folio-guest-add-button {
+  order: 3;
+}
+body.folio-view .folio-guest-heading-actions > .folio-guest-heading-checkout {
+  order: 4;
+}

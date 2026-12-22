@@ -562,3 +562,22 @@
     border-color: #e3c5c9 !important;
   }
 }
+
+
+@media (max-width: 760px) {
+  body.folio-view .folio-guest-heading-actions .folio-guest-transfer-inline {
+    display: contents !important;
+  }
+  body.folio-view .folio-guest-heading-actions .folio-guest-transfer-inline > button[type="submit"] {
+    order: 1 !important;
+  }
+  body.folio-view .folio-guest-heading-actions .folio-guest-transfer-inline > select[name="target_room"] {
+    order: 2 !important;
+  }
+  body.folio-view .folio-guest-heading-actions > .folio-guest-add-button {
+    order: 3 !important;
+  }
+  body.folio-view .folio-guest-heading-actions > .folio-guest-heading-checkout {
+    order: 4 !important;
+  }
+}
