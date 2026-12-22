@@ -67,7 +67,7 @@ for (const filter of filters) {
   filter?.addEventListener("input", () => {
     for (const row of rows) {
       row.hidden = filters.some((input, index) =>
-        input && !normalize(row.cells[[...headers].indexOf(headers[index])]?.textContent || "").includes(normalize(input.value.trim()))
+        input && !normalize(row.cells[index]?.textContent || "").includes(normalize(input.value.trim()))
       );
       let guestRow = row.nextElementSibling;
       while (guestRow?.hasAttribute("data-search-guest")) {
@@ -230,7 +230,7 @@ if (activeTable) {
       else reference.before(cell);
     }
     columnHeaders.splice(to, 0, columnHeaders.splice(from, 1)[0]);
-    if (filterRow) filters = [...filterRow.querySelectorAll("input")].map(input => input);
+    if (filterRow) filters = [...filterRow.rows[0].cells].map(cell => cell.querySelector("input"));
   };
   columnHeaders.forEach((header, index) => {
     if (index === 0) return;
