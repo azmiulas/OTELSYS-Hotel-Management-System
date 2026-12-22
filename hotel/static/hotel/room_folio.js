@@ -490,7 +490,7 @@ ledgerBody.addEventListener("contextmenu", (event) => {
     catch (error) { storageAvailable = false; selectionError.hidden = false; }
   }
   const selectedValues = [...selectedMovements];
-  cancelMenuButton.disabled = selectedValues.length !== 1 || !selectedValues[0]?.startsWith("payment-");
+  cancelMenuButton.disabled = selectedValues.length !== 1 || !/^(payment|manual)-\d+$/.test(selectedValues[0] || "");
   const transferButton = movementMenu.querySelector("[data-movement-transfer]");
   if (transferButton) transferButton.disabled = selectedValues.length === 0;
   const previousFocus = document.activeElement;
