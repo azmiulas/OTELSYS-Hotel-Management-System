@@ -9013,6 +9013,7 @@ def customer_delete(request, pk):
 
 
 @login_required
+@xframe_options_sameorigin
 @require_GET
 def customer_search(request):
     reservation = None
