@@ -6684,6 +6684,31 @@ class ReservationWorkflowTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
 
+    def test_checked_out_guest_dates_remain_readable_in_customer_table(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=self.business_date - timedelta(days=2),
+            check_out=self.business_date,
+        )
+        guest = self.create_saved_guest(
+            reservation,
+            room=self.room,
+            check_in_date=self.business_date - timedelta(days=2),
+            check_out_date=self.business_date,
+            checked_out_at=timezone.now(),
+        )
+        response = self.client.get(reverse("reservation_screen", args=[reservation.pk]))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        row_start = html.index('class="guest-checked-out"')
+        row_end = html.index("</tr>", row_start)
+        row_html = html[row_start:row_end]
+        self.assertIn("guest-history-date", row_html)
+        self.assertIn((self.business_date - timedelta(days=2)).strftime("%d.%m.%Y"), row_html)
+        self.assertIn(self.business_date.strftime("%d.%m.%Y"), row_html)
+        self.assertNotIn('type="date" data-guest-field="check_out_date"', row_html)
+        self.assertEqual(guest.check_out_date, self.business_date)
+
     def test_customer_birth_date_defaults_to_today_and_preserves_existing_profile_date(self):
         new_form = CustomerForm()
         self.assertEqual(new_form.initial["birth_date"], timezone.localdate())
