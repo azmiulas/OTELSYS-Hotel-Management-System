@@ -292,3 +292,61 @@
 .aston-arrivals-dialog .report-filter select[multiple]{min-height:90px;padding:3px 6px}
 @page{size:A4 landscape;margin:10mm}
 @media print{.aston-arrivals-paper{width:100%;min-height:0;padding:5mm 3mm 8mm}.aston-arrivals-table{font-size:9px}.aston-arrivals-table th,.aston-arrivals-table td{padding:4px 3px}}
+
+
+/* Maliye Listesi filter dialog: fit small viewports without clipping controls. */
+.legacy-reports-page .aston-finance-dialog {
+  box-sizing:border-box;
+  width:min(460px, calc(100vw - 32px));
+  max-width:100%;
+  max-height:calc(100dvh - 32px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  padding:clamp(14px, 3vw, 20px);
+}
+.legacy-reports-page .aston-finance-dialog form {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+}
+.legacy-reports-page .aston-finance-dialog .report-filter {
+  min-width:0;
+}
+.legacy-reports-page .aston-finance-dialog .report-filter input,
+.legacy-reports-page .aston-finance-dialog .report-filter select {
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+}
+.legacy-reports-page .aston-finance-dialog .report-filter select[multiple] {
+  min-height:104px;
+  max-height: min(24vh, 170px);
+  overflow-y:auto;
+}
+.legacy-reports-page .aston-finance-dialog .report-dialog-actions {
+  position:sticky;
+  bottom:calc(-1 * clamp(14px, 3vw, 20px));
+  z-index:1;
+  margin:4px calc(-1 * clamp(14px, 3vw, 20px)) calc(-1 * clamp(14px, 3vw, 20px));
+  padding:12px clamp(14px, 3vw, 20px);
+  background:#fff;
+}
+@media(max-width:520px) {
+  .legacy-reports-page .report-dialog-backdrop {
+    padding:12px;
+    place-items:center;
+  }
+  .legacy-reports-page .aston-finance-dialog {
+    width:100%;
+    max-height:calc(100dvh - 24px);
+    border-radius:10px;
+  }
+  .legacy-reports-page .aston-finance-dialog h2 { font-size:18px; }
+  .legacy-reports-page .aston-finance-dialog .report-dialog-actions {
+    justify-content:stretch;
+  }
+  .legacy-reports-page .aston-finance-dialog .report-dialog-actions .button {
+    flex:1 1 0;
+    min-height:42px;
+  }
+}
