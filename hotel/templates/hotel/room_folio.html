@@ -4,7 +4,7 @@
 
 
 {% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=checkout-confirm-click-only-v3-20261222"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=hide-mobile-vertical-toolbar-v5-guest-panel-20261222"><script src="{% static 'hotel/room_folio.js' %}?v=checkout-confirm-click-only-v3-20261222" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=checkout-confirm-click-only-v3-20261222"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-ledger-header-actions-v1-20261222"><script src="{% static 'hotel/room_folio.js' %}?v=checkout-confirm-click-only-v3-20261222" defer></script>{% endblock %}
 {% block content %}
 <dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
   <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
@@ -68,8 +68,6 @@
   {% endif %}
   <nav class="folio-toolbar" aria-label="{% translate 'Folyo işlemleri' %}">
     {% if master_folio_selected %}
-    <button type="button" disabled><span>▣</span> Posting</button>
-    <button type="button" disabled><span>▤</span> {% translate "Ödeme" %}</button>
     <button type="button" disabled><span>▣</span> Checkout</button>
     <button type="button" disabled><span>▣</span> {% translate "Folyo İşlem" %}</button>
     <a href="{% url 'folio_preview' reservation.pk %}?folio=master"><span>▤</span> {% translate "Folyo" %}</a>
@@ -77,8 +75,6 @@
     <a href="{% url 'rooms' %}"{% if modal %} data-folio-close{% endif %}><span>×</span> {% translate "Kapat" %}</a>
     {% else %}
 
-    <a data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' reservation.pk %}{% if selected_plan and selected_plan.room_id %}?room={{ selected_plan.room_id }}{% endif %}"><span>▣</span> Posting</a>
-    {% if reservation.status != "Iptal" %}<a data-payment-modal href="{% url 'room_payment' reservation.pk %}{% if selected_plan.room_id %}?room={{ selected_plan.room_id }}{% endif %}"><span>▤</span> {% translate "Ödeme al" %}</a>{% else %}<button type="button" disabled>{% translate "▤ Ödeme" %}</button>{% endif %}
     {% if selected_plan and selected_plan.room_id and selected_plan.effective_status == "Rezervasyon" %}<a href="{% url 'room_plan_check_in' reservation.pk selected_plan.pk %}"><span>▣</span> Check-in</a>
     {% elif not scope_active and reservation.room_count > 1 %}<a href="{% url 'reservation_screen' reservation.pk %}?tab=rooms"><span>▣</span> {% translate "Oda seç" %}</a>
     {% elif not scope_active and reservation.status == "Rezervasyon" and not reservation.has_all_rooms_assigned %}<a target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}"><span>▣</span> {% translate "Odaları ata" %}</a>{% endif %}
@@ -197,7 +193,19 @@
         <span data-folio-note-status aria-live="polite"></span>
       </div>
       <div class="folio-filters"><label><input type="checkbox" disabled> {% translate "İptal Göster" %}</label><label><input type="checkbox" disabled> {% translate "Oda" %}</label><label><input type="checkbox" disabled> {% translate "Extralar" %}</label><label><input type="checkbox" disabled> Break Down</label></div>
-      <div class="folio-ledger-body" data-section-title="Folyo Hareketleri">
+      <div class="folio-ledger-body">
+        <div class="folio-ledger-heading">
+          <strong>Folyo Hareketleri</strong>
+          <div class="folio-ledger-heading-actions">
+            {% if master_folio_selected %}
+            <button type="button" disabled aria-label="Posting">Posting</button>
+            <button type="button" disabled aria-label="Payment">Payment</button>
+            {% else %}
+            <a data-payment-modal data-modal-title="{% translate 'Posting penceresi' %}" href="{% url 'room_posting' reservation.pk %}{% if selected_plan and selected_plan.room_id %}?room={{ selected_plan.room_id }}{% endif %}" aria-label="Posting" title="Posting">Posting</a>
+            {% if reservation.status != "Iptal" %}<a data-payment-modal href="{% url 'room_payment' reservation.pk %}{% if selected_plan and selected_plan.room_id %}?room={{ selected_plan.room_id }}{% endif %}" aria-label="Payment" title="Payment">Payment</a>{% else %}<button type="button" disabled aria-label="Payment">Payment</button>{% endif %}
+            {% endif %}
+          </div>
+        </div>
         <table class="folio-table movement-table" data-selection-key="folio-selection-{{ request.user.pk }}-{{ reservation.pk }}">
           <thead><tr><th>{% translate "Seç" %}</th><th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Kod" %}</th><th>{% translate "Posting Id" %}</th><th>{% translate "Belge No" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Alacak" %}</th><th>{% translate "Borç" %}</th><th>{% translate "Faturasız Mı" %}</th><th>{% translate "Ref Oda No" %}</th></tr></thead>
           <tbody>
