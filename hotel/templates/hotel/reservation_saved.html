@@ -9,7 +9,7 @@
 </head>
 <body data-reservation-saved>
   <p>{% translate "Rezervasyon kaydedildi." %}</p>
-  <p><a href="{% url 'rooms' %}" target="_top">{% translate "Odalar ekranına dön" %}</a></p>
+  <p><a href="{{ return_url }}" target="_top">{% translate "Devam et" %}</a></p>
   <script>
     (() => {
       const message = {type: "refresh", at: Date.now()};
@@ -21,27 +21,23 @@
         }
         localStorage.setItem("otelsys-room-dashboard-refresh", String(message.at));
       } catch (_) {}
-      const roomsUrl = "{% url 'rooms' %}";
+      const returnUrl = "{{ return_url|escapejs }}";
       if (window.parent !== window) {
-        window.parent.postMessage("walk-in-saved", window.location.origin);
-        window.setTimeout(() => {
-          try {
-            if (window.top.location.pathname !== new URL(roomsUrl, window.location.href).pathname) {
-              window.top.location.assign(roomsUrl);
-            }
-          } catch (_) {
-            window.location.assign(roomsUrl);
-          }
-        }, 900);
+        window.parent.postMessage("reservation-saved", window.location.origin);
+        try {
+          window.parent.location.assign(returnUrl);
+        } catch (_) {
+          window.location.replace(returnUrl);
+        }
       } else if ({{ close_window|yesno:"true,false" }}) {
-        // Reservation screens opened in their own tab should close after a
-        // confirmed save. If the browser blocks script-close, return to rooms.
+        // Close the separate reservation tab after successful persistence.
+        // If the browser blocks script-close, show this reservation's Folio Detail.
         window.close();
         window.setTimeout(() => {
-          if (!window.closed) window.location.replace(roomsUrl);
+          if (!window.closed) window.location.replace(returnUrl);
         }, 150);
       } else {
-        window.location.replace(roomsUrl);
+        window.location.replace(returnUrl);
       }
     })();
   </script>
