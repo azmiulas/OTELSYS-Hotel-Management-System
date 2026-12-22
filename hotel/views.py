@@ -1463,7 +1463,9 @@ def rooms_dashboard(request):
             if (
                 (owner_first or owner_last)
                 and selected[0].guest_name.strip().casefold() != "oda blokaj"
-                and not owner_is_listed
+                # The reservation's primary/group name is not a guest
+                # when real Guest records already exist for this room.
+                and not displayed_room_guests
                 and not owner_is_assigned_to_another_room
             ):
                 displayed_room_guests.insert(0, {
@@ -6846,7 +6848,10 @@ def room_folio(request, pk):
         if (
             (owner_first or owner_last)
             and reservation.guest_name.strip().casefold() != "oda blokaj"
-            and not owner_is_listed
+            # The reservation holder is a group/booking label, not an
+            # additional guest. Use it only as a fallback when no real guest
+            # records exist for the selected room.
+            and not saved_guests
         ):
             guest_rows.insert(0, {
                 "pk": None,
