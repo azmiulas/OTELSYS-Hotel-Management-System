@@ -13,7 +13,7 @@
   const actionButtons = [...document.querySelectorAll("[data-audit-action]")];
   let selectedRow = null;
 
-  function chooseTab(tab) {
+  function chooseTab(tab) {\n    workspace.classList.add("audit-panel-open");
     tabs.forEach(button => {
       button.setAttribute("aria-selected", String(button === tab));
     });
