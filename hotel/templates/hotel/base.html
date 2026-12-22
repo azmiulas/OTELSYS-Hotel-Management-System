@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="{% static 'hotel/navigation_redesign.css' %}?v=mobile-drawer-rebuild-20261219">
   <link rel="stylesheet" href="{% static 'hotel/gemini_desktop.css' %}?v=gemini-room-note-guest-status-20261221">
 </head>
-<body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" or request.resolver_match.url_name == "room_folio_print" %} class="folio-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% endif %}>
+<body{% if request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" or request.resolver_match.url_name == "room_folio_print" %} class="folio-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% elif request.resolver_match.url_name == "night_audit" %} class="night-audit-view"{% endif %}>
   {% if not modal %}
   <header class="topbar">
     <button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>
