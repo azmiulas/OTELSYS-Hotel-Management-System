@@ -11,7 +11,7 @@ const source = fs.readFileSync(
 test("birth date accepts eight uninterrupted digits and formats DD.MM.YYYY", () => {
   assert.match(source, /function normalizedCompactBirthDate\(value\)/);
   assert.ok(source.includes(String.raw`replace(/\D/g, "")`));
-  assert.match(source, /birthDateField\.addEventListener\("input"/);
+  assert.match(source, /birthDateField\?\.addEventListener\("input"/);
   assert.match(source, /setAttribute\("inputmode", "numeric"\)/);
   assert.match(source, /setAttribute\("placeholder", "GG\.AA\.YYYY"\)/);
 });
