@@ -76,3 +76,28 @@ test("touch and keyboard keep native menu interaction and outside press closes m
   listeners.pointerdown({target: {closest: () => null}});
   assert.equal(second.open, false);
 });
+
+
+test("individual customer checkout requires explicit confirmation before posting", () => {
+  assert.match(source, /data-customer-checkout-confirm/);
+  assert.match(source, /data-customer-checkout-yes/);
+  assert.match(source, /data-customer-checkout-no/);
+  assert.match(source, /customerCheckoutDialog\.showModal\(\)/);
+  assert.match(source, /HTMLFormElement\.prototype\.submit\.call\(customerCheckoutForm\)/);
+});
+
+test("room-scoped folio excludes checked-out guests from the active guest list", () => {
+  const views = fs.readFileSync(path.join(__dirname, "../views.py"), "utf8");
+  const start = views.indexOf("def room_folio(request, pk):");
+  const end = views.indexOf("\n@login_required", start);
+  const handler = views.slice(start, end);
+  assert.match(handler, /reservation_id=reservation\.pk,[\s\S]*?room_id=selected_room\.pk,[\s\S]*?checked_out_at__isnull=True/);
+});
+
+test("reservation guest history is rendered as a locked dark-red row", () => {
+  const template = fs.readFileSync(path.join(__dirname, "../templates/hotel/reservation_form.html"), "utf8");
+  const styles = fs.readFileSync(path.join(__dirname, "../static/hotel/reservation_entry.css"), "utf8");
+  assert.match(template, /row\.guest\.checked_out_at/);
+  assert.match(styles, /\.reservation-customer-table tr\.guest-checked-out/);
+  assert.match(styles, /background: #8b0000/);
+});
