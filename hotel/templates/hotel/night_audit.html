@@ -192,13 +192,13 @@
       </section>
 
       <section data-audit-panel="problems" hidden>
-        {% if unpriced_rows %}
-        <div class="audit-category-toolbar" role="toolbar" aria-label="{% translate 'Eksik fiyat işlemleri' %}">
-          <button type="button" class="audit-tool-button" data-audit-open-folio disabled>{% translate "Folyo Detay" %}</button>
-          <button type="button" class="audit-tool-button" data-audit-action="approve_complimentary" disabled>{% translate "Ücretsiz Onayla" %}</button>
-          <button type="button" class="audit-tool-button" data-audit-bulk-action="approve_all_complimentary">{% translate "Ücretsiz Onayla Tümü" %}</button>
-          <button type="button" class="audit-tool-button" disabled>{% translate "Kur" %}</button>
+        <div class="audit-category-toolbar" role="toolbar" aria-label="{% translate 'Sorunlu folyo işlemleri' %}">
+          <button type="button" class="audit-tool-button" data-audit-open-folio disabled>▧ &nbsp;{% translate "Folyo Detay" %}</button>
+          <button type="button" class="audit-tool-button" data-audit-action="approve_complimentary" disabled>✓ &nbsp;{% translate "Ücretsiz Onayla" %}</button>
+          <button type="button" class="audit-tool-button" data-audit-bulk-action="approve_all_complimentary">↪ &nbsp;{% translate "Ücretsiz Onayla Tümü" %}</button>
+          <button type="button" class="audit-tool-button" data-audit-rate-tool>♧ &nbsp;{% translate "Kur" %}</button>
         </div>
+        {% if unpriced_rows %}
         <div class="audit-table-scroll">
           <table class="audit-grid">
             <thead><tr><th></th><th>{% translate "Folyo" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Açıklama" %}</th></tr></thead>
@@ -214,6 +214,8 @@
             </tbody>
           </table>
         </div>
+        {% else %}
+        <p class="audit-empty audit-empty-message">{% translate "Ücretsiz onay veya fiyat işlemi gerektiren folyo yok." %}</p>
         {% endif %}
         {% if has_missing_rates %}
         <div class="audit-notice"><p>{% translate "Eski dövizli rezervasyonlarda sabit kur yok. Son yayımlanmış TCMB kuru rezervasyona kaydedilir ve sonraki gecelerde değişmez." %}</p><form method="post">{% csrf_token %}<button class="audit-mini-button" name="action" value="lock_legacy_rates" disabled>{% translate "TCMB kurunu onayla ve sabitle" %}</button></form></div>
