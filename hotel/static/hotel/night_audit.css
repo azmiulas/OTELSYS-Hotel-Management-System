@@ -625,3 +625,49 @@
   transform: scale(1);
 }
 .audit-categories button.is-checked { border-color: #b8e7d4; }
+
+/* Locked audit workspace: keep the controls visible while the record list scrolls. */
+@media (max-width: 760px) {
+  .night-audit-view {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .night-audit-view .page {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .night-audit-window {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .audit-date-bar,
+  .audit-toolbar,
+  .audit-action-toolbar,
+  .audit-categories {
+    flex-shrink: 0;
+  }
+  .audit-work-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .audit-grid-area {
+    min-height: 0;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .audit-grid-area > section {
+    min-height: 100%;
+  }
+  .audit-table-scroll {
+    height: auto;
+    overflow: visible;
+  }
+}
