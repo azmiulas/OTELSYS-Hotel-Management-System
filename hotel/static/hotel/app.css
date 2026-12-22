@@ -1913,3 +1913,43 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
     padding-bottom: 1px;
   }
 }
+
+/* Final mobile fix: filter rows must use natural height, never 21 compressed grid tracks. */
+@media (max-width: 760px) {
+  .room-filters {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    max-height: calc(100dvh - 96px);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .room-filter-list {
+    display: grid;
+    flex: 0 0 auto;
+    min-height: max-content;
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    grid-auto-flow: row;
+    gap: 5px;
+    overflow: visible;
+  }
+  .room-filter-list button {
+    display: flex;
+    position: relative;
+    height: auto;
+    min-height: 34px;
+    max-height: none;
+    padding: 6px 9px;
+    overflow: visible;
+    line-height: 1.2;
+  }
+  .room-filter-actions {
+    position: sticky;
+    bottom: -1px;
+    flex: 0 0 auto;
+    padding: 8px 0 1px;
+    margin-top: 8px;
+    background: rgba(255,255,255,.98);
+  }
+}
