@@ -1912,6 +1912,12 @@ def reservation_search_popup(request):
         else:
             queryset = Reservation.objects.filter(filters[tab], room__isnull=False)
         queryset = queryset.order_by("room__number", "pk")
+    elif tab == "departed":
+        # A checked-out reservation may have its room assignment only on
+        # ReservationRoomPlan (the legacy reservation.room FK can be empty).
+        queryset = Reservation.objects.filter(filters[tab]).filter(
+            Q(room__isnull=False) | Q(room_plans__room__isnull=False)
+        ).distinct().order_by("room__number", "pk")
     else:
         queryset = Reservation.objects.filter(filters[tab], room__isnull=False).order_by("room__number", "pk")
     reservations = list(
