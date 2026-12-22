@@ -7212,22 +7212,35 @@ def room_folio(request, pk):
         transfer_end = selected_room_plan.effective_check_out if selected_room_plan else reservation.check_out
         assigned_room_ids = {room.pk for room in reservation.assigned_rooms}
         if transfer_source_room:
-            # Evaluate availability once per room type, not once per physical room.
-            # The previous per-room loop repeated the full reservation/plan scan
-            # dozens of times and could exceed Gunicorn's request timeout.
-            candidate_rooms = Room.objects.exclude(pk__in=assigned_room_ids).order_by("number")
-            candidate_room_types = set(candidate_rooms.values_list("room_type", flat=True))
-            available_room_ids = set()
-            for candidate_type in candidate_room_types:
-                available_room_ids.update(
-                    room.pk for room in free_rooms_for_stay(
-                        candidate_type, transfer_start, transfer_end,
-                        ignore_reservation_id=reservation.pk,
-                    )
+            # Build one availability snapshot covering every room type.
+            # free_rooms_for_stay() intentionally returns only the requested
+            # rank, so calling it per type can still omit valid rooms when
+            # several types share a rank or the inventory has mixed ranks.
+            candidate_rooms = list(
+                Room.objects.exclude(pk__in=assigned_room_ids).order_by("number")
+            )
+            candidate_room_types = {room.room_type for room in candidate_rooms}
+            if candidate_room_types:
+                lowest_rank_type = min(
+                    candidate_room_types,
+                    key=lambda value: ROOM_TYPE_RANKS.get(value.upper(), 0),
                 )
-            room_transfer_targets = [
-                room for room in candidate_rooms if room.pk in available_room_ids
-            ]
+                inventory_availability = availability_options(
+                    lowest_rank_type,
+                    transfer_start,
+                    transfer_end,
+                    ignore_reservation_id=reservation.pk,
+                    include_tariffs=False,
+                )
+                available_room_numbers = {
+                    room_number
+                    for option in inventory_availability["options"]
+                    for room_number in option["room_numbers"]
+                }
+                room_transfer_targets = [
+                    room for room in candidate_rooms
+                    if room.number in available_room_numbers
+                ]
 
     return render(request, "hotel/room_folio.html", {
         "modal": request.GET.get("modal") == "1",
