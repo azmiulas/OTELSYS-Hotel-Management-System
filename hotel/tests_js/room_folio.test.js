@@ -101,3 +101,14 @@ test("reservation guest history is rendered as a locked dark-red row", () => {
   assert.match(styles, /\.reservation-customer-table tr\.guest-checked-out/);
   assert.match(styles, /background: #8b0000/);
 });
+
+
+test("guest row single click only selects; double click opens in-app detail", () => {
+  const handler = source.slice(source.indexOf('guestRows?.addEventListener("click"'), source.indexOf("// Seçim, kullanıcı başka bir misafir"));
+  assert.match(handler, /event\.preventDefault\(\)/);
+  assert.match(handler, /event\.stopPropagation\(\)/);
+  assert.match(handler, /selectGuestRow\(row\)/);
+  assert.match(handler, /if \(event\.detail >= 2\)/);
+  assert.match(handler, /openCustomerDetail\(link\.href\)/);
+  assert.doesNotMatch(handler, /window\.open/);
+});
