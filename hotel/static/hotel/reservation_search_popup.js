@@ -2,11 +2,13 @@ const rows = [...document.querySelectorAll("[data-search-row]")];
 const detail = document.querySelector("[data-search-detail]");
 const edit = document.querySelector("[data-search-edit]");
 const checkin = document.querySelector("[data-search-checkin]");
+let historyMode = false;
 const setLink = (link, url) => {
   if (!link) return;
   if (url) {
     link.href = url;
     link.removeAttribute("aria-disabled");
+    if (historyMode && link !== edit) link.setAttribute("aria-disabled", "true");
   } else {
     link.removeAttribute("href");
     link.setAttribute("aria-disabled", "true");
@@ -295,7 +297,7 @@ const allReservations = document.querySelector('.arrival-filters input[name="all
 const arrivalForm = document.querySelector(".arrival-filters");
 const applyAllReservationsMode = () => {
   if (!allReservations || !arrivalForm) return;
-  const historyMode = allReservations.checked;
+  historyMode = allReservations.checked;
   arrivalForm.querySelectorAll('input[name="start"], input[name="end"], input[name="show_guests"], button[type="submit"]').forEach(control => {
     control.disabled = historyMode;
     control.setAttribute("aria-disabled", String(historyMode));
