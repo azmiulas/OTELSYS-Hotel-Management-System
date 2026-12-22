@@ -128,10 +128,15 @@ const guestRows = document.querySelector(".guest-table tbody");
 const customerCheckoutForm = document.querySelector("[data-customer-checkout-form]");
 const customerCheckoutDialog = document.querySelector("[data-customer-checkout-confirm]");
 // Never leave a stale native confirmation dialog visible after page restore/navigation.
-if (customerCheckoutDialog?.open) customerCheckoutDialog.close();
-window.addEventListener("pageshow", () => {
-  if (customerCheckoutDialog?.open) customerCheckoutDialog.close();
-});
+if (customerCheckoutDialog) {
+  // A restored or stale dialog must never remain visible on folio page load.
+  customerCheckoutDialog.removeAttribute("open");
+  if (customerCheckoutDialog.open) customerCheckoutDialog.close();
+  window.addEventListener("pageshow", () => {
+    customerCheckoutDialog.removeAttribute("open");
+    if (customerCheckoutDialog.open) customerCheckoutDialog.close();
+  });
+}
 if (customerCheckoutForm && customerCheckoutDialog) {
   const guestName = customerCheckoutDialog.querySelector("[data-customer-checkout-name]");
   customerCheckoutForm.addEventListener("submit", (event) => {
