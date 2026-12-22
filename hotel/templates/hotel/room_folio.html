@@ -109,13 +109,16 @@
       <div class="folio-guests-heading"><strong>Misafirler ({{ guest_rows|length }})</strong><div class="folio-guest-heading-actions">
         {% if reservation.status == "Check-in" and not master_folio_selected and not shared_folio %}
           {% if guest_record_count > 1 and transfer_targets %}
-          <form id="guest-transfer-form" class="guest-transfer-form folio-guest-transfer-inline" method="post" action="{% url 'transfer_single_guest' reservation.pk %}">
+          <form id="guest-transfer-form" class="guest-transfer-form folio-guest-transfer-inline" method="post" action="{% url 'room_transfer' reservation.pk %}">
             {% csrf_token %}
-            <select id="guest-transfer-target" name="target_reservation_id" required aria-label="{% translate 'Kişi transfer hedef odası' %}">
+            <input type="hidden" name="action" value="transfer_guest">
+            <input type="hidden" name="transfer_date" value="{{ business_day.date|date:'Y-m-d' }}">
+            <input type="hidden" name="source_room" value="{% if selected_room %}{{ selected_room.pk }}{% elif reservation.room %}{{ reservation.room.pk }}{% endif %}">
+            <select id="guest-transfer-target" name="target_room" required aria-label="{% translate 'Kişi transfer hedef odası' %}">
               <option value="">{% translate "Hedef oda" %}</option>
-              {% for target in transfer_targets %}<option value="{{ target.pk }}">{{ target.room.number }} · {{ target.guest_name }} · {{ target.reservation_id }}</option>{% endfor %}
+              {% for target in transfer_targets %}<option value="{{ target.room.pk }}">{{ target.room.number }} · {{ target.guest_name }} · {{ target.reservation_id }}</option>{% endfor %}
             </select>
-            <button type="submit" data-confirm="{% translate 'Seçilen misafir hedef rezervasyona aktarılsın mı?' %}" onclick="return confirm(this.dataset.confirm)">{% translate "Kişi Transfer" %}</button>
+            <button type="submit" data-confirm="{% translate 'Seçilen misafir hedef odaya aktarılsın mı?' %}" onclick="return confirm(this.dataset.confirm)">{% translate "Kişi Transfer" %}</button>
           </form>
           {% else %}
           <button class="folio-guest-heading-button folio-guest-transfer-disabled" type="button" disabled title="{% translate 'Transfer için kaynak odada en az iki kayıtlı misafir ve uygun hedef oda gerekir.' %}">{% translate "Kişi Transfer" %}</button>
