@@ -3987,3 +3987,56 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
+
+
+/* PRICE CONTROL: compact, aligned header; keep this table independent from
+   the taller room-assignment table header styles. */
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary thead,
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary thead tr {
+  height: auto !important;
+  min-height: 0 !important;
+}
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary thead th {
+  box-sizing: border-box !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  padding: 8px 7px !important;
+  vertical-align: middle !important;
+  background: #eaf1fb !important;
+  color: #34465e !important;
+  border: 1px solid #d3deeb !important;
+  border-bottom: 1px solid #bdcde0 !important;
+  font: 600 11px/1.2 "Segoe UI", Arial, sans-serif !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+}
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary tbody tr,
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary tbody td {
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 4px 7px !important;
+  vertical-align: middle !important;
+}
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary th:nth-child(1) { width: 16% !important; }
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary th:nth-child(2) { width: 12% !important; }
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary th:nth-child(3) { width: 22% !important; }
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary th:nth-child(4) { width: 13% !important; }
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary th:nth-child(5) { width: 9% !important; }
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary th:nth-child(6) { width: 13% !important; }
+.reservation-entry section.reservation-daily-prices[data-reservation-panel="price-control"] table.daily-price-summary th:nth-child(7) { width: 15% !important; }
+.reservation-entry footer.reservation-footer[data-room-total-footer] {
+  min-height: 34px;
+  align-items: center;
+  padding: 5px 7px;
+  color: #34465e;
+  font-weight: 600;
+}
+.reservation-entry footer.reservation-footer[data-room-total-footer] [data-room-total] {
+  display: inline-block;
+  min-width: 110px;
+  color: #173f70;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
