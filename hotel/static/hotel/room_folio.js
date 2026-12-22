@@ -125,6 +125,30 @@ folioMenus.forEach((menu) => {
 });
 
 const guestRows = document.querySelector(".guest-table tbody");
+const customerCheckoutForm = document.querySelector("[data-customer-checkout-form]");
+const customerCheckoutDialog = document.querySelector("[data-customer-checkout-confirm]");
+if (customerCheckoutForm && customerCheckoutDialog) {
+  const guestName = customerCheckoutDialog.querySelector("[data-customer-checkout-name]");
+  customerCheckoutForm.addEventListener("submit", (event) => {
+    const guestId = customerCheckoutForm.querySelector('input[name="guest_id"]')?.value;
+    const row = guestRows?.querySelector(`tr[data-guest-id="${CSS.escape(guestId || "")}"]`);
+    if (!guestId || !row || row.classList.contains("guest-checked-out")) {
+      event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    guestName.textContent = `${row.cells[1]?.textContent.trim() || ""} ${row.cells[0]?.textContent.trim() || ""}`.trim();
+    customerCheckoutDialog.showModal();
+  });
+  customerCheckoutDialog.querySelector("[data-customer-checkout-no]")?.addEventListener("click", () => customerCheckoutDialog.close());
+  customerCheckoutDialog.querySelector("[data-customer-checkout-yes]")?.addEventListener("click", () => {
+    customerCheckoutDialog.close();
+    HTMLFormElement.prototype.submit.call(customerCheckoutForm);
+  });
+  customerCheckoutDialog.addEventListener("click", (event) => {
+    if (event.target === customerCheckoutDialog) customerCheckoutDialog.close();
+  });
+}
 const guestTransferLink = document.querySelector("[data-guest-transfer]");
 const guestDetailLink = document.querySelector("[data-guest-detail]");
 const cancelGuestInput = document.querySelector("[data-cancel-guest-id]");
