@@ -124,7 +124,7 @@
 </main>
 <script src="{% static 'hotel/unified_date_picker.js' %}?v=walkin-guest-form-active-20261217" defer></script>
 
-<script>document.querySelector("[data-walkin-close]")?.addEventListener("click",()=>window.parent.postMessage({type:"otelsys-walkin-close"},"*"));</script>
+<script>document.querySelectorAll("[data-walkin-close]").forEach(button=>button.addEventListener("click",()=>window.parent.postMessage({type:"otelsys-walkin-close"},"*")));</script>
 
 <script>
 (() => {
@@ -160,7 +160,7 @@
   function applyIdentityMode(){
     const country=String(nationalityField?.value||"").trim().toUpperCase();
     const turkey=["TR","TUR","TC","TÜRKİYE","TURKIYE","TURKEY"].includes(country);
-    if(documentTypeField&&!documentTypeField.value)documentTypeField.value=turkey?"Nüfus Hüviyet Cüzdanı":"Pasaport";
+    if(documentTypeField)documentTypeField.value=turkey?"Nüfus Hüviyet Cüzdanı":"Pasaport";
     form.querySelectorAll(".walkin-guest-fields input,.walkin-guest-fields select,.walkin-guest-fields textarea").forEach(field=>{field.disabled=false;field.readOnly=false;field.removeAttribute("aria-disabled");});
   }
   function updateCustomerSelection(id){
