@@ -215,3 +215,59 @@
   .aston-report-totals { margin-top:0; }
   .aston-report-footer { bottom:0; }
 }
+
+
+/* Maliye Listesi — complete A4 sheet with the reference report's top and bottom layout. */
+.aston-finance-paper {
+  position:relative; box-sizing:border-box; width:100%; min-height:980px;
+  margin:0; padding:42px 28px 52px; color:#111; background:#fff;
+  box-shadow:none; font-family:"Times New Roman",serif;
+}
+.aston-finance-header { position:relative; min-height:265px; }
+.aston-finance-header h2 {
+  position:absolute; top:155px; left:0; right:0; margin:0;
+  text-align:center; font:normal 18px "Times New Roman",serif;
+}
+.aston-finance-meta {
+  position:absolute; top:35px; right:42px; display:grid; gap:3px;
+  min-width:150px; font:10px "Times New Roman",serif;
+}
+.aston-finance-meta span { display:grid; grid-template-columns:48px 1fr; }
+.aston-finance-meta b { font-weight:700; }
+.aston-finance-date { margin:0 0 16px 4px; font:bold 11px "Times New Roman",serif; }
+.aston-finance-table-wrap { width:100%; overflow:visible; }
+.aston-finance-table { width:100%; border-collapse:collapse; table-layout:auto; color:#111; font:10px "Times New Roman",serif; white-space:nowrap; }
+.aston-finance-table th,.aston-finance-table td {
+  padding:3px 3px; border:0; border-bottom:1px dotted #777;
+  text-align:left; line-height:1.15; vertical-align:middle;
+}
+.aston-finance-table th { border-bottom:1px solid #444; font-weight:700; }
+.aston-finance-table th:nth-child(1) { width:38px; }
+.aston-finance-table th:nth-child(2) { width:48px; }
+.aston-finance-table th:nth-child(3),.aston-finance-table th:nth-child(4),.aston-finance-table th:nth-child(5) { width:17px; }
+.aston-finance-table th:nth-child(10),.aston-finance-table th:nth-child(11) { width:62px; }
+.aston-finance-table th:last-child,.aston-finance-table td:last-child { text-align:right; }
+.aston-finance-table .aston-finance-empty { padding:18px; text-align:center; }
+.aston-finance-totals { width:230px; margin:18px 0 0 4px; font:11px "Times New Roman",serif; }
+.aston-finance-totals div { display:grid; grid-template-columns:1fr 75px; gap:8px; min-height:19px; }
+.aston-finance-totals b { text-decoration:underline; }
+.aston-finance-totals span { text-align:right; }
+.aston-finance-footer {
+  position:absolute; right:28px; bottom:12px; left:28px;
+  display:flex; justify-content:space-between; font:bold italic 10px "Times New Roman",serif;
+}
+.aston-finance-dialog { width:min(460px,100%); }
+.aston-finance-dialog form { grid-template-columns:1fr; gap:10px; }
+.aston-finance-dialog .report-filter select[multiple] { min-height:78px; padding:3px 6px; }
+@page { size:A4 portrait; margin:10mm; }
+@media print {
+  .aston-finance-paper { width:100%; min-height:0; margin:0; padding:8mm 5mm 12mm; }
+  .aston-finance-header { min-height:66mm; }
+  .aston-finance-header h2 { top:40mm; }
+  .aston-finance-meta { top:4mm; right:8mm; }
+  .aston-finance-date { margin-bottom:4mm; }
+  .aston-finance-table { font-size:8.5px; }
+  .aston-finance-table th,.aston-finance-table td { padding:2.2px 2px; }
+  .aston-finance-totals { margin-top:5mm; }
+  .aston-finance-footer { right:5mm; bottom:2mm; left:5mm; }
+}
