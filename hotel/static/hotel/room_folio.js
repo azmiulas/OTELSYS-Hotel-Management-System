@@ -278,10 +278,12 @@ function selectGuestRow(row) {
     );
     if (checkoutId) checkoutId.value = selectedIsEligible ? guestId : "";
     if (checkoutButton) {
-      checkoutButton.disabled = eligibleGuests.length < 2 || !selectedIsEligible;
-      checkoutButton.title = checkoutButton.disabled
-        ? "En az iki aktif misafir bulunmalı ve Check-Out yapılacak misafir seçilmelidir."
-        : "Seçili misafiri Check-Out yap";
+      // Kişi Check-out, aktif misafir sayısından bağımsız olarak seçili
+      // misafire uygulanır. Eksi butonu eski iki-kişi şartına takılmamalı.
+      checkoutButton.disabled = !selectedIsEligible;
+      checkoutButton.title = selectedIsEligible
+        ? "Seçili misafiri Check-Out yap"
+        : "Check-Out için aktif bir misafir seçin";
     }
   }
   if (guestTransferLink) {
