@@ -4205,6 +4205,91 @@ def reports(request):
     parking = ""
     hide_prices = request.GET.get("hide_prices") == "1"
     report_date = business_date
+    finance_rows = []
+    finance_blocks = sorted({block for block, _floor in locations.values() if block})
+    finance_selected_statuses = request.GET.getlist("price_status")
+    finance_selected_blocks = request.GET.getlist("block")
+    finance_totals = {
+        "room_revenue": Decimal("0.00"), "free_revenue": Decimal("0.00"),
+        "posted_revenue": Decimal("0.00"), "rooms": 0, "guests": 0,
+        "children": 0, "babies": 0,
+    }
+    if report_name == "finance_list" and ran_report:
+        report_date = parse_date(request.GET.get("date", "")) or business_date
+        reservations = Reservation.objects.exclude(
+            status=Reservation.Status.CANCELLED
+        ).select_related("room").prefetch_related(
+            "room_plans__room", "room_type_plans__nightly_rates",
+            "nightly_rates", "folios",
+        ).order_by("room__number", "reservation_id")
+        for reservation in reservations:
+            plans = list(reservation.room_plans.select_related("room").order_by("position"))
+            assigned = []
+            if plans:
+                for plan in plans:
+                    if not plan.room_id:
+                        continue
+                    if not (plan.effective_check_in <= report_date < plan.effective_check_out):
+                        continue
+                    if plan.effective_status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT):
+                        continue
+                    assigned.append((plan.room, plan))
+            else:
+                room_list = ([reservation.room] if reservation.room_id else [])
+                room_list += [
+                    item.room for item in reservation.additional_room_assignments.select_related("room").all()
+                ]
+                if reservation.check_in <= report_date < reservation.check_out:
+                    assigned.extend((room, None) for room in room_list)
+            if not assigned:
+                continue
+            for room, plan in assigned:
+                block, _floor = locations.get(room.pk, ("", ""))
+                if finance_selected_blocks and block not in finance_selected_blocks:
+                    continue
+                rate_qs = ReservationNightlyRate.objects.filter(
+                    reservation=reservation, service_date=report_date,
+                )
+                if plan and plan.room_type_plan_id:
+                    nightly_rate = rate_qs.filter(room_type_plan_id=plan.room_type_plan_id).first()
+                else:
+                    nightly_rate = rate_qs.filter(room_type_plan__isnull=True).first()
+                if nightly_rate:
+                    amount = nightly_rate.amount
+                    is_free = nightly_rate.is_free
+                else:
+                    amount = reservation.price
+                    is_free = bool(reservation.free_apply)
+                description = reservation.reservation_description.casefold()
+                status_key = (
+                    "free" if is_free else
+                    "internal" if "iç kullanım" in description else
+                    "disaster" if any(word in description for word in ("afet", "afetzede")) else
+                    "standard"
+                )
+                if finance_selected_statuses and status_key not in finance_selected_statuses:
+                    continue
+                folio = reservation.folios.filter(
+                    kind=ReservationFolio.Kind.ROOM, room_plan=plan,
+                ).first() if plan else reservation.folios.filter(kind=ReservationFolio.Kind.ROOM).first()
+                finance_rows.append({
+                    "room": room.number, "folio": folio.folio_number if folio else "",
+                    "adults": reservation.guest_count, "children": reservation.children_count,
+                    "babies": 0, "agency": reservation.agency or reservation.get_source_display(),
+                    "board": reservation.board, "group": reservation.get_reservation_group_display(),
+                    "guest": reservation.guest_name, "check_in": plan.effective_check_in if plan else reservation.check_in,
+                    "check_out": plan.effective_check_out if plan else reservation.check_out,
+                    "price": amount, "currency": nightly_rate.currency if nightly_rate and nightly_rate.currency else reservation.currency,
+                })
+                finance_totals["rooms"] += 1
+                finance_totals["guests"] += reservation.guest_count
+                finance_totals["children"] += reservation.children_count
+                finance_totals["room_revenue"] += amount
+                if is_free:
+                    finance_totals["free_revenue"] += amount
+                else:
+                    finance_totals["posted_revenue"] += amount
+        finance_rows.sort(key=lambda row: (row["room"].zfill(8), row["folio"]))
     if report_name == "housekeeping" and ran_report:
         if form.is_valid():
             report_date = form.cleaned_data["date"]
@@ -4370,6 +4455,11 @@ def reports(request):
 
     return render(request, "hotel/reports.html", {
         "report_name": report_name,
+        "finance_rows": finance_rows,
+        "finance_blocks": finance_blocks,
+        "finance_selected_statuses": finance_selected_statuses,
+        "finance_selected_blocks": finance_selected_blocks,
+        "finance_totals": finance_totals,
         "inside_rows": filtered if report_name == "inside" and ran_report else [],
         "inside_filter_fields": [("companies", "Şirket", [(v, v) for v in choices.get("companies", [])]), ("sobs", "Sob", choices.get("sobs", [])), ("countries", "Ülke", [(v, v) for v in choices.get("countries", [])]), ("boards", "Pansiyon", [(v, v) for v in choices.get("boards", [])]), ("price_statuses", "Fiyat Statü", choices.get("price_statuses", [])), ("groups", "Grup Adı", choices.get("groups", []))],
         "inside_selected": selected,
