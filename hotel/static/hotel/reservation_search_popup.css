@@ -196,3 +196,51 @@ body {
 [data-checkout-undo-form]{display:inline-block;margin:0 6px 0 0}
 
 .folio-view-button{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:5px 11px;border:1px solid #bfd6e9;border-radius:7px;background:#edf6fd;color:#24618f;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s,transform .15s}.folio-view-button:hover{background:#dceefa;border-color:#8fb9d8;transform:translateY(-1px)}.folio-view-button:focus-visible{outline:2px solid #2f78b7;outline-offset:2px}
+
+
+/* Gidenler / Gidecekler: OTELSYS unified calendar display field. */
+.departure-filters .otelsys-date-input-wrap {
+  display: inline-block;
+  width: 196px !important;
+  min-width: 196px;
+  flex: 0 0 196px;
+}
+.departure-filters .otelsys-date-display {
+  display: block;
+  width: 100% !important;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #cbd7e4;
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  color: var(--ink);
+  font: 600 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;
+  letter-spacing: .01em;
+  box-shadow: 0 1px 2px rgba(35,58,83,.04);
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.departure-filters .otelsys-date-display:hover {
+  border-color: #9ebbd4;
+  background: #fbfdff;
+}
+.departure-filters .otelsys-date-display:focus,
+.departure-filters .otelsys-date-display:focus-visible,
+.departure-filters .otelsys-date-display[aria-expanded="true"] {
+  border-color: #4388bd;
+  box-shadow: 0 0 0 3px rgba(47,120,183,.13);
+}
+@media (max-width: 760px) {
+  .departure-filters .otelsys-date-input-wrap {
+    width: 100% !important;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .departure-filters .otelsys-date-display {
+    width: 100% !important;
+  }
+}
