@@ -98,11 +98,17 @@ LOCKED_PROJECT_ITEMS = (
     ),
     (
         "Misafir sayısı ve geçmiş kayıt ayrımı",
-        "Rezervasyondaki ilk rezerve edilen kişi sayısı tarihsel değer olarak "
-        "korunur. Sonradan eklenen misafir satırları bu ilk sayıyı değiştirmez. "
-        "Folyo Detay operasyonel misafir satırlarını gösterir; çıkış yapmış "
-        "dolu misafir satırları Rezervasyon ekranında geçmiş kaydı olarak kırmızı "
-        "gösterilir, boş satırlar tamamlanmış misafir gibi işaretlenmez.",
+        "Rezervasyondaki ilk rezerve edilen kişi sayısı Reservation.original_guest_count "
+        "alanından gelir ve kesinlikle değiştirilemez. Misafir satırı ekleme veya "
+        "çıkarma bu tarihsel sayıyı hiçbir koşulda artırmaz ya da azaltmaz. "
+        "Operasyonel satır sayısı ayrıdır; satır ekleme/çıkarma sonrasında "
+        "Rezervasyon > Müşteri ve Folyo Detay ekranları aynı güncel operasyonel "
+        "satır sayısını birlikte göstermelidir. İlk sayı 2 iken eklemede iki "
+        "ekranda 3 satır, boş satır silmede iki ekranda yeniden 2 satır görünür; "
+        "ilk rezervasyon sayısı her durumda 2 kalır. Folyo Detay operasyonel "
+        "misafir satırlarını gösterir; çıkış yapmış dolu misafir satırları "
+        "Rezervasyon ekranında geçmiş kaydı olarak kırmızı gösterilir, boş "
+        "satırlar tamamlanmış misafir gibi işaretlenmez.",
     ),
     (
         "Rezervasyon > Müşteri sekmesi misafir tablosu",
@@ -112,13 +118,17 @@ LOCKED_PROJECT_ITEMS = (
         "sırası TIP, ODA, SIRA, AD, SOYAD, M.DETAY, CHECK-IN, CHECK-OUT, "
         "KAYIT ZAMANI, M.ARAMA, M.SİL, REG.KART ve ODA İPTAL olarak korunur. "
         "Tablonun üstündeki 'İlk rezervasyon kişi sayısı' değeri daima "
-        "Reservation.original_guest_count alanından gelir ve tarihsel değer "
-        "olarak değişmez. Sonradan eklenen operasyonel misafir satırları "
-        "SIRA alanında devam eder; satır ekleme/silme tablo düzenini veya ilk "
-        "rezervasyon kişi sayısını değiştirmez. Dinamik oda, kişi, tarih ve "
-        "satır verileri güncel kayıtlardan gösterilir. Bu kilit ekranın "
-        "sunumunu ve onaylanmış davranışını korur; veritabanı senkronizasyonunun "
-        "tamamlandığı anlamına gelmez.",
+        "Reservation.original_guest_count alanından gelir ve kesinlikle "
+        "değiştirilemez. Sonradan eklenen operasyonel misafir satırları SIRA "
+        "alanında devam eder. Satır ekleme/çıkarma sonrasında Rezervasyon > "
+        "Müşteri ve Folyo Detay ekranları aynı operasyonel satır sayısını "
+        "birlikte günceller; ekranlardan biri eski sayı ile kalamaz. İlk sayı "
+        "2 iken eklemede iki ekranda 3 satır, boş satır silmede iki ekranda "
+        "yeniden 2 satır görünür; tarihsel ilk rezervasyon sayısı daima 2 kalır. "
+        "Dinamik oda, kişi, tarih ve satır verileri güncel kayıtlardan gösterilir. "
+        "Bu kilit ekranın sunumunu ve doğrulanmış satır sayısı davranışını "
+        "korur; gerçek misafir profilinin kaydedilmesi ve oda planına bağlanması "
+        "ayrıca doğrulanmalıdır.",
     ),
     (
         "Gemini proje checklist başlık hizası",
@@ -142,7 +152,9 @@ LOCKED_UI_CHANGE_POLICY = (
     "M.ARAMA/M.SİL/REG.KART/ODA İPTAL sütun sırası ve işlem kontrolleri de "
     "kullanıcı açıkça izin vermedikçe değiştirilmez. 'İlk rezervasyon kişi "
     "sayısı' göstergesi Reservation.original_guest_count alanını yansıtır; "
-    "ek misafir satırları bu tarihsel değeri değiştiremez. "
+    "ek misafir satırları bu tarihsel değeri hiçbir koşulda değiştiremez. "
+    "Satır ekleme/çıkarma sonrasında Rezervasyon > Müşteri ve Folyo Detay "
+    "ekranlarının operasyonel satır sayısı birlikte güncellenir ve eşit kalır. "
     "Yeni özellikler mümkün olduğunca bu alanlardan bağımsız uygulanır. "
     "Kilitli alanlara dokunabilecek her değişiklikte ilgili regresyon kontrolleri "
     "yapılır. Mavi bilgi penceresinin metin içeriği bu korumanın dışındadır ve "
