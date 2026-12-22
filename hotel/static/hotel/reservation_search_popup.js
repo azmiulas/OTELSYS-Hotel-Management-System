@@ -20,7 +20,31 @@ const selectRow = (row) => {
   setLink(detail, row.dataset.detailUrl);
   setLink(edit, row.dataset.editUrl);
   setLink(checkin, row.dataset.checkinUrl);
+  syncDepartedActions(row);
 };
+const departedUndoForm = document.querySelector("[data-departed-undo-form]");
+const departedUndoButton = document.querySelector("[data-departed-undo]");
+const departedFolioLink = document.querySelector("[data-departed-folio]");
+const syncDepartedActions = (row) => {
+  if (!departedUndoForm || !departedUndoButton || !departedFolioLink) return;
+  const undoUrl = row?.dataset.undoUrl || "";
+  departedUndoForm.action = undoUrl;
+  departedUndoButton.disabled = !undoUrl;
+  const folioUrl = row?.dataset.folioUrl || "";
+  if (folioUrl) {
+    departedFolioLink.href = folioUrl;
+    departedFolioLink.removeAttribute("aria-disabled");
+  } else {
+    departedFolioLink.removeAttribute("href");
+    departedFolioLink.setAttribute("aria-disabled", "true");
+  }
+};
+if (departedUndoForm) {
+  departedUndoForm.addEventListener("click", event => event.stopPropagation());
+  departedUndoForm.addEventListener("submit", event => {
+    if (!departedUndoForm.action || !window.confirm("Checkout geri alınsın mı?")) event.preventDefault();
+  });
+}
 const openReservation = (row) => {
   if (row.dataset.editUrl) {
     window.parent.postMessage(
