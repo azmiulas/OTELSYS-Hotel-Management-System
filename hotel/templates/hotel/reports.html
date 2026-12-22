@@ -174,7 +174,7 @@
             <strong>Aston Hotel</strong><h2>Gelecekler Listesi</h2>
             <div><span><b>Tarih</b>{{ report_generated_at|date:"d.m.Y" }}</span><span><b>Saat</b>{{ report_generated_at|date:"H:i" }}</span><span><b>Kullanıcı</b>{{ request.user.get_username }}</span></div>
           </header>
-          <p class="aston-arrivals-range">Rapor Kısıt : {{ arrivals_date|date:"d.m.Y" }} - {{ arrivals_date|add:"1 day"|date:"d.m.Y" }}</p>
+          <p class="aston-arrivals-range">Rapor Kısıt : {{ arrivals_date|date:"d.m.Y" }} - {{ arrivals_end_date|date:"d.m.Y" }}</p>
           <div class="aston-arrivals-table-wrap"><table class="aston-arrivals-table">
             <thead><tr><th>Rezervasyon No</th><th>Oda No</th><th>Misafir</th><th>Acente</th><th>Checkin</th><th>Check Out</th><th>Açıklama</th></tr></thead>
             <tbody>{% for row in arrivals_rows %}<tr><td>{{ row.reservation_no }}</td><td>{{ row.room_no }}</td><td>{{ row.guest }}</td><td>{{ row.agency }}</td><td>{{ row.check_in|date:"d.m.Y" }}</td><td>{{ row.check_out|date:"d.m.Y" }}</td><td>{{ row.description }}</td></tr>{% empty %}<tr><td colspan="7" class="aston-arrivals-empty">Kayıt bulunamadı.</td></tr>{% endfor %}</tbody>
