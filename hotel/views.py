@@ -1857,7 +1857,9 @@ def reservation_search_popup(request):
     departure_form = None
     show_guests = False
     if tab == "arrivals":
-        initial = {"start": day, "end": day}
+        # On first opening, show the complete reservation register.
+        # Date-range filtering is opt-in by changing dates and pressing Göster.
+        initial = {"start": day, "end": day, "all_reservations": True}
         arrival_form = ArrivalSearchForm(
             request.GET if "start" in request.GET or "end" in request.GET else None,
             initial=initial,
@@ -1882,7 +1884,9 @@ def reservation_search_popup(request):
             else:
                 queryset = Reservation.objects.none()
         else:
-            queryset = Reservation.objects.filter(filters[tab])
+            # Default Gelecekler view is the full reservation register, not only
+            # arrivals scheduled for the current business date.
+            queryset = Reservation.objects.all()
         queryset = queryset.prefetch_related("nightly_rates")
         if show_guests:
             queryset = queryset.prefetch_related("guests")
