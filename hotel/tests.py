@@ -6974,8 +6974,8 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(page.status_code, 200)
         formset = page.context["formset"]
         self.assertEqual(len(formset.forms), 2)
-        self.assertEqual(formset.forms[0].initial["first_name"], "Kamil")
-        self.assertEqual(formset.forms[0].initial["last_name"], "Murtazaoglu")
+        self.assertEqual(formset.forms[0].initial["first_name"], "KAMIL")
+        self.assertEqual(formset.forms[0].initial["last_name"], "MURTAZAOGLU")
         self.assertFalse(formset.forms[1].initial.get("first_name"))
         self.assertFalse(formset.forms[1].initial.get("last_name"))
 
