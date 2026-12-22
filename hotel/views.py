@@ -1926,14 +1926,20 @@ def reservation_search_popup(request):
         if departed_form.is_bound:
             if departed_form.is_valid():
                 report_date = departed_form.cleaned_data["date"]
-                departed_filter = Q(status=Reservation.Status.CHECKED_OUT) & Q(checked_out_on__lte=report_date)
+                departed_filter = (
+                    Q(status=Reservation.Status.CHECKED_OUT, checked_out_on__lte=report_date)
+                    | Q(room_plans__status=Reservation.Status.CHECKED_OUT, room_plans__checked_out_on__lte=report_date)
+                )
                 queryset = Reservation.objects.filter(departed_filter).filter(
                     Q(room__isnull=False) | Q(room_plans__room__isnull=False)
                 ).distinct()
             else:
                 queryset = Reservation.objects.none()
         else:
-            departed_filter = Q(status=Reservation.Status.CHECKED_OUT) & Q(checked_out_on__lte=day)
+            departed_filter = (
+                Q(status=Reservation.Status.CHECKED_OUT, checked_out_on__lte=day)
+                | Q(room_plans__status=Reservation.Status.CHECKED_OUT, room_plans__checked_out_on__lte=day)
+            )
             queryset = Reservation.objects.filter(departed_filter).filter(
                 Q(room__isnull=False) | Q(room_plans__room__isnull=False)
             ).distinct()
