@@ -2688,3 +2688,96 @@ dialog.customer-checkout-confirm:not([open]) { display: none !important; }
 .folio-ledger-heading-actions { display:flex; align-items:center; gap:5px; }
 .folio-ledger-heading-actions a, .folio-ledger-heading-actions button { display:inline-flex; align-items:center; justify-content:center; min-width:58px; min-height:23px; padding:2px 8px; border:1px solid #8aa0bf; border-radius:5px; background:linear-gradient(#fff,#dce8f5); color:#174b87; font:bold 10px Arial,sans-serif; text-decoration:none; cursor:pointer; }
 .folio-ledger-heading-actions button:disabled { opacity:.5; cursor:not-allowed; }
+
+/* Folio: align room identity and guest-transfer controls to the right.
+   Keep the existing form actions and guest-selection behavior unchanged. */
+body.folio-view .folio-room-identity {
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: flex-end;
+  margin-left: auto;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #cbdced;
+  border-radius: 10px;
+  background: linear-gradient(110deg, #f7fbff 0%, #eaf3fc 100%);
+  box-shadow: 0 2px 7px rgba(35, 70, 105, .07);
+}
+body.folio-view .folio-guests-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border-bottom: 1px solid #d7e4f0;
+  background: #eaf3fc;
+}
+body.folio-view .folio-guest-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+  margin-left: auto;
+}
+body.folio-view .folio-guest-heading-actions .folio-guest-transfer-inline {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+body.folio-view .folio-guest-heading-actions select {
+  min-width: 120px;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 1px solid #c6d7e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #29445f;
+  font: 600 12px/1.2 "Segoe UI", Arial, sans-serif;
+}
+body.folio-view .folio-guest-heading-actions button,
+body.folio-view .folio-guest-heading-actions a.folio-guest-heading-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: 0 11px;
+  border: 1px solid #b9cee3;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #fff, #f2f7fc);
+  color: #245f94;
+  font: 700 12px/1.2 "Segoe UI", Arial, sans-serif;
+  text-decoration: none;
+  box-shadow: 0 1px 3px rgba(31, 66, 99, .08);
+  cursor: pointer;
+}
+body.folio-view .folio-guest-heading-actions .folio-guest-add-button,
+body.folio-view .folio-guest-heading-actions .folio-guest-checkout-button {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+  font-size: 21px;
+  line-height: 1;
+}
+body.folio-view .folio-guest-heading-actions .folio-guest-checkout-button {
+  color: #b42332;
+  border-color: #e3c5c9;
+}
+body.folio-view .folio-guest-heading-actions button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+body.folio-view .folio-guest-heading-actions button:focus-visible,
+body.folio-view .folio-guest-heading-actions a:focus-visible,
+body.folio-view .folio-guest-heading-actions select:focus-visible,
+body.folio-view .folio-room-identity-transfer:focus-visible {
+  outline: 2px solid #2875bd;
+  outline-offset: 2px;
+}
