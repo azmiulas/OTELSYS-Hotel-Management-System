@@ -87,6 +87,24 @@ LOCKED_PROJECT_ITEMS = (
         "Gelecekler ve oda kartı gösterimi regresyon testleriyle korunur.",
     ),
     (
+        "Çok odalı rezervasyonda misafir detay ekranına erişim",
+        "Rezervasyon oda planına bağlı misafir detay bağlantısı oda planı kimliğini "
+        "ve misafir satırı numarasını taşır. Oda planındaki ilk planlanan kişi "
+        "sayısı, ek misafir satırının müşteri kartını açmasını engellemez. "
+        "İkinci misafir satırının Müşteri Bilgi ekranını açması doğrulanmıştır. "
+        "Bu kilit yalnızca doğru oda planı üzerinden müşteri detay ekranına "
+        "erişimi kapsar; kaydetme sonrası veritabanı kalıcılığı ve Rezervasyon/Folyo "
+        "Detay senkronizasyonu henüz tamamlanmış kabul edilmez.",
+    ),
+    (
+        "Misafir sayısı ve geçmiş kayıt ayrımı",
+        "Rezervasyondaki ilk rezerve edilen kişi sayısı tarihsel değer olarak "
+        "korunur. Sonradan eklenen misafir satırları bu ilk sayıyı değiştirmez. "
+        "Folyo Detay operasyonel misafir satırlarını gösterir; çıkış yapmış "
+        "dolu misafir satırları Rezervasyon ekranında geçmiş kaydı olarak kırmızı "
+        "gösterilir, boş satırlar tamamlanmış misafir gibi işaretlenmez.",
+    ),
+    (
         "Gemini proje checklist başlık hizası",
         "OTELSYS PROJE CHECKLIST başlığı, ekranın veya sohbet panelinin değil, "
         "Gemini yanıt baloncuğunun kendi kullanılabilir iç genişliğine göre "
@@ -109,6 +127,19 @@ LOCKED_UI_CHANGE_POLICY = (
     "kullanıcı isteğiyle güncellenebilir. Gemini PROJE CHECKLIST başlığı "
     "daima yanıt baloncuğunun iç genişliğine göre ortalı; maddeler, açıklamalar "
     "ve ayırıcılar soldan hizalı tutulur."
+)
+
+
+OPEN_PROJECT_ITEMS = (
+    (
+        "Misafir kaydı ve ekranlar arası senkronizasyon — AÇIK",
+        "Müşteri Bilgi ekranında Kaydet işleminden sonra kaydın doğru Reservation, "
+        "ReservationRoomPlan ve misafir satırına kalıcı bağlanması; Rezervasyon ve "
+        "Folyo Detay ekranlarında aynı misafirin doğru oda altında görünmesi; "
+        "ekleme, boş satır silme, check-in ve check-out akışlarının birlikte "
+        "doğrulanması bekleniyor. Bu iş tamamlanmadan misafir senkronizasyonu "
+        "kilitli/tamamlandı olarak raporlanamaz.",
+    ),
 )
 
 
@@ -153,6 +184,12 @@ def project_status_reply():
             "────────────────────────",
             "",
         ))
+    lines.extend((
+        "DEVAM EDEN / HENÜZ KİLİTLENMEYEN İŞLER",
+        "",
+    ))
+    for title, detail in OPEN_PROJECT_ITEMS:
+        lines.extend((f"⏳ {title}", detail, ""))
     lines.extend((
         "Kilitli alanlar için geliştirme standardı",
         LOCKED_UI_CHANGE_POLICY,
