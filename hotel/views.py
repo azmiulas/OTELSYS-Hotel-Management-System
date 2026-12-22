@@ -8639,15 +8639,20 @@ def customer_identity_lookup(request):
             guest_query = guest_query.order_by("-created_at", "-pk")
 
         records = {}
+        enriched_customer_ids = set()
         for customer in customer_query[:60]:
             records[f"customer:{customer.pk}"] = display_record(customer)
         for guest in guest_query[:100]:
             customer = guest.customer
             record = display_record(customer, guest)
             key = f"customer:{customer.pk}" if customer else f"guest:{guest.pk}"
-            # Keep one item per master customer. The most recent matching
-            # Guest snapshot enriches, but never duplicates, that customer.
-            if key not in records:
+            # Guest history is newest-first. Enrich each linked profile once
+            # from its latest matching stay, without adding duplicate rows.
+            if customer and key in records:
+                if customer.pk not in enriched_customer_ids:
+                    records[key] = record
+                    enriched_customer_ids.add(customer.pk)
+            elif key not in records:
                 records[key] = record
         results = list(records.values())
         results.sort(key=lambda item: (item["name"].casefold(), str(item["customer_id"])))
