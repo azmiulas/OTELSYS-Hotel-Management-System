@@ -19,6 +19,8 @@ const iso2ForSearch=code=>aliases[code]||Object.keys(iso3ByIso2Upper).find(key=>
 const englishRegion=new Intl.DisplayNames(["en"],{type:"region"});
 const countryEnglishName=o=>{const code=String(o.value||"").trim().toUpperCase();if(code==="TC"||code==="TR")return "Türkiye";const iso2=iso2ForSearch(code);return /^[A-Z]{2}$/.test(iso2)?englishRegion.of(iso2):o.textContent.trim();};
 const codeSearch=o=>{const code=String(o.value||"").trim().toUpperCase();const iso2=iso2ForSearch(code);return [code,iso2,iso3ByIso2Upper[iso2]||"",...Object.keys(aliases).filter(alias=>aliases[alias]===iso2)].join(" ");};
+const activeIso3=o=>{const code=String(o.value||"").trim().toUpperCase();const iso2=iso2ForSearch(code);return iso3ByIso2Upper[iso2]||"";};
+const searchAliases=o=>{const code=String(o.value||"").trim().toUpperCase();const iso2=iso2ForSearch(code);return [countryEnglishName(o),code,iso2,activeIso3(o),...Object.keys(aliases).filter(alias=>aliases[alias]===iso2)];};
 let active=-1,shown=[];
 const selected=()=>select.selectedOptions[0];
 const setDisplay=()=>{const o=selected();input.value=o&&o.value?countryEnglishName(o):"";};
