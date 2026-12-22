@@ -387,7 +387,9 @@
           for (let offset = 0; offset < nights; offset += 1) {
             const serviceDate = new Date(stay.start + offset * 86400000).toISOString().slice(0, 10);
             const rate = rates[serviceDate];
-            const raw = rate ? rate.amount : dailyEnabled ? null : stay.price;
+            // A saved nightly override wins. When no override exists,
+            // use the room-plan nightly price as the default for that date.
+            const raw = rate ? rate.amount : stay.price;
             const amount = raw === null || raw === "" ? NaN : Number(raw);
             const rateCurrency = rate?.currency || stay.currency;
             const valid = !stay.draft?.invalid && Number.isFinite(amount) && amount >= 0 && rateCurrency;
