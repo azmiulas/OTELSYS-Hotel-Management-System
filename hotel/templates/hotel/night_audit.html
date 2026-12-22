@@ -66,10 +66,14 @@
     <button type="button" class="audit-tool-button" data-audit-action="mark_no_show" disabled>{% translate "Ödemeli no-show yap" %}</button>
   </div>
   <section class="audit-desktop-summary" aria-label="{% translate 'Gün sonu özeti' %}">
-    <div class="audit-summary-card audit-summary-primary" data-audit-tab="missing" role="button" tabindex="0"><span>{% translate "Gelmeyenler" %}</span><strong>{{ missing_rows|length }}</strong></div>
-    <div class="audit-summary-card" data-audit-tab="departures" role="button" tabindex="0"><span>{% translate "Checkout Olacaklar" %}</span><strong>{{ departure_rows|length }}</strong></div>
-    <div class="audit-summary-card audit-summary-warning" data-audit-tab="problems" role="button" tabindex="0"><span>{% translate "Sorunlu Folyolar" %}</span><strong>{{ problem_count }}</strong></div>
-    <div class="audit-summary-card"><span>{% translate "Kontrol Edilen" %}</span><strong>{% if not snapshot.missing and not snapshot.departures and not snapshot.problems %}<em>✓ {% translate "Tamam" %}</em>{% else %}—{% endif %}</strong></div>
+    <h2 class="audit-summary-heading">▥ {% translate "Özet Bilgi" %}</h2>
+    <div class="audit-summary-rows">
+      <div class="audit-summary-row"><span>▣ {% translate "Tarih" %}</span><strong>{{ day.date|date:"j F Y" }}</strong></div>
+      <div class="audit-summary-row" data-audit-tab="missing" role="button" tabindex="0"><span>♙ {% translate "Gelmeyenler" %}</span><strong>{{ missing_rows|length }}</strong></div>
+      <div class="audit-summary-row" data-audit-tab="departures" role="button" tabindex="0"><span>⇥ {% translate "Bugünkü Çıkış (Check-out)" %}</span><strong>{{ departure_rows|length }}</strong></div>
+      <div class="audit-summary-row" data-audit-tab="problems" role="button" tabindex="0"><span>▤ {% translate "Sorunlu Kayıtlar" %}</span><strong>{{ problem_count }}</strong></div>
+      <div class="audit-summary-row"><span>✓ {% translate "Basılacak Fiyat" %}</span><strong>{{ snapshot.postings|length }}</strong></div>
+    </div>
   </section>
   <form method="post" id="audit-selected-action" hidden>
     {% csrf_token %}
@@ -78,11 +82,11 @@
   </form>
   <div class="audit-work-area">
     <nav class="audit-categories" aria-label="{% translate 'Gün sonu kategorileri' %}">
-      <button type="button" data-audit-tab="missing" aria-selected="true"><span class="audit-check-label">{% translate "Gelmeyenler" %}</span><span class="audit-check-value">{{ missing_rows|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
-      <button type="button" data-audit-tab="departures" aria-selected="false"><span class="audit-check-label">{% translate "Checkout Olacaklar" %}</span><span class="audit-check-value">{{ departure_rows|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
-      <button type="button" data-audit-tab="problems" aria-selected="false"><span class="audit-check-label">{% translate "Sorunlu Folyolar" %}</span><span class="audit-check-value">{{ problem_count }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
-      <button type="button" data-audit-tab="rates" aria-selected="false"><span class="audit-check-label">{% translate "Basılacak Fiyatlar" %}</span><span class="audit-check-value">{{ snapshot.postings|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
-      <button type="button" data-audit-tab="printed" aria-selected="false"><span class="audit-check-label">{% translate "Basılmış Fiyat" %}</span><span class="audit-check-value">{{ printed_rows|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
+      <button type="button" data-audit-tab="missing" aria-selected="true"><span class="audit-check-icon" aria-hidden="true"></span><span class="audit-check-copy"><span class="audit-check-label">{% translate "Gelmeyenler" %}</span><small>Bugün giriş yapması gereken, gelmeyen rezervasyonlar.</small></span><span class="audit-check-value">{{ missing_rows|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
+      <button type="button" data-audit-tab="departures" aria-selected="false"><span class="audit-check-icon" aria-hidden="true"></span><span class="audit-check-copy"><span class="audit-check-label">{% translate "Checkout Olacaklar" %}</span><small>Bugün çıkışı planlanan rezervasyonlar.</small></span><span class="audit-check-value">{{ departure_rows|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
+      <button type="button" data-audit-tab="problems" aria-selected="false"><span class="audit-check-icon" aria-hidden="true"></span><span class="audit-check-copy"><span class="audit-check-label">{% translate "Sorunlu Folyolar" %}</span><small>Açık bakiyesi veya eksik bilgisi bulunan kayıtlar.</small></span><span class="audit-check-value">{{ problem_count }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
+      <button type="button" data-audit-tab="rates" aria-selected="false"><span class="audit-check-icon" aria-hidden="true"></span><span class="audit-check-copy"><span class="audit-check-label">{% translate "Basılacak Fiyatlar" %}</span><small>Gün sonu folyo kayıtlarına işlenecek konaklama fiyatları.</small></span><span class="audit-check-value">{{ snapshot.postings|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
+      <button type="button" data-audit-tab="printed" aria-selected="false"><span class="audit-check-icon" aria-hidden="true"></span><span class="audit-check-copy"><span class="audit-check-label">{% translate "Basılmış Fiyat" %}</span><small>Daha önce gün sonuna işlenmiş fiyat kayıtları.</small></span><span class="audit-check-value">{{ printed_rows|length }}<b class="audit-checkmark" aria-hidden="true">✓</b></span></button>
     </nav>
     <div class="audit-grid-area">
       <section data-audit-panel="missing">
