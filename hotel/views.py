@@ -9035,13 +9035,13 @@ def cancel_room_check_in(request, pk):
                         room.housekeeping_updated_at = timezone.now()
                         room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
                     _sync_reservation_status(reservation, plans, day)
-            else:
-                reservation.status = Reservation.Status.RESERVED
-                reservation.checked_in_on = None
-                reservation.checked_out_at = None
-                reservation.checked_out_on = None
-                reservation.save(update_fields=["status", "checked_in_on", "checked_out_at", "checked_out_on"])
-            messages.success(request, _("Oda check-in işlemi iptal edildi; oda rezervasyon durumuna döndü."))
+                else:
+                    reservation.status = Reservation.Status.RESERVED
+                    reservation.checked_in_on = None
+                    reservation.checked_out_at = None
+                    reservation.checked_out_on = None
+                    reservation.save(update_fields=["status", "checked_in_on", "checked_out_at", "checked_out_on"])
+                messages.success(request, _("Oda check-in işlemi iptal edildi; oda rezervasyon durumuna döndü."))
     if request.POST.get("return_to") == "rooms":
         return redirect("rooms")
     return redirect("room_folio", pk=pk)
