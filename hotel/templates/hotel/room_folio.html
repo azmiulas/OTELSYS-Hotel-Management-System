@@ -82,7 +82,8 @@
       <summary><span>▣</span> Checkout</summary>
       <div class="folio-menu-options">
         <a href="{% url 'check_out' reservation.pk %}">{% translate "Oda Checkout" %}</a>
-          </div>
+        <form method="post" action="{% url 'room_folio' reservation.pk %}" class="folio-customer-checkout-form" data-customer-checkout-form>{% csrf_token %}<input type="hidden" name="action" value="customer_checkout"><input type="hidden" name="guest_id" value=""><button type="submit" data-customer-checkout disabled>{% translate "Müşteri Checkout" %}</button></form>
+      </div>
     </details>
     {% elif reservation.status == "Rezervasyon" and reservation.has_all_rooms_assigned %}<a href="{% url 'check_out' reservation.pk %}"><span>▣</span> Checkout</a>{% elif reservation.status == "Rezervasyon" %}<a target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}"><span>▣</span> {% translate "Odaları ata" %}</a>{% else %}<button type="button" disabled>{% translate "▣ Checkout" %}</button>{% endif %}
     <details class="folio-menu">
@@ -109,7 +110,7 @@
     {% elif not selected_plan and not scope_active and not check_in_cancel_error %}
     <form class="folio-checkin-cancel-form" method="post" action="{% url 'cancel_room_check_in' reservation.pk %}">{% csrf_token %}<button class="folio-checkin-cancel" type="submit"><span>■</span> {% translate "Checkin İptal" %}</button></form>
     {% else %}<button class="folio-checkin-cancel" type="button" disabled title="{{ check_in_cancel_error|default:'Check-in iptali yalnızca bugün giriş yapılmış odalarda kullanılabilir.' }}"><span>■</span> {% translate "Checkin İptal" %}</button>{% endif %}
-    <form method="post" action="{% url 'room_folio' reservation.pk %}" class="folio-customer-checkout-form" data-customer-checkout-form>{% csrf_token %}<input type="hidden" name="action" value="customer_checkout"><input type="hidden" name="guest_id" value=""><button type="submit" data-customer-checkout disabled>{% translate "Müşteri Checkout" %}</button></form>
+    
     <dialog class="customer-checkout-confirm" data-customer-checkout-confirm aria-labelledby="customer-checkout-confirm-title"><h2 id="customer-checkout-confirm-title">{% translate "Onay Ekranı" %}</h2><p><strong data-customer-checkout-name></strong> {% translate "isimli müşteri Check-Out edilecektir. Onaylıyor musunuz?" %}</p><div class="customer-checkout-confirm-actions"><button type="button" data-customer-checkout-no>{% translate "Hayır" %}</button><button type="button" data-customer-checkout-yes>{% translate "Evet" %}</button></div></dialog>
     <details class="folio-menu">
       <summary><span>♙</span> {% translate "Misafir" %}</summary>
