@@ -1882,3 +1882,34 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
     color: #fff;
   }
 }
+
+/* Mobile filter panel: give it comfortable width and stop squeezing its rows vertically. */
+@media (max-width: 760px) {
+  .room-filters {
+    width: min(310px, calc(100vw - 28px));
+    top: max(76px, 10dvh);
+    bottom: 10px;
+    padding: 13px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .room-filter-list {
+    flex: 0 0 auto;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(29px, auto);
+    gap: 5px;
+    overflow: visible;
+  }
+  .room-filter-list button {
+    min-height: 29px;
+    height: auto;
+    padding: 5px 9px;
+    line-height: 1.15;
+  }
+  .room-filter-actions {
+    flex: 0 0 auto;
+    margin-top: 11px;
+    padding-bottom: 1px;
+  }
+}
