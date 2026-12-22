@@ -7864,8 +7864,13 @@ class MultiRoomIndependentCheckInTests(TestCase):
         self.assertIn(f'data-room-status="Rezervasyon" data-position="{self.plan_205.position}"', html)
         checked_in_row = html.split(f'data-room-status="Check-in" data-position="{self.plan_204.position}"', 1)[1].split("</tr>", 1)[0]
         reserved_row = html.split(f'data-room-status="Rezervasyon" data-position="{self.plan_205.position}"', 1)[1].split("</tr>", 1)[0]
-        self.assertIn('name="check_out"', checked_in_row)
-        self.assertRegex(checked_in_row, r'name="board"[^>]*disabled')
+        # Checked-in room rows keep the six operational commercial/stay fields editable.
+        for field in ("check_out", "board", "room_price", "room_currency", "credit_type", "payment_type"):
+            self.assertRegex(checked_in_row, rf'name="{field}"[^>]*>')
+            self.assertNotRegex(checked_in_row, rf'name="{field}"[^>]*disabled')
+        # Unrelated permissions remain unchanged: check-in date and guest count stay locked.
+        self.assertRegex(checked_in_row, r'name="check_in"[^>]*disabled')
+        self.assertRegex(checked_in_row, r'name="room_guest_count"[^>]*disabled')
         self.assertRegex(reserved_row, r'name="board"[^>]*>')
         self.assertNotRegex(reserved_row, r'name="board"[^>]*disabled')
 
