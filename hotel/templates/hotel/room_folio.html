@@ -81,7 +81,7 @@
     <details class="folio-menu">
       <summary><span>⇄</span> Transfer</summary>
       <div class="folio-menu-options">
-        {% if reservation.status == "Check-in" and selected_plan and selected_plan.room_id %}<a href="{% url 'room_transfer' reservation.pk %}?source_room={{ selected_plan.room_id }}"><span>⇄</span> {% translate "Oda Transfer" %}</a>{% elif reservation.status == "Check-in" and reservation.room_id %}<a href="{% url 'room_transfer' reservation.pk %}?source_room={{ reservation.room_id }}"><span>⇄</span> {% translate "Oda Transfer" %}</a>{% else %}<button type="button" disabled title="{% translate 'Check-in yapılmış oda seçilmelidir' %}">{% translate "Oda Transfer" %}</button>{% endif %}
+        
         <a data-guest-transfer data-base-url="{% url 'room_transfer' reservation.pk %}" href="{% url 'room_transfer' reservation.pk %}" title="Misafir seçip transferi başlatın">{% translate "Kişi Transfer" %}</a>
       </div>
     </details>
@@ -135,7 +135,7 @@
     <aside id="folio-reservation-mobile" class="folio-details" data-section-title="Rezervasyon Bilgileri" aria-label="{% translate 'Rezervasyon bilgileri' %}">
       <form id="folio-save-form" method="post" action="{% url 'save_folio' reservation.pk %}{% if modal %}?modal=1{% endif %}">{% csrf_token %}
       {% if folio_form %}<input type="hidden" name="{{ folio_form.room.html_name }}" value="{{ reservation.room_id|default_if_none:'' }}">{% endif %}
-      {% if selected_room or reservation.room_count == 1 and reservation.room %}<div class="folio-room-identity" aria-label="{% translate 'Oda numarası' %}"><span class="folio-room-identity-icon" aria-hidden="true">▣</span><span class="folio-room-identity-label">{% translate "ODA" %}</span><strong>{% if selected_room %}{{ selected_room.number }}{% else %}{{ reservation.room.number }}{% endif %}</strong><span class="folio-room-identity-separator"></span><span class="folio-room-identity-reservation">{% translate "Rez. No" %}<b>{{ reservation.reservation_id }}</b></span></div>{% endif %}
+      {% if selected_room or reservation.room_count == 1 and reservation.room %}<div class="folio-room-identity" aria-label="{% translate 'Oda numarası' %}"><span class="folio-room-identity-icon" aria-hidden="true">▣</span><span class="folio-room-identity-label">{% translate "ODA" %}</span><strong>{% if selected_room %}{{ selected_room.number }}{% else %}{{ reservation.room.number }}{% endif %}</strong><span class="folio-room-identity-separator"></span><span class="folio-room-identity-reservation">{% translate "Rez. No" %}<b>{{ reservation.reservation_id }}</b></span>{% if reservation.status == "Check-in" and selected_room or reservation.status == "Check-in" and reservation.room %}<a class="folio-room-identity-transfer" href="{% url 'room_transfer' reservation.pk %}?source_room={% if selected_room %}{{ selected_room.pk }}{% else %}{{ reservation.room_id }}{% endif %}" aria-label="{% translate 'Oda Transfer' %}" title="{% translate 'Oda Transfer' %}">⇄</a>{% endif %}</div>{% endif %}
       <div class="folio-detail-grid">
         <div class="folio-field"><b>{% translate "Rez NO" %}</b><span title="{{ reservation.reservation_id }}">{{ reservation.reservation_id }}</span></div>
         <div class="folio-field folio-search-field"><b>{% translate "Folyo Arama" %}</b>
