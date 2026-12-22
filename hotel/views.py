@@ -831,6 +831,7 @@ def room_folio(request, pk=None, room_plan_id=None):
         "has_prepayment": bool(payments), "guest_rows": guest_rows,
         "guest_record_count": len(saved_guests),
         "transfer_targets": Reservation.objects.filter(status=Reservation.Status.CHECKED_IN, room__isnull=False).exclude(pk=reservation.pk).select_related("room").order_by("room__number"),
+        "transfer_rooms": Room.objects.order_by("number"),
         "guest_page": Paginator(saved_guests, 3).get_page(request.GET.get("guests")),
         "movement_page": Paginator(movements, 13).get_page(request.GET.get("movements")),
         "payment_total": sum((p.total_try for p in payments), Decimal("0")),
