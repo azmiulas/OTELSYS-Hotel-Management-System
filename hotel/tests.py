@@ -4248,6 +4248,63 @@ class ReservationWorkflowTests(TestCase):
         url = reverse("room_posting_select")
         self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
 
+    def test_room_folio_manual_posting_can_be_cancelled(self):
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            checked_in_on=self.business_date,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=2),
+        )
+        posting = ManualPosting.objects.create(
+            reservation=reservation,
+            room_plan=reservation.room_plans.get(),
+            business_date=self.business_date,
+            created_by=self.user,
+            document_number="POST-CANCEL-1",
+            account=ManualPosting.Account.BREAKFAST,
+            currency="TRY",
+            amount=Decimal("250.00"),
+            exchange_rate=Decimal("1"),
+            discount_percent=Decimal("0"),
+            total_currency=Decimal("250.00"),
+            total_try=Decimal("250.00"),
+            description="Yanlış posting",
+        )
+
+        response = self.client.post(
+            reverse("cancel_folio_movement", args=[reservation.pk]),
+            {
+                "movement_type": "manual",
+                "movement_id": str(posting.pk),
+                "reason": "wrong_amount",
+                "room_plan": str(posting.room_plan_id),
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            f"{reverse('room_folio', args=[reservation.pk])}?room_plan={posting.room_plan_id}",
+        )
+        self.assertFalse(ManualPosting.objects.filter(pk=posting.pk).exists())
+        self.assertContains(
+            self.client.get(
+                reverse("room_folio", args=[reservation.pk]),
+                {"room_plan": posting.room_plan_id},
+            ),
+            "Henüz folyo hareketi yok.",
+        )
+
+    def test_manual_posting_to_room_account_shows_confirmation_warning(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+
+        response = self.client.get(reverse("room_posting", args=[reservation.pk]))
+
+        self.assertContains(response, 'data-room-account-code="001"')
+        self.assertContains(
+            response,
+            'data-room-account-warning="Odalar hesabına manuel posting önerilmez. Devam etmek istediğinize emin misiniz?"',
+        )
+
     def test_manual_posting_saves_discounted_charge_and_updates_folio_and_search(self):
         reservation = self.create_reservation(
             status=Reservation.Status.CHECKED_IN, checked_in_on=self.business_date,
