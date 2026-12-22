@@ -2512,3 +2512,19 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
 /* Completed individual guest stays remain visible as inactive history. */
 .guest-checked-out { color: #b42318 !important; background: #fff1f0 !important; opacity: .78; }
 .guest-checked-out input, .guest-checked-out button, .guest-checked-out a { pointer-events: none; }
+
+/* Individual guest checkout confirmation. */
+.customer-checkout-confirm {
+  width: min(440px, calc(100vw - 32px));
+  border: 1px solid #b7c6d8;
+  border-radius: 10px;
+  padding: 22px;
+  color: #18324d;
+  box-shadow: 0 18px 48px rgba(18, 38, 63, .28);
+}
+.customer-checkout-confirm::backdrop { background: rgba(20, 35, 55, .42); }
+.customer-checkout-confirm h2 { margin: 0 0 14px; font-size: 17px; }
+.customer-checkout-confirm p { margin: 0 0 22px; line-height: 1.5; }
+.customer-checkout-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.customer-checkout-confirm-actions button { min-width: 82px; padding: 8px 16px; border: 1px solid #aebdce; border-radius: 6px; background: #f5f8fc; color: #18324d; font-weight: 700; cursor: pointer; }
+.customer-checkout-confirm-actions [data-customer-checkout-yes] { background: #dcefe2; border-color: #83b895; color: #155b2c; }
