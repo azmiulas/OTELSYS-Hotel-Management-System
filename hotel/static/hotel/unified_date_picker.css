@@ -43,3 +43,68 @@ input[type="date"]::-webkit-calendar-picker-indicator{display:none!important;opa
 .otelsys-date-input-wrap input[type="date"].otelsys-date-source,
 .otelsys-date-input-wrap input[type="date"] { display:none!important; }
 .otelsys-date-input-wrap > input.otelsys-date-display[readonly]:not(:disabled) { background:#fff!important; color:inherit!important; cursor:pointer!important; }
+
+
+/* Compact OTELSYS calendar: tighter cells, no oversized "field rows". */
+.otelsys-date-picker {
+  width: 264px !important;
+  padding: 9px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
+}
+.otelsys-date-picker-heading {
+  gap: 6px !important;
+  margin-bottom: 6px !important;
+}
+.otelsys-date-picker-heading > button {
+  width: 27px !important;
+  height: 27px !important;
+  font-size: 18px !important;
+}
+.otelsys-date-picker-title button {
+  padding: 4px 6px !important;
+  font-size: 12px !important;
+}
+.otelsys-date-grid {
+  gap: 2px !important;
+}
+.otelsys-date-weekday {
+  height: 23px !important;
+  font-size: 10px !important;
+}
+.otelsys-date-empty {
+  height: 27px !important;
+}
+.otelsys-date-day {
+  height: 27px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border-radius: 5px !important;
+  font-size: 11px !important;
+  line-height: 27px !important;
+}
+.otelsys-date-month-grid,
+.otelsys-date-year-grid {
+  gap: 5px !important;
+  padding: 5px 0 8px !important;
+}
+.otelsys-date-month-grid button,
+.otelsys-date-year-grid button {
+  min-height: 32px !important;
+  padding: 4px !important;
+  font-size: 11px !important;
+}
+.otelsys-date-picker-footer {
+  gap: 6px !important;
+  padding-top: 7px !important;
+  margin-top: 7px !important;
+}
+.otelsys-date-picker-footer button {
+  padding: 5px 7px !important;
+  font-size: 10px !important;
+}
+@media (max-width: 420px) {
+  .otelsys-date-picker {
+    width: min(264px, calc(100vw - 16px)) !important;
+  }
+}
