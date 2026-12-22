@@ -2678,3 +2678,7 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
     white-space: nowrap !important;
   }
 }
+
+
+/* Confirmation stays completely absent until the guest checkout action explicitly opens it. */
+dialog.customer-checkout-confirm:not([open]) { display: none !important; }
