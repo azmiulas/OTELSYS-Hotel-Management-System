@@ -7239,6 +7239,14 @@ def room_folio(request, pk):
         "has_prepayment": bool(payments),
         "guest_rows": guest_rows,
         "guest_record_count": len(saved_guests),
+        "transfer_targets": (
+            Reservation.objects.filter(
+                status=Reservation.Status.CHECKED_IN,
+                room__isnull=False,
+            ).exclude(pk=reservation.pk).select_related("room").order_by("room__number", "pk")
+            if reservation.status == Reservation.Status.CHECKED_IN and not scope_active and not master_folio_selected and not shared_folio
+            else Reservation.objects.none()
+        ),
         "guest_page": Paginator(saved_guests, max(len(saved_guests), 1)).get_page(1),
         "movement_page": Paginator(movements, max(len(movements), 1)).get_page(1),
         "payment_total": sum((payment.total_try for payment in payments), Decimal("0")),
