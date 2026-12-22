@@ -2,7 +2,7 @@
 {% load static i18n l10n %}
 {% block title %}{% translate "Gün Sonu" %} · OTELSYS{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'hotel/night_audit.css' %}?v=20261222-reference-dashboard-v2">
+<link rel="stylesheet" href="{% static 'hotel/night_audit.css' %}?v=20261223-pricing-reference-v1">
 <script src="{% static 'hotel/night_audit.js' %}" defer></script>
 {% endblock %}
 {% block content %}
@@ -10,9 +10,60 @@
   <header class="audit-date-bar"><strong>{{ day.date|date:"j F Y l" }}</strong></header>
   <div class="audit-toolbar" role="toolbar" aria-label="{% translate 'Gün sonu işlemleri' %}">
     {% if stage == "review" %}
-    <button class="audit-tool-button audit-tool-primary" type="submit" form="audit-review-form">{% translate "Gün Sonunu Tamamla" %}</button>
-    <a class="audit-tool-button" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
-    {% else %}
+  <div class="audit-reference-workspace" data-audit-reference>
+    <nav class="audit-reference-checklist" aria-label="{% translate 'Gün sonu kontrol listesi' %}">
+      <button type="button" class="is-active" aria-current="step"><span>{% translate "Gelmeyenler" %}</span><b>{{ missing_rows|length }}</b></button>
+      <button type="button"><span>{% translate "Checkout Olacaklar" %}</span><b>{{ departure_rows|length }}</b></button>
+      <button type="button"><span>{% translate "Sorunlu Folyolar" %}</span><b>{{ problem_count }}</b></button>
+      <button type="button" class="is-active"><span>{% translate "Basılacak Fiyatlar" %}</span><b>{{ snapshot.postings|length }}</b></button>
+      <button type="button"><span>{% translate "Basılmış Fiyat" %}</span><b>{{ printed_rows|length }}</b></button>
+    </nav>
+    <section class="audit-reference-price-area" aria-label="{% translate 'Oda fiyatları kontrol tablosu' %}">
+      <div class="audit-reference-table-toolbar">
+        <strong>{% translate "Oda Fiyatları Kontrolü" %}</strong>
+        <label><input type="checkbox" disabled> {% translate "Breakdown göster" %}</label>
+      </div>
+      <div class="audit-table-scroll audit-reference-scroll">
+        <form method="post" id="audit-review-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="complete">
+          <input type="hidden" name="signature" value="{{ signature }}">
+          <table class="audit-grid audit-reference-grid" data-audit-spreadsheet>
+            <colgroup>
+              <col style="width:95px"><col style="width:185px"><col style="width:145px"><col style="width:80px"><col style="width:105px"><col style="width:75px"><col style="width:95px"><col style="width:250px"><col style="width:330px"><col style="width:120px">
+            </colgroup>
+            <thead><tr>
+              <th>{% translate "Oda" %}</th><th>{% translate "Posting Folyo" %}</th><th>{% translate "Oda Folyo" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "D. Tutar" %}</th><th>{% translate "Kur" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Belge No" %}</th>
+            </tr></thead>
+            <tbody>
+            {% for row in review_rows %}
+            <tr data-audit-reservation="{{ row.reservation.pk }}">
+              <td>{% if row.plan and row.room_plans %}{% for room_plan in row.room_plans %}{{ room_plan.room.number }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{{ row.reservation.assigned_room_numbers }}{% endif %}</td>
+              <td></td>
+              <td>{{ row.reservation.reservation_id }}{% if row.plan %}-{{ row.plan.position|stringformat:"02d" }}{% endif %}</td>
+              <td>{{ row.currency }}</td>
+              <td><input type="number" data-audit-price data-rate="{{ row.rate|unlocalize }}" data-room-count="{{ row.room_count }}" name="price_{{ row.reservation.pk }}_{% if row.plan %}{{ row.plan.pk }}{% else %}0{% endif %}" min="0.01" step="0.01" required value="{{ row.amount|unlocalize }}"></td>
+              <td>{{ row.rate|floatformat:5 }}</td>
+              <td data-audit-total>{{ row.total|floatformat:2 }}</td>
+              <td>{% translate "Konaklama Bedeli / Accommodation" %}</td>
+              <td>{% if row.plan %}{{ row.plan.room_type }} · {% endif %}{{ row.reservation.guest_name }}</td>
+              <td>{% if row.room_plans %}{% for room_plan in row.room_plans %}{{ room_plan.room.number }}{% if not forloop.last %}-{% endif %}{% endfor %}{% else %}{{ row.reservation.assigned_room_numbers }}{% endif %}-{{ forloop.counter|stringformat:"02d" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="10" class="audit-empty">{% translate "Bu gün için oda ücreti işlenecek konaklama yok." %}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </form>
+      </div>
+      <div class="audit-reference-footer">
+        <span data-audit-grand-total>{{ snapshot.postings|length }} {% translate "fiyat satırı" %}</span>
+        <button class="audit-tool-button audit-tool-primary" type="submit" form="audit-review-form">{% translate "Gün Sonunu Tamamla" %}</button>
+        <a class="audit-tool-button" href="{% url 'rooms' %}">{% translate "Kapat" %}</a>
+      </div>
+    </section>
+  </div>
+  {% else %}
     <div class="audit-metric-strip" aria-label="{% translate 'Gün sonu göstergeleri' %}">
       <div class="audit-metric-card audit-metric-missing"><span class="audit-metric-icon" aria-hidden="true">♙</span><span class="audit-metric-copy"><small>{% translate "Gelmeyenler" %}</small><strong>{{ missing_rows|length }}</strong></span></div>
       <div class="audit-metric-card audit-metric-departures"><span class="audit-metric-icon" aria-hidden="true">⇥</span><span class="audit-metric-copy"><small>{% translate "Checkout Olacaklar" %}</small><strong>{{ departure_rows|length }}</strong></span></div>
