@@ -946,6 +946,10 @@ class CustomerForm(forms.ModelForm):
         self.fields["nationality"].required = True
         self.fields["document_type"].required = True
         self.fields["document_number"].required = not is_turkish
+        # New customer profiles start with today's date selected. Existing
+        # customer/guest records keep their stored birth date unchanged.
+        if not self.is_bound and not self.instance.pk and not self.initial.get("birth_date"):
+            self.initial["birth_date"] = timezone.localdate()
         self.fields["birth_date"].required = True
         self.fields["gender"].required = not is_turkish
         self.fields["title"].required = False
