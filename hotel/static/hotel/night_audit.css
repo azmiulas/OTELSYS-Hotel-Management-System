@@ -698,3 +698,106 @@
     overscroll-behavior: contain;
   }
 }
+
+
+/* OTELSYS checklist refresh: mobile = stacked rows; desktop = second, two-column concept. */
+.night-audit-view .topbar { display:flex !important; }
+.night-audit-view .workspace-navigation,
+.night-audit-view .drawer-backdrop { display:none !important; }
+.night-audit-view .topbar .business-day-label { visibility:hidden !important; }
+.night-audit-view .page {
+  box-sizing:border-box;
+  height:calc(100dvh - 78px);
+  min-height:0;
+  overflow:hidden;
+}
+.night-audit-window { box-sizing:border-box; }
+
+/* Mobile concept 1: checklist entries are full-width vertical rows, never horizontal tiles. */
+@media (max-width:760px) {
+  .night-audit-view .page { height:calc(100dvh - 78px); padding:0; }
+  .night-audit-window { height:100%; min-height:0; overflow:hidden; }
+  .audit-work-area { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:10px; overflow:hidden; }
+  .audit-categories {
+    flex:0 0 auto;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:7px;
+    overflow:visible;
+    padding:0 14px 4px;
+    border:0;
+    background:transparent;
+  }
+  .audit-categories::before { content:"Gün Sonu Kontrol Listesi"; display:block; padding:2px 2px 5px; color:#142b58; font-size:17px; font-weight:750; }
+  .audit-categories button {
+    flex:0 0 auto;
+    width:100%;
+    min-height:53px;
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:10px 13px;
+    border:1px solid #e1e9f5;
+    border-radius:13px;
+    background:#fff;
+    color:#243b63;
+    font:650 14px/1.25 Arial,sans-serif;
+    box-shadow:0 2px 7px rgba(24,48,86,.05);
+    text-align:left;
+  }
+  .audit-categories button[aria-selected="true"] {
+    border-color:#b9d2fa;
+    background:#f1f6ff;
+    color:#1759bd;
+  }
+  .audit-categories button .audit-check-label { flex:1 1 auto; min-width:0; }
+  .audit-categories button .audit-check-value {
+    flex:0 0 auto;
+    display:inline-flex;
+    align-items:center;
+    justify-content:flex-end;
+    gap:8px;
+    color:#1759bd;
+    font-size:17px;
+    font-weight:750;
+  }
+  .audit-categories button .audit-checkmark { width:21px; height:21px; }
+  .audit-grid-area {
+    flex:1 1 auto;
+    min-height:0;
+    height:auto;
+    overflow-x:hidden;
+    overflow-y:auto;
+    padding:0 12px 14px;
+  }
+  .audit-ai-panel { flex:0 0 auto; }
+}
+
+/* Desktop concept 2: checklist on the left; summary, records and assistant in a right column. */
+@media (min-width:761px) {
+  .night-audit-view .page { height:calc(100vh - 82px); padding:18px 24px 22px; }
+  .night-audit-window {
+    height:100%;
+    min-height:0;
+    grid-template-columns:minmax(300px,.92fr) minmax(0,1.65fr);
+    grid-template-rows:auto auto auto minmax(150px,.65fr) minmax(180px,1fr) minmax(170px,.9fr);
+    grid-template-areas:
+      "date date"
+      "toolbar toolbar"
+      "actions actions"
+      "checklist summary"
+      "checklist records"
+      "checklist assistant";
+    gap:13px 16px;
+  }
+  .audit-categories { grid-area:checklist; }
+  .audit-grid-area { grid-area:records; min-height:0; }
+  .audit-ai-panel { grid-area:assistant; min-height:0; overflow:hidden; }
+  .audit-ai-messages { min-height:0; }
+  .audit-desktop-summary { grid-area:summary; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .audit-summary-card { min-height:68px; padding:11px 14px; }
+  .audit-summary-card strong { font-size:23px; }
+}
