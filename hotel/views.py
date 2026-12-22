@@ -7211,14 +7211,23 @@ def room_folio(request, pk):
         transfer_start = selected_room_plan.effective_check_in if selected_room_plan else reservation.check_in
         transfer_end = selected_room_plan.effective_check_out if selected_room_plan else reservation.check_out
         assigned_room_ids = {room.pk for room in reservation.assigned_rooms}
-        room_transfer_targets = [
-            room for room in Room.objects.exclude(pk__in=assigned_room_ids).order_by("number")
-            if transfer_source_room
-            and room_available_for_stay(
-                room, transfer_start, transfer_end,
-                ignore_reservation_id=reservation.pk,
-            )
-        ]
+        if transfer_source_room:
+            # Evaluate availability once per room type, not once per physical room.
+            # The previous per-room loop repeated the full reservation/plan scan
+            # dozens of times and could exceed Gunicorn's request timeout.
+            candidate_rooms = Room.objects.exclude(pk__in=assigned_room_ids).order_by("number")
+            candidate_room_types = set(candidate_rooms.values_list("room_type", flat=True))
+            available_room_ids = set()
+            for candidate_type in candidate_room_types:
+                available_room_ids.update(
+                    room.pk for room in free_rooms_for_stay(
+                        candidate_type, transfer_start, transfer_end,
+                        ignore_reservation_id=reservation.pk,
+                    )
+                )
+            room_transfer_targets = [
+                room for room in candidate_rooms if room.pk in available_room_ids
+            ]
 
     return render(request, "hotel/room_folio.html", {
         "modal": request.GET.get("modal") == "1",
