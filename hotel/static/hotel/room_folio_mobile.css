@@ -425,3 +425,18 @@
     cursor: not-allowed !important;
   }
 }
+
+
+/* Remove the redundant outer Misafirler title; the inner heading already owns
+   the section title and the + / − controls. Reuse the freed header space for guests. */
+@media (max-width: 760px) {
+  body.folio-view .folio-guests::before {
+    display: none !important;
+    content: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  body.folio-view .folio-guests {
+    min-height: 260px !important;
+  }
+}
