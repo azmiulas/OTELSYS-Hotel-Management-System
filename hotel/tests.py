@@ -20,7 +20,7 @@ from django.utils.translation import override
 
 from .forms import (
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm,
-    GuestForm, ReservationForm, RoomTypeRateForm,
+    CustomerForm, GuestForm, ReservationForm, RoomTypeRateForm,
 )
 from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_message
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate_for_date, get_tcmb_rates, refresh_tcmb_rates_in_background
@@ -6683,6 +6683,17 @@ class ReservationWorkflowTests(TestCase):
         self.client.post(url, {})
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, Reservation.Status.RESERVED)
+
+    def test_customer_birth_date_defaults_to_today_and_preserves_existing_profile_date(self):
+        new_form = CustomerForm()
+        self.assertEqual(new_form.initial["birth_date"], timezone.localdate())
+
+        old_birth_date = date(1990, 1, 1)
+        customer = Customer.objects.create(
+            first_name="HAMAD", last_name="AKRAM", birth_date=old_birth_date,
+        )
+        existing_form = CustomerForm(instance=customer)
+        self.assertEqual(existing_form.initial["birth_date"], old_birth_date)
 
     def test_customer_entry_saves_profile_and_validates_details(self):
         reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
