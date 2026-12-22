@@ -3878,7 +3878,7 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(response.context["stage"], "review")
         self.assertFalse(response.context["snapshot"]["missing"])
 
-    def test_fully_checked_in_room_plan_is_not_counted_as_future_arrival(self):
+    def test_fully_checked_in_room_plan_remains_in_full_arrival_register(self):
         reservation = self.create_reservation(
             check_in=self.business_date,
             check_out=self.business_date + timedelta(days=2),
@@ -3894,7 +3894,7 @@ class ReservationWorkflowTests(TestCase):
         arrivals = self.client.get(reverse("reservation_search_popup"), {"tab": "arrivals"})
 
         self.assertEqual(dashboard.context["room_counts"]["arrivals"], 0)
-        self.assertNotContains(arrivals, reservation.reservation_id)
+        self.assertContains(arrivals, reservation.reservation_id)
 
     def test_checked_in_parent_still_shows_waiting_room_plan_in_arrivals(self):
         reservation = self.create_reservation(
@@ -4586,8 +4586,15 @@ class ReservationWorkflowTests(TestCase):
             check_in=day - timedelta(days=2), check_out=day,
         )
         expected = {
-            "arrivals": {arrival.pk}, "arrived": {arrived.pk},
-            "departing": {departing.pk}, "departed": {departed.pk, checked_out_today.pk},
+            # Gelecekler opens as the complete reservation register, including
+            # reservations that have already checked in/out or were cancelled.
+            "arrivals": {
+                arrived.pk, departing.pk, arrival.pk, departed.pk,
+                checked_out_today.pk, old.pk,
+            },
+            "arrived": {arrived.pk},
+            "departing": {departing.pk},
+            "departed": {departed.pk, checked_out_today.pk},
             "staying": {arrived.pk, departing.pk},
         }
         for tab, ids in expected.items():
