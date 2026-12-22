@@ -5034,6 +5034,14 @@ def reservation_room_options(request, pk):
             error = None
             parsed_prices = []
             new_assignments = []
+            for plan, board, credit, payment in zip(plans, boards, credits, payments):
+                if plan.effective_status == Reservation.Status.CHECKED_OUT and (
+                    board != plan.effective_board
+                    or credit != plan.effective_credit_type
+                    or payment != plan.effective_payment_type
+                ):
+                    error = _("Check-out yapılmış odanın pansiyon, kredi ve ödeme bilgileri değiştirilemez.")
+                    break
             selected_ids = [value for value in assigned_rooms if value] if assigned_rooms else []
             if assigned_rooms and (
                 any(not value.isascii() or not value.isdecimal() or len(value) > 18 for value in selected_ids)
