@@ -26,7 +26,7 @@ from .ai_assistant import AssistantAIUnavailable, interpret_message, process_ai_
 from .exchange_rates import TCMBRateUnavailable, get_tcmb_rate_for_date, get_tcmb_rates, refresh_tcmb_rates_in_background
 from .models import (
     BusinessDay, Customer, CustomerPhoto, Guest, ManualPosting, NightAudit, NightAuditPosting, Reservation, ReservationAdditionalRoom,
-    ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan, Room, RoomDateLock,
+    ReservationGuestDraft, ReservationNightlyRate, ReservationRoomPlan, ReservationRoomTypePlan, Room, RoomDateLock,
     FolioMovementTransfer, ReservationFolio, RoomPayment, RoomTypeRate,
 )
 from .night_audit import (
