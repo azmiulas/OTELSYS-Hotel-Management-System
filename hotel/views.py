@@ -1869,16 +1869,23 @@ def reservation_search_popup(request):
             data = arrival_form.cleaned_data if arrival_form.is_valid() else None
             if data:
                 show_guests = data["show_guests"]
-                # The date condition is never bypassed. "Tüm Rezervasyonlar"
-                # includes cancelled records too, but still only for this arrival date range.
-                arrival_filter = Q(check_in__range=(data["start"], data["end"]))
-                if not data["all_reservations"]:
-                    arrival_filter &= Q(status__in=[
-                        Reservation.Status.RESERVED,
-                        Reservation.Status.CHECKED_IN,
-                        Reservation.Status.CHECKED_OUT,
-                    ])
-                queryset = Reservation.objects.filter(arrival_filter)
+                if data["all_reservations"]:
+                    # Tüm Rezervasyonlar: show every reservation record created
+                    # from the beginning of the system through the current
+                    # business day, regardless of stay dates or status,
+                    # including cancelled reservations. Date inputs are ignored.
+                    queryset = Reservation.objects.filter(created_at__date__lte=day)
+                else:
+                    # Normal arrivals view is limited to the selected arrival
+                    # date range and active/completed stay statuses.
+                    arrival_filter = Q(check_in__range=(data["start"], data["end"])) & Q(
+                        status__in=[
+                            Reservation.Status.RESERVED,
+                            Reservation.Status.CHECKED_IN,
+                            Reservation.Status.CHECKED_OUT,
+                        ]
+                    )
+                    queryset = Reservation.objects.filter(arrival_filter)
             else:
                 queryset = Reservation.objects.none()
         else:
