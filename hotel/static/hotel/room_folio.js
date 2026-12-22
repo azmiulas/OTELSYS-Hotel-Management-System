@@ -318,10 +318,14 @@ function enableCustomerPopupDragging() {
 }
 customerFrame?.addEventListener("load", enableCustomerPopupDragging);
 
-guestDetailLink?.addEventListener("click", (event) => {
-  event.preventDefault();
-  if (!guestDetailLink.href || guestDetailLink.getAttribute("aria-disabled") === "true") return;
-  openCustomerDetail(guestDetailLink.href);
+// Folyo ekranındaki Kişi Detay ve Kişi Ekle bağlantılarının tamamı
+// aynı modal akışını kullanır; hiçbirisi popup=1 sayfasına doğrudan gezinmez.
+document.querySelectorAll("[data-guest-detail]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (!link.href || link.getAttribute("aria-disabled") === "true") return;
+    openCustomerDetail(link.href);
+  });
 });
 
 function openCustomerDetail(url) {
