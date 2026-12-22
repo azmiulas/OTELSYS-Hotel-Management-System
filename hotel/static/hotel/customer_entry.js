@@ -476,4 +476,19 @@
       }
     });
   }
+  // Customer/guest detail opens with the surname field ready for typing.
+  // This explicit focus also works inside the customer popup, where the
+  // shared initial_focus.js intentionally avoids stealing focus.
+  const surnameField = form?.querySelector("#id_last_name, [data-initial-focus]");
+  if (surnameField && !surnameField.disabled && !surnameField.readOnly) {
+    requestAnimationFrame(() => {
+      if (!surnameField.isConnected || surnameField.disabled || surnameField.readOnly) return;
+      surnameField.focus({preventScroll: true});
+      const end = surnameField.value.length;
+      if (typeof surnameField.setSelectionRange === "function") {
+        surnameField.setSelectionRange(end, end);
+      }
+    });
+  }
+
 })();
