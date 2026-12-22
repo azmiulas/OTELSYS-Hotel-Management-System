@@ -1842,7 +1842,10 @@ def reservation_search_popup(request):
     day = current_business_day().date
     tab = request.GET.get("tab", "staying")
     filters = {
-        "arrivals": Q(status=Reservation.Status.RESERVED, check_in=day),
+        "arrivals": (
+            Q(status=Reservation.Status.RESERVED, check_in=day)
+            | Q(status=Reservation.Status.CHECKED_IN, room_plans__status=Reservation.Status.RESERVED)
+        ),
         "arrived": Q(status=Reservation.Status.CHECKED_IN, checked_in_on=day),
         "departing": Q(status=Reservation.Status.CHECKED_IN, check_out__lte=day),
         "departed": Q(status=Reservation.Status.CHECKED_OUT, checked_out_on=day),
@@ -1863,8 +1866,13 @@ def reservation_search_popup(request):
             if arrival_form.is_valid():
                 data = arrival_form.cleaned_data
                 show_guests = data["show_guests"]
-                arrival_filter = Q() if data["all_reservations"] else Q(
-                    status=Reservation.Status.RESERVED, check_in__range=(data["start"], data["end"])
+                arrival_filter = Q() if data["all_reservations"] else (
+                    Q(status=Reservation.Status.RESERVED, check_in__range=(data["start"], data["end"]))
+                    | Q(
+                        status=Reservation.Status.CHECKED_IN,
+                        check_in__range=(data["start"], data["end"]),
+                        room_plans__status=Reservation.Status.RESERVED,
+                    )
                 )
                 queryset = Reservation.objects.filter(arrival_filter)
             else:
@@ -1908,7 +1916,7 @@ def reservation_search_popup(request):
                 not reservation.room_plans.all()
                 or len(reservation.room_plans.all()) < max(1, reservation.room_count)
                 or any(
-                    (plan.status or reservation.status) == Reservation.Status.RESERVED
+                    plan.effective_status == Reservation.Status.RESERVED
                     for plan in reservation.room_plans.all()
                 )
             )
