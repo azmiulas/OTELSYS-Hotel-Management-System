@@ -894,14 +894,20 @@ class CustomerForm(forms.ModelForm):
         fields = "__all__"
         widgets = {
             "credit_description": forms.Textarea(attrs={"rows": 3}),
-            "birth_date": forms.DateInput(format="%d.%m.%Y", attrs={"data-customer-date": "", "autocomplete": "off"}),
-            "wedding_date": forms.DateInput(format="%d.%m.%Y", attrs={"data-customer-date": "", "autocomplete": "off"}),
-            "issued_date": forms.DateInput(format="%d.%m.%Y", attrs={"data-customer-date": "", "autocomplete": "off"}),
+            "birth_date": forms.DateInput(format="%d.%m.%Y", attrs={"type": "text", "data-customer-date": "", "autocomplete": "off", "inputmode": "numeric"}),
+            "wedding_date": forms.DateInput(format="%d.%m.%Y", attrs={"type": "text", "data-customer-date": "", "autocomplete": "off", "inputmode": "numeric"}),
+            "issued_date": forms.DateInput(format="%d.%m.%Y", attrs={"type": "text", "data-customer-date": "", "autocomplete": "off", "inputmode": "numeric"}),
         }
 
     def __init__(self, *args, **kwargs):
         reservation = kwargs.pop("reservation", None)
         super().__init__(*args, **kwargs)
+        # Customer dates are entered and displayed consistently as DD.MM.YYYY.
+        # Accept ISO values as well for records submitted by older browser widgets.
+        for date_name in ("birth_date", "wedding_date", "issued_date"):
+            if date_name in self.fields:
+                self.fields[date_name].input_formats = ["%d.%m.%Y", "%Y-%m-%d"]
+                self.fields[date_name].widget.input_type = "text"
         english = (get_language() or "").startswith("en")
         countries = [("", ""), ("TC", _("TC — Türkiye"))] + sorted(
             ((country.alpha_3, f"{country.alpha_3} — {country.name if english else country_names.gettext(country.name)}")
