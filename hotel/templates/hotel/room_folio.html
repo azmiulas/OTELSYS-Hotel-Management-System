@@ -131,7 +131,7 @@
     {% endif %}
   </nav>
   <div class="folio-top">
-    <section id="folio-guests-mobile" class="folio-guests" data-section-title="Misafirler ({{ guest_rows|length }})" aria-label="{% translate 'Misafirler' %}">
+    <section id="folio-guests-mobile" class="folio-guests" data-section-title="" aria-label="{% translate 'Misafirler' %}">
       <div class="folio-guests-heading"><strong>Misafirler ({{ guest_rows|length }})</strong><div class="folio-guest-heading-actions">
         {% if reservation.status == "Check-in" and not master_folio_selected and not shared_folio %}
         <a class="folio-guest-heading-button folio-guest-add-button" data-guest-detail data-guest-slot-url="{% if selected_room_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}{% endif %}?popup=1&amp;return_to=folio" href="{% if selected_room_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}{% endif %}?popup=1&amp;return_to=folio" aria-label="Misafir ekle" title="Misafir ekle">+</a>
