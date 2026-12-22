@@ -28,12 +28,17 @@
         if (field instanceof HTMLSelectElement) {
           return Array.from(field.options).some((option) => option.selected !== option.defaultSelected);
         }
+        if (field instanceof HTMLInputElement && (field.type === "checkbox" || field.type === "radio")) {
+          return field.checked !== field.defaultChecked;
+        }
         return field.value !== field.defaultValue;
       });
-      // Always persist room-plan values before the reservation form.
-      // A room picker can update a control programmatically, so comparing
-      // against its original default value can miss a real assignment.
-      if (roomOptionsForm) {
+      // Only submit the independent room-plan form when one of its values
+      // changed. The normal reservation Save must not be blocked by a
+      // redundant room-plan validation (for example on older reservations
+      // without a linked rate-plan snapshot). Programmatic room-picker changes
+      // are still detected because their live values differ from defaults.
+      if (roomOptionsForm && roomOptionsChanged) {
         const response = await fetch(roomOptionsForm.action, {
           method: "POST",
           body: new FormData(roomOptionsForm),
