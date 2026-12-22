@@ -6262,6 +6262,55 @@ class ReservationWorkflowTests(TestCase):
         self.client.logout()
         self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
 
+    def test_reservation_screen_save_closes_tab_after_persisting_changes(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            check_in=day, check_out=day + timedelta(days=2),
+            booking_status=Reservation.BookingStatus.GUARANTEED,
+            check_in_time=time(12), check_out_time=time(12),
+        )
+        screen_url = reverse("reservation_screen", args=[reservation.pk])
+        screen = self.client.get(screen_url)
+        self.assertContains(
+            screen,
+            f'data-save-action="{reverse("reservation_edit", args=[reservation.pk])}?close_on_save=1"',
+        )
+
+        payload = {
+            "guest_first_name": "Kamil",
+            "guest_last_name": "Murtazaoglu",
+            "room": str(reservation.room_id),
+            "room_type": reservation.room_type,
+            "room_count": "1",
+            "guest_count": "1",
+            "children_count": "0",
+            "price": "150.00",
+            "currency": "TRY",
+            "check_in": day.isoformat(),
+            "check_out": (day + timedelta(days=3)).isoformat(),
+            "check_in_time": "12:00",
+            "check_out_time": "14:00",
+            "board": "BB",
+            "payment_type": "self_payment",
+            "source": "walk_in",
+            "credit_type": "standard",
+            "booking_status": "guaranteed",
+        }
+        response = self.client.post(
+            f'{reverse("reservation_edit", args=[reservation.pk])}?close_on_save=1',
+            payload,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "hotel/reservation_saved.html")
+        self.assertTrue(response.context["close_window"])
+        self.assertContains(response, "Rezervasyon kaydedildi.")
+        reservation.refresh_from_db()
+        self.assertEqual(
+            (reservation.guest_first_name, reservation.guest_last_name, reservation.price),
+            ("Kamil", "Murtazaoglu", Decimal("150.00")),
+        )
+
     def test_create_reservation_and_reject_overlapping_room_dates(self):
         self.create_reservation()
         response = self.client.post(
