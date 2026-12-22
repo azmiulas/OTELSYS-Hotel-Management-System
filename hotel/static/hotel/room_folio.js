@@ -608,8 +608,3 @@ if (folioSaveForm) {
   folioNote?.addEventListener("input", markDirty);
 }
 
-const customerCheckoutForm = document.querySelector("[data-customer-checkout-form]");
-customerCheckoutForm?.addEventListener("submit", (event) => {
-  const guestId = customerCheckoutForm.querySelector('input[name="guest_id"]')?.value;
-  if (!guestId || !window.confirm("Seçilen misafirin çıkışı, OTELSYS açık iş günü üzerinden kaydedilsin mi?")) event.preventDefault();
-});
