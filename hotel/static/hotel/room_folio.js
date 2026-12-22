@@ -202,6 +202,9 @@ if (guestTransferLink) {
 
 function clearGuestSelection() {
   if (!guestRows) return;
+  guestRows.querySelectorAll('input.guest-transfer-select[type="radio"]').forEach((input) => {
+    input.checked = false;
+  });
   guestRows.querySelectorAll("[data-guest-row].guest-row-active").forEach((row) => {
     row.classList.remove("guest-row-active");
     row.setAttribute("aria-selected", "false");
@@ -232,6 +235,8 @@ function clearGuestSelection() {
 function selectGuestRow(row) {
   if (!row || !guestRows) return;
   clearGuestSelection();
+  const transferRadio = row.querySelector('input.guest-transfer-select[type="radio"]');
+  if (transferRadio) transferRadio.checked = true;
   row.classList.add("guest-row-active");
   row.setAttribute("aria-selected", "true");
   row.querySelectorAll("td").forEach((cell) => {
