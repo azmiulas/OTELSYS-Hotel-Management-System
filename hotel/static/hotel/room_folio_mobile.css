@@ -581,3 +581,12 @@
     order: 4 !important;
   }
 }
+
+
+@media (max-width:760px) {
+  body.folio-view .folio-room-identity { flex-wrap:wrap; justify-content:space-between; gap:8px; }
+  body.folio-view .folio-room-identity-main { gap:7px; flex:1 1 100%; }
+  body.folio-view .folio-room-transfer-inline { width:100%; justify-content:flex-end; gap:6px; }
+  body.folio-view .folio-room-transfer-inline select { flex:1 1 auto; width:auto; min-width:0; min-height:35px; }
+  body.folio-view .folio-room-transfer-inline button { flex:0 0 auto; min-height:35px; padding:0 10px; }
+}
