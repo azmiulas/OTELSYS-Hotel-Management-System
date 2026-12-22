@@ -103,6 +103,64 @@
   const nationalityField = form.querySelector("#id_nationality");
   const genderIdentityField = form.querySelector("#id_gender");
   const birthDateField = form.querySelector("#id_birth_date");
+  if (birthDateField) {
+    birthDateField.setAttribute("inputmode", "numeric");
+    birthDateField.setAttribute("pattern", "[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}");
+    birthDateField.setAttribute("maxlength", "10");
+    birthDateField.setAttribute("autocomplete", "off");
+    birthDateField.setAttribute("placeholder", "GG.AA.YYYY");
+  }
+
+  function normalizedCompactBirthDate(value) {
+    const digits = String(value || "").replace(/\\D/g, "");
+    if (digits.length !== 8) return null;
+    const day = Number(digits.slice(0, 2));
+    const month = Number(digits.slice(2, 4));
+    const year = Number(digits.slice(4, 8));
+    const today = new Date();
+    if (year < 1900 || year > today.getFullYear() || month < 1 || month > 12 || day < 1) return null;
+    const parsed = new Date(year, month - 1, day);
+    if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) return null;
+    return `${digits.slice(0, 2)}.${digits.slice(2, 4)}.${digits.slice(4, 8)}`;
+  }
+
+  function normalizeBirthDateBeforeLeaving() {
+    if (!birthDateField) return true;
+    const value = birthDateField.value.trim();
+    if (!value) {
+      birthDateField.setCustomValidity("");
+      return true;
+    }
+    const normalized = normalizedCompactBirthDate(value);
+    if (normalized) {
+      birthDateField.value = normalized;
+      birthDateField.setCustomValidity("");
+      return true;
+    }
+    const digits = value.replace(/\\D/g, "");
+    if (digits.length === 8) {
+      birthDateField.setCustomValidity("Geçerli bir doğum tarihi girin. Örnek: 01011990");
+      birthDateField.reportValidity();
+      return false;
+    }
+    birthDateField.setCustomValidity("");
+    return true;
+  }
+
+  birthDateField?.addEventListener("input", () => {
+    const digits = birthDateField.value.replace(/\\D/g, "");
+    if (digits.length === 8) {
+      const normalized = normalizedCompactBirthDate(digits);
+      if (normalized) {
+        birthDateField.value = normalized;
+        birthDateField.setCustomValidity("");
+      } else {
+        birthDateField.setCustomValidity("Geçerli bir doğum tarihi girin. Örnek: 01011990");
+      }
+    } else {
+      birthDateField.setCustomValidity("");
+    }
+  });
   const hiddenMirrors = new Map();
 
   // Disabled controls are not submitted by browsers. Keep their current values
@@ -267,6 +325,10 @@
     if (current.tagName === "TEXTAREA" && event.key === "Enter" && !event.ctrlKey && !event.metaKey) return;
     if (event.key !== "Tab" && event.key !== "Enter") return;
     if (event.key === "Enter" && ["button", "submit", "reset", "checkbox", "radio", "file"].includes(current.type)) return;
+    if (current === birthDateField && !normalizeBirthDateBeforeLeaving()) {
+      event.preventDefault();
+      return;
+    }
     const fields = getNextCustomerFieldOrder();
     const index = fields.indexOf(current);
     if (index < 0) return;
