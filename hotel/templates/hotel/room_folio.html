@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% translate "Misafir Kartı" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=1"><script src="{% static 'hotel/room_folio.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=2"><script src="{% static 'hotel/room_folio.js' %}" defer></script>{% endblock %}
 {% block content %}
 {% translate "Oda ödemesi" as room_payment_label %}
 <section class="folio" aria-label="{% translate 'Misafir kartı' %}">
