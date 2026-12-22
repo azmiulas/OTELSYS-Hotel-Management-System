@@ -2601,3 +2601,80 @@ body.folio-view #folio-save-form .folio-detail-actions > button:first-child:not(
     white-space: nowrap !important;
   }
 }
+
+
+/* Final mobile checkout-confirm layout override: prevent inherited folio/nav
+   flex and grid rules from placing the title, message and buttons in columns. */
+@media (max-width: 760px) {
+  html body .folio dialog.customer-checkout-confirm[open] {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    box-sizing: border-box !important;
+    width: min(420px, calc(100vw - 32px)) !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 32px) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 40px) !important;
+    margin: auto !important;
+    padding: 20px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    flex-direction: column !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    gap: 0 !important;
+    border: 1px solid #b8c9dc !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    color: #20364f !important;
+    box-shadow: 0 18px 50px rgba(20, 42, 70, .28) !important;
+  }
+  html body .folio dialog.customer-checkout-confirm[open] > h2,
+  html body .folio dialog.customer-checkout-confirm[open] > p,
+  html body .folio dialog.customer-checkout-confirm[open] > .customer-checkout-confirm-actions {
+    display: block !important;
+    position: static !important;
+    float: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+    transform: none !important;
+    writing-mode: horizontal-tb !important;
+  }
+  html body .folio dialog.customer-checkout-confirm[open] > h2 {
+    margin: 0 0 12px !important;
+    font-size: 21px !important;
+    line-height: 1.25 !important;
+  }
+  html body .folio dialog.customer-checkout-confirm[open] > p {
+    margin: 0 0 20px !important;
+    font-size: 17px !important;
+    line-height: 1.5 !important;
+    overflow-wrap: anywhere !important;
+  }
+  html body .folio dialog.customer-checkout-confirm[open] .customer-checkout-confirm-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    margin: 0 !important;
+  }
+  html body .folio dialog.customer-checkout-confirm[open] .customer-checkout-confirm-actions button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 50px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 12px 8px !important;
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+}
