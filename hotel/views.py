@@ -2680,7 +2680,10 @@ def room_transfer(request, pk):
             current_end = current_plan.effective_check_out if current_plan else locked_reservation.check_out
             if target is None or target.pk == source.pk:
                 error = _("Geçerli bir hedef oda seçin.")
-            elif source not in locked_reservation.assigned_rooms:
+            elif not (
+                source in locked_reservation.assigned_rooms
+                or locked_reservation.room_plans.filter(room=source).exists()
+            ):
                 error = _("Kaynak oda rezervasyona ait değil; sayfayı yenileyin.")
             elif target in locked_reservation.assigned_rooms:
                 error = _("Hedef oda bu rezervasyona zaten atanmış.")
@@ -7309,28 +7312,28 @@ def room_folio(request, pk):
             candidate_rooms = list(
                 Room.objects.exclude(pk__in=assigned_room_ids).order_by("number")
             )
-            candidate_room_types = {room.room_type for room in candidate_rooms}
-            if candidate_room_types:
-                lowest_rank_type = min(
-                    candidate_room_types,
-                    key=lambda value: ROOM_TYPE_RANKS.get(value.upper(), 0),
-                )
+            candidate_room_types = sorted({room.room_type for room in candidate_rooms})
+            available_room_numbers = set()
+            # Evaluate each configured room type and merge the physical room
+            # numbers. A single "lowest rank" request can hide inventory when
+            # room-type labels/ranks are not normalized consistently.
+            for candidate_type in candidate_room_types:
                 inventory_availability = availability_options(
-                    lowest_rank_type,
+                    candidate_type,
                     transfer_start,
                     transfer_end,
                     ignore_reservation_id=reservation.pk,
                     include_tariffs=False,
                 )
-                available_room_numbers = {
+                available_room_numbers.update(
                     room_number
                     for option in inventory_availability["options"]
                     for room_number in option["room_numbers"]
-                }
-                room_transfer_targets = [
-                    room for room in candidate_rooms
-                    if room.number in available_room_numbers
-                ]
+                )
+            room_transfer_targets = [
+                room for room in candidate_rooms
+                if room.number in available_room_numbers
+            ]
 
     return render(request, "hotel/room_folio.html", {
         "modal": request.GET.get("modal") == "1",
