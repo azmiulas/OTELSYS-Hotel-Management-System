@@ -440,3 +440,11 @@
     min-height: 260px !important;
   }
 }
+
+/* Compact Posting and Payment actions in the existing Folyo Hareketleri heading. */
+@media (max-width: 760px) {
+  .folio-ledger-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:42px; padding:7px 10px; border-bottom:1px solid #d5e2ef; background:#eaf3fc; color:#294968; font-size:13px; font-weight:700; }
+  .folio-ledger-heading-actions { display:flex; align-items:center; gap:6px; }
+  .folio-ledger-heading-actions a, .folio-ledger-heading-actions button { display:inline-flex; align-items:center; justify-content:center; min-width:58px; min-height:28px; padding:3px 9px; border:1px solid #b8cde4; border-radius:7px; background:#fff; color:#245f98; font:700 10px/1.1 "Segoe UI",Arial,sans-serif; text-decoration:none; cursor:pointer; }
+  .folio-ledger-heading-actions button:disabled { opacity:.45; cursor:not-allowed; }
+}
