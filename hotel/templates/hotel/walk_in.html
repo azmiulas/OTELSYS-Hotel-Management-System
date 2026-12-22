@@ -285,5 +285,25 @@
 .walkin-registered-customer:hover,.walkin-registered-customer.is-selected{border-color:#4b83b8;background:#eaf3fc}
 .walkin-registered-empty{padding:8px;color:#687d91;font-size:11px}
 </style>
+
+<script>
+(() => {
+  const form=document.getElementById("walkin-form"),panel=form?.querySelector("[data-walkin-counts]");
+  if(!panel)return;
+  const inputs=[...panel.querySelectorAll("[data-person-count]")],total=panel.querySelector("[data-total-person-count]");
+  const sync=()=>{let sum=0;inputs.forEach(input=>{const min=Number(input.min||0),max=Number(input.max||50);let value=Number.parseInt(input.value,10);if(!Number.isFinite(value))value=min;value=Math.max(min,Math.min(max,value));input.value=String(value);sum+=value;});const guestCount=form.querySelector('[name="guest_count"]');if(guestCount)guestCount.value=String(sum);if(total)total.textContent="Toplam kişi: "+sum;};
+  inputs.forEach(input=>{input.setAttribute("inputmode","numeric");const stepper=document.createElement("span");stepper.className="walkin-count-stepper";const down=document.createElement("button"),up=document.createElement("button");down.type=up.type="button";down.textContent="−";up.textContent="+";down.setAttribute("aria-label","Kişi sayısını azalt");up.setAttribute("aria-label","Kişi sayısını artır");input.insertAdjacentElement("afterend",stepper);stepper.append(down,up);const change=delta=>{input.value=String(Math.max(Number(input.min||0),Math.min(Number(input.max||50),Number(input.value||0)+delta)));input.dispatchEvent(new Event("change",{bubbles:true}));};down.addEventListener("click",()=>change(-1));up.addEventListener("click",()=>change(1));input.addEventListener("change",sync);input.addEventListener("blur",sync);});
+  form.addEventListener("submit",sync);sync();
+})();
+</script>
+<style>
+.walkin-counts label{position:relative;display:flex;flex-direction:column;gap:6px}
+.walkin-counts input[type=number]{width:100%;box-sizing:border-box;padding-right:66px}
+.walkin-count-stepper{position:absolute;right:7px;bottom:7px;display:flex;gap:3px}
+.walkin-count-stepper button{width:27px;height:27px;border:1px solid #cbd5e1;border-radius:7px;background:#eef5fc;color:#254a70;font-size:19px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+.walkin-counts output{grid-column:1/-1;font-weight:700;color:#315b83;padding:4px 2px}
+.walkin-identity-status{margin:5px 0 8px;padding:6px 9px;border-radius:6px;background:#eef5fc;color:#315b83;font-size:11px;font-weight:600}
+</style>
+
 </body>
 </html>
