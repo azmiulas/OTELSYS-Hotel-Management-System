@@ -4934,7 +4934,7 @@ def reports(request):
                 if posting.room_plan_id and posting.room_plan.room_id
                 else (posting.room_number or (reservation.room.number if reservation.room_id else ""))
             )
-            room_key = (day if (day := posting.audit.date) else posting.audit.date, str(room_number), room_type)
+            room_key = (posting.audit.date, str(room_number), room_type)
             room_bucket = adr_room_totals.setdefault(
                 room_key, {"date": posting.audit.date, "room_number": str(room_number),
                            "room_type": room_type, "revenue": Decimal("0.00"), "count": 0}
