@@ -5330,6 +5330,7 @@ def reports(request):
         return response
 
     return render(request, "hotel/reports.html", {
+        "standalone_cash_report": request.GET.get("standalone") == "1",
         "report_name": report_name,
         "cash_report_date": cash_report_date,
         "cash_report_start_date": cash_report_start_date,
