@@ -100,6 +100,7 @@ class HotelSelectionMiddlewareTests(SimpleTestCase):
     def test_selected_hotel_fails_closed_without_management_database(self):
         request = RequestFactory().get("/")
         request.session = {"active_hotel_slug": "aston"}
+        request.user = SimpleNamespace(is_authenticated=True, is_superuser=True)
         middleware = HotelDatabaseMiddleware(lambda _request: "legacy")
         with self.assertRaises(ImproperlyConfigured):
             middleware(request)
