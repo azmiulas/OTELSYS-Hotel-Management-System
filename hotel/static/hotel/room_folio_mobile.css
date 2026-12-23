@@ -611,3 +611,34 @@
     min-width: 132px !important;
   }
 }
+
+
+/* Mobile: preserve button-then-selector order and keep the pair right-aligned. */
+@media (max-width:760px) {
+  body.folio-view .folio-room-identity { flex-wrap:wrap !important; gap:8px !important; }
+  body.folio-view .folio-room-identity-main { flex:1 1 100% !important; }
+  body.folio-view .folio-room-transfer-inline {
+    display:flex !important;
+    flex:0 0 100% !important;
+    flex-flow:row nowrap !important;
+    justify-content:flex-end !important;
+    align-items:center !important;
+    gap:8px !important;
+    width:100% !important;
+    margin-left:auto !important;
+  }
+  body.folio-view .folio-room-transfer-inline > button {
+    order:1 !important;
+    min-width:108px !important;
+    height:36px !important;
+    padding:0 10px !important;
+  }
+  body.folio-view .folio-room-transfer-inline .folio-room-transfer-target-cell {
+    order:2 !important;
+    flex:0 1 156px !important;
+    width:156px !important;
+    min-width:118px !important;
+    max-width:156px !important;
+    height:36px !important;
+  }
+}
