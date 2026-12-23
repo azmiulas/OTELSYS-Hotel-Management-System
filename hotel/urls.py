@@ -17,6 +17,7 @@ urlpatterns = [
     path("rooms/statistics/financial/", views.room_financial_statistics, name="room_financial_statistics"),
     path("rooms/<int:room_id>/housekeeping/", views.room_housekeeping_status, name="room_housekeeping_status"),
     path("cash/", views.cash_dashboard, name="cash_dashboard"),
+    path("cash/report/", views.cash_report, name="cash_report"),
     path("cash/vouchers/create/", views.cash_voucher_create, name="cash_voucher_create"),
     path("night-audit/", views.night_audit, name="night_audit"),
     path("api/ai/gemini/chat/", gemini_views.gemini_chat, name="gemini_chat"),
