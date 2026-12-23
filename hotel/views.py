@@ -11,6 +11,7 @@ from io import StringIO
 
 from django.contrib import messages
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.exceptions import ValidationError
@@ -4217,6 +4218,8 @@ def reports(request):
         report_name = "departures_list"
     elif request.GET.get("catalog") == "adr-raporu":
         report_name = "adr"
+    elif request.GET.get("catalog") == "gunluk-checkin-raporu":
+        report_name = "daily_checkin"
     ran_report = request.GET.get("run") == "1"
     form = HousekeepingReportForm(
         request.GET if report_name == "housekeeping" and ran_report else None,
@@ -4280,6 +4283,52 @@ def reports(request):
                 "check_out": reservation.check_out,
                 "description": reservation.reservation_description or "",
             })
+
+    daily_checkin_rows = []
+    daily_checkin_start = parse_date(request.GET.get("start_date", "")) or business_date
+    daily_checkin_end = parse_date(request.GET.get("end_date", "")) or daily_checkin_start
+    daily_checkin_companies = [value for value in request.GET.getlist("company") if value]
+    daily_checkin_usernames = [value for value in request.GET.getlist("username") if value]
+    daily_checkin_company_choices = arrivals_company_choices
+    daily_checkin_user_choices = list(get_user_model().objects.filter(is_active=True).order_by("username").values_list("username", flat=True))
+    if report_name == "daily_checkin" and ran_report and daily_checkin_end >= daily_checkin_start:
+        checkin_logs = ReservationActivityLog.objects.filter(
+            created_at__date__range=(daily_checkin_start, daily_checkin_end),
+            activity_code__icontains="CHECKIN",
+        ).select_related("reservation", "room", "user").prefetch_related("reservation__guests").order_by("created_at", "pk")
+        seen_checkins = set()
+        for log in checkin_logs:
+            reservation = log.reservation
+            if not reservation:
+                continue
+            if daily_checkin_companies and reservation.agency not in daily_checkin_companies:
+                continue
+            if daily_checkin_usernames and log.username not in daily_checkin_usernames:
+                continue
+            plan = reservation.room_plans.filter(room_id=log.room_id).first() if log.room_id else None
+            key = (reservation.pk, plan.pk if plan else None, log.room_id)
+            if key in seen_checkins:
+                continue
+            seen_checkins.add(key)
+            room = log.room or (plan.room if plan and plan.room_id else reservation.room)
+            guest_names = [" ".join(part for part in (guest.first_name, guest.last_name) if part).strip() for guest in reservation.guests.all()]
+            guest_name = ", ".join(name for name in guest_names if name) or reservation.guest_name or "—"
+            amount = plan.room_type_plan.price if plan and plan.room_type_plan_id else reservation.price
+            exchange_rate = reservation.exchange_rate or Decimal("0")
+            daily_checkin_rows.append({
+                "reservation_no": reservation.reservation_id, "room_no": room.number if room else "—",
+                "agency": reservation.agency or reservation.get_source_display() or "—",
+                "group": reservation.get_reservation_group_display() or "—", "guest": guest_name,
+                "currency": reservation.currency, "price": amount,
+                "try_amount": (amount * exchange_rate).quantize(Decimal("0.01")) if exchange_rate else None,
+                "people": plan.planned_guest_count if plan and plan.planned_guest_count is not None else reservation.guest_count,
+                "time": timezone.localtime(log.created_at).strftime("%H:%M"),
+                "check_in": plan.checked_in_on if plan and plan.checked_in_on else reservation.checked_in_on or log.created_at.date(),
+                "payment": plan.effective_payment_type_display if plan else reservation.get_payment_type_display(),
+                "check_out": plan.effective_check_out if plan else reservation.check_out,
+                "username": log.username or "—",
+            })
+        daily_checkin_rows.sort(key=lambda row: (str(row["room_no"]).zfill(12), row["reservation_no"]))
     if report_name == "departures_list" and ran_report:
         departure_reservations = Reservation.objects.exclude(
             status=Reservation.Status.CANCELLED,
@@ -4728,6 +4777,13 @@ def reports(request):
         "arrivals_companies": arrivals_companies,
         "arrivals_groups": arrivals_groups,
         "departures_rows": departures_rows,
+        "daily_checkin_rows": daily_checkin_rows,
+        "daily_checkin_start": daily_checkin_start,
+        "daily_checkin_end": daily_checkin_end,
+        "daily_checkin_companies": daily_checkin_companies,
+        "daily_checkin_usernames": daily_checkin_usernames,
+        "daily_checkin_company_choices": daily_checkin_company_choices,
+        "daily_checkin_user_choices": daily_checkin_user_choices,
         "departures_date": departures_date,
         "departures_company_choices": departures_company_choices,
         "departures_group_choices": departures_group_choices,
@@ -4745,7 +4801,7 @@ def reports(request):
         "report_form": form,
         "report_rows": report_rows,
         "report_date": report_date,
-        "ran_report": (ran_report if report_name in ("inside", "finance_list", "arrivals_list", "departures_list", "adr") else ran_report and form.is_valid()),
+        "ran_report": (ran_report if report_name in ("inside", "finance_list", "arrivals_list", "departures_list", "adr", "daily_checkin") else ran_report and form.is_valid()),
         "room_count": len(report_rows),
         "occupied_count": sum(row["occupied"] for row in report_rows),
         "vacant_count": sum(not row["occupied"] for row in report_rows),
