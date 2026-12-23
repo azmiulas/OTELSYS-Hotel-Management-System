@@ -4345,9 +4345,8 @@ def reports(request):
         {floor for _block, floor in locations.values() if floor},
         key=lambda value: int(value),
     )
+    # Opening the report catalog must not implicitly select or open a report.
     report_name = request.GET.get("report", "")
-    if not report_name and not request.GET.get("catalog"):
-        report_name = "daily_checkin"
     if request.GET.get("catalog") == "maliye-listesi":
         report_name = "finance_list"
     elif request.GET.get("catalog") == "gelecekler-listesi-raporu":

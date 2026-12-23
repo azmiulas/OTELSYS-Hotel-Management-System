@@ -1022,6 +1022,14 @@ class ReservationWorkflowTests(TestCase):
         modal = self.client.get(reverse("reservation_create"), {"modal": "1"})
         self.assertNotContains(modal, 'id="workspace-drawer"')
 
+    def test_reports_catalog_opens_without_auto_selecting_daily_checkin(self):
+        response = self.client.get(reverse("reports"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["report_name"], "")
+        self.assertFalse(response.context["ran_report"])
+        self.assertNotContains(response, "Günlük Check-in Raporu")
+        self.assertNotContains(response, "name=\"start_date\"")
+
     def test_housekeeping_report_catalog_filters_and_export(self):
         day = self.business_date
         reservation = self.create_reservation(
