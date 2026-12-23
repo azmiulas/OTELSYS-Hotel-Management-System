@@ -212,10 +212,8 @@
                   <tr><td class="aston-adr-empty" colspan="99">Kayıt bulunamadı.</td></tr>
                 {% endfor %}
                 <tr class="aston-adr-grand-total"><th>Genel Toplam</th>
-                  {% for room_number in adr_room_numbers %}
-                    {% with total=adr_room_totals|get_item:room_number %}
-                      <th>{{ total.revenue|floatformat:2 }}</th><th>{% if total.count %}{{ total.adr|floatformat:2 }}{% endif %}</th><th>{{ total.count }}</th>
-                    {% endwith %}
+                  {% for total in adr_room_total_cells %}
+                    <th>{{ total.revenue|floatformat:2 }}</th><th>{% if total.count %}{{ total.adr|floatformat:2 }}{% endif %}</th><th>{{ total.count }}</th>
                   {% endfor %}
                 </tr>
               </tbody>
