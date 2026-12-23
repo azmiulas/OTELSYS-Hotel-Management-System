@@ -1,0 +1,5 @@
+{% load static %}
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Otel Seçimi · OTELSYS</title><link rel="stylesheet" href="/static/hotel/app.css"></head>
+<body class="login-page"><main class="login-card"><a class="brand login-brand" href="/">OTELSYS</a><p class="eyebrow">OTEL SEÇİMİ</p><h1>Çalışacağınız oteli seçin</h1>
+{% for hotel in hotels %}<form method="post" action="{% url 'activate_hotel' hotel.slug %}" class="field">{% csrf_token %}<button class="button primary" type="submit" style="width:100%">{{ hotel.name }}</button></form>{% empty %}<p class="muted">Hesabınıza tanımlı aktif otel bulunamadı.</p>{% endfor %}
+<a href="{% url 'membership_dashboard' %}">Üyelik ve ödeme bilgileri</a></main></body></html>
