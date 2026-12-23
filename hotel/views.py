@@ -4438,17 +4438,17 @@ def reports(request):
     adr_start = parse_date(request.GET.get("start_date", "")) or business_date.replace(day=1)
     adr_end = parse_date(request.GET.get("end_date", "")) or business_date
     adr_currency = (request.GET.get("currency") or "EUR").upper()
-    adr_company = request.GET.get("adr_company", "").strip()
-    adr_sob = request.GET.get("adr_sob", "").strip()
-    adr_room_type = request.GET.get("adr_room_type", "").strip()
-    adr_block = request.GET.get("adr_block", "").strip()
+    adr_company = [value.strip() for value in request.GET.getlist("adr_company") if value.strip()]
+    adr_sob = [value.strip() for value in request.GET.getlist("adr_sob") if value.strip()]
+    adr_room_type = [value.strip() for value in request.GET.getlist("adr_room_type") if value.strip()]
+    adr_block = [value.strip() for value in request.GET.getlist("adr_block") if value.strip()]
     adr_rows = []
     adr_totals_by_type = {}
     adr_room_types = sorted({room.room_type for room in rooms}, key=str.casefold)
     adr_companies = sorted({value.strip() for value in Reservation.objects.exclude(agency="").values_list("agency", flat=True) if value and value.strip()}, key=str.casefold)
     adr_sobs = [(value, label) for value, label in Reservation.Source.choices]
     adr_blocks = sorted({block for block, _floor in locations.values() if block})
-    adr_type_order = [value for value in adr_room_types if not adr_room_type or value == adr_room_type]
+    adr_type_order = [value for value in adr_room_types if not adr_room_type or value in adr_room_type]
     if report_name == "adr" and ran_report:
         if adr_end < adr_start:
             adr_start, adr_end = adr_end, adr_start
@@ -4464,9 +4464,9 @@ def reports(request):
                 "room_plans__room", "room_plans__folios", "room_type_plans", "additional_room_assignments__room"
             )
             for reservation in reservations:
-                if adr_company and reservation.agency != adr_company:
+                if adr_company and reservation.agency not in adr_company:
                     continue
-                if adr_sob and reservation.source != adr_sob:
+                if adr_sob and reservation.source not in adr_sob:
                     continue
                 plans = list(reservation.room_plans.all())
                 assigned = []
@@ -4484,10 +4484,10 @@ def reports(request):
                     room_list += [item.room for item in reservation.additional_room_assignments.all() if item.room_id]
                     assigned.extend((room, None, None) for room in room_list)
                 for room, plan, room_type_plan_id in assigned:
-                    if adr_room_type and room.room_type != adr_room_type:
+                    if adr_room_type and room.room_type not in adr_room_type:
                         continue
                     block, _floor = locations.get(room.pk, ("", ""))
-                    if adr_block and block != adr_block:
+                    if adr_block and block not in adr_block:
                         continue
                     rate_qs = ReservationNightlyRate.objects.filter(reservation=reservation, service_date=day)
                     rate = rate_qs.filter(room_type_plan_id=room_type_plan_id).first() if room_type_plan_id else rate_qs.filter(room_type_plan__isnull=True).first()
