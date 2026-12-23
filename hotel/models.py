@@ -33,6 +33,15 @@ class Room(models.Model):
         default=HousekeepingStatus.DIRTY,
     )
     housekeeping_updated_at = models.DateTimeField(_("Son temizlik güncellemesi"), null=True, blank=True)
+    licensed = models.BooleanField(_("Ruhsatlı oda"), default=True)
+    online_channel_enabled = models.BooleanField(_("Online satışa açık"), default=True)
+    bed_configuration = models.CharField(_("Yatak düzeni"), max_length=160, blank=True)
+    balcony = models.BooleanField(_("Balkon"), default=False)
+    terrace = models.BooleanField(_("Teras"), default=False)
+    smoking_area = models.BooleanField(_("Sigara alanı"), default=False)
+    extra_bed_allowed = models.BooleanField(_("İlave yatak"), default=False)
+    max_occupancy = models.PositiveSmallIntegerField(_("Azami kapasite"), null=True, blank=True)
+    inventory_notes = models.TextField(_("Envanter notları"), blank=True)
 
     class Meta:
         ordering = ["number"]
