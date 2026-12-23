@@ -4197,6 +4197,8 @@ def reports(request):
         report_name = "finance_list"
     elif request.GET.get("catalog") == "gelecekler-listesi-raporu":
         report_name = "arrivals_list"
+    elif request.GET.get("catalog") == "gidecekler-listesi-raporu":
+        report_name = "departures_list"
     ran_report = request.GET.get("run") == "1"
     form = HousekeepingReportForm(
         request.GET if report_name == "housekeeping" and ran_report else None,
@@ -4220,6 +4222,12 @@ def reports(request):
     arrivals_groups = [value for value in request.GET.getlist("group") if value]
     arrivals_company_choices = sorted({value.strip() for value in Reservation.objects.exclude(agency="").values_list("agency", flat=True) if value and value.strip()}, key=str.casefold)
     arrivals_group_choices = list(Reservation.ReservationGroup.choices)
+    departures_rows = []
+    departures_date = parse_date(request.GET.get("date", "")) or business_date
+    departures_companies = [value for value in request.GET.getlist("company") if value]
+    departures_groups = [value for value in request.GET.getlist("group") if value]
+    departures_company_choices = arrivals_company_choices
+    departures_group_choices = arrivals_group_choices
     if report_name == "arrivals_list" and ran_report:
         arrivals_queryset = Reservation.objects.filter(
             check_in__range=(arrivals_date, arrivals_end_date),
@@ -4254,6 +4262,77 @@ def reports(request):
                 "check_out": reservation.check_out,
                 "description": reservation.reservation_description or "",
             })
+    if report_name == "departures_list" and ran_report:
+        departure_reservations = Reservation.objects.exclude(
+            status=Reservation.Status.CANCELLED,
+        ).filter(
+            Q(check_out=departures_date) | Q(room_plans__check_out=departures_date),
+        ).select_related("room").prefetch_related(
+            "guests", "folios", "room_plans__room", "room_plans__folios",
+            "additional_room_assignments__room",
+        ).distinct().order_by("room__number", "reservation_id", "pk")
+        for reservation in departure_reservations:
+            if departures_companies and reservation.agency not in departures_companies:
+                continue
+            if departures_groups and reservation.reservation_group not in departures_groups:
+                continue
+            plans = list(reservation.room_plans.all())
+            if plans:
+                for plan in plans:
+                    if (
+                        not plan.room_id
+                        or plan.effective_check_out != departures_date
+                        or plan.effective_status != Reservation.Status.CHECKED_IN
+                    ):
+                        continue
+                    folio = plan.folios.filter(kind=ReservationFolio.Kind.ROOM).first()
+                    departures_rows.append({
+                        "reservation_no": reservation.reservation_id,
+                        "room_no": plan.room.number,
+                        "folio": folio.folio_number if folio else "",
+                        "board": plan.effective_board or reservation.board or "",
+                        "guest": reservation.guest_name or "—",
+                        "group": reservation.get_reservation_group_display() or "—",
+                        "agency": reservation.agency or reservation.get_source_display(),
+                        "room_type": plan.room.room_type,
+                        "check_in": plan.effective_check_in,
+                        "check_out": plan.effective_check_out,
+                        "time": reservation.check_out_time,
+                        "balance": room_plan_balance(plan),
+                        "people": plan.planned_guest_count if plan.planned_guest_count is not None else reservation.guest_count,
+                    })
+            else:
+                if (
+                    reservation.check_out != departures_date
+                    or reservation.status != Reservation.Status.CHECKED_IN
+                ):
+                    continue
+                assigned_rooms = ([reservation.room] if reservation.room_id else [])
+                assigned_rooms += [
+                    item.room for item in reservation.additional_room_assignments.all()
+                    if item.room_id
+                ]
+                folio = reservation.folios.filter(
+                    kind=ReservationFolio.Kind.ROOM, room_plan__isnull=True,
+                ).first()
+                for room in assigned_rooms:
+                    departures_rows.append({
+                        "reservation_no": reservation.reservation_id,
+                        "room_no": room.number,
+                        "folio": folio.folio_number if folio else "",
+                        "board": reservation.board or "",
+                        "guest": reservation.guest_name or "—",
+                        "group": reservation.get_reservation_group_display() or "—",
+                        "agency": reservation.agency or reservation.get_source_display(),
+                        "room_type": room.room_type,
+                        "check_in": reservation.check_in,
+                        "check_out": reservation.check_out,
+                        "time": reservation.check_out_time,
+                        "balance": reservation_balance(reservation),
+                        "people": reservation.guest_count,
+                    })
+        departures_rows.sort(key=lambda row: (str(row["room_no"]).zfill(12), str(row["reservation_no"])))
+
     finance_blocks = sorted({block for block, _floor in locations.values() if block})
     finance_selected_statuses = request.GET.getlist("price_status")
     finance_selected_blocks = request.GET.getlist("block")
@@ -4511,6 +4590,12 @@ def reports(request):
         "arrivals_group_choices": arrivals_group_choices,
         "arrivals_companies": arrivals_companies,
         "arrivals_groups": arrivals_groups,
+        "departures_rows": departures_rows,
+        "departures_date": departures_date,
+        "departures_company_choices": departures_company_choices,
+        "departures_group_choices": departures_group_choices,
+        "departures_companies": departures_companies,
+        "departures_groups": departures_groups,
         "finance_blocks": finance_blocks,
         "finance_selected_statuses": finance_selected_statuses,
         "finance_selected_blocks": finance_selected_blocks,
@@ -4523,7 +4608,7 @@ def reports(request):
         "report_form": form,
         "report_rows": report_rows,
         "report_date": report_date,
-        "ran_report": (ran_report if report_name in ("inside", "finance_list", "arrivals_list") else ran_report and form.is_valid()),
+        "ran_report": (ran_report if report_name in ("inside", "finance_list", "arrivals_list", "departures_list") else ran_report and form.is_valid()),
         "room_count": len(report_rows),
         "occupied_count": sum(row["occupied"] for row in report_rows),
         "vacant_count": sum(not row["occupied"] for row in report_rows),
