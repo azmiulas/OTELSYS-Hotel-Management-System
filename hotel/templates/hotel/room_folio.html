@@ -143,6 +143,14 @@
       </div>
     </section>
     <aside id="folio-reservation-mobile" class="folio-details" data-section-title="Rezervasyon Bilgileri" aria-label="{% translate 'Rezervasyon bilgileri' %}">
+      {# Keep room transfer as a separate form: nested forms are invalid HTML and
+         cause the browser to submit the outer Folio Save form instead. #}
+      {% if reservation.status == "Check-in" and selected_room or reservation.status == "Check-in" and reservation.room %}
+      <form id="folio-room-transfer-form" method="post" action="{% url 'room_transfer' reservation.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="source_room" value="{% if selected_room %}{{ selected_room.pk }}{% else %}{{ reservation.room_id }}{% endif %}">
+      </form>
+      {% endif %}
       <form id="folio-save-form" method="post" action="{% url 'save_folio' reservation.pk %}{% if modal %}?modal=1{% endif %}">{% csrf_token %}
       {% if folio_form %}<input type="hidden" name="{{ folio_form.room.html_name }}" value="{{ reservation.room_id|default_if_none:'' }}">{% endif %}
       {% if selected_room or reservation.room_count == 1 and reservation.room %}
@@ -155,15 +163,13 @@
           <span class="folio-room-identity-reservation">{% translate "Rez. No" %}<b>{{ reservation.reservation_id }}</b></span>
         </div>
         {% if reservation.status == "Check-in" and selected_room or reservation.status == "Check-in" and reservation.room %}
-          <form class="folio-room-transfer-inline" method="post" action="{% url 'room_transfer' reservation.pk %}">
-            {% csrf_token %}
-            <input type="hidden" name="source_room" value="{% if selected_room %}{{ selected_room.pk }}{% else %}{{ reservation.room_id }}{% endif %}">
-            <button type="submit" {% if not room_transfer_targets %}disabled title="{% translate 'Konaklama tarihleri boyunca müsait boş oda bulunamadı.' %}"{% endif %}>{% translate "Oda Transfer" %}</button>
-            <select class="folio-room-transfer-target-cell" name="target_room" required aria-label="{% translate 'Oda transfer hedef odası' %}">
+          <div class="folio-room-transfer-inline">
+            <button type="submit" form="folio-room-transfer-form" {% if not room_transfer_targets %}disabled title="{% translate 'Konaklama tarihleri boyunca müsait boş oda bulunamadı.' %}"{% endif %}>{% translate "Oda Transfer" %}</button>
+            <select class="folio-room-transfer-target-cell" form="folio-room-transfer-form" name="target_room" required aria-label="{% translate 'Oda transfer hedef odası' %}">
               <option value="">{% translate "Boş oda seç" %}</option>
               {% for target in room_transfer_targets %}<option value="{{ target.pk }}">{{ target.number }} · {{ target.room_type }}</option>{% endfor %}
             </select>
-          </form>
+          </div>
         {% endif %}
       </div>
       {% endif %}
