@@ -503,6 +503,16 @@ document.addEventListener("DOMContentLoaded",()=>{const f=document.getElementByI
 {% endif %}
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+  // Keep every report's parameter fields empty on first open; users choose filters explicitly.
+  document.querySelectorAll(".report-dialog form").forEach(form => {
+    form.querySelectorAll('input[type="date"]').forEach(input => { input.value = ""; });
+    form.querySelectorAll("select").forEach(select => {
+      select.selectedIndex = -1;
+      if (select.multiple) select.size = 1;
+    });
+  });
+});
+document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-dismissible-report]").forEach(backdrop => {
     const dialog = backdrop.querySelector(".report-dialog");
     const header = dialog?.querySelector(":scope > header");
