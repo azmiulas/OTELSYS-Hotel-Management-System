@@ -87,7 +87,7 @@
           <li class="menu-separator" aria-disabled="true">{% translate "Checkout Gerialma Hareketleri" %}</li>
           <li class="menu-separator" aria-disabled="true">{% translate "Oda Bağlama Kayıtları" %}</li>
           <li aria-disabled="true">{% translate "Oda/Folyo Transfer Hareketleri" %}</li>
-          <li aria-disabled="true">{% translate "Oda Müşteri Değiştirme Hareketleri" %}</li>
+          <li class="submenu-link"><a href="{% url 'guest_name_change_activity' %}"{% if request.resolver_match.url_name == "guest_name_change_activity" %} aria-current="page"{% endif %}>{% translate "Oda Müşteri Değiştirme Hareketleri" %}</a></li>
           <li class="menu-separator submenu-link"><a href="{% url 'activity_log' %}?period=all">{% translate "Log Kayıtları" %}</a></li>
         </ul>
       </details>
