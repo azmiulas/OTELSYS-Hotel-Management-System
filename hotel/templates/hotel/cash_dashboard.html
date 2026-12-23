@@ -170,7 +170,7 @@
       <div class="cash-voucher-ledger">
         <div class="cash-voucher-ledger-scroll"><table><thead><tr><th>{% translate "Belge No" %}</th><th>{% translate "Tutar" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Döviz" %}</th><th>{% translate "Kullanıcı" %}</th><th>{% translate "Kasa Hareketi" %}</th><th>{% translate "Kasa İşlem Tip" %}</th><th>{% translate "Kayıt" %}</th><th>TL Tutar</th><th>{% translate "Grup / Hesap" %}</th></tr></thead><tbody>
         {% for voucher in cash_vouchers %}
-          <tr><td>{{ voucher.document_number|default:"—" }}</td><td>{{ voucher.amount|floatformat:2 }}</td><td>{{ voucher.description|default:"—" }}</td><td>{{ voucher.currency }}</td><td>{{ voucher.created_by.get_username }}</td><td>{{ voucher.get_direction_display }}</td><td>{% translate "Kasa İşlemi" %}</td><td>{{ voucher.created_at|date:"d.m.Y H:i" }}</td><td>{{ voucher.total_try|floatformat:2 }}</td><td>{{ voucher.group_name }} / {{ voucher.account_name }}</td></tr>
+          <tr><td>{{ voucher.document_number|default:"—" }}</td><td>{{ voucher.amount|floatformat:2 }}</td><td>{{ voucher.description|default:"—" }}</td><td>{{ voucher.currency }}</td><td>{{ voucher.created_by.get_username }}</td><td>{{ voucher.get_direction_display }}</td><td>{{ voucher.get_operation_type_display }}</td><td>{{ voucher.created_at|date:"d.m.Y H:i" }}</td><td>{{ voucher.total_try|floatformat:2 }}</td><td>{{ voucher.group_name }} / {{ voucher.account_name }}</td></tr>
         {% empty %}<tr><td colspan="10">{% translate "Bu tarihte kasa fişi bulunmuyor." %}</td></tr>{% endfor %}
         </tbody></table></div>
       </div>
