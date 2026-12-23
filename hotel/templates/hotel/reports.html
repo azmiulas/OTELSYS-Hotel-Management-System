@@ -1,15 +1,15 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Raporlar" %} · OTELSYS{% endblock %}
+{% block title %}{% if standalone_cash_report %}Kasa Günlük Bakiye Raporu{% else %}{% translate "Raporlar" %}{% endif %} · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reports.css' %}?v=compact-report-filters-20261223">{% endblock %}
 {% block content %}
-<div class="reports-page legacy-reports-page">
-  <div class="reports-toolbar">
+<div class="reports-page legacy-reports-page{% if standalone_cash_report %} standalone-cash-report-page{% endif %}">
+  {% if not standalone_cash_report %}<div class="reports-toolbar">
     <span class="reports-toolbar-folder">📂 {% translate "Rapor Klasörü" %}</span>
     <a class="reports-toolbar-close" href="{% url 'rooms' %}">✖ {% translate "Kapat" %}</a>
   </div>
-  <div class="reports-workspace">
-    <aside class="report-catalog" aria-label="{% translate 'Rapor kataloğu' %}">
+  {% endif %}<div class="reports-workspace">
+    {% if not standalone_cash_report %}<aside class="report-catalog" aria-label="{% translate 'Rapor kataloğu' %}">
       <h2>{% translate "Raporlar" %}</h2>
       <label class="report-catalog-search-label" for="report-catalog-search">{% translate "Rapor ara" %}</label>
       <input id="report-catalog-search" class="report-catalog-search" type="search" placeholder="{% translate 'Rapor adı yazın...' %}" autocomplete="off" aria-label="{% translate 'Raporlarda ara' %}">
@@ -90,8 +90,6 @@
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=isletme-cari-stok-raporu">İşletme Cari Stok Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=izleme-raporu">İzleme Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kapasite-log-raporu">Kapasite Log Raporu</a>
-        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-exchange-raporu">Kasa Exchange Raporu</a>
-        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-gunluk-bakiye-raporu">Kasa Günlük Bakiye Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-log-raporu">Kasa Log Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kilit-hareket-raporu">Kilit Hareket Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kisi-adet-degisiklik-raporu">Kişi Adet Değişiklik Raporu</a>
@@ -159,14 +157,12 @@
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=flash-analiz-raporu">Flash Analiz Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=forecast-yillik">Forecast Yıllık</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-odeme-raporu">Kasa Ödeme Raporu</a>
-        <a class="report-catalog-link{% if report_name == 'cash_report' %} selected{% endif %}" href="{% url 'reports' %}?catalog=kasa-raporu"{% if report_name == 'cash_report' %} aria-current="page"{% endif %}>Kasa Raporu</a>
-        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-raporu">Kasa Hareketleri Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-gelir-dagilim-raporu">Oda Gelir Dağılım Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-pansiyon-gelir-raporu">Oda Pansiyon Gelir Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=yonetim-raporu">Yönetim Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=sob-analiz-raporu">Sob Analiz Raporu</a>
       </details>
-    </aside>
+    </aside>{% endif %}
     <section class="report-content" aria-label="{% translate 'Rapor görünümü' %}">
 
       {% if report_name == "adr" and ran_report %}
@@ -582,18 +578,18 @@ document.addEventListener("DOMContentLoaded", () => {
 {% if report_name == "cash_report" and not ran_report %}
 <div class="report-dialog-backdrop" data-dismissible-report><section class="report-dialog aston-cash-report-dialog" role="dialog" aria-modal="true" aria-labelledby="cash-report-title">
 <header><div><p class="eyebrow">GRUP: FİNANSAL</p><h2 id="cash-report-title">Kasa Günlük Bakiye Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
-<form method="get" action="{% url 'reports' %}" data-cash-report-run-form><input type="hidden" name="catalog" value="kasa-raporu"><input type="hidden" name="run" value="1">
+<form method="get" action="{% url 'cash_report' %}" data-cash-report-run-form><input type="hidden" name="catalog" value="kasa-raporu"><input type="hidden" name="run" value="1">
 <label class="report-filter"><span>Başlangıç Tarihi</span><input type="date" name="start_date" value="{{ cash_report_start_date|date:'Y-m-d' }}"></label>
 <label class="report-filter"><span>Bitiş Tarihi</span><input type="date" name="end_date" value="{{ cash_report_end_date|date:'Y-m-d' }}"></label>
 <label class="report-filter"><span>Cari</span><input type="text" name="cari" value="{{ cash_report_cari }}" placeholder="Tüm cariler"></label>
 <label class="report-filter"><span>Kullanıcı</span><select name="username"><option value="">Tüm Kullanıcılar</option>{% for user in cash_report_users %}<option value="{{ user.username }}">{{ user.username }}</option>{% endfor %}</select></label>
 <label class="report-filter report-checkbox"><input type="checkbox" name="monthly" value="1"> Aylık</label>
 <label class="report-filter report-checkbox"><input type="checkbox" name="collections_only" value="1"> Sadece tahsilatlar</label>
-<div class="report-dialog-actions"><a class="button secondary" href="{% url 'reports' %}">Kapat</a><button class="button primary" type="submit">Görüntüle</button></div>
+<div class="report-dialog-actions"><a class="button secondary" href="{% if standalone_cash_report %}{% url 'cash_dashboard' %}{% else %}{% url 'reports' %}{% endif %}">Kapat</a><button class="button primary" type="submit">Görüntüle</button></div>
 </form></section></div>{% endif %}
 
 {% if report_name == "cash_report" and ran_report %}
-<nav class="report-toolbar"><a href="{% url 'reports' %}?catalog=kasa-raporu">Parametreler</a><a href="?{{ request.GET.urlencode }}&amp;export=csv">Excel'e Aktar</a><button type="button" onclick="window.print()">Yazdır</button><a href="{% url 'reports' %}">Kapat</a></nav>
+<nav class="report-toolbar"><a href="{% url 'cash_report' %}">Parametreler</a><a href="?{{ request.GET.urlencode }}&amp;export=csv">Excel'e Aktar</a><button type="button" onclick="window.print()">Yazdır</button><a href="{% url 'cash_dashboard' %}">Kapat</a></nav>
 <article class="report-paper aston-cash-paper"><header class="aston-cash-header"><strong>Aston Hotel</strong><h2>Kasa Günlük Bakiye Raporu</h2><div><span><b>Tarih</b>{{ cash_report_start_date|date:"d.m.Y" }} – {{ cash_report_end_date|date:"d.m.Y" }}</span><span><b>Kullanıcı</b>{{ cash_report_username|default:"Tümü" }}</span><span><b>Rapor</b>{{ report_generated_at|date:"d.m.Y H:i" }}</span></div></header>
 <div class="aston-cash-overview"><section class="aston-cash-summary"><h3>Kasa Durum</h3><div><b>Net Bakiye</b><strong>{{ cash_report_tl_total|floatformat:2 }} TL</strong></div><div><b>Nakit</b><strong>{{ cash_report_method_totals.cash|floatformat:2 }} TL</strong></div><div><b>Kredi Kartı</b><strong>{{ cash_report_method_totals.card|floatformat:2 }} TL</strong></div><div><b>Banka Havale</b><strong>{{ cash_report_method_totals.bank|floatformat:2 }} TL</strong></div><div><b>Toplam Tahsilat</b><strong>{{ cash_report_in|floatformat:2 }} TL</strong></div><div><b>Toplam Çıkış</b><strong>{{ cash_report_out|floatformat:2 }} TL</strong></div></section>
 <div class="aston-cash-detail"><section><h3>Döviz Durum</h3><div class="aston-cash-table-wrap"><table><thead><tr><th>Döviz</th><th>Tahsilat</th><th>Ödeme</th><th>Bakiye</th></tr></thead><tbody>{% for code,values in cash_report_currency_totals.items %}<tr><td>{{ code }}</td><td>{{ values.collection|floatformat:2 }}</td><td>{{ values.payment|floatformat:2 }}</td><td>{{ values.balance|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="4" class="aston-cash-empty">Kayıt bulunamadı.</td></tr>{% endfor %}</tbody></table></div></section></div></div>
