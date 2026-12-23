@@ -3461,6 +3461,11 @@ def cash_dashboard(request):
             "collection": totals[code][RoomPayment.Method.CASH],
             "buy": exchange_totals[code]["buy"],
             "sell": exchange_totals[code]["sell"],
+            "balance": (
+                totals[code][RoomPayment.Method.CASH]
+                + exchange_totals[code]["buy"]
+                - exchange_totals[code]["sell"]
+            ),
             "pos": Decimal("0"),
             "payment_total": totals[code][RoomPayment.Method.CASH],
         }
