@@ -7,15 +7,15 @@
     <div>
       <p style="margin:0 0 6px;color:#64748b;font-size:12px;font-weight:700;letter-spacing:.08em">{% translate "HAREKETLER" %}</p>
       <h1 style="margin:0">{% translate "Fatura Arama" %}</h1>
-      <p style="margin:8px 0 0;color:#64748b">{% translate "Rezervasyon no, misafir adı, acente veya e-posta ile fatura ekranını bulun." %}</p>
+      <p style="margin:8px 0 0;color:#64748b">{% translate "Çıkışı yapılmış odalar fatura bekleyen kayıtlar olarak listelenir. Bir kaydı açtığınızda doğrudan fatura ekranına geçersiniz." %}</p>
     </div>
   </header>
   <form method="get" action="{% url 'invoice_search' %}" style="display:flex;gap:8px;margin:20px 0;flex-wrap:wrap">
     <input type="search" name="q" value="{{ query }}" placeholder="{% translate 'Rezervasyon no / misafir / acente / e-posta' %}" aria-label="{% translate 'Fatura arama' %}" style="flex:1;min-width:240px;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px">
     <button type="submit" style="padding:10px 18px;border:0;border-radius:8px;background:#315eea;color:#fff;font-weight:700">{% translate "Ara" %}</button>
   </form>
-  {% if query %}
-    <p style="color:#64748b;font-size:13px">{% blocktrans with count=reservations|length %}En fazla 100 sonuç gösteriliyor. Bulunan kayıt: {{ count }}{% endblocktrans %}</p>
+  <p style="color:#64748b;font-size:13px">{% blocktrans with count=result_count %}Fatura bekleyen çıkış kaydı: {{ count }}{% endblocktrans %}</p>
+  {% if reservations %}
     <div style="overflow-x:auto">
       <table style="width:100%;border-collapse:collapse;min-width:720px">
         <thead><tr style="text-align:left;background:#f1f5f9">
@@ -31,7 +31,11 @@
             <td style="padding:11px;white-space:nowrap">{{ reservation.check_in|date:"d.m.Y" }}</td>
             <td style="padding:11px;white-space:nowrap">{{ reservation.check_out|date:"d.m.Y" }}</td>
             <td style="padding:11px;white-space:nowrap">
-              <a href="{% url 'room_invoice' reservation.pk %}" style="color:#2455d6;font-weight:700">{% translate "Fatura Aç" %}</a>
+              {% for plan in reservation.room_plans.all %}
+                {% if plan.room %}<a href="{% url 'room_invoice' reservation.pk %}?room_plan={{ plan.pk }}" style="color:#2455d6;font-weight:700">{% translate "Fatura Aç" %} · {{ plan.room.number }}</a>{% if not forloop.last %}<span style="padding:0 5px;color:#94a3b8">|</span>{% endif %}{% endif %}
+              {% empty %}
+                <a href="{% url 'room_invoice' reservation.pk %}" style="color:#2455d6;font-weight:700">{% translate "Fatura Aç" %}</a>
+              {% endfor %}
               {% if reservation.room_count > 1 %}<span style="padding:0 5px;color:#94a3b8">|</span><a href="{% url 'room_invoice' reservation.pk %}?folio=master" style="color:#2455d6;font-weight:700">MASTER</a>{% endif %}
             </td>
           </tr>
@@ -42,7 +46,7 @@
       </table>
     </div>
   {% else %}
-    <p style="padding:24px;text-align:center;background:#f8fafc;border-radius:8px;color:#64748b">{% translate "Aramaya başlamak için yukarıya bir değer yazın." %}</p>
+    <p style="padding:24px;text-align:center;background:#f8fafc;border-radius:8px;color:#64748b">{% translate "Fatura bekleyen çıkış kaydı bulunmuyor." %}</p>
   {% endif %}
 </section>
 {% endblock %}
