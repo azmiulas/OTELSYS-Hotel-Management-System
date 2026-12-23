@@ -4782,6 +4782,7 @@ def reports(request):
             for room in rooms
         }
         target_currency = "TL" if adr_currency in ("TRY", "TL") else adr_currency
+        daily_target_rates = {}
         for posting in posting_queryset.iterator(chunk_size=500):
             reservation = posting.reservation
             if adr_company and reservation.agency not in adr_company:
@@ -4789,8 +4790,31 @@ def reports(request):
             if adr_sob and reservation.source not in adr_sob:
                 continue
             posting_currency = "TL" if posting.currency in ("TRY", "TL") else posting.currency
+            # TL room revenue must also appear when the report is requested
+            # in a foreign currency. Convert using the TCMB buying rate for
+            # the actual night-audit date, not today's rate.
+            realized_amount = posting.amount
             if posting_currency != target_currency:
-                continue
+                if posting_currency != "TL" or target_currency == "TL":
+                    continue
+                rate_key = (target_currency, posting.audit.date)
+                if rate_key not in daily_target_rates:
+                    try:
+                        daily_target_rates[rate_key], _rate_date = get_tcmb_rate_for_date(
+                            target_currency, posting.audit.date
+                        )
+                    except TCMBRateUnavailable:
+                        daily_target_rates[rate_key] = None
+                target_rate = daily_target_rates[rate_key]
+                if not target_rate:
+                    logger.warning(
+                        "ADR report skipped TL posting %s: no %s rate for %s",
+                        posting.pk, target_currency, posting.audit.date,
+                    )
+                    continue
+                realized_amount = (posting.total_try / target_rate).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
             room_type = (
                 posting.room_plan.room.room_type
                 if posting.room_plan_id and posting.room_plan.room_id
@@ -4816,7 +4840,7 @@ def reports(request):
                 room_type, {"revenue": Decimal("0.00"), "count": 0}
             )
             room_count = max(1, int(posting.room_count or 1))
-            bucket["revenue"] += posting.amount
+            bucket["revenue"] += realized_amount
             bucket["count"] += room_count
 
         for offset in range((adr_end - adr_start).days + 1):
