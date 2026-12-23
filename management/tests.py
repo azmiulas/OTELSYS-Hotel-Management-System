@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -58,7 +59,9 @@ class HotelSelectionMiddlewareTests(SimpleTestCase):
             observed.append(get_current_database())
             return "ok"
 
-        with patch("management.middleware.Hotel.objects", query):
+        with patch("management.middleware.Hotel.objects", query), patch(
+            "management.middleware.transaction.atomic", return_value=nullcontext()
+        ):
             middleware = HotelDatabaseMiddleware(response)
             self.assertEqual(middleware(request), "ok")
 
