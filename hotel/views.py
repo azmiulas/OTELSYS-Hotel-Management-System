@@ -4440,12 +4440,52 @@ def reports(request):
     daily_checkin_usernames = [value for value in request.GET.getlist("username") if value]
     daily_checkin_company_choices = arrivals_company_choices
     daily_checkin_user_choices = list(get_user_model().objects.filter(is_active=True).order_by("username").values_list("username", flat=True))
+
     if report_name == "daily_checkin" and ran_report and daily_checkin_end >= daily_checkin_start:
+        # Audit events provide the exact operation time and operator where available.
         checkin_logs = ReservationActivityLog.objects.filter(
             created_at__date__range=(daily_checkin_start, daily_checkin_end),
-            activity_code__icontains="CHECKIN",
-        ).select_related("reservation", "room", "user").prefetch_related("reservation__guests").order_by("created_at", "pk")
-        seen_checkins = set()
+            activity_code__iexact="ODA CHECKIN",
+        ).select_related("reservation", "room", "user").prefetch_related(
+            "reservation__guests", "reservation__room_plans__room",
+        ).order_by("created_at", "pk")
+        logged_keys = set()
+
+        def append_daily_checkin_row(reservation, plan=None, room=None, log=None):
+            room = room or (plan.room if plan and plan.room_id else reservation.room)
+            key = (reservation.pk, plan.pk if plan else None, room.pk if room else None)
+            if key in logged_keys:
+                return
+            logged_keys.add(key)
+            guest_names = [
+                " ".join(part for part in (guest.first_name, guest.last_name) if part).strip()
+                for guest in reservation.guests.all()
+            ]
+            guest_name = ", ".join(name for name in guest_names if name) or reservation.guest_name or "—"
+            amount = plan.room_type_plan.price if plan and plan.room_type_plan_id else reservation.price
+            exchange_rate = reservation.exchange_rate or Decimal("0")
+            checkin_day = (
+                plan.checked_in_on if plan and plan.checked_in_on
+                else reservation.checked_in_on if reservation.checked_in_on
+                else log.created_at.date() if log else None
+            )
+            daily_checkin_rows.append({
+                "reservation_no": reservation.reservation_id,
+                "room_no": room.number if room else "—",
+                "agency": reservation.agency or reservation.get_source_display() or "—",
+                "group": reservation.get_reservation_group_display() or "—",
+                "guest": guest_name,
+                "currency": reservation.currency,
+                "price": amount,
+                "try_amount": (amount * exchange_rate).quantize(Decimal("0.01")) if exchange_rate else None,
+                "people": plan.planned_guest_count if plan and plan.planned_guest_count is not None else reservation.guest_count,
+                "time": timezone.localtime(log.created_at).strftime("%H:%M") if log else "—",
+                "check_in": checkin_day,
+                "payment": plan.effective_payment_type_display if plan else reservation.get_payment_type_display(),
+                "check_out": plan.effective_check_out if plan else reservation.check_out,
+                "username": (log.username if log else "") or "—",
+            })
+
         for log in checkin_logs:
             reservation = log.reservation
             if not reservation:
@@ -4454,30 +4494,39 @@ def reports(request):
                 continue
             if daily_checkin_usernames and log.username not in daily_checkin_usernames:
                 continue
-            plan = reservation.room_plans.filter(room_id=log.room_id).first() if log.room_id else None
-            key = (reservation.pk, plan.pk if plan else None, log.room_id)
-            if key in seen_checkins:
+            plan = reservation.room_plans.filter(room_id=log.room_id).select_related(
+                "room", "room_type_plan",
+            ).first() if log.room_id else None
+            append_daily_checkin_row(reservation, plan=plan, room=log.room, log=log)
+
+        # Include persisted check-in dates as well. This covers older check-ins
+        # and records whose audit event predates the activity-log implementation.
+        checked_in_reservations = Reservation.objects.exclude(
+            status=Reservation.Status.CANCELLED,
+        ).filter(
+            Q(checked_in_on__range=(daily_checkin_start, daily_checkin_end))
+            | Q(room_plans__checked_in_on__range=(daily_checkin_start, daily_checkin_end))
+        ).select_related("room").prefetch_related(
+            "guests", "room_plans__room", "room_plans__room_type_plan",
+        ).distinct().order_by("reservation_id", "pk")
+
+        for reservation in checked_in_reservations:
+            if daily_checkin_companies and reservation.agency not in daily_checkin_companies:
                 continue
-            seen_checkins.add(key)
-            room = log.room or (plan.room if plan and plan.room_id else reservation.room)
-            guest_names = [" ".join(part for part in (guest.first_name, guest.last_name) if part).strip() for guest in reservation.guests.all()]
-            guest_name = ", ".join(name for name in guest_names if name) or reservation.guest_name or "—"
-            amount = plan.room_type_plan.price if plan and plan.room_type_plan_id else reservation.price
-            exchange_rate = reservation.exchange_rate or Decimal("0")
-            daily_checkin_rows.append({
-                "reservation_no": reservation.reservation_id, "room_no": room.number if room else "—",
-                "agency": reservation.agency or reservation.get_source_display() or "—",
-                "group": reservation.get_reservation_group_display() or "—", "guest": guest_name,
-                "currency": reservation.currency, "price": amount,
-                "try_amount": (amount * exchange_rate).quantize(Decimal("0.01")) if exchange_rate else None,
-                "people": plan.planned_guest_count if plan and plan.planned_guest_count is not None else reservation.guest_count,
-                "time": timezone.localtime(log.created_at).strftime("%H:%M"),
-                "check_in": plan.checked_in_on if plan and plan.checked_in_on else reservation.checked_in_on or log.created_at.date(),
-                "payment": plan.effective_payment_type_display if plan else reservation.get_payment_type_display(),
-                "check_out": plan.effective_check_out if plan else reservation.check_out,
-                "username": log.username or "—",
-            })
-        daily_checkin_rows.sort(key=lambda row: (str(row["room_no"]).zfill(12), row["reservation_no"]))
+            plans = list(reservation.room_plans.all())
+            dated_plans = [
+                plan for plan in plans
+                if plan.checked_in_on and daily_checkin_start <= plan.checked_in_on <= daily_checkin_end
+            ]
+            if dated_plans:
+                for plan in dated_plans:
+                    append_daily_checkin_row(reservation, plan=plan)
+            elif reservation.checked_in_on and daily_checkin_start <= reservation.checked_in_on <= daily_checkin_end:
+                if plans and reservation.room_count > 1:
+                    continue
+                append_daily_checkin_row(reservation)
+
+        daily_checkin_rows.sort(key=lambda row: (str(row["room_no"]).zfill(12), str(row["reservation_no"])))
         if request.GET.get("export") == "csv":
             output = StringIO()
             writer = csv.writer(output, delimiter=";")
@@ -4486,10 +4535,10 @@ def reports(request):
                 writer.writerow([
                     row["reservation_no"], row["room_no"], row["agency"], row["group"],
                     row["guest"], row["currency"], row["price"], row["try_amount"] or "",
-                    row["people"], row["time"], row["check_in"].strftime("%d.%m.%Y"),
-                    row["payment"], row["check_out"].strftime("%d.%m.%Y"), row["username"],
+                    row["people"], row["time"], row["check_in"].strftime("%d.%m.%Y") if row["check_in"] else "",
+                    row["payment"], row["check_out"].strftime("%d.%m.%Y") if row["check_out"] else "", row["username"],
                 ])
-            response = HttpResponse("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
+            response = HttpResponse("\\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
             response["Content-Disposition"] = 'attachment; filename="otelsys-gunluk-checkin-raporu.csv"'
             return response
     if report_name == "departures_list" and ran_report:
