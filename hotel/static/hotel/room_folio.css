@@ -2962,3 +2962,51 @@ body.folio-view .folio-room-transfer-inline > button:focus-visible {
   outline:2px solid #2875bd !important;
   outline-offset:2px !important;
 }
+
+/* Check-out date uses the shared OTELSYS CSS calendar display. Keep its
+   visible text field the same height and alignment as the neighboring folio fields. */
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+}
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame > .otelsys-date-input-wrap {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+}
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame > .otelsys-date-input-wrap > input.otelsys-date-display {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  margin: 0 !important;
+  padding: 4px 8px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 4px !important;
+  background: #fff !important;
+  color: #243447 !important;
+  font: 12px Arial, sans-serif !important;
+  line-height: 20px !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+.folio-details .folio-detail-grid .folio-field > .checkout-date-frame > .otelsys-date-input-wrap > input.otelsys-date-display:focus {
+  outline: 2px solid #2d7fc1 !important;
+  outline-offset: 1px !important;
+  border-color: #2d7fc1 !important;
+}
