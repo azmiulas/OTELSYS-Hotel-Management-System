@@ -1,6 +1,6 @@
 from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.core.exceptions import ImproperlyConfigured
-from unittest.mock import patch
+from types import SimpleNamespace
 
 from .db_router import HotelDatabaseRouter
 from .tenant import get_current_database, reset_current_database, set_current_database
@@ -13,22 +13,19 @@ class HotelDatabaseRouterTests(SimpleTestCase):
     def test_hotel_models_route_to_selected_database(self):
         token = set_current_database("aston")
         try:
-            class Meta: app_label = "hotel"
-            Model = type("FakeHotelModel", (), {"_meta": Meta})
+            Model = SimpleNamespace(_meta=SimpleNamespace(app_label="hotel"))
             self.assertEqual(self.router.db_for_read(Model), "aston")
             self.assertEqual(self.router.db_for_write(Model), "aston")
         finally:
             reset_current_database(token)
 
     def test_no_tenant_preserves_legacy_default_routing(self):
-        class Meta: app_label = "hotel"
-        Model = type("FakeHotelModel", (), {"_meta": Meta})
+        Model = SimpleNamespace(_meta=SimpleNamespace(app_label="hotel"))
         self.assertIsNone(self.router.db_for_read(Model))
         self.assertIsNone(self.router.db_for_write(Model))
 
     def test_management_models_never_route_to_hotel_database(self):
-        class Meta: app_label = "management"
-        Model = type("FakeManagementModel", (), {"_meta": Meta})
+        Model = SimpleNamespace(_meta=SimpleNamespace(app_label="management"))
         self.assertIsNone(self.router.db_for_read(Model))
         self.assertIsNone(self.router.db_for_write(Model))
 
