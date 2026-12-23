@@ -19,7 +19,6 @@
  currency.addEventListener("change",syncRate);rate.addEventListener("input",syncTotal);amount.addEventListener("input",syncTotal);syncRate();
  const openExchange=(kind)=>{
    form.reset();
-   form.elements.business_date.value=document.querySelector('[name="date"]')?.value||form.elements.business_date.value;
    operation.value=kind==="buy"?"exchange_buy":"exchange_sell";
    form.elements.direction.value=kind==="buy"?"out":"in";
    title.textContent=kind==="buy"?"DÖVİZ ALIŞ":"DÖVİZ SATIŞ";
