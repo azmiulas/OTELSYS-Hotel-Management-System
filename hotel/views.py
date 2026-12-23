@@ -577,8 +577,22 @@ def reservation_plan(request):
 
 @login_required
 def reservation_list(request):
-    reservations = Reservation.objects.select_related("room").prefetch_related("payments")
-    return render(request, "hotel/reservation_list.html", {"reservations": reservations})
+    reservations = Reservation.objects.select_related("room").prefetch_related("guests", "payments")
+    guest_rows = []
+    for reservation in reservations:
+        saved_guests = list(reservation.guests.all())
+        if saved_guests:
+            guest_rows.extend({"guest": guest, "reservation": reservation} for guest in saved_guests)
+        else:
+            # Before check-in, the reservation's lead guest may be the only available person record.
+            guest_rows.append({
+                "guest": {
+                    "first_name": reservation.guest_first_name,
+                    "last_name": reservation.guest_last_name,
+                },
+                "reservation": reservation,
+            })
+    return render(request, "hotel/reservation_list.html", {"guest_rows": guest_rows})
 
 
 @login_required
