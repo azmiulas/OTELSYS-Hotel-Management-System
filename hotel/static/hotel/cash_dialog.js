@@ -128,8 +128,17 @@
     });
     const initialTab = doc.querySelector("[data-cash-lower-tab].active");
     if (initialTab) applyLowerTab(initialTab);
+    const statusDialog = doc.querySelector("[data-cash-status-dialog]");
+    const closeStatusDialog = () => { if (statusDialog?.open) statusDialog.close(); };
     doc.querySelector("[data-cash-toggle-summary]")?.addEventListener("click", () => {
-      doc.querySelector("[data-cash-summary]")?.classList.toggle("is-hidden");
+      if (statusDialog && !statusDialog.open) statusDialog.showModal();
+    });
+    statusDialog?.querySelector("[data-cash-status-close]")?.addEventListener("click", closeStatusDialog);
+    statusDialog?.addEventListener("click", (event) => {
+      if (event.target === statusDialog) closeStatusDialog();
+    });
+    doc.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && statusDialog?.open) closeStatusDialog();
     });
     doc.querySelector("[data-cash-close-local]")?.addEventListener("click", () => {
       window.parent.postMessage({ type: "cash-modal-close" }, window.location.origin);
