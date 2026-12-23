@@ -4849,11 +4849,14 @@ def reports(request):
                     continue
                 rate_key = (target_currency, posting.audit.date)
                 if rate_key not in daily_target_rates:
+                    # Report rendering must never make a synchronous archive
+                    # request to TCMB: archive TLS/network stalls can exhaust
+                    # web workers and turn the whole report into HTTP 500.
+                    # Use the already cached/latest published TCMB rate.
                     try:
-                        daily_target_rates[rate_key], _rate_date = get_tcmb_rate_for_date(
-                            target_currency, posting.audit.date
-                        )
-                    except TCMBRateUnavailable:
+                        cached_rates = get_tcmb_rates()
+                        daily_target_rates[rate_key] = cached_rates["rates"].get(target_currency)
+                    except (TCMBRateUnavailable, KeyError, TypeError):
                         daily_target_rates[rate_key] = None
                 target_rate = daily_target_rates[rate_key]
                 if not target_rate:
