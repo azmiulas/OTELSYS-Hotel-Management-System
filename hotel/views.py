@@ -10666,7 +10666,7 @@ def undo_checkout(request, pk, room_plan_id=None):
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if room_plan_id is not None:
-            plans = list(reservation.room_plans.select_for_update().select_related("room").order_by("position"))
+            plans = list(reservation.room_plans.select_for_update(of=("self",)).select_related("room").order_by("position"))
             plan = next((item for item in plans if item.pk == room_plan_id), None)
             if not plan or plan.status != Reservation.Status.CHECKED_OUT or plan.checked_out_on != day.date or not plan.room_id:
                 messages.error(request, _("Checkout yalnızca yapıldığı iş gününde geri alınabilir."))
