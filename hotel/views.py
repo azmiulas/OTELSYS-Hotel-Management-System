@@ -2449,6 +2449,13 @@ def room_transfer(request, pk):
             source_assignment = reservation.additional_room_assignments.select_related("room").filter(room_id=source_id).first()
             if source_assignment:
                 source_room = source_assignment.room
+        # A redirect or a direct visit may reach this endpoint without the
+        # optional source_room query/form value. Fall back to the reservation's
+        # current assigned room so the transfer page does not return a 404.
+        if source_room is None and source_id is None:
+            source_room = reservation.room
+            if source_room is None:
+                source_room = next(iter(reservation.assigned_rooms), None)
     if source_room is None:
         raise Http404(_("Bu rezervasyona ait oda bulunamadı."))
     source_plan = reservation.room_plans.filter(room=source_room).first()
