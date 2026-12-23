@@ -39,10 +39,10 @@ class RoleAccessMiddleware:
                     for prefix in ROLE_PATHS[role]
                     if prefix != "/"
                 )
+                if "housekeeping" in assigned_roles and path.startswith("/rooms/") and path.endswith("/housekeeping/"):
+                    allowed = True
                 if not allowed:
                     return HttpResponseForbidden(
                         "Bu modüle erişim yetkiniz bulunmuyor."
                     )
-                if "housekeeping" in assigned_roles and path.startswith("/rooms/") and path.endswith("/housekeeping/"):
-                    allowed = True
         return self.get_response(request)
