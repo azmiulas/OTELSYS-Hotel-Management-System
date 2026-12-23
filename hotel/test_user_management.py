@@ -1,0 +1,92 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.test import TestCase
+from django.urls import reverse
+
+
+class CentralUserManagementTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_superuser(
+            username="central-admin",
+            email="admin@example.test",
+            password="Central!AdminPassword2026",
+        )
+        self.client.force_login(self.admin)
+
+    def test_superuser_can_open_user_management_for_cheya(self):
+        response = self.client.get(reverse("user_management"), {"hotel": "default"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Yeni kullanıcı tanımla")
+        self.assertContains(response, "Cheya Hotel")
+        self.assertContains(response, "Aston Hotel")
+
+    def test_superuser_can_create_a_receptionist_account_with_role(self):
+        response = self.client.post(reverse("user_management"), {
+            "hotel": "default",
+            "action": "create",
+            "first_name": "Deniz",
+            "last_name": "Kaya",
+            "username": "deniz.resepsiyon",
+            "email": "deniz@example.test",
+            "password": "Cedar!Moon#2026Hotel",
+            "role": "receptionist",
+        })
+        self.assertRedirects(response, reverse("user_management") + "?hotel=default")
+        user = get_user_model().objects.get(username="deniz.resepsiyon")
+        self.assertTrue(user.check_password("Cedar!Moon#2026Hotel"))
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertTrue(user.groups.filter(name="receptionist").exists())
+
+    def test_superuser_can_deactivate_and_reactivate_staff_account(self):
+        staff = get_user_model().objects.create_user(
+            username="staff-toggle",
+            password="Cedar!Moon#2026Hotel",
+        )
+        url = reverse("user_management")
+        response = self.client.post(url, {
+            "hotel": "default",
+            "action": "toggle",
+            "user_id": staff.pk,
+        })
+        self.assertRedirects(response, url + "?hotel=default")
+        staff.refresh_from_db()
+        self.assertFalse(staff.is_active)
+
+        self.client.post(url, {
+            "hotel": "default",
+            "action": "toggle",
+            "user_id": staff.pk,
+        })
+        staff.refresh_from_db()
+        self.assertTrue(staff.is_active)
+
+    def test_non_superuser_cannot_open_central_user_management(self):
+        self.client.force_login(get_user_model().objects.create_user(
+            username="ordinary-staff",
+            password="Cedar!Moon#2026Hotel",
+        ))
+        response = self.client.get(reverse("user_management"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_receptionist_role_is_blocked_from_cash_module(self):
+        staff = get_user_model().objects.create_user(
+            username="restricted-receptionist",
+            password="Cedar!Moon#2026Hotel",
+        )
+        role = Group.objects.create(name="receptionist")
+        staff.groups.add(role)
+        self.client.force_login(staff)
+        response = self.client.get(reverse("cash_dashboard"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_receptionist_role_can_access_reservations(self):
+        staff = get_user_model().objects.create_user(
+            username="reservation-receptionist",
+            password="Cedar!Moon#2026Hotel",
+        )
+        role = Group.objects.create(name="receptionist")
+        staff.groups.add(role)
+        self.client.force_login(staff)
+        response = self.client.get(reverse("reservation_list"))
+        self.assertNotEqual(response.status_code, 403)
