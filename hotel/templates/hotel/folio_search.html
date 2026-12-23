@@ -94,10 +94,10 @@
       <div class="folio-search-field"><label for="folio-guest">{% translate "Müşteri" %}</label><input id="folio-guest" name="guest" value="{{ filters.guest }}" placeholder="{% translate 'Misafir adı veya soyadı' %}"></div>
       <div class="folio-search-field"><label for="folio-agency">{% translate "Acente" %}</label><select id="folio-agency" name="agency"><option value="">{% translate "Tüm Acenteler" %}</option>{% for agency in agency_choices %}<option value="{{ agency }}"{% if filters.agency == agency %} selected{% endif %}>{{ agency }}</option>{% endfor %}</select></div>
       <div class="folio-search-field"><label for="folio-group">{% translate "Grup Adı" %}</label><input id="folio-group" name="group" value="{{ filters.group }}" placeholder="{% translate 'Grup adı' %}"></div>
-      <div class="folio-search-field"><label for="folio-checkin">{% translate "Giriş Tarihi (başlangıç)" %}</label><input id="folio-checkin" name="check_in_from" type="date" value="{{ filters.check_in_from }}" aria-label="{% translate 'Tarih seç' %}"></div>
-      <div class="folio-search-field"><label for="folio-checkin-to">{% translate "Giriş Tarihi (bitiş)" %}</label><input id="folio-checkin-to" name="check_in_to" type="date" value="{{ filters.check_in_to }}" aria-label="{% translate 'Tarih seç' %}"></div>
-      <div class="folio-search-field"><label for="folio-checkout-from">{% translate "Çıkış Tarihi (başlangıç)" %}</label><input id="folio-checkout-from" name="check_out_from" type="date" value="{{ filters.check_out_from }}" aria-label="{% translate 'Tarih seç' %}"></div>
-      <div class="folio-search-field"><label for="folio-checkout">{% translate "Çıkış Tarihi (bitiş)" %}</label><input id="folio-checkout" name="check_out_to" type="date" value="{{ filters.check_out_to }}" aria-label="{% translate 'Tarih seç' %}"></div>
+      <div class="folio-search-field"><label for="folio-checkin">{% translate "Giriş Tarihi (başlangıç)" %}</label><input id="folio-checkin" class="folio-date-input" name="check_in_from" type="text" inputmode="numeric" maxlength="10" autocomplete="off" value="{{ filters.check_in_from }}" placeholder="GG.AA.YYYY" aria-label="{% translate 'Gün.Ay.Yıl biçiminde giriş tarihi başlangıcı' %}"></div>
+      <div class="folio-search-field"><label for="folio-checkin-to">{% translate "Giriş Tarihi (bitiş)" %}</label><input id="folio-checkin-to" class="folio-date-input" name="check_in_to" type="text" inputmode="numeric" maxlength="10" autocomplete="off" value="{{ filters.check_in_to }}" placeholder="GG.AA.YYYY" aria-label="{% translate 'Gün.Ay.Yıl biçiminde giriş tarihi bitişi' %}"></div>
+      <div class="folio-search-field"><label for="folio-checkout-from">{% translate "Çıkış Tarihi (başlangıç)" %}</label><input id="folio-checkout-from" class="folio-date-input" name="check_out_from" type="text" inputmode="numeric" maxlength="10" autocomplete="off" value="{{ filters.check_out_from }}" placeholder="GG.AA.YYYY" aria-label="{% translate 'Gün.Ay.Yıl biçiminde çıkış tarihi başlangıcı' %}"></div>
+      <div class="folio-search-field"><label for="folio-checkout">{% translate "Çıkış Tarihi (bitiş)" %}</label><input id="folio-checkout" class="folio-date-input" name="check_out_to" type="text" inputmode="numeric" maxlength="10" autocomplete="off" value="{{ filters.check_out_to }}" placeholder="GG.AA.YYYY" aria-label="{% translate 'Gün.Ay.Yıl biçiminde çıkış tarihi bitişi' %}"></div>
       <div class="folio-search-field"><label for="folio-general-search">{% translate "Genel Arama" %}</label><input id="folio-general-search" name="q" value="{{ filters.q }}" placeholder="{% translate 'Folyo, oda, rezervasyon veya misafir' %}"></div>
     </div>
     <div class="folio-search-actions"><a class="folio-search-clear" href="{% url 'folio_search' %}">{% translate "Temizle" %}</a><button class="folio-search-submit" type="submit">{% translate "Ara" %}</button></div>
@@ -131,6 +131,38 @@
   </section>
 </section>
 <script>
+// Display and accept dates in Turkish day.month.year order; submit ISO dates to Django.
+const folioDateForm = document.querySelector(".folio-search-page form");
+const folioDateInputs = document.querySelectorAll(".folio-date-input");
+const toDisplayDate = (value) => {
+  const match = String(value || "").trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  return match ? match[3] + "." + match[2] + "." + match[1] : value;
+};
+const toIsoDate = (value) => {
+  const match = String(value || "").trim().match(/^(\\d{1,2})[.\\/](\\d{1,2})[.\\/](\\d{4})$/);
+  if (!match) return null;
+  const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return String(year).padStart(4, "0") + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+};
+folioDateInputs.forEach((input) => { input.value = toDisplayDate(input.value); });
+folioDateForm?.addEventListener("submit", (event) => {
+  for (const input of folioDateInputs) {
+    const value = input.value.trim();
+    if (!value) continue;
+    const iso = toIsoDate(value);
+    if (!iso) {
+      event.preventDefault();
+      input.setCustomValidity("Tarihi GG.AA.YYYY biçiminde ve geçerli bir tarih olarak girin.");
+      input.reportValidity();
+      input.addEventListener("input", () => input.setCustomValidity(""), { once: true });
+      input.focus();
+      return;
+    }
+    input.value = iso;
+  }
+});
 document.querySelectorAll(".folio-search-table tbody tr[data-invoice-url]").forEach((row) => {
   const open = () => { if (row.dataset.invoiceUrl) window.location.href = row.dataset.invoiceUrl; };
   row.addEventListener("click", (event) => { if (!event.target.closest("a")) open(); });
