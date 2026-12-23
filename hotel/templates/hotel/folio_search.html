@@ -56,6 +56,8 @@
       <div class="folio-search-field"><label for="folio-agency">{% translate "Acente" %}</label><input id="folio-agency" name="agency" value="{{ filters.agency }}" placeholder="{% translate 'Acente adı' %}"></div>
       <div class="folio-search-field"><label for="folio-group">{% translate "Grup Adı" %}</label><input id="folio-group" name="group" value="{{ filters.group }}" placeholder="{% translate 'Grup adı' %}"></div>
       <div class="folio-search-field"><label for="folio-checkin">{% translate "Giriş Tarihi (başlangıç)" %}</label><input id="folio-checkin" name="check_in_from" value="{{ filters.check_in_from }}" placeholder="YYYY-AA-GG" inputmode="numeric"></div>
+      <div class="folio-search-field"><label for="folio-checkin-to">{% translate "Giriş Tarihi (bitiş)" %}</label><input id="folio-checkin-to" name="check_in_to" value="{{ filters.check_in_to }}" placeholder="YYYY-AA-GG" inputmode="numeric"></div>
+      <div class="folio-search-field"><label for="folio-checkout-from">{% translate "Çıkış Tarihi (başlangıç)" %}</label><input id="folio-checkout-from" name="check_out_from" value="{{ filters.check_out_from }}" placeholder="YYYY-AA-GG" inputmode="numeric"></div>
       <div class="folio-search-field"><label for="folio-checkout">{% translate "Çıkış Tarihi (bitiş)" %}</label><input id="folio-checkout" name="check_out_to" value="{{ filters.check_out_to }}" placeholder="YYYY-AA-GG" inputmode="numeric"></div>
       <div class="folio-search-field"><label for="folio-general-search">{% translate "Genel Arama" %}</label><input id="folio-general-search" name="q" value="{{ filters.q }}" placeholder="{% translate 'Folyo, oda, rezervasyon veya misafir' %}"></div>
     </div>
@@ -92,7 +94,7 @@
 <script>
 document.querySelectorAll(".folio-search-table tbody tr[data-invoice-url]").forEach((row) => {
   const open = () => { if (row.dataset.invoiceUrl) window.location.href = row.dataset.invoiceUrl; };
-  row.addEventListener("dblclick", open);
+  row.addEventListener("click", (event) => { if (!event.target.closest("a")) open(); });
   row.addEventListener("keydown", (event) => { if (event.key === "Enter") open(); });
 });
 </script>
