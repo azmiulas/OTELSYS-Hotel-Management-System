@@ -424,11 +424,26 @@ document.addEventListener("DOMContentLoaded",()=>{
 {% if report_name == "daily_checkin" and not ran_report %}
 <div class="report-dialog-backdrop" data-dismissible-report><section class="report-dialog aston-checkin-dialog" role="dialog" aria-modal="true" aria-labelledby="daily-checkin-title">
 <header><div><p class="eyebrow">GRUP: FRONTDESK</p><h2 id="daily-checkin-title">Günlük Check-in Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
-<form method="get" action="{% url 'reports' %}"><input type="hidden" name="catalog" value="gunluk-checkin-raporu"><input type="hidden" name="run" value="1">
+<form method="get" action="{% url 'reports' %}" target="_top" data-daily-checkin-run-form><input type="hidden" name="catalog" value="gunluk-checkin-raporu"><input type="hidden" name="run" value="1">
 <div class="report-filter-row"><label class="report-filter"><span>Tarih Başlangıç</span><input type="date" name="start_date" value="{{ daily_checkin_start|date:'Y-m-d' }}"></label><label class="report-filter"><span>Tarih Bitiş</span><input type="date" name="end_date" value="{{ daily_checkin_end|date:'Y-m-d' }}"></label></div>
 <label class="report-filter"><span>Şirket</span><select name="company" multiple size="5">{% for company in daily_checkin_company_choices %}<option value="{{ company }}">{{ company }}</option>{% endfor %}</select></label>
 <label class="report-filter"><span>Kullanıcı</span><select name="username" multiple size="5">{% for username in daily_checkin_user_choices %}<option value="{{ username }}">{{ username }}</option>{% endfor %}</select></label>
 <div class="report-dialog-actions"><a class="button secondary" href="{% url 'reports' %}">Kapat</a><button class="button primary" type="submit">Görüntüle</button></div></form></section></div>
+{% endif %}
+{% if report_name == "daily_checkin" and not ran_report %}
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+ const form=document.querySelector("[data-daily-checkin-run-form]");
+ if(!form)return;
+ form.addEventListener("submit",event=>{
+  event.preventDefault();
+  const query=new URLSearchParams(new FormData(form));
+  const target=new URL(form.action,window.top.location.href);
+  target.search=query.toString();
+  window.top.location.assign(target.toString());
+ });
+});
+</script>
 {% endif %}
 {% if report_name == "daily_checkin" and ran_report %}
 <nav class="report-toolbar"><a href="{% url 'reports' %}?catalog=gunluk-checkin-raporu">Parametreler</a><a href="?{{ request.GET.urlencode }}&amp;export=csv">Excel'e Aktar</a><button type="button" onclick="window.print()">Yazdır</button><a href="{% url 'reports' %}">Kapat</a></nav>
