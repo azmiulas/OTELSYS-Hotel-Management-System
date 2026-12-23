@@ -152,7 +152,8 @@ if (customerCheckoutForm && customerCheckoutDialog) {
       candidate.getAttribute("aria-selected") === "true" ||
       Boolean(candidate.querySelector('input.guest-transfer-select[type="radio"]:checked'))
     );
-    let guestId = checkoutId?.value || selectedRow?.getAttribute("data-guest-id") || "";
+    // The visibly selected row must win over any stale hidden form value.
+    const guestId = selectedRow?.getAttribute("data-guest-id") || checkoutId?.value || "";
     const row = rows.find((candidate) => candidate.getAttribute("data-guest-id") === guestId);
     if (checkoutId && row && !row.classList.contains("guest-checked-out")) {
       checkoutId.value = guestId;
