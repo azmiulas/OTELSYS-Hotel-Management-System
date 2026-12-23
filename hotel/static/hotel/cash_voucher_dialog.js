@@ -6,7 +6,7 @@
  document.querySelector("[data-cash-new-voucher-open]")?.addEventListener("click",()=>{if(!dialog.open)dialog.showModal()});
  dialog.querySelectorAll("[data-cash-voucher-close]").forEach(b=>b.addEventListener("click",close));
  dialog.addEventListener("click",e=>{if(e.target===dialog)close()});
- dialog.querySelector("[data-cash-voucher-new]")?.addEventListener("click",()=>{form.reset();form.elements.business_date.value=document.querySelector('[name="date"]')?.value||form.elements.business_date.value;dialog.querySelector("[data-cash-voucher-title]").textContent="KASA HAREKET EKRANI";dialog.querySelector("[data-cash-voucher-total]").value="0,00 TL"});
+ dialog.querySelector("[data-cash-voucher-new]")?.addEventListener("click",()=>{form.reset();dialog.querySelector("[data-cash-voucher-title]").textContent="KASA HAREKET EKRANI";dialog.querySelector("[data-cash-voucher-total]").value="0,00 TL"});
  dialog.querySelector("[data-cash-voucher-reset]")?.addEventListener("click",()=>{form.reset();dialog.querySelector("[data-cash-voucher-total]").value="0,00 TL"});
  const currency=form.querySelector("[data-cash-voucher-currency]");
  const rate=form.querySelector("[data-cash-voucher-rate]");
