@@ -4329,6 +4329,20 @@ def reports(request):
                 "username": log.username or "—",
             })
         daily_checkin_rows.sort(key=lambda row: (str(row["room_no"]).zfill(12), row["reservation_no"]))
+        if request.GET.get("export") == "csv":
+            output = StringIO()
+            writer = csv.writer(output, delimiter=";")
+            writer.writerow(["Rez No", "Oda", "Acente", "Grup", "Misafir", "Döviz", "Fiyat", "TL", "Kişi", "Saat", "Check-in", "Ödeme", "Checkout", "Kullanıcı"])
+            for row in daily_checkin_rows:
+                writer.writerow([
+                    row["reservation_no"], row["room_no"], row["agency"], row["group"],
+                    row["guest"], row["currency"], row["price"], row["try_amount"] or "",
+                    row["people"], row["time"], row["check_in"].strftime("%d.%m.%Y"),
+                    row["payment"], row["check_out"].strftime("%d.%m.%Y"), row["username"],
+                ])
+            response = HttpResponse("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = 'attachment; filename="otelsys-gunluk-checkin-raporu.csv"'
+            return response
     if report_name == "departures_list" and ran_report:
         departure_reservations = Reservation.objects.exclude(
             status=Reservation.Status.CANCELLED,
