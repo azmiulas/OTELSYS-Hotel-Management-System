@@ -206,8 +206,13 @@
   width:min(94vw, 820px) !important;
   height:min(78dvh, 620px) !important;
   max-height:90dvh !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
 }
-.checkout-popup-dialog iframe { background:#f5f8fc !important; }
+.checkout-popup-dialog iframe { background:transparent !important; }
 @media(max-width:700px) {
   .checkout-popup-dialog { width:100vw !important; height:100dvh !important; }
 }
@@ -241,6 +246,12 @@
     event.preventDefault();
     frame.src = link.href;
     if (!dialog.open) dialog.showModal();
+  });
+  window.addEventListener("message", (event) => {
+    if (event.origin !== window.location.origin || event.data?.type !== "otelsys-checkout-close") return;
+    dialog.close();
+    frame.src = "about:blank";
+    if (event.data.refresh) window.location.reload();
   });
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) {
