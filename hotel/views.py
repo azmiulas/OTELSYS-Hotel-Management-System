@@ -5465,6 +5465,47 @@ def reservation_day_list(request, day):
 
 
 @login_required
+@require_GET
+def guest_name_change_activity(request):
+    """Read-only report of existing guest-name edits made in Folio Detail."""
+    start_raw = request.GET.get("start", "").strip()
+    end_raw = request.GET.get("end", "").strip()
+    try:
+        start_day = date.fromisoformat(start_raw) if start_raw else None
+    except ValueError:
+        start_day = None
+    try:
+        end_day = date.fromisoformat(end_raw) if end_raw else None
+    except ValueError:
+        end_day = None
+
+    rows = ReservationActivityLog.objects.filter(
+        activity_code="guest_name_changed",
+    ).select_related("reservation", "room", "user")
+    if start_day:
+        rows = rows.filter(created_at__date__gte=start_day)
+    if end_day:
+        rows = rows.filter(created_at__date__lte=end_day)
+
+    records = []
+    for item in rows[:2000]:
+        reservation = item.reservation
+        records.append({
+            "room": item.room_number,
+            "old": item.old_value,
+            "new": item.new_value,
+            "date": timezone.localtime(item.created_at),
+            "user": item.username,
+            "reservation": item.reservation_number,
+            "title": reservation.agency if reservation else "",
+            "group": reservation.get_reservation_group_display() if reservation else "",
+        })
+    return render(request, "hotel/guest_name_change_activity.html", {
+        "records": records, "start": start_raw, "end": end_raw,
+    })
+
+
+@login_required
 def activity_log(request):
     """Vista Palace-inspired operational log report; read-only."""
     today = timezone.localdate()
