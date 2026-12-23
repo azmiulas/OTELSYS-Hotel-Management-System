@@ -33,7 +33,7 @@ class RoleAccessMiddleware:
             assigned_roles = role_names.intersection(ROLE_PATHS)
             if assigned_roles:
                 allowed = any(
-                    path == prefix or prefix == "/" or path.startswith(prefix)
+                    path == prefix or path.startswith(prefix) and prefix != "/"
                     for role in assigned_roles
                     for prefix in ROLE_PATHS[role]
                 )
