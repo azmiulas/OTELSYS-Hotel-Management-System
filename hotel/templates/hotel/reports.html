@@ -189,11 +189,11 @@
             <table class="aston-adr-table">
               <thead>
                 <tr><th class="adr-date-head" rowspan="2">Tarih</th>
-                  {% for room_type in adr_room_types %}{% if not adr_room_type or room_type == adr_room_type %}
+                  {% for room_type in adr_room_types %}{% if not adr_room_type or room_type in adr_room_type %}
                     <th colspan="3">{{ room_type }}</th>
                   {% endif %}{% endfor %}
                 </tr>
-                <tr>{% for room_type in adr_room_types %}{% if not adr_room_type or room_type == adr_room_type %}
+                <tr>{% for room_type in adr_room_types %}{% if not adr_room_type or room_type in adr_room_type %}
                   <th>Oda Döviz</th><th>ADR Döviz</th><th>Adet</th>
                 {% endif %}{% endfor %}</tr>
               </thead>
@@ -210,7 +210,7 @@
                   <tr><td class="aston-adr-empty" colspan="99">Kayıt bulunamadı.</td></tr>
                 {% endfor %}
                 <tr class="aston-adr-grand-total"><th>Genel Toplam</th>
-                  {% for room_type, total in adr_totals_by_type.items %}{% if not adr_room_type or room_type == adr_room_type %}
+                  {% for room_type, total in adr_totals_by_type.items %}{% if not adr_room_type or room_type in adr_room_type %}
                     <th>{{ total.revenue|floatformat:2 }}</th><th>{% if total.count %}{{ total.adr|floatformat:2 }}{% endif %}</th><th>{{ total.count }}</th>
                   {% endif %}{% endfor %}
                 </tr>
@@ -220,7 +220,7 @@
           <section class="aston-adr-summary">
             <table><thead><tr><th>Oda Tip</th><th>Oda Döviz</th><th>Adet</th><th>ADR Döviz</th></tr></thead>
               <tbody>{% for room_type, total in adr_totals_by_type.items %}
-                {% if not adr_room_type or room_type == adr_room_type %}
+                {% if not adr_room_type or room_type in adr_room_type %}
                   <tr><td>{{ room_type }}</td><td>{{ total.revenue|floatformat:2 }}</td><td>{{ total.count }}</td><td>{% if total.count %}{{ total.adr|floatformat:2 }}{% endif %}</td></tr>
                 {% endif %}
               {% empty %}<tr><td colspan="4">Kayıt bulunamadı.</td></tr>{% endfor %}
@@ -361,11 +361,11 @@
         <input type="date" name="start_date" value="{{ adr_start|date:'Y-m-d' }}" aria-label="Başlangıç tarihi">
         <input type="date" name="end_date" value="{{ adr_end|date:'Y-m-d' }}" aria-label="Bitiş tarihi">
       </div></label>
-      <label class="report-filter"><span>Şirket</span><select name="adr_company"><option value="">Tümü</option>{% for company in adr_companies %}<option value="{{ company }}" {% if adr_company == company %}selected{% endif %}>{{ company }}</option>{% endfor %}</select></label>
-      <label class="report-filter"><span>Sob</span><select name="adr_sob"><option value="">Tümü</option>{% for value,label in adr_sobs %}<option value="{{ value }}" {% if adr_sob == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="report-filter"><span>Şirket</span><select name="adr_company" multiple size="4"><option value="">Tümü</option>{% for company in adr_companies %}<option value="{{ company }}" {% if company in adr_company %}selected{% endif %}>{{ company }}</option>{% endfor %}</select></label>
+      <label class="report-filter"><span>Sob</span><select name="adr_sob" multiple size="4"><option value="">Tümü</option>{% for value,label in adr_sobs %}<option value="{{ value }}" {% if value in adr_sob %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
       <label class="report-filter"><span>Döviz</span><select name="currency"><option value="EUR" {% if adr_currency == "EUR" %}selected{% endif %}>EUR</option><option value="GBP" {% if adr_currency == "GBP" %}selected{% endif %}>GBP</option><option value="TL" {% if adr_currency == "TL" or adr_currency == "TRY" %}selected{% endif %}>TL</option><option value="USD" {% if adr_currency == "USD" %}selected{% endif %}>USD</option></select></label>
-      <label class="report-filter"><span>Oda Tip</span><select name="adr_room_type"><option value="">Tümü</option>{% for room_type in adr_room_types %}<option value="{{ room_type }}" {% if adr_room_type == room_type %}selected{% endif %}>{{ room_type }}</option>{% endfor %}</select></label>
-      <label class="report-filter"><span>Blok</span><select name="adr_block"><option value="">Tümü</option>{% for block in adr_blocks %}<option value="{{ block }}" {% if adr_block == block %}selected{% endif %}>{{ block }}</option>{% endfor %}</select></label>
+      <label class="report-filter"><span>Oda Tip</span><select name="adr_room_type" multiple size="4"><option value="">Tümü</option>{% for room_type in adr_room_types %}<option value="{{ room_type }}" {% if room_type in adr_room_type %}selected{% endif %}>{{ room_type }}</option>{% endfor %}</select></label>
+      <label class="report-filter"><span>Blok</span><select name="adr_block" multiple size="4"><option value="">Tümü</option>{% for block in adr_blocks %}<option value="{{ block }}" {% if block in adr_block %}selected{% endif %}>{{ block }}</option>{% endfor %}</select></label>
       <div class="report-dialog-actions">
         <a class="button secondary" href="{% url 'reports' %}">Kapat</a>
         <button class="button secondary" type="button" id="adr-save-filter">Kısıt Kaydet</button>
