@@ -199,6 +199,16 @@
     wrapper.className = "otelsys-date-input-wrap";
     input.parentNode.insertBefore(wrapper, input);
     wrapper.appendChild(display);
+    if (input.dataset.otelsysCalendarButton === "1") {
+      const trigger = document.createElement("button");
+      trigger.type = "button";
+      trigger.className = "otelsys-date-trigger";
+      trigger.setAttribute("aria-label", "Takvimi aç");
+      trigger.setAttribute("title", "Takvimi aç");
+      trigger.textContent = "▦";
+      trigger.addEventListener("click", () => open(input, display));
+      wrapper.appendChild(trigger);
+    }
     wrapper.appendChild(input);
     input.classList.add("otelsys-date-source");
     input.required = false;
