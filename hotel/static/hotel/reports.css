@@ -482,3 +482,45 @@
 .aston-checkin-footer{text-align:right;border-top:2px solid #283b55;margin-top:10px;padding-top:10px;font-weight:700}
 @media(max-width:700px){.aston-checkin-dialog .report-filter-row{grid-template-columns:1fr}.aston-checkin-paper{padding:16px 10px}.aston-checkin-header{grid-template-columns:1fr}.aston-checkin-header h2{text-align:left}}
 @media print{.report-catalog,.reports-toolbar,.report-toolbar{display:none!important}.aston-checkin-paper{box-shadow:none;margin:0;max-width:none;padding:8mm}.aston-checkin-table{font-size:8pt}}
+
+
+/* Oda Fiyat Listesi — landscape table matching the Aston Hotel report reference. */
+.aston-room-price-paper{box-sizing:border-box;width:100%;min-height:700px;margin:0;padding:26px 22px 38px;color:#111;background:#fff;box-shadow:none;font-family:"Times New Roman",serif}
+.aston-room-price-header{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:start;gap:8px;min-height:64px}
+.aston-room-price-header>strong{padding:8px 0 0 7px;font-size:16px}
+.aston-room-price-header h2{margin:5px 0 0;text-align:center;font:normal 19px "Times New Roman",serif}
+.aston-room-price-header>div{display:grid;gap:3px;justify-self:end;min-width:140px;font:10px "Times New Roman",serif}
+.aston-room-price-header>div span{display:grid;grid-template-columns:42px 1fr}
+.aston-room-price-date{margin:8px 0 12px 4px;font:bold 10px "Times New Roman",serif}
+.aston-room-price-table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden}
+.aston-room-price-table{width:100%;min-width:980px;border-collapse:collapse;table-layout:auto;color:#111;font:9px "Times New Roman",serif;white-space:nowrap}
+.aston-room-price-table th,.aston-room-price-table td{padding:4px 4px;border:0;border-bottom:1px dotted #777;text-align:left;line-height:1.15;vertical-align:middle}
+.aston-room-price-table th{border-bottom:1px solid #444;background:#f4f6f8;font-weight:700}
+.aston-room-price-table th:nth-child(1){width:5%}.aston-room-price-table th:nth-child(2){width:9%}
+.aston-room-price-table th:nth-child(3),.aston-room-price-table th:nth-child(4),.aston-room-price-table th:nth-child(5){width:2.5%;text-align:center}
+.aston-room-price-table td:nth-child(3),.aston-room-price-table td:nth-child(4),.aston-room-price-table td:nth-child(5){text-align:center}
+.aston-room-price-table th:nth-child(6){width:14%}.aston-room-price-table th:nth-child(7){width:15%}
+.aston-room-price-table th:nth-child(8){width:6%}.aston-room-price-table th:nth-child(9),.aston-room-price-table th:nth-child(10){width:8%}
+.aston-room-price-table th:nth-child(11){width:5%}.aston-room-price-table th:nth-child(12),.aston-room-price-table th:nth-child(13),.aston-room-price-table th:nth-child(14){text-align:right}
+.aston-room-price-table td.numeric{text-align:right;font-variant-numeric:tabular-nums}
+.aston-room-price-table tbody tr:nth-child(even){background:#fafbfd}
+.aston-room-price-empty{text-align:center!important;padding:22px!important;color:#667085}
+.aston-room-price-footer{display:flex;justify-content:space-between;margin-top:14px;padding-top:8px;border-top:1px solid #555;font:bold 10px "Times New Roman",serif}
+.aston-room-price-dialog{width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+.aston-room-price-dialog form{display:grid;grid-template-columns:1fr;gap:11px}
+.aston-room-price-dialog .report-filter{min-width:0}
+.aston-room-price-dialog .report-filter input,.aston-room-price-dialog .report-filter select{box-sizing:border-box;width:100%;max-width:100%;min-width:0}
+@page{size:A4 landscape;margin:8mm}
+@media print{
+ .aston-room-price-paper{width:100%;min-height:0;margin:0;padding:4mm 2mm 6mm}
+ .aston-room-price-table{min-width:0;font-size:7.5px}
+ .aston-room-price-table th,.aston-room-price-table td{padding:2.5px 2px}
+ .aston-room-price-table-wrap{overflow:visible}
+}
+@media(max-width:760px){
+ .aston-room-price-paper{min-height:0;padding:16px 10px 24px}
+ .aston-room-price-header{grid-template-columns:1fr 1.3fr 1fr;gap:4px;min-height:54px}
+ .aston-room-price-header>strong{padding-left:0;font-size:13px}
+ .aston-room-price-header h2{font-size:16px}
+ .aston-room-price-header>div{min-width:0;font-size:9px}
+}
