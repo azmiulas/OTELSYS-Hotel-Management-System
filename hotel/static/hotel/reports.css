@@ -444,6 +444,7 @@
 .aston-adr-dialog form { grid-template-columns:minmax(0,1fr); gap:10px; }
 .aston-adr-date-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .aston-adr-dialog .report-filter input,.aston-adr-dialog .report-filter select { box-sizing:border-box; min-width:0; width:100%; }
+.aston-adr-dialog .report-filter select[multiple] { min-height:100px; max-height:150px; padding:4px 7px; overflow-y:auto; }
 .aston-adr-dialog .report-dialog-actions { flex-wrap:wrap; }
 @page { size:A4 landscape; margin:9mm; }
 @media print {
