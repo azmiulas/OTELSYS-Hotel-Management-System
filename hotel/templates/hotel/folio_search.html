@@ -140,12 +140,11 @@ const toDisplayDate = (value) => {
 };
 const toIsoDate = (value) => {
   const raw = String(value || "").trim();
-  // Accept both Turkish formatted dates (23.12.2026 / 23/12/2026)
-  // and eight digits typed without separators (23122026).
-  const digits = raw.replace(/[.\\/\\-\\s]/g, "");
-  const match = /^\\d{8}$/.test(digits)
+  // Accept 23122026 as well as 23.12.2026 or 23/12/2026.
+  const digits = raw.replace(/[./\-\s]/g, "");
+  const match = /^\d{8}$/.test(digits)
     ? [digits, digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
-    : raw.match(/^(\\d{1,2})[.\\/](\\d{1,2})[.\\/](\\d{4})$/);
+    : raw.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
   if (!match) return null;
   const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -164,7 +163,6 @@ folioDateInputs.forEach((input) => {
     if (formatted) input.value = formatted;
   });
 });
-folioDateInputs.forEach((input) => { input.value = toDisplayDate(input.value); });
 folioDateForm?.addEventListener("submit", (event) => {
   for (const input of folioDateInputs) {
     const value = input.value.trim();
