@@ -4,7 +4,7 @@
 
 
 {% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=checkout-date-css-v8-20261223"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-actions-desktop-sync-v6-20261223"><script src="{% static 'hotel/room_folio.js' %}?v=guest-checkout-active-row-v8-20261223" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=checkout-date-css-v9-20261223"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-actions-desktop-sync-v6-20261223"><script src="{% static 'hotel/room_folio.js' %}?v=guest-checkout-active-row-v8-20261223" defer></script>{% endblock %}
 {% block content %}
 <dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
   <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
