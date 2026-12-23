@@ -567,10 +567,23 @@ document.addEventListener("DOMContentLoaded",()=>{const f=document.getElementByI
   </div>
 {% endif %}
 
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.querySelector("[data-cash-report-run-form]");
+  if (!form) return;
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const params = new URLSearchParams(new FormData(form));
+    const target = new URL(form.action, window.top.location.href);
+    target.search = params.toString();
+    window.top.location.assign(target.toString());
+  });
+});
+</script>
 {% if report_name == "cash_report" and not ran_report %}
 <div class="report-dialog-backdrop" data-dismissible-report><section class="report-dialog aston-cash-report-dialog" role="dialog" aria-modal="true" aria-labelledby="cash-report-title">
 <header><div><p class="eyebrow">GRUP: FİNANSAL</p><h2 id="cash-report-title">Kasa Günlük Bakiye Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
-<form method="get" action="{% url 'reports' %}"><input type="hidden" name="catalog" value="kasa-raporu"><input type="hidden" name="run" value="1">
+<form method="get" action="{% url 'reports' %}" data-cash-report-run-form><input type="hidden" name="catalog" value="kasa-raporu"><input type="hidden" name="run" value="1">
 <label class="report-filter"><span>Başlangıç Tarihi</span><input type="date" name="start_date" value="{{ cash_report_start_date|date:'Y-m-d' }}"></label>
 <label class="report-filter"><span>Bitiş Tarihi</span><input type="date" name="end_date" value="{{ cash_report_end_date|date:'Y-m-d' }}"></label>
 <label class="report-filter"><span>Cari</span><input type="text" name="cari" value="{{ cash_report_cari }}" placeholder="Tüm cariler"></label>
