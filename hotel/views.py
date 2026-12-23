@@ -4766,55 +4766,58 @@ def reports(request):
             adr_start, adr_end = adr_end, adr_start
         if (adr_end - adr_start).days > 366:
             adr_end = adr_start + timedelta(days=366)
-        day_values = []
+
+        # ADR is based on realized room revenue posted by Night Audit,
+        # not the reservation's quoted/current nightly rate.
+        posting_queryset = NightAuditPosting.objects.filter(
+            audit__date__range=(adr_start, adr_end),
+        ).select_related(
+            "audit", "reservation", "room_plan__room", "room_type_plan",
+        ).order_by("audit__date", "pk")
+
+        day_buckets = {}
+        for posting in posting_queryset.iterator(chunk_size=500):
+            reservation = posting.reservation
+            if adr_company and reservation.agency not in adr_company:
+                continue
+            if adr_sob and reservation.source not in adr_sob:
+                continue
+            room_type = (
+                posting.room_plan.room.room_type
+                if posting.room_plan_id and posting.room_plan.room_id
+                else (posting.room_type_plan.room_type if posting.room_type_plan_id else "")
+            )
+            if not room_type or (adr_room_type and room_type not in adr_room_type):
+                continue
+            block = ""
+            if posting.room_plan_id and posting.room_plan.room_id:
+                block = locations.get(posting.room_plan.room_id, ("", ""))[0]
+            elif posting.room_number:
+                room_match = next(
+                    (room for room in rooms if str(room.number) == str(posting.room_number)),
+                    None,
+                )
+                block = locations.get(room_match.pk, ("", ""))[0] if room_match else ""
+            if adr_block and block not in adr_block:
+                continue
+
+            day = posting.audit.date
+            by_type = day_buckets.setdefault(day, {})
+            bucket = by_type.setdefault(
+                room_type, {"revenue": Decimal("0.00"), "count": 0}
+            )
+            room_count = max(1, int(posting.room_count or 1))
+            bucket["revenue"] += posting.amount
+            bucket["count"] += room_count
+
         for offset in range((adr_end - adr_start).days + 1):
             day = adr_start + timedelta(days=offset)
-            by_type = {}
-            reservations = Reservation.objects.filter(
-                check_in__lte=day, check_out__gt=day
-            ).exclude(status=Reservation.Status.CANCELLED).select_related("room").prefetch_related(
-                "room_plans__room", "room_plans__folios", "room_type_plans", "additional_room_assignments__room"
-            )
-            for reservation in reservations:
-                if adr_company and reservation.agency not in adr_company:
-                    continue
-                if adr_sob and reservation.source not in adr_sob:
-                    continue
-                plans = list(reservation.room_plans.all())
-                assigned = []
-                if plans:
-                    for plan in plans:
-                        if not plan.room_id or not (plan.effective_check_in <= day < plan.effective_check_out):
-                            continue
-                        # Historical ADR must retain nights from completed stays.
-                        # Only cancelled room plans are excluded from revenue statistics.
-                        if plan.effective_status == Reservation.Status.CANCELLED:
-                            continue
-                        assigned.append((plan.room, plan, plan.room_type_plan_id))
-                else:
-                    room_list = ([reservation.room] if reservation.room_id else [])
-                    room_list += [item.room for item in reservation.additional_room_assignments.all() if item.room_id]
-                    assigned.extend((room, None, None) for room in room_list)
-                for room, plan, room_type_plan_id in assigned:
-                    if adr_room_type and room.room_type not in adr_room_type:
-                        continue
-                    block, _floor = locations.get(room.pk, ("", ""))
-                    if adr_block and block not in adr_block:
-                        continue
-                    rate_qs = ReservationNightlyRate.objects.filter(reservation=reservation, service_date=day)
-                    rate = rate_qs.filter(room_type_plan_id=room_type_plan_id).first() if room_type_plan_id else rate_qs.filter(room_type_plan__isnull=True).first()
-                    amount = rate.amount if rate else reservation.price
-                    currency = (rate.currency if rate and rate.currency else reservation.currency or "TRY").upper()
-                    normalized_currency = "TL" if currency in ("TRY", "TL") else currency
-                    if normalized_currency != ("TL" if adr_currency in ("TRY", "TL") else adr_currency):
-                        continue
-                    room_type = room.room_type
-                    bucket = by_type.setdefault(room_type, {"revenue": Decimal("0.00"), "count": 0})
-                    bucket["revenue"] += amount
-                    bucket["count"] += 1
+            by_type = day_buckets.get(day, {})
             day_row = {"date": day, "types": {}, "cells": []}
             for room_type in adr_type_order:
-                bucket = by_type.get(room_type, {"revenue": Decimal("0.00"), "count": 0})
+                bucket = by_type.get(
+                    room_type, {"revenue": Decimal("0.00"), "count": 0}
+                )
                 cell = {
                     "revenue": bucket["revenue"],
                     "count": bucket["count"],
@@ -4822,10 +4825,13 @@ def reports(request):
                 }
                 day_row["types"][room_type] = cell
                 day_row["cells"].append(cell)
-                total = adr_totals_by_type.setdefault(room_type, {"revenue": Decimal("0.00"), "count": 0})
+                total = adr_totals_by_type.setdefault(
+                    room_type, {"revenue": Decimal("0.00"), "count": 0}
+                )
                 total["revenue"] += bucket["revenue"]
                 total["count"] += bucket["count"]
             adr_rows.append(day_row)
+
         for room_type, total in adr_totals_by_type.items():
             total["adr"] = total["revenue"] / total["count"] if total["count"] else None
         if request.GET.get("export") == "csv":
