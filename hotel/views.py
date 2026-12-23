@@ -8033,7 +8033,12 @@ def folio_search(request):
                 folio = plan.folios.filter(kind=ReservationFolio.Kind.ROOM).first()
                 rows.append({
                     "reservation": reservation, "reservation_no": reservation.reservation_id,
-                    "folio_no": folio.folio_number if folio else "", "room_no": plan.room.number,
+                    # The room-folio selector displays the reservation number with the
+                    # room suffix when a single-room folio has no persisted folio row.
+                    "folio_no": (
+                        folio.folio_number if folio else
+                        f"{reservation.reservation_id}-01" if reservation.room_count == 1 else ""
+                    ), "room_no": plan.room.number,
                     "guest": reservation.guest_name or "—",
                     "agency": reservation.agency or reservation.get_source_display(),
                     "group": reservation.get_reservation_group_display() or "—",
