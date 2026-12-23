@@ -9680,6 +9680,7 @@ def room_plan_check_out(request, pk, room_plan_id):
         return redirect(
             f"{reverse('room_posting', args=[pk])}?checkout=1&checkout_plan={plan.pk}&room={plan.room_id}&modal=1"
         )
+    completed = False
     with transaction.atomic():
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
@@ -9698,11 +9699,18 @@ def room_plan_check_out(request, pk, room_plan_id):
             room.housekeeping_status = Room.HousekeepingStatus.DIRTY
             room.housekeeping_updated_at = timezone.now()
             room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+            _sync_reservation_status(reservation, plans, day)
+            completed = True
             messages.success(request, _("Oda check-out işlemi tamamlandı."))
+    if modal:
+        return HttpResponse(
+            "<!doctype html><html><head><meta charset='utf-8'></head><body>"
+            "<script>window.parent.postMessage({type:'otelsys-checkout-close',refresh:true}, window.location.origin);</script>"
+            "</body></html>"
+        )
     if request.GET.get("return_to") == "night_audit":
         return redirect("night_audit")
     return redirect("rooms")
-
 
 @login_required
 @xframe_options_sameorigin
