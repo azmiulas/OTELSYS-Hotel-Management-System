@@ -35,6 +35,15 @@ class TenantHotelSwitchTests(SimpleTestCase):
             "aston",
         )
 
+    def test_get_after_login_redirects_to_rooms_in_selected_tenant(self):
+        request = self.factory.get("/hotel/switch/")
+        request.user = SimpleNamespace(is_authenticated=True, is_superuser=True)
+
+        response = switch_hotel(request)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/")
+
     @override_settings(
         DATABASES={"default": {}, "aston": {}},
         TENANT_DATABASE_ALIASES={"default", "aston"},
