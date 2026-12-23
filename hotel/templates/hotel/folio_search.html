@@ -139,14 +139,30 @@ const toDisplayDate = (value) => {
   return match ? match[3] + "." + match[2] + "." + match[1] : value;
 };
 const toIsoDate = (value) => {
-  const match = String(value || "").trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  const raw = String(value || "").trim();
+  // Accept 23122026 as well as 23.12.2026 or 23/12/2026.
+  const digits = raw.replace(/[./\-\s]/g, "");
+  const match = /^\d{8}$/.test(digits)
+    ? [digits, digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
+    : raw.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
   if (!match) return null;
   const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
   return String(year).padStart(4, "0") + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
 };
-folioDateInputs.forEach((input) => { input.value = toDisplayDate(input.value); });
+const toTurkishDate = (value) => {
+  const iso = toIsoDate(value);
+  return iso ? iso.slice(8, 10) + "." + iso.slice(5, 7) + "." + iso.slice(0, 4) : value;
+};
+folioDateInputs.forEach((input) => {
+  input.value = toDisplayDate(input.value);
+  input.addEventListener("blur", () => {
+    if (!input.value.trim()) return;
+    const formatted = toTurkishDate(input.value);
+    if (formatted) input.value = formatted;
+  });
+});
 folioDateForm?.addEventListener("submit", (event) => {
   for (const input of folioDateInputs) {
     const value = input.value.trim();
