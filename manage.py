@@ -9,8 +9,9 @@ if __name__ == "__main__":
     from django.conf import settings
 
     # Render's existing start command is "manage.py migrate --noinput".
-    # When enabled, migrate each isolated hotel DB; never include the central
-    # management DB. Ordinary local/explicit --database invocations stay standard.
+    # When enabled, migrate/bootstrap Aston only. Cheya's operational database
+    # is deliberately not touched by the Aston setup deploy. Ordinary local or
+    # explicit --database invocations keep Django's standard behavior.
     migrate_all_tenants = (
         len(sys.argv) > 1
         and sys.argv[1] == "migrate"
@@ -28,14 +29,12 @@ if __name__ == "__main__":
         django.setup()
 
     if migrate_all_tenants:
-        for alias in ("default", "aston"):
-            if alias in settings.DATABASES:
-                call_command("migrate", *sys.argv[2:], database=alias)
+        if "aston" in settings.DATABASES:
+            call_command("migrate", *sys.argv[2:], database="aston")
         if "aston" in settings.DATABASES and os.environ.get("OTELSYS_IMPORT_ASTON_INVENTORY", "").lower() in {"1", "true", "yes"}:
             call_command("import_aston_inventory", database="aston")
     elif bootstrap_all_tenants:
-        for alias in ("default", "aston"):
-            if alias in settings.DATABASES:
-                call_command("bootstrap_admin", database=alias)
+        if "aston" in settings.DATABASES:
+            call_command("bootstrap_admin", database="aston")
     else:
         execute_from_command_line(sys.argv)
