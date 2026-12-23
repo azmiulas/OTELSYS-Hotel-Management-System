@@ -1,0 +1,44 @@
+from django.http import HttpResponseForbidden
+
+
+ROLE_PATHS = {
+    "hotel_manager": ("/",),
+    "front_office_manager": ("/",),
+    "night_manager": ("/",),
+    "receptionist": (
+        "/", "/rooms/", "/reservations/", "/guests/", "/folios/",
+        "/help/", "/exchange-rates/", "/api/ai/gemini/",
+    ),
+    "cashier": (
+        "/", "/cash/", "/folios/", "/invoices/", "/reports/",
+        "/movements/", "/logs/",
+    ),
+    "housekeeping": (
+        "/", "/housekeeping/", "/work-orders/", "/rooms/",
+    ),
+}
+
+
+class RoleAccessMiddleware:
+    """Restrict newly role-assigned hotel staff to their operational modules."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = getattr(request, "user", None)
+        path = request.path
+        if user and user.is_authenticated and not user.is_superuser and not user.is_staff:
+            role_names = set(user.groups.values_list("name", flat=True))
+            assigned_roles = role_names.intersection(ROLE_PATHS)
+            if assigned_roles:
+                allowed = any(
+                    path == prefix or prefix == "/" or path.startswith(prefix)
+                    for role in assigned_roles
+                    for prefix in ROLE_PATHS[role]
+                )
+                if not allowed:
+                    return HttpResponseForbidden(
+                        "Bu modüle erişim yetkiniz bulunmuyor."
+                    )
+        return self.get_response(request)
