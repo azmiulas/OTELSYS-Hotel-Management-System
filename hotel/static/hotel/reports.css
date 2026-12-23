@@ -524,3 +524,27 @@
  .aston-room-price-header h2{font-size:16px}
  .aston-room-price-header>div{min-width:0;font-size:9px}
 }
+
+
+/* Compact, consistent parameter dialogs across every report. */
+.report-dialog-backdrop { padding:12px; }
+.legacy-reports-page .report-dialog,
+.report-dialog {
+  box-sizing:border-box; width:min(440px,calc(100vw - 24px)); max-width:440px;
+  max-height:calc(100dvh - 24px); padding:14px 16px; border-radius:8px;
+}
+.report-dialog > header { margin-bottom:10px; padding-bottom:8px; cursor:move; }
+.report-dialog h2 { font-size:16px; }
+.report-dialog form { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; }
+.report-filter { gap:3px; font-size:11px; }
+.report-filter input,.report-filter select {
+  box-sizing:border-box; min-height:32px; height:32px; padding:5px 7px; font-size:11px;
+}
+.report-filter select[multiple] { height:32px; min-height:32px; max-height:32px; overflow:hidden; }
+.report-dialog .aston-adr-date-fields { gap:6px; }
+.report-dialog .report-dialog-actions { gap:6px; margin-top:2px; padding-top:9px; }
+.report-dialog-actions .button { min-height:31px; padding:5px 10px; font-size:11px; }
+@media(max-width:520px) {
+  .report-dialog form { grid-template-columns:1fr; }
+  .report-dialog .report-dialog-actions { grid-column:1; flex-wrap:wrap; }
+}
