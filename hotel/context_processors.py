@@ -10,4 +10,9 @@ def business_day(request):
         "local_datetime": timezone.localtime(),
         "tenant_database": getattr(request, "tenant_database", "default"),
         "tenant_choices": sorted(getattr(settings, "TENANT_DATABASE_ALIASES", {"default"})),
+        "can_manage_hotel_users": bool(
+            getattr(getattr(request, "user", None), "is_authenticated", False)
+            and (getattr(request.user, "is_superuser", False)
+                 or request.user.groups.filter(name="hotel_manager").exists())
+        ),
     }
