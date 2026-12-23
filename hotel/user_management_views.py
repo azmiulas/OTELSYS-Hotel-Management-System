@@ -3,8 +3,8 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
-from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect, render
@@ -33,18 +33,22 @@ HOTEL_MANAGER_CREATABLE_ROLES = (
     ("bellboy", "Bellboy"),
 )
 
+
 def _hotel_choices():
     aliases = set(getattr(settings, "TENANT_DATABASE_ALIASES", {"default"}))
     labels = getattr(settings, "TENANT_DATABASE_LABELS", {})
     return [{"alias": alias, "label": labels.get(alias, {"default": "Cheya Hotel", "aston": "Aston Hotel"}.get(alias, alias))}
             for alias in ("default", "aston") if alias in aliases and alias in settings.DATABASES]
 
+
 def _role_group(user, alias):
     groups = list(user.groups.using(alias).values_list("name", flat=True))
     return next((name for name in groups if name in ROLE_LABELS), "")
 
+
 def _is_hotel_manager(user, alias):
     return user.groups.using(alias).filter(name="hotel_manager").exists()
+
 
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -88,6 +92,36 @@ def user_management(request):
                     messages.success(request, f"{target.username} hesabı {'etkinleştirildi' if target.is_active else 'pasife alındı'}.")
             return redirect(f"{request.path}?hotel={alias}") if central_admin else redirect(request.path)
 
+        if action == "edit":
+            try:
+                target = User.objects.using(alias).get(pk=int(request.POST.get("user_id", "")))
+            except (User.DoesNotExist, TypeError, ValueError):
+                messages.error(request, "Düzenlenecek kullanıcı bulunamadı.")
+            else:
+                current_role = _role_group(target, alias)
+                protected = target.is_superuser or current_role == "hotel_manager" or target.pk == request.user.pk
+                new_role = request.POST.get("role", "").strip()
+                if protected:
+                    messages.error(request, "Merkez, otel yöneticisi ve kendi hesabınızı bu ekrandan değiştiremezsiniz.")
+                elif new_role not in allowed_roles:
+                    messages.error(request, "Bu kullanıcı rolünü atama yetkiniz bulunmuyor.")
+                else:
+                    first_name = request.POST.get("first_name", "").strip()
+                    last_name = request.POST.get("last_name", "").strip()
+                    email = request.POST.get("email", "").strip()
+                    with transaction.atomic(using=alias):
+                        target.first_name = first_name
+                        target.last_name = last_name
+                        target.email = email
+                        target.save(using=alias, update_fields=["first_name", "last_name", "email"])
+                        for group_name in ROLE_LABELS:
+                            if group_name != new_role:
+                                target.groups.using(alias).filter(name=group_name).delete()
+                        group, _ = Group.objects.using(alias).get_or_create(name=new_role)
+                        target.groups.through.objects.using(alias).get_or_create(user_id=target.pk, group_id=group.pk)
+                    messages.success(request, f"{target.username} hesabı güncellendi. Yeni rol: {ROLE_LABELS[new_role]}.")
+            return redirect(f"{request.path}?hotel={alias}") if central_admin else redirect(request.path)
+
         username = request.POST.get("username", "").strip()
         first_name = request.POST.get("first_name", "").strip()
         last_name = request.POST.get("last_name", "").strip()
@@ -126,7 +160,7 @@ def user_management(request):
     for user in users:
         role = _role_group(user, alias)
         user_rows.append({"user": user, "role": role, "role_label": ROLE_LABELS.get(role, "Rol atanmamış"),
-                          "protected": user.is_superuser or role == "hotel_manager"})
+                          "protected": user.is_superuser or role == "hotel_manager" or user.pk == request.user.pk})
     return render(request, "hotel/user_management.html", {
         "hotels": hotels, "selected_hotel": alias, "user_rows": user_rows,
         "role_choices": role_choices, "is_central_user_manager": central_admin,

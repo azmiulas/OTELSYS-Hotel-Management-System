@@ -4,7 +4,7 @@
 {% block title %}{% translate "Kullanıcı Yönetimi" %} · OTELSYS{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'hotel/user_management.css' %}?v=1">
+<link rel="stylesheet" href="{% static 'hotel/user_management.css' %}?v=2">
 {% endblock %}
 
 {% block content %}
@@ -67,8 +67,27 @@
             <td>{{ row.user.username }}{% if row.user.is_superuser %}<small>{% translate "Merkez yönetici" %}</small>{% endif %}</td>
             <td>{{ row.role_label }}</td>
             <td><span class="user-state{% if not row.user.is_active %} is-inactive{% endif %}">{% if row.user.is_active %}{% translate "Aktif" %}{% else %}{% translate "Pasif" %}{% endif %}</span></td>
-            <td>
+            <td class="user-row-actions">
               {% if not row.protected %}
+              <details class="user-edit-details">
+                <summary class="user-toggle-button">{% translate "Düzenle" %}</summary>
+                <form method="post" class="user-create-form user-edit-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="hotel" value="{{ selected_hotel }}">
+                  <input type="hidden" name="action" value="edit">
+                  <input type="hidden" name="user_id" value="{{ row.user.pk }}">
+                  <label>{% translate "Ad" %}<input name="first_name" value="{{ row.user.first_name }}" maxlength="150"></label>
+                  <label>{% translate "Soyad" %}<input name="last_name" value="{{ row.user.last_name }}" maxlength="150"></label>
+                  <label>{% translate "Kullanıcı adı" %}<input value="{{ row.user.username }}" readonly></label>
+                  <label>{% translate "E-posta" %}<input type="email" name="email" value="{{ row.user.email }}"></label>
+                  <label>{% translate "Görev / Rol" %}
+                    <select name="role" required>
+                      {% for value, label in role_choices %}<option value="{{ value }}"{% if row.role == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                    </select>
+                  </label>
+                  <button class="button primary" type="submit">{% translate "Değişiklikleri kaydet" %}</button>
+                </form>
+              </details>
               <form method="post">
                 {% csrf_token %}<input type="hidden" name="hotel" value="{{ selected_hotel }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="user_id" value="{{ row.user.pk }}">
                 <button class="user-toggle-button" type="submit">{% if row.user.is_active %}{% translate "Pasife al" %}{% else %}{% translate "Etkinleştir" %}{% endif %}</button>
