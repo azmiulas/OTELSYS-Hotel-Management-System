@@ -82,7 +82,7 @@
       const filters = {
         frontdesk: (row) => row.dataset.method === "cash",
         "frontdesk-fx": (row) => row.dataset.method === "cash" && row.dataset.currency !== "TRY",
-        exchange: () => false,
+        exchange: (row) => row.dataset.method === "exchange",
         cash: (row) => row.dataset.method === "cash",
         credit: (row) => row.dataset.method === "bank",
         cards: (row) => row.dataset.method === "card",
