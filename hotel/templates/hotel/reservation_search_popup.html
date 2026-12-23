@@ -92,12 +92,10 @@
     <table class="departed-legacy-table">
       <thead><tr><th>{% translate "Ünvan" %}</th><th>{% translate "Grup" %}</th><th>{% translate "Folyo" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Oda Tip" %}</th><th>{% translate "Checkin" %}</th><th>{% translate "Checkout" %}</th><th>{% translate "Çıkış Saat" %}</th></tr></thead>
       <tbody>
-      {% for reservation in reservations %}
-        
-        <tr tabindex="0" data-search-row data-detail-url="{% url 'room_folio' reservation.pk %}" data-folio-url="{% url 'room_folio' reservation.pk %}"{% if reservation.checked_out_on == today %} data-undo-url="{% url 'undo_checkout' reservation.pk %}"{% elif reservation.search_undo_plan %} data-undo-url="{% url 'undo_room_plan_checkout' reservation.pk reservation.search_undo_plan.pk %}"{% endif %}>
-          <td>{{ reservation.agency|default:"" }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.search_room_numbers|default:reservation.assigned_room_numbers }}</td><td>{{ reservation.assigned_room_types }}</td><td>{{ reservation.search_checkin_date|date:"d.m.Y" }}</td><td>{{ reservation.search_checkout_date|date:"d.m.Y" }}</td><td>{{ reservation.search_checkout_time|date:"H:i" }}</td>
+      {% for item in departed_rows %}
+        <tr tabindex="0" data-search-row data-detail-url="{{ item.folio_url }}" data-folio-url="{{ item.folio_url }}"{% if item.undo_url %} data-undo-url="{{ item.undo_url }}"{% endif %}>
+          <td>{{ item.reservation.agency|default:"" }}</td><td>{{ item.reservation.guest_name }}</td><td>{{ item.reservation.reservation_id }}</td><td>{{ item.room_number }}</td><td>{{ item.room_type }}</td><td>{{ item.checkin_date|date:"d.m.Y" }}</td><td>{{ item.checkout_date|date:"d.m.Y" }}</td><td>{{ item.checkout_time|date:"H:i" }}</td>
         </tr>
-        
       {% empty %}<tr><td colspan="8">{% translate "Bu tarihte checkout kaydı bulunamadı." %}</td></tr>{% endfor %}
       </tbody>
     </table>
