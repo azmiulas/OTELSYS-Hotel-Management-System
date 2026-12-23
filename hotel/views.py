@@ -9183,6 +9183,21 @@ def _sync_reservation_status(reservation, plans, day):
     reservation.save(update_fields=["status", "checked_in_on", "checked_out_on", "checked_out_at"])
 
 
+def _checkout_balance_gate(request, reservation, plan=None):
+    """Route checkout by the signed folio balance before showing confirmation."""
+    balance = room_plan_balance(plan) if plan else reservation_balance(reservation)
+    if balance is None:
+        messages.error(request, _("Check-out öncesinde başlangıç bakiyesi tamamlanmalıdır."))
+        return redirect(f'{reverse("reservation_screen", args=[reservation.pk])}?tab=rooms')
+    if balance < 0:
+        messages.error(request, _("(-) bakiye mevcuttur. Fazla ödeme bakiyesi kapatılmadan check-out yapılamaz."))
+        return redirect(f'{reverse("reservation_screen", args=[reservation.pk])}?tab=rooms')
+    if balance > 0:
+        query = f"?room={plan.room_id}" if plan and plan.room_id else ""
+        return redirect(f"{reverse('room_payment', args=[reservation.pk])}{query}")
+    return None
+
+
 def _checkout_accommodation_details(reservation, business_date, plan=None):
     """Return the default accommodation charge for an early same-day checkout."""
     if plan is None and reservation.room_count == 1:
@@ -9344,6 +9359,9 @@ def room_plan_check_out(request, pk, room_plan_id):
         if plan.effective_status != Reservation.Status.CHECKED_IN or not plan.room_id:
             messages.error(request, _("Yalnızca check-in yapılmış oda check-out edilebilir."))
             return redirect(f'{reverse("reservation_screen", args=[pk])}?tab=rooms')
+        balance_gate = _checkout_balance_gate(request, reservation, plan)
+        if balance_gate:
+            return balance_gate
         day = current_business_day()
         accommodation = _checkout_accommodation_details(reservation, day.date, plan)
         if accommodation:
@@ -9354,6 +9372,9 @@ def room_plan_check_out(request, pk, room_plan_id):
             "reservation": reservation, "plan": plan, "balance": room_plan_balance(plan), "modal": modal,
             "return_to": request.GET.get("return_to", ""),
         })
+    balance_gate = _checkout_balance_gate(request, reservation, plan)
+    if balance_gate:
+        return balance_gate
     day = current_business_day()
     accommodation = _checkout_accommodation_details(reservation, day.date, plan)
     if accommodation:
@@ -10367,6 +10388,9 @@ def check_out(request, pk):
         if reservation.status != Reservation.Status.CHECKED_IN or not reservation.has_all_rooms_assigned:
             messages.error(request, _("Yalnızca oda atanmış, check-in yapılmış konaklamalar check-out edilebilir."))
             return redirect("room_folio", pk=pk)
+        balance_gate = _checkout_balance_gate(request, reservation)
+        if balance_gate:
+            return balance_gate
         day = current_business_day()
         accommodation = _checkout_accommodation_details(reservation, day.date)
         if accommodation:
@@ -10382,6 +10406,9 @@ def check_out(request, pk):
             "guests", "additional_room_assignments__room",
         ), pk=pk,
     )
+    balance_gate = _checkout_balance_gate(request, reservation)
+    if balance_gate:
+        return balance_gate
     day = current_business_day()
     accommodation = _checkout_accommodation_details(reservation, day.date)
     if accommodation:
