@@ -66,10 +66,12 @@
     <details class="room-actions">
       <summary aria-label="{% blocktranslate with number=item.room.number %}{{ number }} numaralı oda işlemleri{% endblocktranslate %}"><span aria-hidden="true">⋮</span></summary>
       <div class="room-actions-menu">
-{% if not item.has_reservation and not item.active_work_order %}
+{% if not is_housekeeping_manager %}
+        {% if not item.has_reservation and not item.active_work_order %}
         <button type="button" data-walkin-open data-walkin-url="{% url 'reservation_create' %}?room={{ item.room.pk }}">Walk-in</button>
         {% else %}
         <button type="button" disabled title="{% translate 'Walk-in yalnızca boş ve rezervasyonsuz odalarda kullanılabilir' %}">Walk-in</button>
+        {% endif %}
         {% endif %}
         {% if item.room_status == "Rezervasyon" %}
         {% if item.reservation.room_count > 1 and item.room_plan %}
