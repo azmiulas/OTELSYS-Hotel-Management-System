@@ -7511,6 +7511,7 @@ def room_folio(request, pk):
         "has_prepayment": bool(payments),
         "guest_rows": guest_rows,
         "guest_record_count": len(saved_guests),
+        "room_transfer_targets": room_transfer_targets,
         "transfer_targets": (
             Reservation.objects.filter(
                 status=Reservation.Status.CHECKED_IN,
