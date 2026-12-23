@@ -410,12 +410,10 @@
   color:#111; background:#fff; box-shadow:none; font-family:"Times New Roman",serif;
 }
 .aston-adr-header {
-  display:grid; grid-template-columns:1fr 1.6fr 1fr; align-items:start; gap:10px;
-  min-height:62px;
+  position:relative; display:block; min-height:62px;
 }
-.aston-adr-header>strong { padding:8px 0 0 8px; font-size:16px; }
 .aston-adr-header h2 { margin:5px 0 0; text-align:center; font:normal 19px "Times New Roman",serif; }
-.aston-adr-meta { display:grid; gap:3px; justify-self:end; min-width:145px; font:10px "Times New Roman",serif; }
+.aston-adr-meta { position:absolute; top:0; right:0; display:grid; gap:3px; min-width:145px; font:10px "Times New Roman",serif; }
 .aston-adr-meta span { display:grid; grid-template-columns:48px 1fr; }
 .aston-adr-meta b { font-weight:700; }
 .aston-adr-range { margin:8px 0 14px 4px; font:10px "Times New Roman",serif; }
