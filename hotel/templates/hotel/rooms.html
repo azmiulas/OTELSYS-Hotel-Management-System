@@ -87,7 +87,7 @@
         <div class="room-actions-divider"></div>
         {% if item.room_status == "Check-in" and not item.check_in_cancel_error and item.reservation.room_count > 1 and item.room_plan %}<form method="post" action="{% url 'cancel_room_plan_check_in' item.reservation.pk item.room_plan.pk %}" data-confirm="{% translate 'Yalnızca bu odanın check-in işlemi ve misafir kayıtları iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<button type="submit">{% translate "Check-in İptal" %}</button></form>{% elif item.room_status == "Check-in" and not item.check_in_cancel_error and item.reservation.room_count == 1 %}<form method="post" action="{% url 'cancel_room_check_in' item.reservation.pk %}" data-confirm="{% translate 'Oda check-in işlemi ve kayıtlı misafir bilgileri iptal edilsin mi?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}<input type="hidden" name="return_to" value="rooms"><button type="submit">{% translate "Check-in İptal" %}</button></form>{% else %}<button type="button" disabled title="{{ item.check_in_cancel_error|default:'Bu oda için kullanılamıyor' }}">{% translate "Check-in İptal" %}</button>{% endif %}
         <div class="room-actions-divider"></div>
-        {% if item.room_status == "Check-in" %}<a href="{% if item.room_plan %}{% url 'room_plan_check_out' item.reservation.pk item.room_plan.pk %}{% else %}{% url 'check_out' item.reservation.pk %}{% endif %}">Checkout</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Checkout</button>{% endif %}
+        {% if item.room_status == "Check-in" and item.room_plan %}<a href="{% url 'room_plan_check_out' item.reservation.pk item.room_plan.pk %}?modal=1" data-room-checkout-action>Checkout</a>{% elif item.room_status == "Check-in" %}<a href="{% url 'check_out' item.reservation.pk %}?modal=1" data-room-checkout-action>Checkout</a>{% else %}<button type="button" disabled title="{% translate 'Bu oda için kullanılamıyor' %}">Checkout</button>{% endif %}
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Grup Checkout" %}</button>
         <div class="room-actions-divider"></div>
         {% if item.reservation and item.reservation.room_count > 1 %}<button type="button" data-select-reservation-rooms>{% translate "Rezervasyondaki Diğer Odaları Seç" %}</button>{% else %}<button type="button" disabled title="{% translate 'Bu rezervasyonda başka oda yok' %}">{% translate "Rezervasyondaki Diğer Odaları Seç" %}</button>{% endif %}
@@ -218,6 +218,40 @@
 }
 </style>
 <dialog class="checkin-popup-dialog" data-checkin-popup aria-label="Check-in Ekranı"><iframe title="Check-in Ekranı" data-checkin-popup-frame></iframe></dialog>
+<dialog class="checkin-popup-dialog checkout-popup-dialog" data-checkout-popup aria-label="{% translate 'Checkout Ekranı' %}">
+  <iframe title="{% translate 'Checkout Ekranı' %}" data-checkout-popup-frame></iframe>
+</dialog>
+<script>
+(() => {
+  const dialog = document.querySelector("[data-checkout-popup]");
+  const frame = dialog?.querySelector("[data-checkout-popup-frame]");
+  if (!dialog || !frame) return;
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-room-checkout-action]");
+    if (!link) return;
+    event.preventDefault();
+    frame.src = link.href;
+    if (!dialog.open) dialog.showModal();
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) {
+      dialog.close();
+      frame.src = "about:blank";
+    }
+  });
+  frame.addEventListener("load", () => {
+    try {
+      const path = frame.contentWindow.location.pathname;
+      if (path === "/" || path === "") {
+        dialog.close();
+        frame.src = "about:blank";
+        window.location.reload();
+      }
+    } catch (_) {}
+  });
+  dialog.addEventListener("close", () => { frame.src = "about:blank"; });
+})();
+</script>
 
 <dialog class="room-statistics-dialog" data-room-statistics data-financial-url="{% url 'room_financial_statistics' %}" aria-labelledby="room-statistics-title">
   <div class="room-statistics-titlebar"><span id="room-statistics-title">{% translate "İSTATİSTİKLER EKRANI" %}</span><button type="button" data-statistics-close aria-label="{% translate 'Kapat' %}">×</button></div>
