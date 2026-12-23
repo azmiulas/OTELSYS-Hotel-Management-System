@@ -19,9 +19,11 @@ class Room(models.Model):
         CLEAN = "clean", _("Temiz")
         DIRTY = "dirty", _("Kirli")
         DND = "dnd", "DND"
+        OUT_OF_ORDER = "ooo", _("Out Of Order")
 
     number = models.CharField(_("Oda numarası"), max_length=10, unique=True)
     room_type = models.CharField(_("Oda tipi"), max_length=30)
+    block = models.CharField(_("Oda blok"), max_length=10, blank=True, default="")
     housekeeping_status = models.CharField(
         _("Temizlik durumu"),
         max_length=10,
