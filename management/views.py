@@ -88,8 +88,12 @@ def submit_payment(request):
     except (ValueError, TypeError):
         messages.error(request, "Ödeme tutarı ve tarihi geçerli olmalıdır.")
         return redirect("membership_dashboard")
+    subscription = HotelSubscription.objects.using("management").filter(hotel=hotel).order_by("-starts_at").first()
+    if subscription is None:
+        messages.error(request, "Bu otel için önce merkezi yönetimden üyelik oluşturulmalıdır.")
+        return redirect("membership_dashboard")
     HotelPayment.objects.using("management").create(
-        hotel=hotel, amount=amount, currency=request.POST.get("currency", "TRY"),
+        hotel=hotel, subscription=subscription, amount=amount, currency=request.POST.get("currency", "TRY"),
         payment_date=payment_date, reference=request.POST.get("reference", ""),
         status=HotelPayment.Status.PENDING,
     )
