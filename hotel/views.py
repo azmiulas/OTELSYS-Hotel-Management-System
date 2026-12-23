@@ -4836,6 +4836,8 @@ def reports(request):
     adr_block = [value.strip() for value in request.GET.getlist("adr_block") if value.strip()]
     adr_rows = []
     adr_totals_by_type = {}
+    adr_room_rows = []
+    adr_room_totals = {}
     adr_room_types = sorted({room.room_type for room in rooms}, key=str.casefold)
     adr_companies = sorted({value.strip() for value in Reservation.objects.exclude(agency="").values_list("agency", flat=True) if value and value.strip()}, key=str.casefold)
     adr_sobs = [(value, label) for value, label in Reservation.Source.choices]
@@ -4924,6 +4926,30 @@ def reports(request):
             room_count = max(1, int(posting.room_count or 1))
             bucket["revenue"] += realized_amount
             bucket["count"] += room_count
+
+            # Keep the same realized Night Audit posting, but expose it at
+            # physical-room level as well as the room-type summary above.
+            room_number = (
+                posting.room_plan.room.number
+                if posting.room_plan_id and posting.room_plan.room_id
+                else (posting.room_number or (reservation.room.number if reservation.room_id else ""))
+            )
+            room_key = (day if (day := posting.audit.date) else posting.audit.date, str(room_number), room_type)
+            room_bucket = adr_room_totals.setdefault(
+                room_key, {"date": posting.audit.date, "room_number": str(room_number),
+                           "room_type": room_type, "revenue": Decimal("0.00"), "count": 0}
+            )
+            room_bucket["revenue"] += realized_amount
+            room_bucket["count"] += room_count
+
+        adr_room_rows = sorted(
+            adr_room_totals.values(),
+            key=lambda item: (item["date"], item["room_number"].casefold(), item["room_type"].casefold()),
+        )
+        for room_row in adr_room_rows:
+            room_row["adr"] = (
+                room_row["revenue"] / room_row["count"] if room_row["count"] else None
+            )
 
         for offset in range((adr_end - adr_start).days + 1):
             day = adr_start + timedelta(days=offset)
@@ -5258,6 +5284,7 @@ def reports(request):
         "room_price_company_choices": room_price_company_choices,
         "adr_rows": adr_rows,
         "adr_totals_by_type": adr_totals_by_type,
+        "adr_room_rows": adr_room_rows,
         "adr_start": adr_start,
         "adr_end": adr_end,
         "adr_currency": adr_currency,
