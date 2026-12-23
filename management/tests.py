@@ -153,3 +153,53 @@ class HotelDatabaseResolutionTests(SimpleTestCase):
         with patch.dict("os.environ", {}, clear=True):
             with self.assertRaises(ImproperlyConfigured):
                 hotel.resolve_database()
+
+
+import unittest
+from django.conf import settings
+from django.db import connections
+from django.test import TransactionTestCase
+
+
+@unittest.skipUnless(
+    "aston" in settings.DATABASES,
+    "A dedicated Aston database alias is required for physical isolation tests.",
+)
+class TenantDatabasePhysicalIsolationTests(TransactionTestCase):
+    databases = "__all__"
+    table_name = "management_tenant_isolation_probe"
+
+    def setUp(self):
+        for alias in ("default", "aston"):
+            with connections[alias].cursor() as cursor:
+                cursor.execute(
+                    f"CREATE TABLE IF NOT EXISTS {self.table_name} "
+                    "(marker VARCHAR(64) NOT NULL)"
+                )
+                cursor.execute(f"DELETE FROM {self.table_name}")
+
+    def test_aston_operational_write_is_not_visible_in_cheya_default_database(self):
+        with connections["aston"].cursor() as cursor:
+            cursor.execute(
+                f"INSERT INTO {self.table_name} (marker) VALUES (%s)",
+                ["aston-only"],
+            )
+        with connections["default"].cursor() as cursor:
+            cursor.execute(
+                f"SELECT COUNT(*) FROM {self.table_name} WHERE marker = %s",
+                ["aston-only"],
+            )
+            self.assertEqual(cursor.fetchone()[0], 0)
+
+    def test_cheya_default_write_is_not_visible_in_aston_operational_database(self):
+        with connections["default"].cursor() as cursor:
+            cursor.execute(
+                f"INSERT INTO {self.table_name} (marker) VALUES (%s)",
+                ["default-only"],
+            )
+        with connections["aston"].cursor() as cursor:
+            cursor.execute(
+                f"SELECT COUNT(*) FROM {self.table_name} WHERE marker = %s",
+                ["default-only"],
+            )
+            self.assertEqual(cursor.fetchone()[0], 0)
