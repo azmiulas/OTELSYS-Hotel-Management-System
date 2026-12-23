@@ -4220,6 +4220,8 @@ def reports(request):
         report_name = "adr"
     elif request.GET.get("catalog") == "gunluk-checkin-raporu":
         report_name = "daily_checkin"
+    elif request.GET.get("catalog") == "oda-fiyat-listesi":
+        report_name = "room_price_list"
     ran_report = request.GET.get("run") == "1"
     form = HousekeepingReportForm(
         request.GET if report_name == "housekeeping" and ran_report else None,
@@ -4283,6 +4285,74 @@ def reports(request):
                 "check_out": reservation.check_out,
                 "description": reservation.reservation_description or "",
             })
+
+    room_price_rows = []
+    room_price_date = parse_date(request.GET.get("date", "")) or business_date
+    room_price_company = request.GET.get("company", "")
+    room_price_vat_excluded = request.GET.get("vat_excluded", "1") == "1"
+    room_price_company_choices = arrivals_company_choices
+    if report_name == "room_price_list" and ran_report:
+        price_reservations = Reservation.objects.exclude(
+            status=Reservation.Status.CANCELLED,
+        ).filter(check_in__lte=room_price_date, check_out__gt=room_price_date).select_related(
+            "room",
+        ).prefetch_related(
+            "room_plans__room", "room_plans__folios",
+            "room_type_plans", "nightly_rates",
+            "additional_room_assignments__room", "folios",
+        ).order_by("room__number", "reservation_id")
+        for reservation in price_reservations:
+            if room_price_company and reservation.agency != room_price_company:
+                continue
+            plans = list(reservation.room_plans.all())
+            if plans:
+                room_entries = [
+                    (plan.room, plan, plan.room_type_plan, plan.folios.filter(kind=ReservationFolio.Kind.ROOM).first())
+                    for plan in plans if plan.room_id
+                ]
+            else:
+                room_entries = []
+                assigned_rooms = ([reservation.room] if reservation.room_id else [])
+                assigned_rooms += [item.room for item in reservation.additional_room_assignments.all() if item.room_id]
+                for room in assigned_rooms:
+                    room_entries.append((room, None, None, None))
+            for room, plan, type_plan, folio in room_entries:
+                nightly = reservation.nightly_rates.filter(
+                    service_date=room_price_date,
+                    room_type_plan=type_plan,
+                ).first() if type_plan else reservation.nightly_rates.filter(
+                    service_date=room_price_date, room_type_plan__isnull=True,
+                ).first()
+                amount = nightly.amount if nightly else (type_plan.price if type_plan else reservation.price)
+                currency = (nightly.currency if nightly and nightly.currency else (type_plan.currency if type_plan else reservation.currency))
+                exchange_rate = reservation.exchange_rate or Decimal("0")
+                room_price_rows.append({
+                    "room_no": room.number,
+                    "folio": folio.folio_number if folio else "",
+                    "adults": plan.planned_guest_count if plan and plan.planned_guest_count is not None else reservation.guest_count,
+                    "children": reservation.children_count,
+                    "babies": 0,
+                    "company": reservation.agency or reservation.get_source_display() or "",
+                    "guest": reservation.guest_name or "—",
+                    "board": plan.effective_board if plan else reservation.board,
+                    "check_in": plan.effective_check_in if plan else reservation.check_in,
+                    "check_out": plan.effective_check_out if plan else reservation.check_out,
+                    "currency": currency,
+                    "rate": amount,
+                    "exchange_rate": exchange_rate,
+                    "total": (amount * exchange_rate).quantize(Decimal("0.01")) if exchange_rate else amount,
+                    "reservation_no": reservation.reservation_id,
+                })
+        room_price_rows.sort(key=lambda row: (str(row["room_no"]).zfill(12), str(row["reservation_no"])))
+        if request.GET.get("export") == "csv":
+            output = StringIO()
+            writer = csv.writer(output, delimiter=";")
+            writer.writerow(["Oda No", "Folyo", "K", "Ç", "B", "Firma", "Müşteri", "P.an", "Check-in", "Checkout", "Döviz", "D. Tutar", "Kur", "Tutar"])
+            for row in room_price_rows:
+                writer.writerow([row["room_no"], row["folio"], row["adults"], row["children"], row["babies"], row["company"], row["guest"], row["board"], row["check_in"].strftime("%d.%m.%Y"), row["check_out"].strftime("%d.%m.%Y"), row["currency"], row["rate"], row["exchange_rate"], row["total"]])
+            response = HttpResponse("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = 'attachment; filename="otelsys-oda-fiyat-listesi.csv"'
+            return response
 
     daily_checkin_rows = []
     daily_checkin_start = parse_date(request.GET.get("start_date", "")) or business_date
@@ -4770,6 +4840,11 @@ def reports(request):
     return render(request, "hotel/reports.html", {
         "report_name": report_name,
         "finance_rows": finance_rows,
+        "room_price_rows": room_price_rows,
+        "room_price_date": room_price_date,
+        "room_price_company": room_price_company,
+        "room_price_vat_excluded": room_price_vat_excluded,
+        "room_price_company_choices": room_price_company_choices,
         "adr_rows": adr_rows,
         "adr_totals_by_type": adr_totals_by_type,
         "adr_start": adr_start,
