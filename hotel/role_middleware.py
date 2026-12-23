@@ -32,10 +32,12 @@ class RoleAccessMiddleware:
             role_names = set(user.groups.values_list("name", flat=True))
             assigned_roles = role_names.intersection(ROLE_PATHS)
             if assigned_roles:
-                allowed = any(
-                    path == prefix or path.startswith(prefix) and prefix != "/"
+                unrestricted_roles = {"hotel_manager", "front_office_manager", "night_manager"}
+                allowed = bool(assigned_roles.intersection(unrestricted_roles)) or path == "/" or any(
+                    path.startswith(prefix)
                     for role in assigned_roles
                     for prefix in ROLE_PATHS[role]
+                    if prefix != "/"
                 )
                 if not allowed:
                     return HttpResponseForbidden(
