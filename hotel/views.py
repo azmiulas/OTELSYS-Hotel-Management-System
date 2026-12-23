@@ -7559,35 +7559,6 @@ def room_folio(request, pk):
 
 
 @login_required
-def folio_search(request):
-    """Search room folios belonging to checked-out reservations or checked-out room plans."""
-    query = request.GET.get("q", "").strip()
-    folios = ReservationFolio.objects.select_related(
-        "reservation", "room_plan", "room_plan__room",
-    ).filter(
-        kind=ReservationFolio.Kind.ROOM,
-    ).filter(
-        Q(reservation__status=Reservation.Status.CHECKED_OUT)
-        | Q(room_plan__status=Reservation.Status.CHECKED_OUT)
-    ).order_by("-reservation__checked_out_at", "-pk")
-
-    if query:
-        folios = folios.filter(
-            Q(folio_number__icontains=query)
-            | Q(reservation__reservation_id__icontains=query)
-            | Q(reservation__guest_first_name__icontains=query)
-            | Q(reservation__guest_last_name__icontains=query)
-            | Q(room_plan__room__number__icontains=query)
-        )
-
-    return render(request, "hotel/folio_search.html", {
-        "folios": folios,
-        "query": query,
-        "folio_count": folios.count(),
-    })
-
-
-@login_required
 @require_POST
 def cancel_folio_movement(request, pk):
     """Cancel a payment or a manually entered posting on the room folio."""
