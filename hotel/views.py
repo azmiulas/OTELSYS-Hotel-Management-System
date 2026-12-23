@@ -5417,6 +5417,16 @@ def reports(request):
     })
 
 
+
+@login_required
+def cash_report(request):
+    """Open the dedicated cash report without the general report catalogue."""
+    params = request.GET.copy()
+    params["catalog"] = "kasa-raporu"
+    params["standalone"] = "1"
+    request.GET = params
+    return reports(request)
+
 def _reservation_plan_daily_statistics(start, end):
     rooms = list(Room.objects.order_by("number"))
     capacity = len(rooms)
