@@ -1,0 +1,20 @@
+.folio-search-page{max-width:1500px;margin:0 auto;padding:22px 24px;color:#243247}
+.folio-search-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.folio-search-heading h1{margin:2px 0 5px;font-size:25px}.folio-search-heading p{margin:0;color:#718096;font-size:13px}
+.folio-search-heading .eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;color:#3975b8}
+.folio-search-count{padding:7px 12px;border:1px solid #d5e1ef;border-radius:8px;background:#f3f7fc;color:#315d8c;font-size:12px;font-weight:700;white-space:nowrap}
+.folio-search-form{display:grid;gap:7px;margin-bottom:16px;padding:14px;border:1px solid #dce5ef;border-radius:10px;background:#fff}
+.folio-search-form label{font-size:12px;font-weight:700;color:#50627a}
+.folio-search-form>div{display:flex;gap:8px;align-items:center}
+.folio-search-form input{flex:1;min-width:0;min-height:38px;padding:8px 11px;border:1px solid #cbd7e5;border-radius:7px;background:#fff;color:#243247}
+.folio-search-form .button,.folio-open-button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 13px;border:1px solid #cbd7e5;border-radius:7px;background:#f7faff;color:#315d8c;text-decoration:none;font-size:12px;font-weight:700}
+.folio-search-form .button.primary,.folio-open-button{border-color:#2563c8;background:#2563c8;color:#fff}
+.folio-search-table-wrap{overflow:auto;border:1px solid #dce5ef;border-radius:10px;background:#fff}
+.folio-search-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}
+.folio-search-table th{padding:11px 12px;background:#edf3fa;color:#40546e;text-align:left;font-size:11px}
+.folio-search-table td{padding:10px 12px;border-top:1px solid #e8eef5;color:#35465c}
+.folio-search-table tbody tr:hover{background:#f7faff}
+.folio-search-table .folio-number{font-weight:800;color:#1769b2}
+.folio-search-table .folio-search-empty{text-align:center;padding:32px;color:#7b8796}
+.folio-search-table .folio-open-button{min-height:30px;padding:0 10px}
+@media(max-width:760px){.folio-search-page{padding:14px 10px}.folio-search-heading{align-items:flex-start}.folio-search-heading h1{font-size:21px}.folio-search-form>div{flex-wrap:wrap}.folio-search-form input{flex-basis:100%}.folio-search-form .button{flex:1}.folio-search-table{min-width:900px}}
