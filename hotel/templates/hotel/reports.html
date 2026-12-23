@@ -290,7 +290,7 @@
 </div>
 
 {% if report_name == "arrivals_list" and not ran_report %}
-<div class="report-dialog-backdrop"><section class="report-dialog aston-arrivals-dialog" role="dialog" aria-modal="true" aria-labelledby="arrivals-report-title">
+<div class="report-dialog-backdrop" data-dismissible-report><section class="report-dialog aston-arrivals-dialog" role="dialog" aria-modal="true" aria-labelledby="arrivals-report-title">
   <header><div><p class="eyebrow">GRUP: FRONTDESK</p><h2 id="arrivals-report-title">Gelecekler Listesi Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
   <form method="get" action="{% url 'reports' %}">
     <input type="hidden" name="catalog" value="gelecekler-listesi-raporu"><input type="hidden" name="run" value="1">
@@ -302,7 +302,7 @@
 </section></div>
 {% endif %}
 {% if report_name == "departures_list" and not ran_report %}
-<div class="report-dialog-backdrop"><section class="report-dialog aston-departures-dialog" role="dialog" aria-modal="true" aria-labelledby="departures-report-title">
+<div class="report-dialog-backdrop" data-dismissible-report><section class="report-dialog aston-departures-dialog" role="dialog" aria-modal="true" aria-labelledby="departures-report-title">
   <header><div><p class="eyebrow">GROUP: FRONTDESK</p><h2 id="departures-report-title">Gidecekler Listesi Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Close">×</a></header>
   <form method="get" action="{% url 'reports' %}">
     <input type="hidden" name="catalog" value="gidecekler-listesi-raporu"><input type="hidden" name="run" value="1">
@@ -355,6 +355,54 @@ document.addEventListener("DOMContentLoaded",()=>{const f=document.getElementByI
   </div>
 {% endif %}
 <script>
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-dismissible-report]").forEach(backdrop => {
+    const dialog = backdrop.querySelector(".report-dialog");
+    const header = dialog?.querySelector(":scope > header");
+    if (!dialog || !header) return;
+    const close = event => {
+      event.preventDefault();
+      event.stopPropagation();
+      backdrop.remove();
+    };
+    backdrop.querySelectorAll(':scope .report-dialog-actions a[href], :scope > .report-dialog > header > a[href]').forEach(control => {
+      control.addEventListener("click", close, true);
+    });
+    backdrop.addEventListener("click", event => {
+      if (event.target === backdrop) backdrop.remove();
+    });
+    const onKey = event => {
+      if (event.key === "Escape" && backdrop.isConnected) {
+        backdrop.remove();
+        document.removeEventListener("keydown", onKey);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    let drag = null;
+    header.addEventListener("pointerdown", event => {
+      if (event.target.closest("a,button,input,select,textarea")) return;
+      const rect = dialog.getBoundingClientRect();
+      drag = {x:event.clientX,y:event.clientY,left:rect.left,top:rect.top};
+      dialog.style.position = "fixed";
+      dialog.style.margin = "0";
+      dialog.style.left = rect.left + "px";
+      dialog.style.top = rect.top + "px";
+      dialog.style.transform = "none";
+      header.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    header.addEventListener("pointermove", event => {
+      if (!drag) return;
+      const maxLeft = Math.max(8, window.innerWidth - dialog.offsetWidth - 8);
+      const maxTop = Math.max(8, window.innerHeight - dialog.offsetHeight - 8);
+      dialog.style.left = Math.min(maxLeft, Math.max(8, drag.left + event.clientX - drag.x)) + "px";
+      dialog.style.top = Math.min(maxTop, Math.max(8, drag.top + event.clientY - drag.y)) + "px";
+    });
+    const stopDrag = () => { drag = null; };
+    header.addEventListener("pointerup", stopDrag);
+    header.addEventListener("pointercancel", stopDrag);
+  });
+});
 document.addEventListener("DOMContentLoaded", () => {
   const search = document.getElementById("report-catalog-search");
   const catalog = document.querySelector(".report-catalog");
