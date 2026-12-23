@@ -4,7 +4,7 @@
 
 
 {% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=checkout-date-css-v7-20261223"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-actions-desktop-sync-v6-20261223"><script src="{% static 'hotel/room_folio.js' %}?v=guest-checkout-active-row-v8-20261223" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=checkout-date-css-v8-20261223"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-actions-desktop-sync-v6-20261223"><script src="{% static 'hotel/room_folio.js' %}?v=guest-checkout-active-row-v8-20261223" defer></script>{% endblock %}
 {% block content %}
 <dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
   <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
@@ -208,7 +208,7 @@
         <div class="folio-field"><b>{% translate "Folyo No" %}</b><span>{{ folio_number|default:"" }}</span></div>
         <div class="folio-field"><b>Check-in</b><span>{% if selected_plan and selected_plan.effective_status == "Check-out" and selected_plan.checked_in_on %}{{ selected_plan.checked_in_on|date:"d.m.Y" }}{% elif not selected_plan and reservation.status == "Check-out" and reservation.checked_in_on %}{{ reservation.checked_in_on|date:"d.m.Y" }}{% elif selected_plan %}{{ selected_plan.effective_check_in|date:"d.m.Y" }}{% else %}{{ reservation.check_in|date:"d.m.Y" }}{% endif %}</span></div>
         <div class="folio-field"><b>{% translate "Bakiye" %}</b><span class="balance">{% if balance is None %}{% translate "Eksik" %}{% else %}{{ balance|floatformat:2 }} TL{% endif %}</span></div>
-        <div class="folio-field"><b>Checkout</b>{% if folio_form %}<label class="sr-only" for="{{ folio_form.check_out.id_for_label }}">{% translate "Yeni çıkış tarihi" %}</label><span class="checkout-date-frame">{{ folio_form.check_out }}</span>{% else %}<span class="checkout-date-frame">{% if selected_plan and selected_plan.effective_status == "Check-out" and selected_plan.checked_out_on %}{{ selected_plan.checked_out_on|date:"d.m.Y" }}{% elif not selected_plan and reservation.status == "Check-out" and reservation.checked_out_on %}{{ reservation.checked_out_on|date:"d.m.Y" }}{% elif selected_plan %}{{ selected_plan.effective_check_out|date:"d.m.Y" }}{% else %}{{ reservation.check_out|date:"d.m.Y" }}{% endif %}</span>{% endif %}</div>
+        <div class="folio-field"><b>Checkout</b>{% if folio_form %}<label class="sr-only" for="{{ folio_form.check_out.id_for_label }}">{% translate "Yeni çıkış tarihi" %}</label>{{ folio_form.check_out }}{% else %}{% if selected_plan and selected_plan.effective_status == "Check-out" and selected_plan.checked_out_on %}{{ selected_plan.checked_out_on|date:"d.m.Y" }}{% elif not selected_plan and reservation.status == "Check-out" and reservation.checked_out_on %}{{ reservation.checked_out_on|date:"d.m.Y" }}{% elif selected_plan %}{{ selected_plan.effective_check_out|date:"d.m.Y" }}{% else %}{{ reservation.check_out|date:"d.m.Y" }}{% endif %}{% endif %}</div>
         <div class="folio-field"><b>{% translate "Döviz Bakiye" %}</b><span></span></div>
         <div class="folio-field"><b>{% translate "Rezervasyon Grup" %}</b><span>{{ reservation.get_reservation_group_display|default:"—" }}</span></div>
         
