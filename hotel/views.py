@@ -10,6 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -836,6 +837,35 @@ def room_folio(request, pk=None, room_plan_id=None):
         "movement_page": Paginator(movements, 13).get_page(request.GET.get("movements")),
         "payment_total": sum((p.total_try for p in payments), Decimal("0")),
         "posting_total": sum((p.total_try for p in postings), Decimal("0")),
+    })
+
+
+@login_required
+def folio_search(request):
+    """Show checked-out room folios for invoice follow-up and historical lookup."""
+    query = request.GET.get("q", "").strip()
+    folios = RoomFolio.objects.select_related(
+        "room_plan__reservation", "room_plan__room",
+    ).filter(
+        Q(room_plan__status=ReservationRoomPlan.Status.CHECKED_OUT)
+        | Q(room_plan__reservation__status=Reservation.Status.CHECKED_OUT)
+    ).exclude(
+        room_plan__status=ReservationRoomPlan.Status.CANCELLED,
+    ).order_by("-room_plan__reservation__checked_out_at", "-pk")
+
+    if query:
+        folios = folios.filter(
+            Q(folio_number__icontains=query)
+            | Q(room_plan__reservation__reservation_id__icontains=query)
+            | Q(room_plan__reservation__guest_first_name__icontains=query)
+            | Q(room_plan__reservation__guest_last_name__icontains=query)
+            | Q(room_plan__room__number__icontains=query)
+        )
+
+    return render(request, "hotel/folio_search.html", {
+        "folios": folios,
+        "query": query,
+        "folio_count": folios.count(),
     })
 
 
