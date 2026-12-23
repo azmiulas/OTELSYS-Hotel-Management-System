@@ -26,6 +26,7 @@ urlpatterns = [
     path("api/ai/gemini/live-raw-v1alpha-token/", gemini_views.gemini_live_raw_v1alpha_token, name="gemini_live_raw_v1alpha_token"),
     path("api/ai/gemini/reservation-search/", gemini_views.reservation_voice_search, name="reservation_voice_search"),
     path("folios/active/", views.active_folios, name="active_folios"),
+    path("folios/search/", views.folio_search, name="folio_search"),
     path("folios/desk/create/", views.desk_folio_create, name="desk_folio_create"),
     path("folios/desk/<int:folio_id>/", views.desk_folio_detail, name="desk_folio_detail"),
     path("folios/desk/<int:folio_id>/edit/", views.desk_folio_edit, name="desk_folio_edit"),
