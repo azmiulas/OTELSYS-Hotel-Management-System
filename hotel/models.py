@@ -999,11 +999,19 @@ class WorkOrderAttachment(models.Model):
 
 
 class CashVoucher(models.Model):
+    class OperationType(models.TextChoices):
+        CASH = "cash", _("Kasa İşlemi")
+        EXCHANGE_BUY = "exchange_buy", _("Döviz Alış")
+        EXCHANGE_SELL = "exchange_sell", _("Döviz Satış")
+
     class Direction(models.TextChoices):
         IN = "in", _("Giriş")
         OUT = "out", _("Çıkış")
 
     business_date = models.DateField(_("İş günü"))
+    operation_type = models.CharField(
+        _("İşlem tipi"), max_length=16, choices=OperationType.choices, default=OperationType.CASH,
+    )
     direction = models.CharField(_("Giriş / Çıkış"), max_length=3, choices=Direction.choices)
     currency = models.CharField(_("Döviz"), max_length=3, choices=CURRENCY_CHOICES, default="TRY")
     amount = models.DecimalField(_("Tutar"), max_digits=14, decimal_places=2)
