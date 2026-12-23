@@ -4237,6 +4237,8 @@ def reports(request):
         report_name = "daily_checkout"
     elif request.GET.get("catalog") == "oda-fiyat-listesi":
         report_name = "room_price_list"
+    elif request.GET.get("catalog") == "kasa-raporu":
+        report_name = "cash_report"
     ran_report = request.GET.get("run") == "1"
     form = HousekeepingReportForm(
         request.GET if report_name == "housekeeping" and ran_report else None,
@@ -4953,8 +4955,76 @@ def reports(request):
             response["Content-Disposition"] = 'attachment; filename="iceridekiler-raporu.csv"'.replace(" ", "")
             return response
 
+
+    cash_report_date = parse_date(request.GET.get("date", "")) or business_date
+    cash_report_username = request.GET.get("username", "")
+    cash_report_users = get_user_model().objects.filter(is_active=True).order_by("username")
+    cash_report_payments = RoomPayment.objects.filter(business_date=cash_report_date).select_related(
+        "reservation__room", "created_by",
+    ).prefetch_related("reservation__additional_room_assignments__room").order_by("created_at", "pk")
+    cash_report_vouchers = CashVoucher.objects.filter(business_date=cash_report_date).select_related(
+        "created_by",
+    ).order_by("created_at", "pk")
+    if cash_report_username:
+        cash_report_payments = cash_report_payments.filter(created_by__username=cash_report_username)
+        cash_report_vouchers = cash_report_vouchers.filter(created_by__username=cash_report_username)
+    cash_report_rows = []
+    cash_report_currency_totals = defaultdict(lambda: {
+        "collection": Decimal("0"), "payment": Decimal("0"), "balance": Decimal("0"),
+    })
+    cash_report_in = Decimal("0")
+    cash_report_out = Decimal("0")
+    cash_report_tl_total = Decimal("0")
+    for payment in cash_report_payments:
+        room_numbers = [str(room.number) for room in payment.reservation.assigned_rooms]
+        cash_report_rows.append({
+            "time": timezone.localtime(payment.created_at).strftime("%H:%M"),
+            "type": payment.get_method_display(), "document": payment.document_number or "—",
+            "description": payment.description or _("Oda ödemesi"),
+            "currency": payment.currency, "amount": payment.total_currency,
+            "try_amount": payment.total_try, "direction": "in",
+            "user": payment.created_by.get_username(), "room": ", ".join(room_numbers) or "—",
+            "reservation": payment.reservation.reservation_id,
+        })
+        bucket = cash_report_currency_totals[payment.currency]
+        bucket["collection"] += payment.total_currency
+        cash_report_in += payment.total_try
+        cash_report_tl_total += payment.total_try
+    for voucher in cash_report_vouchers:
+        direction_in = voucher.direction == CashVoucher.Direction.IN
+        signed_amount = voucher.amount if direction_in else -voucher.amount
+        signed_try = voucher.total_try if direction_in else -voucher.total_try
+        cash_report_rows.append({
+            "time": timezone.localtime(voucher.created_at).strftime("%H:%M"),
+            "type": voucher.get_direction_display(), "document": voucher.document_number or "—",
+            "description": voucher.description or voucher.group_name or _("Kasa işlemi"),
+            "currency": voucher.currency, "amount": voucher.amount,
+            "try_amount": voucher.total_try, "direction": "in" if direction_in else "out",
+            "user": voucher.created_by.get_username(), "room": "—", "reservation": "—",
+        })
+        bucket = cash_report_currency_totals[voucher.currency]
+        if direction_in:
+            bucket["collection"] += voucher.amount
+            cash_report_in += voucher.total_try
+        else:
+            bucket["payment"] += voucher.amount
+            cash_report_out += voucher.total_try
+        bucket["balance"] += signed_amount
+        cash_report_tl_total += signed_try
+    cash_report_rows.sort(key=lambda row: row["time"])
+    for bucket in cash_report_currency_totals.values():
+        bucket["balance"] = bucket["collection"] - bucket["payment"]
+
     return render(request, "hotel/reports.html", {
         "report_name": report_name,
+        "cash_report_date": cash_report_date,
+        "cash_report_username": cash_report_username,
+        "cash_report_users": cash_report_users,
+        "cash_report_rows": cash_report_rows,
+        "cash_report_currency_totals": dict(cash_report_currency_totals),
+        "cash_report_in": cash_report_in,
+        "cash_report_out": cash_report_out,
+        "cash_report_tl_total": cash_report_tl_total,
         "finance_rows": finance_rows,
         "room_price_rows": room_price_rows,
         "room_price_date": room_price_date,
@@ -5013,7 +5083,7 @@ def reports(request):
         "report_form": form,
         "report_rows": report_rows,
         "report_date": report_date,
-        "ran_report": (ran_report if report_name in ("inside", "finance_list", "arrivals_list", "departures_list", "adr", "daily_checkin", "daily_checkout") else ran_report and form.is_valid()),
+        "ran_report": (ran_report if report_name in ("inside", "finance_list", "arrivals_list", "departures_list", "adr", "daily_checkin", "daily_checkout", "cash_report") else ran_report and form.is_valid()),
         "room_count": len(report_rows),
         "occupied_count": sum(row["occupied"] for row in report_rows),
         "vacant_count": sum(not row["occupied"] for row in report_rows),
