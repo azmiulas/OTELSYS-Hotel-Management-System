@@ -10,7 +10,7 @@
     <a class="cash-tool" href="{% url 'cash_dashboard' %}?date={{ selected_date|date:'Y-m-d' }}&amp;user={{ selected_user.pk|default:'' }}&amp;modal=1"><span>⟳</span>{% translate "Yenile" %}</a>
     <button class="cash-tool" type="button" disabled title="{% translate 'Döviz alış işlemi için ayrı işlem kaydı henüz bulunmuyor' %}"><span>⇩</span>{% translate "Döviz Alış" %}</button>
     <button class="cash-tool" type="button" disabled title="{% translate 'Döviz satış işlemi için ayrı işlem kaydı henüz bulunmuyor' %}"><span>⇧</span>{% translate "Döviz Satış" %}</button>
-    <a class="cash-tool" href="{% url 'reports' %}"><span>▤</span>{% translate "Kasa Raporu" %}</a>
+    <a class="cash-tool" href="{% url 'reports' %}" target="_top" rel="noopener"><span>▤</span>{% translate "Kasa Raporu" %}</a>
     <button class="cash-tool" type="button" data-cash-toggle-summary><span>▣</span>{% translate "Kasa Durum" %}</button>
     <button class="cash-tool" type="button" disabled title="{% translate 'Kasa notu kaydı için ayrı alan henüz bulunmuyor' %}"><span>▧</span>{% translate "Not" %}</button>
     <button class="cash-tool close" type="button" data-cash-close-local><span>×</span>{% translate "Kapat" %}</button>
