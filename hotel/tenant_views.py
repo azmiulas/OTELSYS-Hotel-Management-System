@@ -3,21 +3,29 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.http import HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import redirect
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods
 
 
 _COOKIE_SALT = "otelsys.tenant-selection"
 
 
 @login_required
-@require_POST
+@require_http_methods(["GET", "POST"])
 def switch_hotel(request):
     """Switch the signed hotel-selection cookie for a central administrator.
 
     Hotel users and operational data remain isolated in each hotel's database.
     Changing the selected database intentionally requires a fresh login because
     Django sessions and user records are stored in the selected hotel database.
+
+    A login redirect can return to this URL with GET after the POST has already
+    changed the tenant cookie. Treat that GET as completion of the switch, not
+    as a second switch request; the POST-only endpoint must never produce 405
+    during the required re-authentication flow.
     """
+    if request.method == "GET":
+        return redirect("rooms")
+
     if not request.user.is_superuser:
         return HttpResponseForbidden("Otel değiştirme yetkiniz bulunmuyor.")
 
