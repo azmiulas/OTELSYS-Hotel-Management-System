@@ -261,3 +261,41 @@
     font-size:16px!important;
   }
 }
+
+
+/* Kasa Durum: supplied legacy cash summary matrix, presented as a compact modal. */
+.cash-status-dialog {
+  position:fixed; inset:50% auto auto 50%; transform:translate(-50%,-50%);
+  display:none; flex-direction:column; width:min(92vw,560px); max-width:none;
+  max-height:min(82vh,520px); margin:0; padding:0; overflow:hidden;
+  border:1px solid #b8cbe0; border-radius:10px; background:#b7cce3;
+  color:#24364d; box-shadow:0 22px 70px rgba(17,35,58,.35);
+}
+.cash-status-dialog[open] { display:flex; animation:cash-dialog-enter .16s ease-out; }
+.cash-status-dialog::backdrop { background:rgba(20,35,54,.38); backdrop-filter:blur(5px); }
+.cash-status-dialog-titlebar {
+  display:flex; flex:0 0 38px; align-items:center; justify-content:space-between;
+  padding:0 10px 0 14px; border-bottom:1px solid #9fb8d3;
+  background:linear-gradient(#fff,#eaf1f8); color:#294665; font-size:12px;
+}
+.cash-status-dialog-titlebar button {
+  width:27px; height:27px; border:1px solid #cbd7e4; border-radius:5px;
+  background:#fff; color:#4a5d72; font-size:20px; line-height:1; cursor:pointer;
+}
+.cash-status-dialog-content { padding:30px 22px 22px; overflow:auto; }
+.cash-status-matrix { width:100%; border-collapse:separate; border-spacing:8px 7px; table-layout:fixed; }
+.cash-status-matrix th { color:#172b43; font-size:12px; font-weight:800; text-align:center; }
+.cash-status-matrix thead th:first-child { width:42px; }
+.cash-status-matrix tbody th { text-align:left; }
+.cash-status-matrix td {
+  padding:5px 7px; border:1px solid #aebdd0; border-radius:2px;
+  background:#f4f6f9; color:#24364d; font-size:12px; font-variant-numeric:tabular-nums; text-align:right;
+}
+.cash-status-dialog-note { margin:16px 8px 0; color:#52677f; font-size:10px; line-height:1.5; }
+@media(max-width:600px) {
+  .cash-status-dialog { width:min(96vw,560px); max-height:80dvh; }
+  .cash-status-dialog-content { padding:22px 8px 14px; }
+  .cash-status-matrix { border-spacing:4px 6px; }
+  .cash-status-matrix th { font-size:10px; overflow-wrap:anywhere; }
+  .cash-status-matrix td { padding:5px 3px; font-size:10px; }
+}
