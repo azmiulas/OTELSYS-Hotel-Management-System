@@ -3010,3 +3010,22 @@ body.folio-view .folio-room-transfer-inline > button:focus-visible {
   outline-offset: 1px !important;
   border-color: #2d7fc1 !important;
 }
+
+
+/* Compact checkout date field: match the height of neighboring folio values. */
+body.folio-view .folio-details .folio-detail-grid .folio-field > .otelsys-date-input-wrap {
+  display:block!important; box-sizing:border-box!important; width:100%!important; min-width:0!important;
+  height:22px!important; min-height:22px!important; max-height:22px!important;
+  margin:0!important; padding:0!important; border:0!important; border-radius:0!important;
+  background:transparent!important; box-shadow:none!important; overflow:hidden!important;
+}
+body.folio-view .folio-details .folio-detail-grid .folio-field > .otelsys-date-input-wrap > input.otelsys-date-display {
+  display:block!important; box-sizing:border-box!important; width:100%!important; min-width:0!important;
+  height:22px!important; min-height:22px!important; max-height:22px!important;
+  margin:0!important; padding:2px 6px!important; border:1px solid #cbd5e1!important;
+  border-radius:3px!important; background:#fff!important; color:#243447!important;
+  font:10px Arial,sans-serif!important; line-height:16px!important; box-shadow:none!important;
+}
+body.folio-view .folio-details .folio-detail-grid .folio-field > .otelsys-date-input-wrap > input.otelsys-date-display:focus {
+  outline:1px solid #2d7fc1!important; outline-offset:0!important; border-color:#2d7fc1!important;
+}
