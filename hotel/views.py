@@ -9363,13 +9363,9 @@ def room_plan_check_out(request, pk, room_plan_id):
         if balance_gate:
             return balance_gate
         day = current_business_day()
-        accommodation = _checkout_accommodation_details(reservation, day.date, plan)
-        if accommodation:
-            return redirect(
-                f"{reverse('room_posting', args=[pk])}?checkout=1&checkout_plan={plan.pk}&room={plan.room_id}&modal=1"
-            )
         return render(request, "hotel/checkout.html", {
             "reservation": reservation, "plan": plan, "balance": room_plan_balance(plan), "modal": modal,
+            "early_checkout": plan.effective_check_out > day.date,
             "return_to": request.GET.get("return_to", ""),
         })
     balance_gate = _checkout_balance_gate(request, reservation, plan)
@@ -10392,12 +10388,10 @@ def check_out(request, pk):
         if balance_gate:
             return balance_gate
         day = current_business_day()
-        accommodation = _checkout_accommodation_details(reservation, day.date)
-        if accommodation:
-            return redirect(f"{reverse('room_posting', args=[pk])}?checkout=1&modal=1")
         return render(request, "hotel/checkout.html", {
             "reservation": reservation,
             "balance": reservation_balance(reservation), "modal": modal,
+            "early_checkout": reservation.check_out > day.date,
             "return_to": request.GET.get("return_to", ""),
         })
 
