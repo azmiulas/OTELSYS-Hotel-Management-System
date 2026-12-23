@@ -64,11 +64,11 @@
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=flash-manager-raporu">Flash Manager Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=forecast-raporu">Forecast Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=form-log">Form Log</a>
-        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelecekler-listesi-raporu">Arrivals</a>
+        <a class="report-catalog-link" data-search="Arrivals" href="{% url 'reports' %}?catalog=gelecekler-listesi-raporu">Gelecekler Listesi Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelen-faturalar">Gelen Faturalar</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelir-gider-raporu">Gelir Gider Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelir-yonetim-raporu">Gelir Yönetim Raporu</a>
-        <a class="report-catalog-link{% if report_name == 'departures_list' %} selected{% endif %}" href="{% url 'reports' %}?catalog=gidecekler-listesi-raporu"{% if report_name == 'departures_list' %} aria-current="page"{% endif %}>Departures</a>
+        <a class="report-catalog-link{% if report_name == 'departures_list' %} selected{% endif %}" data-search="Departures" href="{% url 'reports' %}?catalog=gidecekler-listesi-raporu"{% if report_name == 'departures_list' %} aria-current="page"{% endif %}>Gidecekler Listesi Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gruplu-kasa-odeme-raporu">Gruplu Kasa Ödeme Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=grup-raporu">Grup Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-checkin-raporu">Günlük Checkin Raporu</a>
@@ -380,7 +380,7 @@ document.addEventListener("DOMContentLoaded", () => {
     groups.forEach((group, index) => {
       let visible = 0;
       links[index].forEach(link => {
-        const title = link.textContent.trim();
+        const title = `${link.textContent.trim()} ${link.dataset.search || ""}`;
         let match = true;
         if (query) {
           if (prefixMode) {
