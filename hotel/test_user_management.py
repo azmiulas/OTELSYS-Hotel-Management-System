@@ -171,3 +171,16 @@ class HotelManagerUserManagementTests(TestCase):
         self.assertRedirects(response, reverse("user_management"))
         self.manager.refresh_from_db()
         self.assertTrue(self.manager.is_active)
+
+class SharedRoomPlanLandingTests(TestCase):
+    def test_housekeeping_manager_opens_shared_room_plan_not_department_dashboard(self):
+        user = get_user_model().objects.create_user(
+            username="hk-manager-room-plan",
+            password="Cedar!Moon#2026Hotel",
+        )
+        user.groups.add(Group.objects.create(name="housekeeping_manager"))
+        self.client.force_login(user)
+        response = self.client.get(reverse("rooms"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "hotel/rooms.html")
+        self.assertTemplateNotUsed(response, "hotel/housekeeping_manager.html")
