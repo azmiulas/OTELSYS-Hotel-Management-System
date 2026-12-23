@@ -7612,8 +7612,9 @@ def invoice_search(request):
     """List checked-out reservations as awaiting invoice, with optional search."""
     query = request.GET.get("q", "").strip()
     reservations = Reservation.objects.filter(
-        status=Reservation.Status.CHECKED_OUT,
-    ).select_related("room").prefetch_related(
+        Q(status=Reservation.Status.CHECKED_OUT)
+        | Q(room_plans__status=Reservation.Status.CHECKED_OUT),
+    ).distinct().select_related("room").prefetch_related(
         "room_plans__room", "additional_room_assignments__room",
     )
     if query:
