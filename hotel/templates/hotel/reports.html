@@ -160,6 +160,7 @@
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=forecast-yillik">Forecast Yıllık</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-odeme-raporu">Kasa Ödeme Raporu</a>
         <a class="report-catalog-link{% if report_name == 'cash_report' %} selected{% endif %}" href="{% url 'reports' %}?catalog=kasa-raporu"{% if report_name == 'cash_report' %} aria-current="page"{% endif %}>Kasa Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-raporu">Kasa Hareketleri Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-gelir-dagilim-raporu">Oda Gelir Dağılım Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-pansiyon-gelir-raporu">Oda Pansiyon Gelir Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=yonetim-raporu">Yönetim Raporu</a>
