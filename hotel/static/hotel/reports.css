@@ -350,3 +350,41 @@
     min-height:42px;
   }
 }
+
+
+/* Departures — compact landscape report and filter dialog. */
+.aston-departures-paper{box-sizing:border-box;width:100%;min-height:700px;margin:0;padding:34px 24px 42px;color:#111;background:#fff;box-shadow:none;font-family:"Times New Roman",serif}
+.aston-departures-header{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:start;gap:8px;min-height:82px}
+.aston-departures-header>strong{padding:8px 0 0 8px;font-size:16px}
+.aston-departures-header h2{margin:5px 0 0;text-align:center;font:normal 19px "Times New Roman",serif}
+.aston-departures-meta{display:grid;gap:3px;justify-self:end;min-width:145px;font:10px "Times New Roman",serif}
+.aston-departures-meta span{display:grid;grid-template-columns:42px 1fr}
+.aston-departures-date{margin:8px 0 16px 4px;font:bold 11px "Times New Roman",serif}
+.aston-departures-table-wrap{width:100%;overflow:visible}
+.aston-departures-table{width:100%;border-collapse:collapse;table-layout:auto;color:#111;font:9px "Times New Roman",serif;white-space:nowrap}
+.aston-departures-table th,.aston-departures-table td{padding:4px 3px;border:0;border-bottom:1px dotted #777;text-align:left;line-height:1.15;vertical-align:middle}
+.aston-departures-table th{border-bottom:1px solid #444;font-weight:700}
+.aston-departures-table th:nth-child(5),.aston-departures-table td:nth-child(5){min-width:100px}
+.aston-departures-table th:nth-child(7),.aston-departures-table td:nth-child(7){min-width:65px}
+.aston-departures-table th:nth-child(9),.aston-departures-table th:nth-child(10){min-width:58px}
+.aston-departures-table th:nth-child(12),.aston-departures-table td:nth-child(12),.aston-departures-table th:last-child,.aston-departures-table td:last-child{text-align:right}
+.aston-departures-empty{text-align:center;padding:20px!important}
+.aston-departures-footer{display:flex;justify-content:space-between;margin-top:16px;font:bold 10px "Times New Roman",serif}
+.aston-departures-dialog{width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+.aston-departures-dialog form{grid-template-columns:1fr;gap:10px}
+.aston-departures-dialog .report-filter select[multiple]{min-height:78px;padding:3px 6px}
+@page{size:A4 landscape;margin:9mm}
+@media print{
+  .aston-departures-paper{width:100%;min-height:0;margin:0;padding:5mm 3mm 8mm}
+  .aston-departures-table{font-size:8px}
+  .aston-departures-table th,.aston-departures-table td{padding:2.5px 2px}
+}
+@media(max-width:760px){
+  .aston-departures-paper{min-height:0;padding:16px 10px}
+  .aston-departures-header{grid-template-columns:1fr 1.3fr 1fr;gap:4px}
+  .aston-departures-header>strong{padding-left:0;font-size:13px}
+  .aston-departures-header h2{font-size:16px}
+  .aston-departures-meta{min-width:0;font-size:9px}
+  .aston-departures-table-wrap{overflow-x:auto}
+  .aston-departures-table{min-width:850px}
+}
