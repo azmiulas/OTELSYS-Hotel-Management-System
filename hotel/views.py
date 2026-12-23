@@ -4650,8 +4650,8 @@ def reports(request):
                 checkout_at = timezone.localtime(checked_out_at) if checked_out_at else timezone.make_aware(datetime.combine(plan.checked_out_on if plan else reservation.checked_out_on, datetime.min.time()))
                 postings = plan.manual_postings.all() if plan else reservation.manual_postings.filter(room_plan__isnull=True)
                 spend = sum((posting.total_try for posting in postings), Decimal("0"))
-                if not daily_checkout_zero_spend and spend == 0:
-                    continue
+                # Keep zero-spend completed check-outs in the report, matching
+                # the legacy Daily Check-out report output.
                 guest_names = [
                     " ".join(part for part in (guest.first_name, guest.last_name) if part).strip()
                     for guest in reservation.guests.all()
