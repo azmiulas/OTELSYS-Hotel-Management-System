@@ -1,0 +1,29 @@
+name: OTELSYS Daily Backup
+
+on:
+  schedule:
+    # 05:00 Istanbul time (UTC+3)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup-django-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Django branch
+        uses: actions/checkout@v4
+        with:
+          ref: azmiulas-django-web-migration
+          fetch-depth: 0
+
+      - name: Push backup to private repository
+        env:
+          BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_TOKEN"
+          git remote add backup "https://x-access-token:${BACKUP_TOKEN}@github.com/azmiulas/OTELSYS-Backup.git"
+          git push backup "azmiulas-django-web-migration:refs/heads/azmiulas-django-web-migration" --force
