@@ -46,6 +46,38 @@
 @media(min-width:1500px){.folio-search-fields{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 18px;padding:19px 21px 16px}.folio-search-field input{height:40px}.folio-search-table th,.folio-search-table td{padding-left:13px;padding-right:13px}}
 @media(max-width:900px){.folio-search-page{width:calc(100vw - 24px)}.folio-search-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.folio-search-table-wrap{max-height:none}}
 @media(max-width:560px){.folio-search-page{width:calc(100vw - 16px);margin:14px 0 26px}.folio-search-heading{align-items:flex-start;margin-bottom:12px}.folio-search-heading h1{font-size:22px}.folio-search-fields{grid-template-columns:1fr;gap:11px;padding:13px}.folio-search-card-head{align-items:flex-start;flex-direction:column;gap:4px;padding:11px 13px}.folio-search-card-head span{text-align:left}.folio-search-actions{padding:0 13px 13px}.folio-search-table{font-size:11px}.folio-search-table th,.folio-search-table td{padding:9px 8px}}
+/* Softer, lower-glare palette for long front-office sessions. */
+.folio-search-page{color:#263746}
+.folio-search-heading h1{color:#20394d}
+.folio-search-heading p{color:#71818e}
+.folio-search-count{border-color:#d2dfe4;background:#edf4f4;color:#35636a;box-shadow:none}
+.folio-search-card{background:#fbfcfc;border-color:#d7e1e3;box-shadow:0 3px 12px #29424a0a}
+.folio-search-card-head{border-bottom-color:#dce5e6;background:linear-gradient(100deg,#e8f0f0 0%,#eff4f4 58%,#edf2f3 100%)}
+.folio-search-card-head strong{color:#385968}
+.folio-search-card-head span{color:#74848b}
+.folio-search-fields{background:linear-gradient(180deg,#fbfcfc 0%,#f6f9f9 100%)}
+.folio-search-field label{color:#536b72}
+.folio-search-field input,.folio-search-field select{box-sizing:border-box;height:38px;width:100%;min-width:0;border:1px solid #d1dcde;border-radius:8px;background:#fff;padding:0 11px;color:#2d414b;font:inherit;font-size:12px;outline:none;transition:border-color .14s,box-shadow .14s,background .14s}
+.folio-search-field input::placeholder{color:#9aa8ab}
+.folio-search-field input:hover,.folio-search-field select:hover{border-color:#b7c9cb}
+.folio-search-field input:focus,.folio-search-field select:focus{border-color:#7da5a5;box-shadow:0 0 0 3px #4b85851a;background:#fff}
+.folio-search-actions{background:#f6f9f9}
+.folio-search-clear{border-color:#d2dddd;background:#fff;color:#52666b}
+.folio-search-clear:hover{background:#edf3f3;border-color:#b9caca}
+.folio-search-submit{border-color:#39717a;background:linear-gradient(180deg,#568b91,#477a81);box-shadow:0 2px 6px #376d7620}
+.folio-search-submit:hover{background:linear-gradient(180deg,#4c8188,#3e6e76)}
+.folio-search-table-wrap{background:#fbfcfc}
+.folio-search-table th{background:#e6eeee;color:#526a70;border-bottom-color:#d3dfdf}
+.folio-search-table td{border-bottom-color:#e9eeee;color:#354a50}
+.folio-search-table tbody tr:nth-child(even) td{background:#f5f8f8}
+.folio-search-table tbody tr:hover td{background:#e9f2f1}
+.folio-search-table .folio-no{color:#426f78}
+.folio-search-table .room-no{color:#355e69}
+.folio-search-table .money{color:#47747a}
+.folio-search-table .invoice-action a{border-color:#c5d9d8;background:linear-gradient(180deg,#f4f9f8,#e8f1f0);color:#35676c;box-shadow:none}
+.folio-search-table .invoice-action a:hover{background:#dcebea;border-color:#a9c9c6}
+.folio-search-empty{color:#839196!important}
+.folio-search-empty strong{color:#566b70}
 </style>
 <section class="folio-search-page" aria-label="{% translate 'Folyo Arama' %}">
   <header class="folio-search-heading">
@@ -60,7 +92,7 @@
       <div class="folio-search-field"><label for="folio-no">{% translate "Folyo No" %}</label><input id="folio-no" name="folio_no" value="{{ filters.folio_no }}" placeholder="{% translate 'Folyo numarası' %}"></div>
       <div class="folio-search-field"><label for="folio-room-no">{% translate "Oda No" %}</label><input id="folio-room-no" name="room_no" value="{{ filters.room_no }}" placeholder="{% translate 'Oda numarası' %}"></div>
       <div class="folio-search-field"><label for="folio-guest">{% translate "Müşteri" %}</label><input id="folio-guest" name="guest" value="{{ filters.guest }}" placeholder="{% translate 'Misafir adı veya soyadı' %}"></div>
-      <div class="folio-search-field"><label for="folio-agency">{% translate "Acente" %}</label><input id="folio-agency" name="agency" value="{{ filters.agency }}" placeholder="{% translate 'Acente adı' %}"></div>
+      <div class="folio-search-field"><label for="folio-agency">{% translate "Acente" %}</label><select id="folio-agency" name="agency"><option value="">{% translate "Tüm Acenteler" %}</option>{% for agency in agency_choices %}<option value="{{ agency }}"{% if filters.agency == agency %} selected{% endif %}>{{ agency }}</option>{% endfor %}</select></div>
       <div class="folio-search-field"><label for="folio-group">{% translate "Grup Adı" %}</label><input id="folio-group" name="group" value="{{ filters.group }}" placeholder="{% translate 'Grup adı' %}"></div>
       <div class="folio-search-field"><label for="folio-checkin">{% translate "Giriş Tarihi (başlangıç)" %}</label><input id="folio-checkin" name="check_in_from" type="date" value="{{ filters.check_in_from }}" aria-label="{% translate 'Tarih seç' %}"></div>
       <div class="folio-search-field"><label for="folio-checkin-to">{% translate "Giriş Tarihi (bitiş)" %}</label><input id="folio-checkin-to" name="check_in_to" type="date" value="{{ filters.check_in_to }}" aria-label="{% translate 'Tarih seç' %}"></div>
