@@ -4474,7 +4474,9 @@ def reports(request):
                     for plan in plans:
                         if not plan.room_id or not (plan.effective_check_in <= day < plan.effective_check_out):
                             continue
-                        if plan.effective_status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT):
+                        # Historical ADR must retain nights from completed stays.
+                        # Only cancelled room plans are excluded from revenue statistics.
+                        if plan.effective_status == Reservation.Status.CANCELLED:
                             continue
                         assigned.append((plan.room, plan, plan.room_type_plan_id))
                 else:
