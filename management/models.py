@@ -25,9 +25,10 @@ class Hotel(models.Model):
             raise ImproperlyConfigured(
                 "Hotel operational databases cannot use default or management."
             )
-        if not self.connection_env.startswith("DATABASE_URL_"):
+        expected_env = f"DATABASE_URL_{self.database_alias.upper()}"
+        if self.connection_env != expected_env:
             raise ImproperlyConfigured(
-                "Hotel connection_env must identify a dedicated DATABASE_URL_* variable."
+                f"Hotel database alias '{self.database_alias}' must use '{expected_env}'."
             )
         if not os.environ.get(self.connection_env):
             raise ImproperlyConfigured(
