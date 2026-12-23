@@ -10,16 +10,20 @@
 .cash-voucher-toolbar button{min-height:26px;padding:2px 7px;border:1px solid transparent;border-right-color:#c5d2e1;background:transparent;color:#30475f;font-size:10px;cursor:default}
 .cash-voucher-toolbar button:last-child{margin-left:auto}.cash-voucher-toolbar button:disabled{opacity:.82}
 .cash-voucher-body{display:flex;flex:1;flex-direction:column;min-height:0;background:#b6cce3}
-.cash-voucher-form{display:grid;grid-template-columns:80px minmax(0,1fr);align-content:start;gap:5px 8px;width:min(100%,490px);padding:10px 13px 8px;color:#26384d;font-size:10px}
+.cash-voucher-form{display:grid;grid-template-columns:80px minmax(0,1fr);align-content:start;gap:5px 8px;width:min(100%,510px);padding:10px 13px 8px;color:#26384d;font-size:11px;box-sizing:border-box}
 .cash-voucher-form>label{display:contents}
-.cash-voucher-form>label:not(.cash-voucher-description){display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;grid-column:1/-1}
-.cash-voucher-form input,.cash-voucher-form select,.cash-voucher-form textarea{width:100%;min-width:0;min-height:20px;padding:2px 5px;border:1px solid #9eafc4;border-radius:2px;background:#fdfdfd;color:#34465b;font:11px Arial,sans-serif}
-.cash-voucher-form textarea{resize:vertical;min-height:48px}
-.cash-voucher-inline{display:flex;gap:4px;min-width:0}.cash-voucher-inline>*{flex:1}
+.cash-voucher-form>label:not(.cash-voucher-description){display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;grid-column:1/-1;min-width:0}
+.cash-voucher-form input,.cash-voucher-form select,.cash-voucher-form textarea{box-sizing:border-box;width:100%;min-width:0;min-height:22px;padding:3px 6px;border:1px solid #9eafc4;border-radius:2px;background:#fdfdfd;color:#34465b;font:11px Arial,sans-serif}
+.cash-voucher-form textarea{display:block;resize:vertical;min-height:46px;height:46px}
+.cash-voucher-inline{display:flex;gap:5px;min-width:0;width:100%}.cash-voucher-inline>*{flex:1 1 0;min-width:0}
 .cash-voucher-inline>*:first-child{max-width:155px}
-.cash-voucher-description{display:grid!important;grid-template-columns:80px minmax(0,1fr)!important;align-items:start}
-.cash-voucher-description textarea{grid-column:2}
+.cash-voucher-description{display:grid!important;grid-column:1/-1;grid-template-columns:80px minmax(0,1fr)!important;align-items:start;min-width:0}
+.cash-voucher-description textarea{grid-column:2;min-width:0;width:100%}
 .cash-voucher-actions{grid-column:2;display:flex;gap:10px;padding:5px 0 0}
+.cash-voucher-form input:focus,.cash-voucher-form select:focus,.cash-voucher-form textarea:focus{outline:2px solid rgba(42,111,180,.22);outline-offset:0;border-color:#4f86bc}
+.cash-voucher-form input[readonly]{background:#f2f5f8;color:#52657a}
+.cash-voucher-actions button{cursor:pointer}
+.cash-voucher-actions button:hover{border-color:#7197bf;background:linear-gradient(#fff,#dce9f7)}
 .cash-voucher-actions button{min-width:92px;min-height:30px;border:1px solid #91a6bf;border-radius:3px;background:linear-gradient(#fff,#e5edf7);color:#23374e;font-size:11px;font-weight:700}
 .cash-voucher-ledger{flex:1;min-height:80px;margin-top:0;border-top:1px solid #91a7bf;background:#b6cce3}
 .cash-voucher-ledger-scroll{width:100%;height:100%;overflow:auto}
@@ -27,5 +31,5 @@
 .cash-voucher-ledger th{padding:4px 5px;border:1px solid #c7d2df;background:#edf2f8;color:#3b4d62;text-align:left;white-space:nowrap}
 .cash-voucher-ledger td{padding:5px;border:1px solid #d6dfe9;color:#718095;text-align:center}
 @keyframes cash-voucher-in{from{opacity:0;transform:translate(-50%,-48%) scale(.985)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-@media(max-width:600px){.cash-voucher-dialog{width:100vw;height:85dvh;border-radius:10px}.cash-voucher-form{width:100%;padding:9px}.cash-voucher-form>label:not(.cash-voucher-description){grid-template-columns:90px minmax(0,1fr)}}
+@media(max-width:600px){.cash-voucher-dialog{width:100vw;height:90dvh;max-height:90dvh;border-radius:10px}.cash-voucher-body{overflow:auto}.cash-voucher-form{width:100%;padding:10px;grid-template-columns:76px minmax(0,1fr);gap:7px 7px}.cash-voucher-form>label:not(.cash-voucher-description){grid-template-columns:76px minmax(0,1fr)}.cash-voucher-description{grid-template-columns:76px minmax(0,1fr)!important}.cash-voucher-toolbar{position:sticky;top:0;z-index:2}.cash-voucher-ledger{flex:0 0 34%;min-height:110px}.cash-voucher-ledger-scroll{overflow:auto}.cash-voucher-actions button{min-height:36px}}
 @media(prefers-reduced-motion:reduce){.cash-voucher-dialog[open]{animation:none}}
