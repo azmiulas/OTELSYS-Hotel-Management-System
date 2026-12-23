@@ -463,3 +463,22 @@
   .aston-adr-table { min-width:760px; }
   .aston-adr-date-fields { grid-template-columns:1fr; }
 }
+
+
+/* Daily Check-in report */
+.aston-checkin-dialog{width:min(470px,calc(100vw - 28px))}
+.aston-checkin-dialog .report-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.aston-checkin-dialog .report-filter input,.aston-checkin-dialog .report-filter select{width:100%;min-width:0}
+.aston-checkin-paper{max-width:1100px;margin:18px auto;padding:28px 24px;background:#fff;color:#172033;box-shadow:0 2px 12px #17203318}
+.aston-checkin-header{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:start;gap:12px;border-bottom:2px solid #283b55;padding-bottom:14px}
+.aston-checkin-header h2{text-align:center;font-size:21px;margin:0}
+.aston-checkin-header>div{font-size:11px;line-height:1.6}.aston-checkin-header>div b{display:inline-block;min-width:52px}
+.aston-checkin-range{font-size:12px;margin:14px 0 8px}.aston-checkin-table-wrap{overflow:auto}
+.aston-checkin-table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}
+.aston-checkin-table th{background:#eaf1f8;color:#263a52;font-weight:700}
+.aston-checkin-table th,.aston-checkin-table td{border-bottom:1px solid #d7e0e9;padding:7px 6px;text-align:left}
+.aston-checkin-table tbody tr:nth-child(even){background:#f7f9fc}
+.aston-checkin-empty{text-align:center!important;padding:24px!important;color:#667085}
+.aston-checkin-footer{text-align:right;border-top:2px solid #283b55;margin-top:10px;padding-top:10px;font-weight:700}
+@media(max-width:700px){.aston-checkin-dialog .report-filter-row{grid-template-columns:1fr}.aston-checkin-paper{padding:16px 10px}.aston-checkin-header{grid-template-columns:1fr}.aston-checkin-header h2{text-align:left}}
+@media print{.report-catalog,.reports-toolbar,.report-toolbar{display:none!important}.aston-checkin-paper{box-shadow:none;margin:0;max-width:none;padding:8mm}.aston-checkin-table{font-size:8pt}}
