@@ -14,7 +14,7 @@ ROLE_PATHS = {
         "/movements/", "/logs/",
     ),
     "housekeeping": (
-        "/", "/housekeeping/", "/work-orders/", "/rooms/",
+        "/", "/housekeeping/", "/work-orders/",
     ),
 }
 
@@ -43,4 +43,6 @@ class RoleAccessMiddleware:
                     return HttpResponseForbidden(
                         "Bu modüle erişim yetkiniz bulunmuyor."
                     )
+                if "housekeeping" in assigned_roles and path.startswith("/rooms/") and path.endswith("/housekeeping/"):
+                    allowed = True
         return self.get_response(request)
