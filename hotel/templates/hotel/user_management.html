@@ -18,6 +18,7 @@
     <a class="button secondary" href="{% url 'rooms' %}">{% translate "Oda Planına Dön" %}</a>
   </header>
 
+  {% if is_central_user_manager %}
   <form class="user-hotel-filter" method="get">
     <label for="user-hotel-select">{% translate "Otel" %}</label>
     <select id="user-hotel-select" name="hotel" onchange="this.form.submit()">
@@ -27,6 +28,7 @@
     </select>
     <span>{% translate "Seçilen otelin kullanıcıları görüntülenir ve yalnızca o otelin veritabanında değiştirilir." %}</span>
   </form>
+  {% else %}<p class="user-management-note">{% translate "Yalnızca kendi otelinizin personel hesaplarını yönetebilirsiniz." %}</p>{% endif %}
 
   <section class="user-management-panel">
     <div class="user-panel-heading">
@@ -66,7 +68,7 @@
             <td>{{ row.role_label }}</td>
             <td><span class="user-state{% if not row.user.is_active %} is-inactive{% endif %}">{% if row.user.is_active %}{% translate "Aktif" %}{% else %}{% translate "Pasif" %}{% endif %}</span></td>
             <td>
-              {% if not row.user.is_superuser %}
+              {% if not row.protected %}
               <form method="post">
                 {% csrf_token %}<input type="hidden" name="hotel" value="{{ selected_hotel }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="user_id" value="{{ row.user.pk }}">
                 <button class="user-toggle-button" type="submit">{% if row.user.is_active %}{% translate "Pasife al" %}{% else %}{% translate "Etkinleştir" %}{% endif %}</button>
