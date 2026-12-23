@@ -3489,6 +3489,7 @@ def cash_dashboard(request):
             "payments": payments,
             "cash_vouchers": vouchers,
             "exchange_vouchers": exchange_vouchers,
+            "currency_choices": CURRENCY_CHOICES,
             "voucher_form": CashVoucherForm(initial={"business_date": selected_date or business_day.date, "exchange_rate": 1}),
             "voucher_in_try": voucher_in_try,
             "voucher_out_try": voucher_out_try,
