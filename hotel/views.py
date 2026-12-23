@@ -4865,6 +4865,7 @@ def reports(request):
     adr_room_rows = []
     adr_room_totals = {}
     adr_room_numbers = []
+    adr_room_total_cells = []
     adr_room_types = sorted({room.room_type for room in rooms}, key=str.casefold)
     adr_companies = sorted({value.strip() for value in Reservation.objects.exclude(agency="").values_list("agency", flat=True) if value and value.strip()}, key=str.casefold)
     adr_sobs = [(value, label) for value, label in Reservation.Source.choices]
@@ -5030,6 +5031,7 @@ def reports(request):
         adr_room_totals = room_totals
         for room_number, total in adr_room_totals.items():
             total["adr"] = total["revenue"] / total["count"] if total["count"] else None
+            adr_room_total_cells.append(total)
         for room_type, total in adr_totals_by_type.items():
             total["adr"] = total["revenue"] / total["count"] if total["count"] else None
         if request.GET.get("export") == "csv":
@@ -5342,6 +5344,7 @@ def reports(request):
         "adr_rows": adr_rows,
         "adr_totals_by_type": adr_totals_by_type,
         "adr_room_rows": adr_room_rows,
+        "adr_room_total_cells": adr_room_total_cells,
         "adr_start": adr_start,
         "adr_end": adr_end,
         "adr_currency": adr_currency,
