@@ -395,6 +395,24 @@ document.addEventListener("DOMContentLoaded",()=>{
 });
 </script>
 {% endif %}
+
+{% if report_name == "daily_checkin" and not ran_report %}
+<div class="report-dialog-backdrop" data-dismissible-report><section class="report-dialog aston-checkin-dialog" role="dialog" aria-modal="true" aria-labelledby="daily-checkin-title">
+<header><div><p class="eyebrow">GRUP: FRONTDESK</p><h2 id="daily-checkin-title">Günlük Check-in Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
+<form method="get" action="{% url 'reports' %}"><input type="hidden" name="catalog" value="gunluk-checkin-raporu"><input type="hidden" name="run" value="1">
+<div class="report-filter-row"><label class="report-filter"><span>Tarih Başlangıç</span><input type="date" name="start_date" value="{{ daily_checkin_start|date:'Y-m-d' }}"></label><label class="report-filter"><span>Tarih Bitiş</span><input type="date" name="end_date" value="{{ daily_checkin_end|date:'Y-m-d' }}"></label></div>
+<label class="report-filter"><span>Şirket</span><select name="company" multiple size="5">{% for company in daily_checkin_company_choices %}<option value="{{ company }}">{{ company }}</option>{% endfor %}</select></label>
+<label class="report-filter"><span>Kullanıcı</span><select name="username" multiple size="5">{% for username in daily_checkin_user_choices %}<option value="{{ username }}">{{ username }}</option>{% endfor %}</select></label>
+<div class="report-dialog-actions"><a class="button secondary" href="{% url 'reports' %}">Kapat</a><button class="button primary" type="submit">Görüntüle</button></div></form></section></div>
+{% endif %}
+{% if report_name == "daily_checkin" and ran_report %}
+<nav class="report-toolbar"><a href="{% url 'reports' %}?catalog=gunluk-checkin-raporu">Parametreler</a><a href="?{{ request.GET.urlencode }}&amp;export=csv">Excel'e Aktar</a><button type="button" onclick="window.print()">Yazdır</button><a href="{% url 'reports' %}">Kapat</a></nav>
+<article class="report-paper aston-checkin-paper"><header class="aston-checkin-header"><strong>Aston Hotel</strong><h2>Günlük Check-in Raporu</h2><div><b>Tarih</b>{{ report_generated_at|date:"d.m.Y" }}<br><b>Saat</b>{{ report_generated_at|date:"H:i" }}<br><b>Kullanıcı</b>{{ request.user.get_username }}</div></header>
+<p class="aston-checkin-range">Rapor Tarihi: {{ daily_checkin_start|date:"d.m.Y" }} – {{ daily_checkin_end|date:"d.m.Y" }}</p>
+<div class="aston-checkin-table-wrap"><table class="aston-checkin-table"><thead><tr><th>Rez No</th><th>Oda</th><th>Acente</th><th>Grup</th><th>Misafir</th><th>Döviz</th><th>Fiyat</th><th>TL</th><th>Kişi</th><th>Saat</th><th>Check-in</th><th>Ödeme</th><th>Checkout</th><th>Kullanıcı</th></tr></thead>
+<tbody>{% for row in daily_checkin_rows %}<tr><td>{{ row.reservation_no }}</td><td>{{ row.room_no }}</td><td>{{ row.agency }}</td><td>{{ row.group }}</td><td>{{ row.guest }}</td><td>{{ row.currency }}</td><td>{{ row.price|floatformat:2 }}</td><td>{% if row.try_amount is not None %}{{ row.try_amount|floatformat:2 }}{% endif %}</td><td>{{ row.people }}</td><td>{{ row.time }}</td><td>{{ row.check_in|date:"d.m.Y" }}</td><td>{{ row.payment }}</td><td>{{ row.check_out|date:"d.m.Y" }}</td><td>{{ row.username }}</td></tr>{% empty %}<tr><td colspan="14" class="aston-checkin-empty">Kayıt bulunamadı.</td></tr>{% endfor %}</tbody></table></div><footer class="aston-checkin-footer">Toplam Kayıt: {{ daily_checkin_rows|length }}</footer></article>
+{% endif %}
+
 {% if report_name == "arrivals_list" and not ran_report %}
 <div class="report-dialog-backdrop" data-dismissible-report><section class="report-dialog aston-arrivals-dialog" role="dialog" aria-modal="true" aria-labelledby="arrivals-report-title">
   <header><div><p class="eyebrow">GRUP: FRONTDESK</p><h2 id="arrivals-report-title">Gelecekler Listesi Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
