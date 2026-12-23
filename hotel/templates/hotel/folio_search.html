@@ -19,8 +19,8 @@
         {% for item in folios %}
         {% with plan=item.room_plan reservation=item.room_plan.reservation %}
         <tr>
-          <td class="folio-number">{{ item.folio_number }}</td><td>{{ plan.room.number|default:"—" }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.agency|default:"—" }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>{{ plan.price|floatformat:2 }} {{ plan.currency }}</td>
-          <td><a class="button primary folio-open-button" href="{% url 'room_plan_folio' plan.pk %}">{% translate "Folyo Aç" %}</a></td>
+          <td class="folio-number">{{ item.folio_number }}</td><td>{{ plan.room.number|default:"—" }}</td><td>{{ reservation.reservation_id }}</td><td>{{ reservation.guest_name }}</td><td>{{ reservation.agency|default:"—" }}</td><td>{{ reservation.check_in|date:"d.m.Y" }}</td><td>{{ reservation.check_out|date:"d.m.Y" }}</td><td>{{ plan.room_type_plan.price|default:reservation.price|floatformat:2 }} {{ reservation.currency }}</td>
+          <td><a class="button primary folio-open-button" href="{% url 'room_folio' reservation.pk %}?room_plan={{ plan.pk }}">{% translate "Folyo Aç" %}</a></td>
         </tr>
         {% endwith %}
         {% empty %}
