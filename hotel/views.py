@@ -2439,6 +2439,16 @@ def room_transfer(request, pk):
             raise Http404(_("Misafirin mevcut odası bu rezervasyona ait değil."))
     else:
         source_room = next((room for room in reservation.assigned_rooms if room.pk == source_id), None)
+        # A room may be assigned only through ReservationRoomPlan on
+        # multi-room stays, without appearing in the legacy assigned_rooms list.
+        if source_room is None and source_id is not None:
+            source_plan_for_room = reservation.room_plans.select_related("room").filter(room_id=source_id).first()
+            if source_plan_for_room:
+                source_room = source_plan_for_room.room
+        if source_room is None and source_id is not None:
+            source_assignment = reservation.additional_room_assignments.select_related("room").filter(room_id=source_id).first()
+            if source_assignment:
+                source_room = source_assignment.room
     if source_room is None:
         raise Http404(_("Bu rezervasyona ait oda bulunamadı."))
     source_plan = reservation.room_plans.filter(room=source_room).first()
