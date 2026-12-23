@@ -53,13 +53,13 @@ if not DEBUG:
     MIDDLEWARE.append("whitenoise.middleware.WhiteNoiseMiddleware")
 MIDDLEWARE += [
     "django.contrib.sessions.middleware.SessionMiddleware",
-    "management.middleware.HotelDatabaseMiddleware",
     "hotel.tcmb_middleware.TCMBBackgroundRefreshMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "hotel.middleware.DefaultTurkishLanguageMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "management.middleware.HotelDatabaseMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
