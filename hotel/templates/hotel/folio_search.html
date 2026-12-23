@@ -1,0 +1,99 @@
+{% extends "hotel/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Folyo Arama" %} · OTELSYS{% endblock %}
+{% block content %}
+<style>
+.folio-search-page{width:min(1500px,calc(100% - 28px));margin:24px auto 40px;color:#1d2b3d}
+.folio-search-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.folio-search-heading h1{font-size:26px;line-height:1.2;margin:0;font-weight:750;letter-spacing:-.55px}
+.folio-search-heading p{margin:6px 0 0;color:#68778a;font-size:13px}
+.folio-search-count{border:1px solid #d8e1ec;background:#fff;border-radius:9px;padding:8px 13px;font-size:12px;color:#40536b;white-space:nowrap}
+.folio-search-card{background:#fff;border:1px solid #dce4ee;border-radius:12px;box-shadow:0 3px 12px #243b5308;margin-bottom:16px;overflow:hidden}
+.folio-search-card-head{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #e7edf4}
+.folio-search-card-head strong{font-size:13px}
+.folio-search-card-head span{font-size:11px;color:#748398}
+.folio-search-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:15px 16px}
+.folio-search-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.folio-search-field label{font-size:11px;font-weight:700;color:#52647a}
+.folio-search-field input{height:36px;width:100%;min-width:0;border:1px solid #d6e0eb;border-radius:7px;background:#fff;padding:0 10px;color:#1d2b3d;font:inherit;font-size:12px;outline:none}
+.folio-search-field input:focus{border-color:#7199d2;box-shadow:0 0 0 3px #3b82f614}
+.folio-search-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 16px 15px}
+.folio-search-actions a,.folio-search-actions button{height:35px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;padding:0 15px;font:inherit;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer}
+.folio-search-clear{border:1px solid #d8e1ec;background:#fff;color:#53657b}
+.folio-search-submit{border:1px solid #245bc5;background:#326bd5;color:#fff;box-shadow:0 2px 5px #326bd526}
+.folio-search-table-card{overflow:hidden}
+.folio-search-table-wrap{overflow:auto;max-height:calc(100vh - 385px);min-height:210px}
+.folio-search-table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:12px}
+.folio-search-table th{position:sticky;top:0;z-index:1;background:#edf3fa;color:#52647a;text-align:left;font-size:10px;letter-spacing:.045em;font-weight:800;padding:11px 10px;border-bottom:1px solid #d9e3ee}
+.folio-search-table td{padding:10px;border-bottom:1px solid #edf1f6;color:#26374b}
+.folio-search-table tbody tr{cursor:pointer;transition:background .12s}
+.folio-search-table tbody tr:hover td{background:#f4f8fd}
+.folio-search-table tbody tr:last-child td{border-bottom:0}
+.folio-search-table .folio-no{font-weight:750;color:#315f9d}
+.folio-search-table .room-no{font-weight:800}
+.folio-search-table .money{text-align:right;font-variant-numeric:tabular-nums}
+.folio-search-table .invoice-action a{display:inline-flex;align-items:center;justify-content:center;height:29px;padding:0 10px;border:1px solid #c7d8f0;border-radius:6px;background:#eff5ff;color:#245bb4;text-decoration:none;font-size:11px;font-weight:750}
+.folio-search-table .invoice-action a:hover{background:#e0ebff}
+.folio-search-empty{text-align:center!important;color:#8290a2!important;padding:48px 12px!important;cursor:default}
+.folio-search-empty strong{display:block;color:#506176;font-size:13px;margin-bottom:5px}
+.folio-search-empty span{font-size:11px}
+@media(max-width:900px){.folio-search-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.folio-search-table-wrap{max-height:none}}
+@media(max-width:560px){.folio-search-page{width:calc(100% - 18px);margin:14px auto 28px}.folio-search-heading{align-items:flex-start}.folio-search-heading h1{font-size:22px}.folio-search-fields{grid-template-columns:1fr;gap:10px;padding:12px}.folio-search-card-head{padding:11px 12px}.folio-search-actions{padding:0 12px 12px}.folio-search-table{font-size:11px}.folio-search-table th,.folio-search-table td{padding:9px 8px}}
+</style>
+<section class="folio-search-page" aria-label="{% translate 'Folyo Arama' %}">
+  <header class="folio-search-heading">
+    <div><h1>{% translate "Folyo Arama" %}</h1><p>{% translate "Çıkış işlemi tamamlanmış oda kayıtları · Fatura işlemleri" %}</p></div>
+    <span class="folio-search-count">{{ result_count }} {% translate "kayıt" %}</span>
+  </header>
+
+  <form class="folio-search-card" method="get">
+    <div class="folio-search-card-head"><strong>{% translate "Folyo ve konaklama bilgileri" %}</strong><span>{% translate "Filtreler boş bırakılırsa tüm çıkmış kayıtlar listelenir." %}</span></div>
+    <div class="folio-search-fields">
+      <div class="folio-search-field"><label for="folio-reservation-no">{% translate "Rezervasyon No" %}</label><input id="folio-reservation-no" name="reservation_no" value="{{ filters.reservation_no }}" placeholder="{% translate 'Rezervasyon numarası' %}"></div>
+      <div class="folio-search-field"><label for="folio-no">{% translate "Folyo No" %}</label><input id="folio-no" name="folio_no" value="{{ filters.folio_no }}" placeholder="{% translate 'Folyo numarası' %}"></div>
+      <div class="folio-search-field"><label for="folio-room-no">{% translate "Oda No" %}</label><input id="folio-room-no" name="room_no" value="{{ filters.room_no }}" placeholder="{% translate 'Oda numarası' %}"></div>
+      <div class="folio-search-field"><label for="folio-guest">{% translate "Müşteri" %}</label><input id="folio-guest" name="guest" value="{{ filters.guest }}" placeholder="{% translate 'Misafir adı veya soyadı' %}"></div>
+      <div class="folio-search-field"><label for="folio-agency">{% translate "Acente" %}</label><input id="folio-agency" name="agency" value="{{ filters.agency }}" placeholder="{% translate 'Acente adı' %}"></div>
+      <div class="folio-search-field"><label for="folio-group">{% translate "Grup Adı" %}</label><input id="folio-group" name="group" value="{{ filters.group }}" placeholder="{% translate 'Grup adı' %}"></div>
+      <div class="folio-search-field"><label for="folio-checkin">{% translate "Giriş Tarihi (başlangıç)" %}</label><input id="folio-checkin" name="check_in_from" value="{{ filters.check_in_from }}" placeholder="YYYY-AA-GG" inputmode="numeric"></div>
+      <div class="folio-search-field"><label for="folio-checkout">{% translate "Çıkış Tarihi (bitiş)" %}</label><input id="folio-checkout" name="check_out_to" value="{{ filters.check_out_to }}" placeholder="YYYY-AA-GG" inputmode="numeric"></div>
+      <div class="folio-search-field"><label for="folio-general-search">{% translate "Genel Arama" %}</label><input id="folio-general-search" name="q" value="{{ filters.q }}" placeholder="{% translate 'Folyo, oda, rezervasyon veya misafir' %}"></div>
+    </div>
+    <div class="folio-search-actions"><a class="folio-search-clear" href="{% url 'folio_search' %}">{% translate "Temizle" %}</a><button class="folio-search-submit" type="submit">{% translate "Ara" %}</button></div>
+  </form>
+
+  <section class="folio-search-card folio-search-table-card" aria-label="{% translate 'Çıkmış oda folyoları' %}">
+    <div class="folio-search-card-head"><strong>{% translate "Çıkış Yapmış Oda Folyoları" %}</strong><span>{% translate "Satırı açmak veya Fatura Kes seçeneğini kullanmak için" %}</span></div>
+    <div class="folio-search-table-wrap">
+      <table class="folio-search-table">
+        <thead><tr>
+          <th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Folyo No" %}</th>
+          <th>{% translate "Rezervasyon No" %}</th><th>{% translate "Müşteri" %}</th><th>{% translate "Acente" %}</th>
+          <th>{% translate "Grup" %}</th><th>{% translate "Giriş Tarihi" %}</th><th>{% translate "Çıkış Tarihi" %}</th>
+          <th>{% translate "Oda Fiyatı" %}</th><th>{% translate "Kişi" %}</th><th>{% translate "Pansiyon" %}</th><th>{% translate "İşlem" %}</th>
+        </tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr data-invoice-url="{{ row.invoice_url }}" tabindex="0" aria-label="{% translate 'Fatura ekranını aç' %}">
+            <td>ODA</td><td class="room-no">{{ row.room_no }}</td><td class="folio-no">{{ row.folio_no|default:"—" }}</td>
+            <td>{{ row.reservation_no }}</td><td>{{ row.guest }}</td><td>{{ row.agency|default:"—" }}</td>
+            <td>{{ row.group|default:"—" }}</td><td>{{ row.check_in|date:"d.m.Y" }}</td><td>{{ row.check_out|date:"d.m.Y" }}</td>
+            <td class="money">{{ row.price|floatformat:2 }} {{ row.currency }}</td><td>{{ row.people }}</td><td>{{ row.board }}</td>
+            <td class="invoice-action"><a href="{{ row.invoice_url }}">{% translate "Fatura Kes" %}</a></td>
+          </tr>
+        {% empty %}
+          <tr><td class="folio-search-empty" colspan="13"><strong>{% translate "Çıkış yapmış oda kaydı bulunamadı." %}</strong><span>{% translate "Çıkışı tamamlanan kayıtlar burada otomatik listelenir." %}</span></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+<script>
+document.querySelectorAll(".folio-search-table tbody tr[data-invoice-url]").forEach((row) => {
+  const open = () => { if (row.dataset.invoiceUrl) window.location.href = row.dataset.invoiceUrl; };
+  row.addEventListener("dblclick", open);
+  row.addEventListener("keydown", (event) => { if (event.key === "Enter") open(); });
+});
+</script>
+{% endblock %}
