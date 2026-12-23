@@ -20,6 +20,7 @@
   {% if request.resolver_match.url_name == "night_audit" %}<style>.topbar .business-day-label { visibility: hidden; }</style>{% endif %}
   <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}?v=header-language-size-20261221">
   <link rel="stylesheet" href="{% static 'hotel/navigation_redesign.css' %}?v=mobile-drawer-rebuild-20261219">
+  <link rel="stylesheet" href="{% static 'hotel/tenant_switch.css' %}?v=central-hotel-switch-20261223">
   <link rel="stylesheet" href="{% static 'hotel/gemini_desktop.css' %}?v=gemini-room-note-guest-status-20261221">
 </head>
 <body{% if modal and request.resolver_match.url_name == "room_plan_check_out" or modal and request.resolver_match.url_name == "check_out" %} class="checkout-modal-embed"{% elif request.resolver_match.url_name == "rooms" %} class="rooms-view"{% elif request.resolver_match.url_name == "room_folio" or request.resolver_match.url_name == "room_folio_print" %} class="folio-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% elif request.resolver_match.url_name == "night_audit" %} class="night-audit-view"{% endif %}>
@@ -103,6 +104,17 @@
       
 
     {% include "hotel/language_switch.html" with switch_class="drawer-language" %}
+    {% if request.user.is_superuser and tenant_choices|length > 1 %}
+    <form class="tenant-switch-form" method="post" action="{% url 'switch_hotel' %}">
+      {% csrf_token %}
+      <label for="tenant-switch-select">{% translate "Otel değiştir" %}</label>
+      <select id="tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}">
+        {% if "default" in tenant_choices %}<option value="default"{% if tenant_database == "default" %} selected{% endif %}>Cheya</option>{% endif %}
+        {% if "aston" in tenant_choices %}<option value="aston"{% if tenant_database == "aston" %} selected{% endif %}>Aston</option>{% endif %}
+      </select>
+      <button type="submit">{% translate "Geçiş yap" %}</button>
+    </form>
+    {% endif %}
     <div class="drawer-account"><span>{{ request.user.get_username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış yap" %}</button></form></div>
     </div>
   </div>
