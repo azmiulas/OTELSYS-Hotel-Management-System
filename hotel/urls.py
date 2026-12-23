@@ -3,11 +3,13 @@ from django.urls import path
 from . import views
 from . import gemini_views
 from . import tenant_views
+from . import user_management_views
 
 
 urlpatterns = [
     path("", views.rooms_dashboard, name="rooms"),
     path("hotel/switch/", tenant_views.switch_hotel, name="switch_hotel"),
+    path("management/users/", user_management_views.user_management, name="user_management"),
     path("help/", views.help_assistant, name="help_assistant"),
     path("reports/", views.reports, name="reports"),
     path("logs/", views.activity_log, name="activity_log"),
