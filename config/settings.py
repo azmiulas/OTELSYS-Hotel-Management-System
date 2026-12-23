@@ -59,6 +59,7 @@ MIDDLEWARE += [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "hotel.role_middleware.RoleAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -117,6 +118,7 @@ ASTON_HOSTS = {
     if host.strip()
 }
 TENANT_DATABASE_ALIASES = {"default"} | ({"aston"} if "aston" in DATABASES else set())
+TENANT_DATABASE_LABELS = {"default": "Cheya Hotel", "aston": "Aston Hotel"}
 TENANT_COOKIE_NAME = "otelsys_tenant"
 TENANT_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 DATABASE_ROUTERS = ["hotel.db_router.TenantDatabaseRouter"]
