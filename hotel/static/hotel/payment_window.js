@@ -12,7 +12,8 @@ document.querySelectorAll("[data-close-payment]").forEach((link) => {
     }
   });
 });
-if (document.querySelector("[data-payment-saved]")) notifyParent("payment-saved");
+if (document.querySelector("[data-checkout-completed]")) notifyParent("checkout-completed");
+else if (document.querySelector("[data-payment-saved]")) notifyParent("payment-saved");
 notifyParent("payment-ready");
 
 if (paymentForm) {
