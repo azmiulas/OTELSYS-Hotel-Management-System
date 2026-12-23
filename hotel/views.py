@@ -3681,6 +3681,11 @@ def room_payment(request, pk):
         if checkout_requested:
             if checkout_completed:
                 messages.success(request, _("Ödeme tamamlandı; oda check-out yapıldı."))
+                if modal:
+                    return render(request, "hotel/payment_result.html", {
+                        "reservation": locked_reservation, "saved": True,
+                        "checkout_completed": True,
+                    })
                 return redirect("rooms")
             messages.warning(request, _("Ödeme kaydedildi. Oda bakiyesi sıfırlanmadıysa kalan tutarı kapatın."))
             return redirect(f"{reverse('room_payment', args=[reservation.pk])}?room={_financial_room_id(request)}&checkout=1&checkout_plan={checkout_plan_id}")
@@ -9495,6 +9500,8 @@ def _checkout_balance_gate(request, reservation, plan=None):
         params = []
         if plan and plan.room_id:
             params.extend([f"room={plan.room_id}", "checkout=1", f"checkout_plan={plan.pk}"])
+        if request.GET.get("modal") == "1":
+            params.append("modal=1")
         query = f"?{'&'.join(params)}" if params else ""
         return redirect(f"{reverse('room_payment', args=[reservation.pk])}{query}")
     return None
