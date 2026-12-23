@@ -103,7 +103,7 @@
       </div>
       
 
-    {% if request.user.is_superuser %}
+    {% if can_manage_hotel_users %}
     <a class="workspace-tab user-management-nav" href="{% url 'user_management' %}"{% if request.resolver_match.url_name == "user_management" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">♙</span> {% translate "Kullanıcı Yönetimi" %}</a>
     {% endif %}
     {% include "hotel/language_switch.html" with switch_class="drawer-language" %}

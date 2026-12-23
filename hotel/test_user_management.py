@@ -90,3 +90,41 @@ class CentralUserManagementTests(TestCase):
         self.client.force_login(staff)
         response = self.client.get(reverse("reservation_list"))
         self.assertNotEqual(response.status_code, 403)
+
+
+class HotelManagerUserManagementTests(TestCase):
+    def setUp(self):
+        self.manager = get_user_model().objects.create_user(username="aston-manager", password="Cedar!Moon#2026Hotel")
+        self.manager.groups.add(Group.objects.create(name="hotel_manager"))
+        self.client.force_login(self.manager)
+
+    def test_hotel_manager_can_open_own_user_management_screen(self):
+        response = self.client.get(reverse("user_management"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Yeni kullanıcı tanımla")
+        self.assertNotContains(response, "user-hotel-select")
+
+    def test_hotel_manager_can_create_receptionist_in_own_hotel(self):
+        response = self.client.post(reverse("user_management"), {
+            "hotel": "aston", "action": "create", "first_name": "Deniz",
+            "last_name": "Kaya", "username": "aston.resepsiyon",
+            "password": "Cedar!Moon#2026Hotel", "role": "receptionist",
+        })
+        self.assertRedirects(response, reverse("user_management"))
+        created = get_user_model().objects.get(username="aston.resepsiyon")
+        self.assertTrue(created.groups.filter(name="receptionist").exists())
+        self.assertFalse(created.is_superuser)
+
+    def test_hotel_manager_cannot_assign_another_manager_role(self):
+        response = self.client.post(reverse("user_management"), {
+            "action": "create", "username": "second-manager",
+            "password": "Cedar!Moon#2026Hotel", "role": "hotel_manager",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(get_user_model().objects.filter(username="second-manager").exists())
+
+    def test_hotel_manager_cannot_deactivate_themselves(self):
+        response = self.client.post(reverse("user_management"), {"action": "toggle", "user_id": self.manager.pk})
+        self.assertRedirects(response, reverse("user_management"))
+        self.manager.refresh_from_db()
+        self.assertTrue(self.manager.is_active)

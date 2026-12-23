@@ -10,7 +10,6 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
-
 ROLE_CHOICES = (
     ("hotel_manager", "Otel Müdürü"),
     ("front_office_manager", "Front Office Manager"),
@@ -20,40 +19,49 @@ ROLE_CHOICES = (
     ("housekeeping", "Housekeeping"),
 )
 ROLE_LABELS = dict(ROLE_CHOICES)
-
+HOTEL_MANAGER_CREATABLE_ROLES = (
+    ("receptionist", "Resepsiyonist"),
+    ("cashier", "Kasa Personeli"),
+    ("housekeeping", "Housekeeping"),
+)
 
 def _hotel_choices():
     aliases = set(getattr(settings, "TENANT_DATABASE_ALIASES", {"default"}))
     labels = getattr(settings, "TENANT_DATABASE_LABELS", {})
-    return [
-        {"alias": alias, "label": labels.get(alias, {"default": "Cheya Hotel", "aston": "Aston Hotel"}.get(alias, alias))}
-        for alias in ("default", "aston")
-        if alias in aliases and alias in settings.DATABASES
-    ]
-
+    return [{"alias": alias, "label": labels.get(alias, {"default": "Cheya Hotel", "aston": "Aston Hotel"}.get(alias, alias))}
+            for alias in ("default", "aston") if alias in aliases and alias in settings.DATABASES]
 
 def _role_group(user, alias):
     groups = list(user.groups.using(alias).values_list("name", flat=True))
     return next((name for name in groups if name in ROLE_LABELS), "")
 
+def _is_hotel_manager(user, alias):
+    return user.groups.using(alias).filter(name="hotel_manager").exists()
 
 @login_required
 @require_http_methods(["GET", "POST"])
 def user_management(request):
-    """Central-superuser-only management of staff accounts in isolated hotel DBs."""
-    if not request.user.is_superuser:
-        return HttpResponseForbidden("Kullanıcı yönetimi yalnızca merkez yöneticisine açıktır.")
+    tenant_alias = getattr(request, "tenant_database", "default")
+    central_admin = request.user.is_superuser
+    hotel_manager = _is_hotel_manager(request.user, tenant_alias)
+    if not (central_admin or hotel_manager):
+        return HttpResponseForbidden("Kullanıcı yönetimi için otel yetkilisi olmanız gerekir.")
 
-    hotels = _hotel_choices()
-    if not hotels:
-        return HttpResponseForbidden("Yönetilebilir otel veritabanı bulunamadı.")
-
+    hotels = _hotel_choices() if central_admin else [
+        next((hotel for hotel in _hotel_choices() if hotel["alias"] == tenant_alias),
+             {"alias": tenant_alias, "label": getattr(settings, "TENANT_DATABASE_LABELS", {}).get(tenant_alias, tenant_alias)})
+    ]
     allowed_aliases = {hotel["alias"] for hotel in hotels}
-    alias = request.POST.get("hotel") if request.method == "POST" else request.GET.get("hotel")
-    alias = (alias or getattr(request, "tenant_database", "default")).strip().lower()
-    if alias not in allowed_aliases:
-        alias = "default" if "default" in allowed_aliases else hotels[0]["alias"]
+    if central_admin:
+        requested_alias = request.POST.get("hotel") if request.method == "POST" else request.GET.get("hotel")
+        alias = (requested_alias or tenant_alias).strip().lower()
+        if alias not in allowed_aliases:
+            alias = tenant_alias if tenant_alias in allowed_aliases else hotels[0]["alias"]
+    else:
+        alias = tenant_alias
 
+    role_choices = ROLE_CHOICES if central_admin else HOTEL_MANAGER_CREATABLE_ROLES
+    allowed_roles = {value for value, _ in role_choices}
     User = get_user_model()
     if request.method == "POST":
         action = request.POST.get("action", "create")
@@ -63,13 +71,14 @@ def user_management(request):
             except (User.DoesNotExist, TypeError, ValueError):
                 messages.error(request, "Kullanıcı bulunamadı.")
             else:
-                if target.is_superuser or target.pk == request.user.pk and alias == getattr(request, "tenant_database", "default"):
-                    messages.error(request, "Merkez yönetici hesabı bu ekrandan devre dışı bırakılamaz.")
+                protected = target.is_superuser or _role_group(target, alias) == "hotel_manager" or target.pk == request.user.pk
+                if protected:
+                    messages.error(request, "Merkez ve otel yetkilisi hesapları bu ekrandan devre dışı bırakılamaz.")
                 else:
                     target.is_active = not target.is_active
                     target.save(using=alias, update_fields=["is_active"])
                     messages.success(request, f"{target.username} hesabı {'etkinleştirildi' if target.is_active else 'pasife alındı'}.")
-            return redirect(f"{request.path}?hotel={alias}")
+            return redirect(f"{request.path}?hotel={alias}") if central_admin else redirect(request.path)
 
         username = request.POST.get("username", "").strip()
         first_name = request.POST.get("first_name", "").strip()
@@ -80,8 +89,8 @@ def user_management(request):
         errors = []
         if not username:
             errors.append("Kullanıcı adı zorunludur.")
-        if role not in ROLE_LABELS:
-            errors.append("Geçerli bir görev seçin.")
+        if role not in allowed_roles:
+            errors.append("Bu kullanıcı rolünü atama yetkiniz bulunmuyor.")
         if User.objects.using(alias).filter(username__iexact=username).exists():
             errors.append("Bu otelde bu kullanıcı adı zaten kullanılıyor.")
         candidate = User(username=username, first_name=first_name, last_name=last_name, email=email)
@@ -93,43 +102,25 @@ def user_management(request):
             for error in errors:
                 messages.error(request, error)
         else:
-            try:
-                with transaction.atomic(using=alias):
-                    user = User.objects.db_manager(alias).create_user(
-                        username=username,
-                        password=password,
-                        first_name=first_name,
-                        last_name=last_name,
-                        email=email,
-                        is_active=True,
-                        is_staff=False,
-                        is_superuser=False,
-                    )
-                    group, _ = Group.objects.using(alias).get_or_create(name=role)
-                    membership = user.groups.through
-                    membership.objects.using(alias).get_or_create(
-                        user_id=user.pk,
-                        group_id=group.pk,
-                    )
-            except Exception:
-                messages.error(request, "Kullanıcı oluşturulamadı. Otel veritabanı ve rol tablolarını kontrol edin.")
-                raise
+            with transaction.atomic(using=alias):
+                user = User.objects.db_manager(alias).create_user(
+                    username=username, password=password, first_name=first_name,
+                    last_name=last_name, email=email, is_active=True,
+                    is_staff=False, is_superuser=False,
+                )
+                group, _ = Group.objects.using(alias).get_or_create(name=role)
+                user.groups.through.objects.using(alias).get_or_create(user_id=user.pk, group_id=group.pk)
             messages.success(request, f"{username} hesabı {dict(ROLE_CHOICES)[role]} rolüyle oluşturuldu.")
-            return redirect(f"{request.path}?hotel={alias}")
+            return redirect(f"{request.path}?hotel={alias}") if central_admin else redirect(request.path)
 
     users = list(User.objects.using(alias).order_by("username"))
-    user_rows = [
-        {
-            "user": user,
-            "role": _role_group(user, alias),
-            "role_label": ROLE_LABELS.get(_role_group(user, alias), "Rol atanmamış"),
-        }
-        for user in users
-    ]
+    user_rows = []
+    for user in users:
+        role = _role_group(user, alias)
+        user_rows.append({"user": user, "role": role, "role_label": ROLE_LABELS.get(role, "Rol atanmamış"),
+                          "protected": user.is_superuser or role == "hotel_manager"})
     return render(request, "hotel/user_management.html", {
-        "hotels": hotels,
-        "selected_hotel": alias,
-        "user_rows": user_rows,
-        "role_choices": ROLE_CHOICES,
+        "hotels": hotels, "selected_hotel": alias, "user_rows": user_rows,
+        "role_choices": role_choices, "is_central_user_manager": central_admin,
         "tenant_database": alias,
     })
