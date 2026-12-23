@@ -7628,11 +7628,11 @@ def invoice_search(request):
             | Q(room_plans__room__number__icontains=query)
             | Q(additional_room_assignments__room__number__icontains=query)
         ).distinct()
-    reservations = reservations.order_by("-checked_out_at", "-checked_out_on", "-created_at")[:500]
+    reservations = reservations.order_by("-checked_out_at", "-checked_out_on", "-created_at")
     return render(request, "hotel/invoice_search.html", {
         "query": query,
         "reservations": reservations,
-        "result_count": len(reservations),
+        "result_count": reservations.count(),
     })
 
 
