@@ -4498,20 +4498,46 @@ def reports(request):
                     bucket = by_type.setdefault(room_type, {"revenue": Decimal("0.00"), "count": 0})
                     bucket["revenue"] += amount
                     bucket["count"] += 1
-            day_row = {"date": day, "types": {}}
+            day_row = {"date": day, "types": {}, "cells": []}
             for room_type in adr_type_order:
                 bucket = by_type.get(room_type, {"revenue": Decimal("0.00"), "count": 0})
-                day_row["types"][room_type] = {
+                cell = {
                     "revenue": bucket["revenue"],
                     "count": bucket["count"],
                     "adr": (bucket["revenue"] / bucket["count"]) if bucket["count"] else None,
                 }
+                day_row["types"][room_type] = cell
+                day_row["cells"].append(cell)
                 total = adr_totals_by_type.setdefault(room_type, {"revenue": Decimal("0.00"), "count": 0})
                 total["revenue"] += bucket["revenue"]
                 total["count"] += bucket["count"]
             adr_rows.append(day_row)
         for room_type, total in adr_totals_by_type.items():
             total["adr"] = total["revenue"] / total["count"] if total["count"] else None
+        if request.GET.get("export") == "csv":
+            output = StringIO()
+            writer = csv.writer(output)
+            header = ["Tarih"]
+            for room_type in adr_type_order:
+                header.extend([f"{room_type} Oda Döviz", f"{room_type} ADR Döviz", f"{room_type} Adet"])
+            writer.writerow(header)
+            for row in adr_rows:
+                values = [row["date"].isoformat()]
+                for cell in row["cells"]:
+                    values.extend([
+                        cell["revenue"] if cell["count"] else "",
+                        cell["adr"] if cell["count"] else "",
+                        cell["count"] if cell["count"] else "",
+                    ])
+                writer.writerow(values)
+            totals = ["Genel Toplam"]
+            for room_type in adr_type_order:
+                total = adr_totals_by_type[room_type]
+                totals.extend([total["revenue"], total["adr"] or "", total["count"]])
+            writer.writerow(totals)
+            response = HttpResponse("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = 'attachment; filename="adr-raporu.csv"'
+            return response
 
     if report_name == "housekeeping" and ran_report:
         if form.is_valid():
