@@ -5031,13 +5031,24 @@ def reports(request):
             return response
 
 
-    cash_report_date = parse_date(request.GET.get("date", "")) or business_date
+    cash_report_start_date = parse_date(request.GET.get("start_date", "")) or parse_date(request.GET.get("date", "")) or business_date
+    cash_report_end_date = parse_date(request.GET.get("end_date", "")) or cash_report_start_date
+    cash_report_monthly = request.GET.get("monthly") == "1"
+    if cash_report_monthly:
+        cash_report_start_date = cash_report_start_date.replace(day=1)
+        next_month = (cash_report_start_date.replace(day=28) + timedelta(days=4)).replace(day=1)
+        cash_report_end_date = next_month - timedelta(days=1)
+    if cash_report_end_date < cash_report_start_date:
+        cash_report_end_date = cash_report_start_date
+    cash_report_date = cash_report_start_date
     cash_report_username = request.GET.get("username", "")
+    cash_report_cari = request.GET.get("cari", "").strip()
+    cash_report_collections_only = request.GET.get("collections_only") == "1"
     cash_report_users = get_user_model().objects.filter(is_active=True).order_by("username")
-    cash_report_payments = RoomPayment.objects.filter(business_date=cash_report_date).select_related(
+    cash_report_payments = RoomPayment.objects.filter(business_date__range=(cash_report_start_date, cash_report_end_date)).select_related(
         "reservation__room", "created_by",
     ).prefetch_related("reservation__additional_room_assignments__room").order_by("created_at", "pk")
-    cash_report_vouchers = CashVoucher.objects.filter(business_date=cash_report_date).select_related(
+    cash_report_vouchers = CashVoucher.objects.filter(business_date__range=(cash_report_start_date, cash_report_end_date)).select_related(
         "created_by",
     ).order_by("created_at", "pk")
     if report_name != "cash_report":
@@ -5046,22 +5057,25 @@ def reports(request):
     if cash_report_username:
         cash_report_payments = cash_report_payments.filter(created_by__username=cash_report_username)
         cash_report_vouchers = cash_report_vouchers.filter(created_by__username=cash_report_username)
+    if cash_report_cari:
+        cash_report_payments = cash_report_payments.filter(reservation__agency__icontains=cash_report_cari)
+        cash_report_vouchers = cash_report_vouchers.filter(Q(group_name__icontains=cash_report_cari) | Q(account_name__icontains=cash_report_cari))
+    if cash_report_collections_only:
+        cash_report_vouchers = cash_report_vouchers.filter(direction=CashVoucher.Direction.IN)
     cash_report_rows = []
     cash_report_card_rows = []
-    cash_report_currency_totals = defaultdict(lambda: {
-        "collection": Decimal("0"), "payment": Decimal("0"), "balance": Decimal("0"),
-    })
+    cash_report_currency_totals = defaultdict(lambda: {"collection": Decimal("0"), "payment": Decimal("0"), "balance": Decimal("0")})
+    cash_report_method_totals = {"cash": Decimal("0"), "card": Decimal("0"), "bank": Decimal("0")}
     cash_report_in = Decimal("0")
     cash_report_out = Decimal("0")
     cash_report_tl_total = Decimal("0")
     for payment in cash_report_payments:
         room_numbers = [str(room.number) for room in payment.reservation.assigned_rooms]
         cash_report_rows.append({
-            "time": timezone.localtime(payment.created_at).strftime("%H:%M"),
+            "time": timezone.localtime(payment.created_at).strftime("%H:%M"), "date": payment.business_date,
             "type": payment.get_method_display(), "document": payment.document_number or "—",
-            "description": payment.description or _("Oda ödemesi"),
-            "currency": payment.currency, "amount": payment.total_currency,
-            "try_amount": payment.total_try, "direction": "in",
+            "description": payment.description or _("Oda ödemesi"), "currency": payment.currency,
+            "amount": payment.total_currency, "try_amount": payment.total_try, "direction": "in",
             "user": payment.created_by.get_username(), "room": ", ".join(room_numbers) or "—",
             "reservation": payment.reservation.reservation_id,
         })
@@ -5069,24 +5083,26 @@ def reports(request):
             cash_report_card_rows.append({
                 "date": payment.business_date, "reservation": payment.reservation.reservation_id,
                 "room": ", ".join(room_numbers) or "—", "guest": payment.reservation.guest_name or "—",
-                "currency": payment.currency, "amount": payment.total_currency,
-                "user": payment.created_by.get_username(),
+                "currency": payment.currency, "amount": payment.total_currency, "user": payment.created_by.get_username(),
             })
         bucket = cash_report_currency_totals[payment.currency]
         bucket["collection"] += payment.total_currency
         cash_report_in += payment.total_try
         cash_report_tl_total += payment.total_try
+        method_key = {RoomPayment.Method.CASH: "cash", RoomPayment.Method.CARD: "card", RoomPayment.Method.BANK: "bank"}.get(payment.method)
+        if method_key:
+            cash_report_method_totals[method_key] += payment.total_try
     for voucher in cash_report_vouchers:
         direction_in = voucher.direction == CashVoucher.Direction.IN
         signed_amount = voucher.amount if direction_in else -voucher.amount
         signed_try = voucher.total_try if direction_in else -voucher.total_try
         cash_report_rows.append({
-            "time": timezone.localtime(voucher.created_at).strftime("%H:%M"),
+            "time": timezone.localtime(voucher.created_at).strftime("%H:%M"), "date": voucher.business_date,
             "type": voucher.get_direction_display(), "document": voucher.document_number or "—",
             "description": voucher.description or voucher.group_name or _("Kasa işlemi"),
-            "currency": voucher.currency, "amount": voucher.amount,
-            "try_amount": voucher.total_try, "direction": "in" if direction_in else "out",
-            "user": voucher.created_by.get_username(), "room": "—", "reservation": "—",
+            "currency": voucher.currency, "amount": voucher.amount, "try_amount": voucher.total_try,
+            "direction": "in" if direction_in else "out", "user": voucher.created_by.get_username(),
+            "room": "—", "reservation": "—",
         })
         bucket = cash_report_currency_totals[voucher.currency]
         if direction_in:
@@ -5097,28 +5113,28 @@ def reports(request):
             cash_report_out += voucher.total_try
         bucket["balance"] += signed_amount
         cash_report_tl_total += signed_try
-    cash_report_rows.sort(key=lambda row: row["time"])
+    cash_report_rows.sort(key=lambda row: (row["date"], row["time"]))
     for bucket in cash_report_currency_totals.values():
         bucket["balance"] = bucket["collection"] - bucket["payment"]
-
     if report_name == "cash_report" and ran_report and request.GET.get("export") == "csv":
         output = StringIO()
         writer = csv.writer(output, delimiter=";")
-        writer.writerow(["Saat", "İşlem Tipi", "Belge No", "Açıklama", "Döviz", "Borç", "Alacak", "TL Tutar", "Kullanıcı", "Rezervasyon"])
+        writer.writerow(["Tarih", "Saat", "İşlem Tipi", "Belge No", "Açıklama", "Döviz", "Borç", "Alacak", "TL Tutar", "Kullanıcı", "Rezervasyon"])
         for row in cash_report_rows:
-            writer.writerow([
-                row["time"], row["type"], row["document"], row["description"], row["currency"],
-                row["amount"] if row["direction"] == "out" else "",
-                row["amount"] if row["direction"] == "in" else "",
-                row["try_amount"], row["user"], row["reservation"],
-            ])
+            writer.writerow([row["date"].strftime("%d.%m.%Y"), row["time"], row["type"], row["document"], row["description"], row["currency"], row["amount"] if row["direction"] == "out" else "", row["amount"] if row["direction"] == "in" else "", row["try_amount"], row["user"], row["reservation"]])
         response = HttpResponse("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = 'attachment; filename="otelsys-kasa-raporu.csv"'
+        response["Content-Disposition"] = 'attachment; filename="kasa-gunluk-bakiye-raporu.csv"'
         return response
 
     return render(request, "hotel/reports.html", {
         "report_name": report_name,
         "cash_report_date": cash_report_date,
+        "cash_report_start_date": cash_report_start_date,
+        "cash_report_end_date": cash_report_end_date,
+        "cash_report_monthly": cash_report_monthly,
+        "cash_report_cari": cash_report_cari,
+        "cash_report_collections_only": cash_report_collections_only,
+        "cash_report_method_totals": cash_report_method_totals,
         "cash_report_username": cash_report_username,
         "cash_report_users": cash_report_users,
         "cash_report_rows": cash_report_rows,
