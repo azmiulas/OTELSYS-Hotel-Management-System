@@ -158,11 +158,11 @@
           <form class="folio-room-transfer-inline" method="post" action="{% url 'room_transfer' reservation.pk %}">
             {% csrf_token %}
             <input type="hidden" name="source_room" value="{% if selected_room %}{{ selected_room.pk }}{% else %}{{ reservation.room_id }}{% endif %}">
+            <button type="submit" {% if not room_transfer_targets %}disabled title="{% translate 'Konaklama tarihleri boyunca müsait boş oda bulunamadı.' %}"{% endif %}>{% translate "Oda Transfer" %}</button>
             <select class="folio-room-transfer-target-cell" name="target_room" required aria-label="{% translate 'Oda transfer hedef odası' %}">
               <option value="">{% translate "Boş oda seç" %}</option>
               {% for target in room_transfer_targets %}<option value="{{ target.pk }}">{{ target.number }} · {{ target.room_type }}</option>{% endfor %}
             </select>
-            <button type="submit" {% if not room_transfer_targets %}disabled title="{% translate 'Konaklama tarihleri boyunca müsait boş oda bulunamadı.' %}"{% endif %}>{% translate "Oda Transfer" %}</button>
           </form>
         {% endif %}
       </div>
