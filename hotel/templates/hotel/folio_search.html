@@ -3,42 +3,49 @@
 {% block title %}{% translate "Folyo Arama" %} · OTELSYS{% endblock %}
 {% block content %}
 <style>
-.folio-search-page{width:min(1500px,calc(100% - 28px));margin:24px auto 40px;color:#1d2b3d}
-.folio-search-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
-.folio-search-heading h1{font-size:26px;line-height:1.2;margin:0;font-weight:750;letter-spacing:-.55px}
-.folio-search-heading p{margin:6px 0 0;color:#68778a;font-size:13px}
-.folio-search-count{border:1px solid #d8e1ec;background:#fff;border-radius:9px;padding:8px 13px;font-size:12px;color:#40536b;white-space:nowrap}
-.folio-search-card{background:#fff;border:1px solid #dce4ee;border-radius:12px;box-shadow:0 3px 12px #243b5308;margin-bottom:16px;overflow:hidden}
-.folio-search-card-head{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #e7edf4}
-.folio-search-card-head strong{font-size:13px}
-.folio-search-card-head span{font-size:11px;color:#748398}
-.folio-search-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:15px 16px}
-.folio-search-field{display:flex;flex-direction:column;gap:5px;min-width:0}
-.folio-search-field label{font-size:11px;font-weight:700;color:#52647a}
-.folio-search-field input{height:36px;width:100%;min-width:0;border:1px solid #d6e0eb;border-radius:7px;background:#fff;padding:0 10px;color:#1d2b3d;font:inherit;font-size:12px;outline:none}
-.folio-search-field input:focus{border-color:#7199d2;box-shadow:0 0 0 3px #3b82f614}
-.folio-search-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 16px 15px}
-.folio-search-actions a,.folio-search-actions button{height:35px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;padding:0 15px;font:inherit;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer}
-.folio-search-clear{border:1px solid #d8e1ec;background:#fff;color:#53657b}
-.folio-search-submit{border:1px solid #245bc5;background:#326bd5;color:#fff;box-shadow:0 2px 5px #326bd526}
+.folio-search-page{width:calc(100vw - 38px);max-width:none;margin:18px 0 36px;position:relative;left:50%;transform:translateX(-50%);color:#1d2b3d}
+.folio-search-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 2px 15px}
+.folio-search-heading h1{font-size:27px;line-height:1.2;margin:0;font-weight:780;letter-spacing:-.65px;color:#172d49}
+.folio-search-heading p{margin:6px 0 0;color:#687b92;font-size:13px}
+.folio-search-count{border:1px solid #cbdcf0;background:linear-gradient(135deg,#edf5ff,#fff);border-radius:10px;padding:9px 15px;font-size:12px;font-weight:750;color:#285b99;white-space:nowrap;box-shadow:0 2px 8px #244c7a0b}
+.folio-search-card{background:#fff;border:1px solid #d7e2ef;border-radius:13px;box-shadow:0 5px 18px #28476b0c;margin-bottom:16px;overflow:hidden}
+.folio-search-card-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 17px;border-bottom:1px solid #dce7f3;background:linear-gradient(100deg,#edf5ff 0%,#f7faff 58%,#f2f7fc 100%)}
+.folio-search-card-head strong{font-size:13px;color:#294c73;letter-spacing:.01em}
+.folio-search-card-head span{font-size:11px;color:#71839a;text-align:right}
+.folio-search-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 14px;padding:17px 18px 15px;background:linear-gradient(180deg,#fff 0%,#fbfdff 100%)}
+.folio-search-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.folio-search-field label{font-size:11px;font-weight:750;color:#526b87}
+.folio-search-field input{box-sizing:border-box;height:38px;width:100%;min-width:0;border:1px solid #d2deeb;border-radius:8px;background:#fff;padding:0 11px;color:#1d2b3d;font:inherit;font-size:12px;outline:none;transition:border-color .14s,box-shadow .14s,background .14s}
+.folio-search-field input::placeholder{color:#9aa9b9}
+.folio-search-field input:hover{border-color:#b9cbe0}
+.folio-search-field input:focus{border-color:#6794d0;box-shadow:0 0 0 3px #3b82f616;background:#fcfdff}
+.folio-search-field input.otelsys-date-display{padding-right:36px;background-color:#fff}
+.folio-search-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:0 18px 16px}
+.folio-search-actions a,.folio-search-actions button{height:37px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;padding:0 17px;font:inherit;font-size:12px;font-weight:750;text-decoration:none;cursor:pointer;transition:background .14s,border-color .14s,transform .14s}
+.folio-search-clear{border:1px solid #d5e0ec;background:#fff;color:#53677f}
+.folio-search-clear:hover{background:#f3f7fc;border-color:#b9cbe0}
+.folio-search-submit{border:1px solid #245bc5;background:linear-gradient(180deg,#3978df,#2e66c9);color:#fff;box-shadow:0 3px 8px #326bd52b}
+.folio-search-submit:hover{background:linear-gradient(180deg,#2f6ed6,#245bbd);transform:translateY(-1px)}
 .folio-search-table-card{overflow:hidden}
-.folio-search-table-wrap{overflow:auto;max-height:calc(100vh - 385px);min-height:210px}
-.folio-search-table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:12px}
-.folio-search-table th{position:sticky;top:0;z-index:1;background:#edf3fa;color:#52647a;text-align:left;font-size:10px;letter-spacing:.045em;font-weight:800;padding:11px 10px;border-bottom:1px solid #d9e3ee}
-.folio-search-table td{padding:10px;border-bottom:1px solid #edf1f6;color:#26374b}
+.folio-search-table-wrap{overflow:auto;max-height:calc(100vh - 405px);min-height:230px;background:#fff}
+.folio-search-table{width:100%;min-width:1180px;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:12px}
+.folio-search-table th{position:sticky;top:0;z-index:1;background:#eaf2fc;color:#49627f;text-align:left;font-size:10px;letter-spacing:.045em;font-weight:850;padding:12px 11px;border-bottom:1px solid #d5e1ef}
+.folio-search-table td{padding:11px;border-bottom:1px solid #edf2f7;color:#2c4058}
 .folio-search-table tbody tr{cursor:pointer;transition:background .12s}
-.folio-search-table tbody tr:hover td{background:#f4f8fd}
+.folio-search-table tbody tr:nth-child(even) td{background:#fbfdff}
+.folio-search-table tbody tr:hover td{background:#edf5ff}
 .folio-search-table tbody tr:last-child td{border-bottom:0}
 .folio-search-table .folio-no{font-weight:750;color:#315f9d}
-.folio-search-table .room-no{font-weight:800}
-.folio-search-table .money{text-align:right;font-variant-numeric:tabular-nums}
-.folio-search-table .invoice-action a{display:inline-flex;align-items:center;justify-content:center;height:29px;padding:0 10px;border:1px solid #c7d8f0;border-radius:6px;background:#eff5ff;color:#245bb4;text-decoration:none;font-size:11px;font-weight:750}
-.folio-search-table .invoice-action a:hover{background:#e0ebff}
-.folio-search-empty{text-align:center!important;color:#8290a2!important;padding:48px 12px!important;cursor:default}
+.folio-search-table .room-no{font-weight:850;color:#244f82}
+.folio-search-table .money{text-align:right;font-variant-numeric:tabular-nums;font-weight:650;color:#315b87}
+.folio-search-table .invoice-action a{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 12px;border:1px solid #bfd2ed;border-radius:7px;background:linear-gradient(180deg,#f5f9ff,#eaf2ff);color:#245bb4;text-decoration:none;font-size:11px;font-weight:800;box-shadow:0 1px 3px #244c7a0b}
+.folio-search-table .invoice-action a:hover{background:#dceaff;border-color:#9dbce6}
+.folio-search-empty{text-align:center!important;color:#8290a2!important;padding:52px 12px!important;cursor:default}
 .folio-search-empty strong{display:block;color:#506176;font-size:13px;margin-bottom:5px}
 .folio-search-empty span{font-size:11px}
-@media(max-width:900px){.folio-search-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.folio-search-table-wrap{max-height:none}}
-@media(max-width:560px){.folio-search-page{width:calc(100% - 18px);margin:14px auto 28px}.folio-search-heading{align-items:flex-start}.folio-search-heading h1{font-size:22px}.folio-search-fields{grid-template-columns:1fr;gap:10px;padding:12px}.folio-search-card-head{padding:11px 12px}.folio-search-actions{padding:0 12px 12px}.folio-search-table{font-size:11px}.folio-search-table th,.folio-search-table td{padding:9px 8px}}
+@media(min-width:1500px){.folio-search-fields{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 18px;padding:19px 21px 16px}.folio-search-field input{height:40px}.folio-search-table th,.folio-search-table td{padding-left:13px;padding-right:13px}}
+@media(max-width:900px){.folio-search-page{width:calc(100vw - 24px)}.folio-search-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.folio-search-table-wrap{max-height:none}}
+@media(max-width:560px){.folio-search-page{width:calc(100vw - 16px);margin:14px 0 26px}.folio-search-heading{align-items:flex-start;margin-bottom:12px}.folio-search-heading h1{font-size:22px}.folio-search-fields{grid-template-columns:1fr;gap:11px;padding:13px}.folio-search-card-head{align-items:flex-start;flex-direction:column;gap:4px;padding:11px 13px}.folio-search-card-head span{text-align:left}.folio-search-actions{padding:0 13px 13px}.folio-search-table{font-size:11px}.folio-search-table th,.folio-search-table td{padding:9px 8px}}
 </style>
 <section class="folio-search-page" aria-label="{% translate 'Folyo Arama' %}">
   <header class="folio-search-heading">
@@ -55,10 +62,10 @@
       <div class="folio-search-field"><label for="folio-guest">{% translate "Müşteri" %}</label><input id="folio-guest" name="guest" value="{{ filters.guest }}" placeholder="{% translate 'Misafir adı veya soyadı' %}"></div>
       <div class="folio-search-field"><label for="folio-agency">{% translate "Acente" %}</label><input id="folio-agency" name="agency" value="{{ filters.agency }}" placeholder="{% translate 'Acente adı' %}"></div>
       <div class="folio-search-field"><label for="folio-group">{% translate "Grup Adı" %}</label><input id="folio-group" name="group" value="{{ filters.group }}" placeholder="{% translate 'Grup adı' %}"></div>
-      <div class="folio-search-field"><label for="folio-checkin">{% translate "Giriş Tarihi (başlangıç)" %}</label><input id="folio-checkin" name="check_in_from" value="{{ filters.check_in_from }}" placeholder="YYYY-AA-GG" inputmode="numeric"></div>
-      <div class="folio-search-field"><label for="folio-checkin-to">{% translate "Giriş Tarihi (bitiş)" %}</label><input id="folio-checkin-to" name="check_in_to" value="{{ filters.check_in_to }}" placeholder="YYYY-AA-GG" inputmode="numeric"></div>
-      <div class="folio-search-field"><label for="folio-checkout-from">{% translate "Çıkış Tarihi (başlangıç)" %}</label><input id="folio-checkout-from" name="check_out_from" value="{{ filters.check_out_from }}" placeholder="YYYY-AA-GG" inputmode="numeric"></div>
-      <div class="folio-search-field"><label for="folio-checkout">{% translate "Çıkış Tarihi (bitiş)" %}</label><input id="folio-checkout" name="check_out_to" value="{{ filters.check_out_to }}" placeholder="YYYY-AA-GG" inputmode="numeric"></div>
+      <div class="folio-search-field"><label for="folio-checkin">{% translate "Giriş Tarihi (başlangıç)" %}</label><input id="folio-checkin" name="check_in_from" type="date" value="{{ filters.check_in_from }}" aria-label="{% translate 'Tarih seç' %}"></div>
+      <div class="folio-search-field"><label for="folio-checkin-to">{% translate "Giriş Tarihi (bitiş)" %}</label><input id="folio-checkin-to" name="check_in_to" type="date" value="{{ filters.check_in_to }}" aria-label="{% translate 'Tarih seç' %}"></div>
+      <div class="folio-search-field"><label for="folio-checkout-from">{% translate "Çıkış Tarihi (başlangıç)" %}</label><input id="folio-checkout-from" name="check_out_from" type="date" value="{{ filters.check_out_from }}" aria-label="{% translate 'Tarih seç' %}"></div>
+      <div class="folio-search-field"><label for="folio-checkout">{% translate "Çıkış Tarihi (bitiş)" %}</label><input id="folio-checkout" name="check_out_to" type="date" value="{{ filters.check_out_to }}" aria-label="{% translate 'Tarih seç' %}"></div>
       <div class="folio-search-field"><label for="folio-general-search">{% translate "Genel Arama" %}</label><input id="folio-general-search" name="q" value="{{ filters.q }}" placeholder="{% translate 'Folyo, oda, rezervasyon veya misafir' %}"></div>
     </div>
     <div class="folio-search-actions"><a class="folio-search-clear" href="{% url 'folio_search' %}">{% translate "Temizle" %}</a><button class="folio-search-submit" type="submit">{% translate "Ara" %}</button></div>
