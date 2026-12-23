@@ -4578,9 +4578,18 @@ def reports(request):
                 for plan in dated_plans:
                     append_daily_checkin_row(reservation, plan=plan)
             elif reservation.checked_in_on and daily_checkin_start <= reservation.checked_in_on <= daily_checkin_end:
-                if plans and reservation.room_count > 1:
-                    continue
-                append_daily_checkin_row(reservation)
+                # Legacy/group records can have the parent check-in date populated
+                # while individual room-plan dates are blank. Include only room
+                # plans that are actually checked in; never drop the whole booking.
+                checked_in_plans = [
+                    plan for plan in plans
+                    if plan.effective_status == Reservation.Status.CHECKED_IN
+                ]
+                if checked_in_plans:
+                    for plan in checked_in_plans:
+                        append_daily_checkin_row(reservation, plan=plan)
+                else:
+                    append_daily_checkin_row(reservation)
 
         daily_checkin_rows.sort(key=lambda row: (str(row["room_no"]).zfill(12), str(row["reservation_no"])))
         if request.GET.get("export") == "csv":
