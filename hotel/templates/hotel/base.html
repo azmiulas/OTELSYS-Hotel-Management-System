@@ -77,7 +77,7 @@
       <details class="workspace-submenu transactions-menu">
         <summary><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4"/></svg></span> {% translate "Hareketler" %}</summary>
         <ul class="workspace-submenu-options" aria-label="{% translate 'Hareketler' %}">
-          <li class="submenu-link"><a target="_blank" rel="noopener" href="{% url 'folio_search' %}"{% if request.resolver_match.url_name == "folio_search" %} aria-current="page"{% endif %}>{% translate "Folyo Arama" %}</a></li>
+          <li aria-disabled="true">{% translate "Folyo Arama" %}</li>
           <li aria-disabled="true">{% translate "Folyo Hareketleri" %}</li>
           <li aria-disabled="true">{% translate "Açık Provizyonlar" %}</li>
           <li class="menu-separator submenu-link"><a href="{% url 'invoice_search' %}"{% if request.resolver_match.url_name == "invoice_search" %} aria-current="page"{% endif %}>{% translate "Fatura Arama" %}</a></li>
