@@ -1,0 +1,60 @@
+{% extends "hotel/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Oda Müşteri Değiştirme Hareketleri" %} · OTELSYS{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'hotel/activity_log.css' %}?v=20261214-1">
+<style>
+.guest-change-page .activity-log-heading h1{font-size:1.35rem}
+.guest-change-page .activity-log-filters{grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) auto;align-items:end}
+.guest-change-page .activity-table-wrap{overflow:auto}
+.guest-change-page .activity-table{min-width:1050px;width:100%;table-layout:auto}
+.guest-change-page .activity-table tbody tr{cursor:pointer}
+.guest-change-page .activity-table tbody tr.is-selected{background:#cfe3ff!important;color:#102d50}
+.guest-change-page .activity-table tbody tr.is-selected td{background:#cfe3ff!important}
+@media(max-width:700px){.guest-change-page .activity-log-filters{grid-template-columns:1fr 1fr}.guest-change-page .activity-filter-actions{grid-column:1/-1}}
+</style>
+{% endblock %}
+{% block content %}
+<main class="activity-log-page guest-change-page">
+  <header class="activity-log-heading">
+    <div>
+      <div class="activity-log-breadcrumb">{% translate "Hareketler" %} / {% translate "Oda Müşteri Değiştirme Hareketleri" %}</div>
+      <h1>{% translate "Oda Müşteri Değiştirme Hareketleri" %}</h1>
+      <p>{% translate "Folyo Detay ekranında mevcut misafir ismi değişikliklerinin geçmişi" %}</p>
+    </div>
+  </header>
+  <form class="activity-log-filters" method="get">
+    <label>{% translate "Başlangıç Tarihi" %}<input type="date" name="start" value="{{ start }}"></label>
+    <label>{% translate "Bitiş Tarihi" %}<input type="date" name="end" value="{{ end }}"></label>
+    <div class="activity-filter-actions">
+      <button class="activity-primary" type="submit">{% translate "Ara" %}</button>
+      <a href="{% url 'guest_name_change_activity' %}">{% translate "Temizle" %}</a>
+    </div>
+  </form>
+  <section class="activity-log-section">
+    <div class="activity-section-title"><h2>{% translate "Oda Müşteri Değişiklikleri" %}</h2><span>{{ records|length }} {% translate "kayıt" %}</span></div>
+    <div class="activity-table-wrap">
+      <table class="activity-table">
+        <thead><tr>
+          <th>{% translate "Oda" %}</th><th>{% translate "Eski" %}</th><th>{% translate "Yeni" %}</th><th>{% translate "Tarih" %}</th><th>{% translate "Kullanıcı" %}</th><th>{% translate "Rez No" %}</th><th>{% translate "Ünvan" %}</th><th>{% translate "Grup" %}</th>
+        </tr></thead>
+        <tbody>
+          {% for item in records %}
+          <tr>
+            <td>{{ item.room|default:"—" }}</td><td>{{ item.old|default:"—" }}</td><td>{{ item.new|default:"—" }}</td>
+            <td>{{ item.date|date:"d.m.Y" }}</td><td>{{ item.user }}</td><td>{{ item.reservation }}</td>
+            <td>{{ item.title|default:"—" }}</td><td>{{ item.group|default:"—" }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="8" class="activity-empty">{% translate "Seçilen tarih aralığında isim değişikliği bulunamadı." %}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script>
+document.querySelectorAll(".guest-change-page tbody tr").forEach(row=>row.addEventListener("click",()=>{
+  document.querySelectorAll(".guest-change-page tbody tr").forEach(item=>item.classList.remove("is-selected"));
+  row.classList.add("is-selected");
+}));
+</script>
+{% endblock %}
