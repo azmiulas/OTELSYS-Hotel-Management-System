@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "hotel.apps.HotelConfig",
+    "management.apps.ManagementConfig",
 ]
 
 MIDDLEWARE = [
@@ -52,6 +53,7 @@ if not DEBUG:
     MIDDLEWARE.append("whitenoise.middleware.WhiteNoiseMiddleware")
 MIDDLEWARE += [
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "management.middleware.HotelDatabaseMiddleware",
     "hotel.tcmb_middleware.TCMBBackgroundRefreshMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "hotel.middleware.DefaultTurkishLanguageMiddleware",
@@ -110,6 +112,17 @@ if management_database_url:
         conn_max_age=600,
         ssl_require=not DEBUG,
     )
+
+# Each operational hotel has its own connection. Never point Aston at DATABASE_URL.
+aston_database_url = os.environ.get("DATABASE_URL_ASTON")
+if aston_database_url:
+    DATABASES["aston"] = dj_database_url.parse(
+        aston_database_url,
+        conn_max_age=600,
+        ssl_require=not DEBUG,
+    )
+
+DATABASE_ROUTERS = ["management.db_router.HotelDatabaseRouter"]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
