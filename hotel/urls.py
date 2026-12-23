@@ -50,6 +50,7 @@ urlpatterns = [
     path("reservations/<int:pk>/edit/", views.reservation_edit, name="reservation_edit"),
     path("reservations/<int:pk>/room-type-mapping/", views.reservation_room_type_mapping, name="reservation_room_type_mapping"),
     path("reservations/<int:pk>/room-options/", views.reservation_room_options, name="reservation_room_options"),
+    path("folios/search/", views.folio_search, name="folio_search"),
     path("reservations/<int:pk>/folio/", views.room_folio, name="room_folio"),
     path("reservations/<int:pk>/folio/transfer/", views.folio_transfer, name="folio_transfer"),
     path("reservations/<int:pk>/folio/save/", views.save_folio, name="save_folio"),
