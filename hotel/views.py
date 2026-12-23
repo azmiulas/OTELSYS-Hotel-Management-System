@@ -3584,6 +3584,12 @@ def room_payment(request, pk):
     rate_error = None
     exchange_rate = 1 if reservation.currency == "TRY" else None
     exchange_rate_date = None
+    checkout_requested = request.GET.get("checkout") == "1"
+    checkout_plan_id = request.GET.get("checkout_plan", "")
+    if checkout_plan_id and (not checkout_plan_id.isascii() or not checkout_plan_id.isdecimal() or len(checkout_plan_id) > 18):
+        raise Http404
+    if checkout_requested and not checkout_plan_id:
+        raise Http404
     if request.method == "POST":
         currency = request.POST.get("currency", "")
         try:
@@ -3652,12 +3658,32 @@ def room_payment(request, pk):
                 total_try=total_try,
                 description=cleaned["description"],
             )
+            checkout_completed = False
+            if checkout_requested:
+                if room_plan.pk != int(checkout_plan_id) or room_plan.room_id != _financial_room_id(request):
+                    form.add_error(None, _("Check-out oda bilgisi değişti; ödeme kaydedildi ancak check-out yapılmadı."))
+                elif room_plan_balance(room_plan) == 0 and room_plan.effective_status == Reservation.Status.CHECKED_IN:
+                    room = Room.objects.select_for_update().get(pk=room_plan.room_id)
+                    room_plan.status = Reservation.Status.CHECKED_OUT
+                    room_plan.checked_out_on = business_day.date
+                    room_plan.checked_out_at = timezone.now()
+                    room_plan.save(update_fields=["status", "checked_out_on", "checked_out_at"])
+                    room.housekeeping_status = Room.HousekeepingStatus.DIRTY
+                    room.housekeeping_updated_at = timezone.now()
+                    room.save(update_fields=["housekeeping_status", "housekeeping_updated_at"])
+                    checkout_completed = True
         messages.success(
             request,
             _("Ödeme kaydedildi: %(amount)s %(currency)s (%(total)s TL).") % {
                 "amount": payment.total_currency, "currency": payment.get_currency_display(), "total": payment.total_try,
             },
         )
+        if checkout_requested:
+            if checkout_completed:
+                messages.success(request, _("Ödeme tamamlandı; oda check-out yapıldı."))
+                return redirect("rooms")
+            messages.warning(request, _("Ödeme kaydedildi. Oda bakiyesi sıfırlanmadıysa kalan tutarı kapatın."))
+            return redirect(f"{reverse('room_payment', args=[reservation.pk])}?room={_financial_room_id(request)}&checkout=1&checkout_plan={checkout_plan_id}")
         if modal:
             return redirect(f"{reverse('room_payment', args=[reservation.pk])}?modal=1&saved=1")
         return redirect("reservation_detail", pk=reservation.pk)
@@ -9409,7 +9435,10 @@ def _checkout_balance_gate(request, reservation, plan=None):
         messages.error(request, _("(-) bakiye mevcuttur. Fazla ödeme bakiyesi kapatılmadan check-out yapılamaz."))
         return redirect(f'{reverse("reservation_screen", args=[reservation.pk])}?tab=rooms')
     if balance > 0:
-        query = f"?room={plan.room_id}" if plan and plan.room_id else ""
+        params = []
+        if plan and plan.room_id:
+            params.extend([f"room={plan.room_id}", "checkout=1", f"checkout_plan={plan.pk}"])
+        query = f"?{'&'.join(params)}" if params else ""
         return redirect(f"{reverse('room_payment', args=[reservation.pk])}{query}")
     return None
 
