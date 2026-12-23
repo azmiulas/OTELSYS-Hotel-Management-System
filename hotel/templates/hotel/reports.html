@@ -382,14 +382,14 @@ document.addEventListener("DOMContentLoaded",()=>{
   const key="otelsys-adr-report-filter";
   document.getElementById("adr-save-filter")?.addEventListener("click",()=>{
     const data={};
-    for(const el of form.elements){if(el.name && !["catalog","run"].includes(el.name))data[el.name]=el.value;}
+    for(const el of form.elements){if(!el.name || ["catalog","run"].includes(el.name))continue;data[el.name]=el.multiple?[...el.selectedOptions].map(option=>option.value):el.value;}
     localStorage.setItem(key,JSON.stringify(data));
     alert("Kısıt kaydedildi.");
   });
   document.getElementById("adr-load-filter")?.addEventListener("click",()=>{
     const raw=localStorage.getItem(key);
     if(!raw){alert("Kaydedilmiş kısıt bulunamadı.");return;}
-    try{const data=JSON.parse(raw);for(const [name,value] of Object.entries(data)){const el=form.elements.namedItem(name);if(el)el.value=value;}}
+    try{const data=JSON.parse(raw);for(const [name,value] of Object.entries(data)){const el=form.elements.namedItem(name);if(!el)continue;if(el.multiple){const selected=Array.isArray(value)?value:[];for(const option of el.options)option.selected=selected.includes(option.value);}else el.value=value;}}
     catch(_){alert("Kaydedilmiş kısıt okunamadı.");}
   });
 });
