@@ -2881,3 +2881,84 @@ body.folio-view .folio-room-transfer-inline > button {
 .folio-room-transfer-inline .folio-room-transfer-target-cell{display:block!important;flex:0 0 156px!important;width:156px!important;min-width:156px!important;height:38px!important;box-sizing:border-box!important;padding:0 12px!important;border:1px solid #8fb5d8!important;border-radius:8px!important;background:#fff!important;color:#244766!important;font:600 13px 'Segoe UI',Arial,sans-serif!important;box-shadow:0 1px 3px rgba(30,70,110,.12)!important;}
 .folio-room-transfer-inline>button{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;height:38px!important;min-width:112px!important;padding:0 14px!important;border:1px solid #8fb5d8!important;border-radius:8px!important;background:linear-gradient(180deg,#fff 0%,#e8f2fc 100%)!important;color:#205d91!important;font:700 12px 'Segoe UI',Arial,sans-serif!important;white-space:nowrap!important;box-shadow:0 1px 3px rgba(30,70,110,.12)!important;}
 @media(max-width:760px){.folio-room-identity{flex-wrap:wrap!important;}.folio-room-identity-main{flex:1 1 100%!important;}.folio-room-transfer-inline{flex:0 0 100%!important;width:100%!important;justify-content:flex-end!important;}.folio-room-transfer-inline .folio-room-transfer-target-cell{flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:190px!important;}}
+
+
+/* Folio room transfer: styled button first, destination selector immediately to its right. */
+body.folio-view .folio-room-identity {
+  display:flex !important;
+  flex-flow:row nowrap !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:12px !important;
+  width:100% !important;
+  box-sizing:border-box !important;
+}
+body.folio-view .folio-room-identity-main {
+  display:flex !important;
+  flex:0 1 auto !important;
+  align-items:center !important;
+  gap:10px !important;
+  min-width:0 !important;
+}
+body.folio-view .folio-room-transfer-inline {
+  display:flex !important;
+  flex:0 0 auto !important;
+  flex-flow:row nowrap !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+  gap:8px !important;
+  width:auto !important;
+  max-width:100% !important;
+  margin:0 0 0 auto !important;
+  padding:0 !important;
+}
+body.folio-view .folio-room-transfer-inline > button {
+  order:1 !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  flex:0 0 auto !important;
+  min-width:112px !important;
+  height:38px !important;
+  margin:0 !important;
+  padding:0 14px !important;
+  border:1px solid #8fb5d8 !important;
+  border-radius:8px !important;
+  background:linear-gradient(180deg,#ffffff 0%,#e8f2fc 100%) !important;
+  color:#205d91 !important;
+  font:700 12px 'Segoe UI',Arial,sans-serif !important;
+  white-space:nowrap !important;
+  box-shadow:0 1px 3px rgba(30,70,110,.12) !important;
+  cursor:pointer !important;
+}
+body.folio-view .folio-room-transfer-inline > button:hover:not(:disabled) {
+  border-color:#5f96c5 !important;
+  background:linear-gradient(180deg,#f8fcff 0%,#dcecfb 100%) !important;
+}
+body.folio-view .folio-room-transfer-inline > button:disabled {
+  opacity:.55 !important;
+  cursor:not-allowed !important;
+}
+body.folio-view .folio-room-transfer-inline .folio-room-transfer-target-cell {
+  order:2 !important;
+  display:block !important;
+  flex:0 0 156px !important;
+  width:156px !important;
+  min-width:156px !important;
+  height:38px !important;
+  box-sizing:border-box !important;
+  margin:0 !important;
+  padding:0 12px !important;
+  border:1px solid #8fb5d8 !important;
+  border-radius:8px !important;
+  background:#ffffff !important;
+  color:#244766 !important;
+  font:600 13px 'Segoe UI',Arial,sans-serif !important;
+  box-shadow:0 1px 3px rgba(30,70,110,.12) !important;
+  cursor:pointer !important;
+}
+body.folio-view .folio-room-transfer-inline .folio-room-transfer-target-cell:focus-visible,
+body.folio-view .folio-room-transfer-inline > button:focus-visible {
+  outline:2px solid #2875bd !important;
+  outline-offset:2px !important;
+}
