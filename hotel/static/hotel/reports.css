@@ -388,3 +388,16 @@
   .aston-departures-table-wrap{overflow-x:auto}
   .aston-departures-table{min-width:850px}
 }
+
+/* Arrivals / Departures filter dialogs: close reliably, remain usable on small screens, and drag by header. */
+.legacy-reports-page [data-dismissible-report] { z-index: 1200; }
+.legacy-reports-page [data-dismissible-report] .report-dialog { position:relative; box-sizing:border-box; width:min(460px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; }
+.legacy-reports-page [data-dismissible-report] .report-dialog > header { cursor:move; touch-action:none; user-select:none; }
+.legacy-reports-page [data-dismissible-report] .report-dialog > header > a { display:grid; place-items:center; flex:0 0 32px; width:32px; height:32px; border-radius:6px; text-decoration:none; cursor:pointer; }
+.legacy-reports-page [data-dismissible-report] .report-dialog > header > a:hover { background:#eef2f7; color:#111827; }
+.legacy-reports-page [data-dismissible-report] .report-dialog-actions a { cursor:pointer; }
+@media(max-width:520px) {
+  .legacy-reports-page [data-dismissible-report] { padding:10px; place-items:center; }
+  .legacy-reports-page [data-dismissible-report] .report-dialog { width:min(100%,460px); max-height:calc(100dvh - 20px); padding:16px; }
+  .legacy-reports-page [data-dismissible-report] .report-dialog-actions { position:sticky; bottom:-16px; padding:12px 0 0; background:#fff; }
+}
