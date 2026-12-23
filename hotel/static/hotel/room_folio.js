@@ -143,10 +143,23 @@ if (customerCheckoutDialog) {
 if (customerCheckoutForm && customerCheckoutDialog) {
   const guestName = customerCheckoutDialog.querySelector("[data-customer-checkout-name]");
   customerCheckoutForm.addEventListener("submit", (event) => {
-    const guestId = customerCheckoutForm.querySelector('input[name="guest_id"]')?.value;
-    const row = guestRows?.querySelector(`tr[data-guest-id="${CSS.escape(guestId || "")}"]`);
+    const checkoutId = customerCheckoutForm.querySelector('input[name="guest_id"]');
+    // The selected row is the source of truth. Do not depend solely on the
+    // hidden field being synchronized by an earlier pointer/change event.
+    const rows = [...(guestRows?.querySelectorAll("tr[data-guest-id]") || [])];
+    const selectedRow = rows.find((candidate) =>
+      candidate.classList.contains("guest-row-active") ||
+      candidate.getAttribute("aria-selected") === "true" ||
+      Boolean(candidate.querySelector('input.guest-transfer-select[type="radio"]:checked'))
+    );
+    let guestId = checkoutId?.value || selectedRow?.getAttribute("data-guest-id") || "";
+    const row = rows.find((candidate) => candidate.getAttribute("data-guest-id") === guestId);
+    if (checkoutId && row && !row.classList.contains("guest-checked-out")) {
+      checkoutId.value = guestId;
+    }
     if (!guestId || !row || row.classList.contains("guest-checked-out")) {
       event.preventDefault();
+      window.alert("Check-Out için önce aktif misafir satırını seçin.");
       return;
     }
     event.preventDefault();
