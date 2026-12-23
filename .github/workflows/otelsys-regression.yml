@@ -7,6 +7,7 @@ on:
       - azmiulas-django-web-migration
       - fix/manual-master-transfer-only
       - fix/single-room-no-master-transfer
+      - feature/central-management-panel-tenant-isolation
   pull_request:
     branches:
       - azmiulas-django-web-migration
@@ -25,7 +26,7 @@ jobs:
       - name: Run Django regression suite
         env:
           DJANGO_DEBUG: "True"
-        run: python manage.py test hotel --verbosity 2
+        run: python manage.py test hotel management --verbosity 2
 
   javascript-tests:
     if: github.ref != 'refs/heads/fix/manual-master-transfer-only'
