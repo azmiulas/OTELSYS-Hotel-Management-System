@@ -72,7 +72,7 @@
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gruplu-kasa-odeme-raporu">Gruplu Kasa Ödeme Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=grup-raporu">Grup Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-checkin-raporu">Günlük Checkin Raporu</a>
-        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-checkout-raporu">Günlük Checkout Raporu</a>
+        <a class="report-catalog-link{% if report_name == 'daily_checkout' %} selected{% endif %}" data-search="Daily Check-out Report" href="{% url 'reports' %}?catalog=gunluk-checkout-raporu"{% if report_name == 'daily_checkout' %} aria-current="page"{% endif %}>Günlük Check Out Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-gelecekler-raporu">Günlük Gelecekler Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-gidecekler-raporu">Günlük Gidecekler Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-pansiyon-raporu">Günlük Pansiyon Raporu</a>
@@ -434,6 +434,47 @@ document.addEventListener("DOMContentLoaded",()=>{
 <p class="aston-checkin-range">Rapor Tarihi: {{ daily_checkin_start|date:"d.m.Y" }} – {{ daily_checkin_end|date:"d.m.Y" }}</p>
 <div class="aston-checkin-table-wrap"><table class="aston-checkin-table"><thead><tr><th>Rez No</th><th>Oda</th><th>Acente</th><th>Grup</th><th>Misafir</th><th>Döviz</th><th>Fiyat</th><th>TL</th><th>Kişi</th><th>Saat</th><th>Check-in</th><th>Ödeme</th><th>Checkout</th><th>Kullanıcı</th></tr></thead>
 <tbody>{% for row in daily_checkin_rows %}<tr><td>{{ row.reservation_no }}</td><td>{{ row.room_no }}</td><td>{{ row.agency }}</td><td>{{ row.group }}</td><td>{{ row.guest }}</td><td>{{ row.currency }}</td><td>{{ row.price|floatformat:2 }}</td><td>{% if row.try_amount is not None %}{{ row.try_amount|floatformat:2 }}{% endif %}</td><td>{{ row.people }}</td><td>{{ row.time }}</td><td>{{ row.check_in|date:"d.m.Y" }}</td><td>{{ row.payment }}</td><td>{{ row.check_out|date:"d.m.Y" }}</td><td>{{ row.username }}</td></tr>{% empty %}<tr><td colspan="14" class="aston-checkin-empty">Kayıt bulunamadı.</td></tr>{% endfor %}</tbody></table></div><footer class="aston-checkin-footer">Toplam Kayıt: {{ daily_checkin_rows|length }}</footer></article>
+{% endif %}
+
+
+{% if report_name == "daily_checkout" and not ran_report %}
+<div class="report-dialog-backdrop" data-dismissible-report>
+<section class="report-dialog aston-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="daily-checkout-title">
+<header><div><p class="eyebrow">GRUP: FRONTDESK</p><h2 id="daily-checkout-title">Günlük Check Out Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
+<form method="get" action="{% url 'reports' %}">
+<input type="hidden" name="catalog" value="gunluk-checkout-raporu"><input type="hidden" name="run" value="1">
+<div class="report-filter-row"><label class="report-filter"><span>Tarih Başlangıç</span><input type="date" name="start_date" value="{{ daily_checkout_start|date:'Y-m-d' }}"></label><label class="report-filter"><span>Tarih Bitiş</span><input type="date" name="end_date" value="{{ daily_checkout_end|date:'Y-m-d' }}"></label></div>
+<label class="report-filter"><span>Şirket</span><select name="company" multiple size="5">{% for company in daily_checkout_company_choices %}<option value="{{ company }}">{{ company }}</option>{% endfor %}</select></label>
+<label class="report-filter aston-checkout-checkbox"><input type="checkbox" name="zero_spend" value="1" {% if daily_checkout_zero_spend %}checked{% endif %}><span>Sıfır Harcama Getir</span></label>
+<div class="report-dialog-actions"><a class="button secondary" href="{% url 'reports' %}">Kapat</a><button class="button secondary" type="button" id="daily-checkout-save">Kısıt Kaydet</button><button class="button secondary" type="button" id="daily-checkout-load">Kısıt Yükle</button><button class="button primary" type="submit">Görüntüle</button></div>
+</form></section></div>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+ const form=document.querySelector(".aston-checkout-dialog form"); if(!form)return;
+ const key="otelsys-daily-checkout-filter";
+ document.getElementById("daily-checkout-save")?.addEventListener("click",()=>{
+  const data={}; for(const el of form.elements){if(!el.name||["catalog","run"].includes(el.name))continue;data[el.name]=el.multiple?[...el.selectedOptions].map(o=>o.value):el.type==="checkbox"?el.checked:el.value;}
+  localStorage.setItem(key,JSON.stringify(data)); alert("Kısıt kaydedildi.");
+ });
+ document.getElementById("daily-checkout-load")?.addEventListener("click",()=>{
+  const raw=localStorage.getItem(key);if(!raw){alert("Kaydedilmiş kısıt bulunamadı.");return;}
+  try{const data=JSON.parse(raw);for(const [name,value] of Object.entries(data)){const el=form.elements.namedItem(name);if(!el)continue;if(el.multiple){for(const o of el.options)o.selected=(value||[]).includes(o.value);}else if(el.type==="checkbox")el.checked=!!value;else el.value=value;}}
+  catch(_){alert("Kaydedilmiş kısıt okunamadı.");}
+ });
+});
+</script>
+{% endif %}
+{% if report_name == "daily_checkout" and ran_report %}
+<nav class="report-toolbar"><a href="{% url 'reports' %}?catalog=gunluk-checkout-raporu">Parametreler</a><a href="?{{ request.GET.urlencode }}&amp;export=csv">Export to Excel</a><button type="button" onclick="window.print()">Yazdır</button><a href="{% url 'reports' %}">Kapat</a></nav>
+<article class="report-paper aston-checkout-paper">
+<header class="aston-checkout-header"><strong>Aston Hotel</strong><h2>Günlük Check Out Raporu</h2><div><span><b>Tarih</b>{{ report_generated_at|date:"d.m.Y" }}</span><span><b>Saat</b>{{ report_generated_at|date:"H:i" }}</span><span><b>Kullanıcı</b>{{ request.user.get_username }}</span></div></header>
+<p class="aston-checkout-range">Tarih: {{ daily_checkout_start|date:"d.m.Y" }} – {{ daily_checkout_end|date:"d.m.Y" }}{% if daily_checkout_companies %} · Şirket: {{ daily_checkout_companies|join:", " }}{% endif %}</p>
+<div class="aston-checkout-table-wrap"><table class="aston-checkout-table"><thead><tr><th>Checkout</th><th>Oda</th><th>Checkin</th><th>Folyo</th><th>Tip</th><th>Rez</th><th>Grup</th><th>Ünvan</th><th>Ö.Tip</th><th>Harcama</th><th>Müşteri</th><th>Kişi</th><th>Saat</th></tr></thead><tbody>
+{% for row in daily_checkout_rows %}<tr><td>{{ row.checkout|date:"d.m.Y H:i" }}</td><td>{{ row.room }}</td><td>{{ row.checkin|date:"d.m.Y" }}</td><td>{{ row.folio }}</td><td>{{ row.type }}</td><td>{{ row.reservation_no }}</td><td>{{ row.group }}</td><td>{{ row.title }}</td><td>{{ row.room_type }}</td><td>{{ row.spend|floatformat:2 }}</td><td>{{ row.customer }}</td><td>{{ row.people }}</td><td>{{ row.time }}</td></tr>{% empty %}<tr><td colspan="13" class="aston-checkout-empty">Kayıt bulunamadı.</td></tr>{% endfor %}
+</tbody></table></div>
+<section class="aston-checkout-payments"><h3>Ödemeler</h3><div class="aston-checkout-table-wrap"><table class="aston-checkout-payment-table"><thead><tr><th>Folyo</th><th>Folyo Tip</th><th>Fatura No</th><th>Oda</th><th>Grup</th><th>Hesap</th><th>Tutar</th><th>Checkout Tarih</th></tr></thead><tbody>{% for payment in daily_checkout_payments %}<tr><td>{{ payment.folio }}</td><td>{{ payment.folio_type }}</td><td>{{ payment.invoice_no }}</td><td>{{ payment.room }}</td><td>{{ payment.group }}</td><td>{{ payment.account }}</td><td>{{ payment.amount|floatformat:2 }} {{ payment.currency }}</td><td>{{ payment.checkout_date|date:"d.m.Y" }}</td></tr>{% empty %}<tr><td colspan="8" class="aston-checkout-empty">Ödeme kaydı bulunamadı.</td></tr>{% endfor %}</tbody></table></div></section>
+<footer class="aston-checkout-footer">Toplam Checkout: {{ daily_checkout_rows|length }} · Toplam Ödeme: {{ daily_checkout_payments|length }}</footer>
+</article>
 {% endif %}
 
 {% if report_name == "arrivals_list" and not ran_report %}
