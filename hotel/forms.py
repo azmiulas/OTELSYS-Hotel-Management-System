@@ -703,7 +703,9 @@ class DepartureSearchForm(forms.Form):
 
 class DepartedSearchForm(forms.Form):
     date = forms.DateField(
-        label=_("Gidenler tarihi"), widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+        label=_("Gidenler tarihi"),
+        input_formats=["%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y"],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
     )
 
 
