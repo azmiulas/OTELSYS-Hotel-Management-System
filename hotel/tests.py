@@ -6420,9 +6420,50 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(reservation.checked_in_on, self.today)
         self.assertEqual(reservation.guests.count(), 0)
 
+    
+    def test_walk_in_identity_lookup_searches_historic_guest_rows_without_customer(self):
+        reservation = self.create_reservation(reservation_id="1997")
+        guest = Guest.objects.create(
+            reservation=reservation,
+            first_name="GEÇMİŞ",
+            last_name="MİSAFİR",
+            nationality="TR",
+            turkish_identity_number="12345678901",
+            document_type="Nüfus Hüviyet Cüzdanı",
+        )
+
+        identity = self.client.get(
+            reverse("customer_identity_lookup"), {"tc": "12345678901"},
+        )
+        self.assertEqual(identity.status_code, 200)
+        self.assertTrue(identity.json()["found"])
+        self.assertIsNone(identity.json()["customer_id"])
+        self.assertEqual(identity.json()["values"]["first_name"], "GEÇMİŞ")
+        self.assertEqual(identity.json()["values"]["last_name"], "MİSAFİR")
+
+        listed = self.client.get(
+            reverse("customer_identity_lookup"), {"search": "12345678901"},
+        )
+        self.assertEqual(listed.status_code, 200)
+        rows = listed.json()["results"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["customer_id"], f"guest:{guest.pk}")
+        self.assertEqual(rows[0]["values"]["turkish_identity_number"], "12345678901")
+
+    def test_walk_in_template_has_one_integrated_lookup_and_single_uppercase_handler(self):
+        url = f'{reverse("reservation_create")}?room={self.room.pk}&modal=1'
+        response = self.client.get(url)
+        html = response.content.decode()
+        self.assertContains(response, 'data-walkin-customer-picker')
+        self.assertIn("function setFieldValue(field,value)", html)
+        self.assertNotIn("hiddenMirrors", html)
+        self.assertEqual(html.count("capital_input.js"), 1)
+        self.assertIn("identityRequestNumber", html)
+        self.assertIn("listRequestNumber", html)
+
     def test_walk_in_lists_searches_and_reuses_registered_customer(self):
         customer = Customer.objects.create(
-            first_name="ADA", last_name="YILMAZ", nationality="DEU",
+            first_name="ADA", last_name="YILMAZ", nationality="DEU", turkish_identity_number="11111111111",
             document_number="WALKIN-PASS-42", document_type="Pasaport",
             title="Bay", birth_date=date(1990, 1, 1),
             marital_status="Bekar", gender="Erkek",
@@ -6432,6 +6473,13 @@ class ReservationWorkflowTests(TestCase):
         page = self.client.get(walkin_url)
         self.assertContains(page, 'data-walkin-customer-picker')
         self.assertContains(page, 'data-walkin-customer-search')
+
+        identity = self.client.get(
+            reverse("customer_identity_lookup"), {"tc": "11111111111"},
+        )
+        self.assertTrue(identity.json()["found"])
+        self.assertEqual(identity.json()["customer_id"], customer.pk)
+        self.assertEqual(identity.json()["values"]["first_name"], "ADA")
 
         listed = self.client.get(reverse("customer_identity_lookup"), {"list": "1"})
         self.assertEqual(listed.status_code, 200)

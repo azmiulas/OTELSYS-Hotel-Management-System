@@ -14,6 +14,7 @@
   </style>
   <link rel="stylesheet" href="{% static 'hotel/walk_in_modular.css' %}?v=20261218-1">
 <script src="{% static 'hotel/country_search_select.js' %}?v=20261221-turkiye-fix" defer></script>
+<script src="{% static 'hotel/capital_input.js' %}?v=walkin-integrated-20261222" defer></script>
 </head>
 <body class="walkin-view">
 <main class="walkin-desktop">
@@ -122,166 +123,185 @@
 
 </main>
 <script src="{% static 'hotel/unified_date_picker.js' %}?v=walkin-guest-form-active-20261217" defer></script>
-<script src="{% static 'hotel/capital_input.js' %}?v=walkin-capital-1" defer></script>
+
+<script>document.querySelectorAll("[data-walkin-close]").forEach(button=>button.addEventListener("click",()=>window.parent.postMessage({type:"otelsys-walkin-close"},"*")));</script>
+
 <script>
 (() => {
+  "use strict";
   const form = document.getElementById("walkin-form");
   if (!form) return;
-  const walkinName = form.querySelector('[name="guest_first_name"]');
-  // Select the default label whenever keyboard/mobile-next navigation reaches it.
-  walkinName?.addEventListener("focus", () => {
-    if (walkinName.value.trim().toUpperCase() === "WALKIN") {
-      requestAnimationFrame(() => walkinName.select());
+  const picker=form.querySelector("[data-walkin-customer-picker]");
+  const search=picker?.querySelector("[data-walkin-customer-search]");
+  const results=picker?.querySelector("[data-walkin-customer-results]");
+  const count=picker?.querySelector("[data-walkin-customer-count]");
+  const customerId=form.querySelector("#walkin-customer-id");
+  const lookupUrl="{% url 'customer_identity_lookup' %}";
+  const reservationFirstName=form.querySelector('[name="guest_first_name"]');
+  const reservationLastName=form.querySelector('[name="guest_last_name"]');
+  const nationalityField=form.querySelector('[name="guest-nationality"]');
+  const tcField=form.querySelector('[name="guest-turkish_identity_number"]');
+  const documentField=form.querySelector('[name="guest-document_number"]');
+  const documentTypeField=form.querySelector('[name="guest-document_type"]');
+  const guestFieldNames=["nationality","turkish_identity_number","document_number","document_type","title","last_name","first_name","birth_date","marital_status","gender","residence_address","birthplace","registry_province","registry_district"];
+  let lookupTimer=null, lookupKey="", identityRequestNumber=0, listRequestNumber=0, listTimer=null, selectedCustomerId="", applyingCustomer=false, profileApplied=false;
+  const fieldFor=name=>form.querySelector('[name="guest-'+name+'"]');
+  const normalize=value=>String(value||"").replace(/\s+/g,"").trim();
+  const visibleFields=()=>[...form.querySelectorAll("input:not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']):not([type='checkbox']):not([type='radio']):not([type='file']),select,textarea")].filter(field=>!field.disabled&&!field.readOnly&&field.tabIndex>=0&&!field.closest("[hidden],[inert],[aria-hidden='true']")&&field.getClientRects().length>0&&getComputedStyle(field).visibility!=="hidden");
+
+  function setFieldValue(field,value){
+    if(!field||field.type==="file")return;
+    const next=value==null?"":String(value);
+    if(field.type==="checkbox")field.checked=["1","true","on","yes"].includes(next.toLowerCase());
+    else field.value=next;
+    field.dispatchEvent(new Event("input",{bubbles:true}));
+    field.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+  function applyIdentityMode(){
+    const country=String(nationalityField?.value||"").trim().toUpperCase();
+    const turkey=["TR","TUR","TC","TÜRKİYE","TURKIYE","TURKEY"].includes(country);
+    if(documentTypeField)documentTypeField.value=turkey?"Nüfus Hüviyet Cüzdanı":"Pasaport";
+    form.querySelectorAll(".walkin-guest-fields input,.walkin-guest-fields select,.walkin-guest-fields textarea").forEach(field=>{field.disabled=false;field.readOnly=false;field.removeAttribute("aria-disabled");});
+  }
+  function updateCustomerSelection(id){
+    selectedCustomerId=id?String(id):"";
+    if(customerId)customerId.value=selectedCustomerId;
+    results?.querySelectorAll("[data-walkin-customer]").forEach(button=>{const active=button.dataset.customerId===selectedCustomerId;button.classList.toggle("is-selected",active);button.setAttribute("aria-selected",active?"true":"false");});
+  }
+  function showIdentityMessage(message){
+    let status=form.querySelector("[data-walkin-identity-status]");
+    if(!status){status=document.createElement("div");status.dataset.walkinIdentityStatus="";status.setAttribute("role","status");status.className="walkin-identity-status";form.querySelector(".walkin-guest-heading")?.insertAdjacentElement("afterend",status);}
+    if(status)status.textContent=message;
+  }
+  function applyGuestValues(values,id){
+    applyingCustomer=true;
+    values=values||{};
+    const first=values.first_name||"",last=values.last_name||"";
+    if(Object.prototype.hasOwnProperty.call(values,"nationality")){setFieldValue(nationalityField,values.nationality);applyIdentityMode();}
+    for(const name of guestFieldNames){if(name!=="nationality"&&Object.prototype.hasOwnProperty.call(values,name))setFieldValue(fieldFor(name),values[name]);}
+    if(reservationFirstName)setFieldValue(reservationFirstName,first);
+    if(reservationLastName)setFieldValue(reservationLastName,last);
+    updateCustomerSelection(id);
+    applyingCustomer=false;
+  }
+  function renderCustomers(items){
+    if(!results||!count)return;
+    results.replaceChildren();count.textContent=items.length+" kayıt";
+    if(!items.length){const empty=document.createElement("div");empty.className="walkin-registered-empty";empty.textContent="Eşleşen kayıtlı misafir bulunamadı.";results.append(empty);return;}
+    for(const customer of items){
+      const button=document.createElement("button");button.type="button";button.className="walkin-registered-customer";button.dataset.walkinCustomer="";button.dataset.customerId=String(customer.customer_id);button.setAttribute("role","option");button.setAttribute("aria-selected",String(String(customer.customer_id)===selectedCustomerId));
+      if(String(customer.customer_id)===selectedCustomerId)button.classList.add("is-selected");
+      const name=document.createElement("strong");name.textContent=customer.name||"İsimsiz misafir";
+      const detail=document.createElement("span");detail.textContent=customer.summary||"Ek kimlik bilgisi yok";
+      button.append(name,detail);button.addEventListener("click",()=>{applyGuestValues(customer.values||{},customer.customer_id);search?.blur();});results.append(button);
     }
-  });
-  const selector = 'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea';
-  const visible = el => !el.disabled && !el.readOnly && el.tabIndex >= 0 &&
-    !el.closest("[hidden], [inert], [aria-hidden='true']") &&
-    el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
-  const fields = () => [...form.querySelectorAll(selector)].filter(visible);
-  form.addEventListener("keydown", event => {
-    if (event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
-    const current = event.target;
-    if (!(current instanceof HTMLElement) || current.tagName === "TEXTAREA" || current.isContentEditable) return;
-    const list = fields(), index = list.indexOf(current);
-    if (index < 0) return;
-    event.preventDefault();
-    const next = list[index + 1];
-    if (next) { next.focus(); if (next.select && next.tagName === "INPUT" && !["date","time","number"].includes(next.type)) next.select(); }
-  });
+  }
+  async function loadCustomers(query=""){
+    if(!picker)return;const current=++listRequestNumber;const params=new URLSearchParams();
+    if(query)params.set("search",query);else params.set("list","1");
+    try{const response=await fetch(lookupUrl+"?"+params.toString(),{credentials:"same-origin",headers:{"X-Requested-With":"XMLHttpRequest"}});
+      if(!response.ok)throw new Error("Kayıtlı misafirler alınamadı.");
+      const payload=await response.json();if(current!==listRequestNumber)return;renderCustomers(payload.results||[]);
+    }catch(error){if(current!==listRequestNumber)return;results?.replaceChildren();if(results){const empty=document.createElement("div");empty.className="walkin-registered-empty";empty.textContent=error.message;results.append(empty);}if(count)count.textContent="—";}
+  }
+  async function lookupExistingCustomer(){
+    const tc=normalize(tcField?.value),doc=normalize(documentField?.value),country=String(nationalityField?.value||"").trim().toUpperCase();
+    const tcReady=/^\d{11}$/.test(tc),docReady=doc.length>=3;if(!tcReady&&!docReady)return;
+    const key=tcReady?"TC|"+tc:"DOC|"+doc.toLocaleUpperCase("tr-TR");if(key===lookupKey)return;lookupKey=key;
+    const request=++identityRequestNumber,params=new URLSearchParams();
+    if(tcReady)params.set("tc",tc);else{params.set("document_number",doc);if(documentTypeField?.value)params.set("document_type",documentTypeField.value);if(country)params.set("nationality",country);}
+    try{
+      const response=await fetch(lookupUrl+"?"+params.toString(),{credentials:"same-origin",headers:{"X-Requested-With":"XMLHttpRequest"}});
+      if(!response.ok)throw new Error("Kimlik sorgusu başarısız oldu.");
+      const result=await response.json();
+      if(request!==identityRequestNumber||normalize(tcField?.value)!==tc||normalize(documentField?.value)!==doc||String(nationalityField?.value||"").trim().toUpperCase()!==country)return;
+      if(!result.found){updateCustomerSelection("");showIdentityMessage("Kayıtlı misafir bulunamadı.");return;}
+      applyGuestValues(result.values||{},result.customer_id||"");showIdentityMessage("Kayıtlı misafir bilgileri getirildi.");
+    }catch(error){lookupKey="";showIdentityMessage(error.message||"Kimlik sorgusu yapılamadı.");console.error("Walk-in misafir kimlik araması başarısız",error);}
+  }
+  function scheduleIdentityLookup(sourceField){
+    if(applyingCustomer)return;
+    clearTimeout(lookupTimer);
+    identityRequestNumber++;
+    updateCustomerSelection("");
+    lookupKey="";
+    if(profileApplied){
+      // Clear only an automatically applied old profile. Keep the WALKIN
+      // default and any manually entered details on a new, unmatched guest.
+      for(const name of guestFieldNames){
+        if(name==="nationality"||fieldFor(name)===sourceField)continue;
+        const field=fieldFor(name);
+        if(field)field.value="";
+      }
+      if(sourceField!==tcField&&tcField)tcField.value="";
+      if(sourceField!==documentField&&documentField)documentField.value="";
+      if(reservationFirstName)reservationFirstName.value="";
+      if(reservationLastName)reservationLastName.value="";
+      profileApplied=false;
+    }
+    lookupTimer=setTimeout(lookupExistingCustomer,350);
+  }
+  tcField?.addEventListener("input",()=>scheduleIdentityLookup(tcField));
+  documentField?.addEventListener("input",()=>scheduleIdentityLookup(documentField));
+  nationalityField?.addEventListener("change",()=>{if(applyingCustomer)return;lookupKey="";applyIdentityMode();identityRequestNumber++;updateCustomerSelection("");clearTimeout(lookupTimer);lookupTimer=setTimeout(lookupExistingCustomer,350);});
+  search?.addEventListener("input",()=>{clearTimeout(listTimer);listTimer=setTimeout(()=>loadCustomers(search.value.trim()),180);});
+  form.querySelectorAll("input,select,textarea").forEach(field=>{if(!field.disabled&&field.type!=="hidden"&&!field.readOnly)field.setAttribute("enterkeyhint","next");});
+  form.addEventListener("keydown",event=>{
+    const current=event.target;if(!(current instanceof HTMLElement)||!current.matches("input,select,textarea")||current.disabled||current.readOnly)return;
+    if(current.tagName==="TEXTAREA"&&event.key==="Enter"&&!event.ctrlKey&&!event.metaKey)return;
+    if(event.key!=="Tab"&&event.key!=="Enter")return;
+    if(event.key==="Enter"&&["button","submit","reset","checkbox","radio","file"].includes(current.type))return;
+    const fields=visibleFields(),index=fields.indexOf(current);if(index<0)return;
+    const nextIndex=event.key==="Tab"&&event.shiftKey?index-1:index+1;if(nextIndex<0||nextIndex>=fields.length)return;
+    event.preventDefault();fields[nextIndex].focus();
+    if(fields[nextIndex] instanceof HTMLInputElement&&/^(text|search|tel|number)$/i.test(fields[nextIndex].type))fields[nextIndex].select();
+  },true);
+  for(const name of ["first_name","last_name"])fieldFor(name)?.addEventListener("input",()=>{if(!applyingCustomer&&selectedCustomerId)updateCustomerSelection("");});
+  for(const field of [reservationFirstName,reservationLastName])field?.addEventListener("input",()=>{if(!applyingCustomer&&selectedCustomerId)updateCustomerSelection("");});
+  applyIdentityMode();if(picker)loadCustomers();
+
+  const walkinName=reservationFirstName;
+  const focusWalkinName=()=>{if(walkinName?.value.trim().toUpperCase()==="WALKIN"){walkinName.focus({preventScroll:true});walkinName.select();}};
+  walkinName?.addEventListener("focus",()=>{if(walkinName.value.trim().toUpperCase()==="WALKIN")requestAnimationFrame(()=>walkinName.select());});
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusWalkinName,{once:true});else requestAnimationFrame(focusWalkinName);
+  window.addEventListener("focus",()=>requestAnimationFrame(focusWalkinName));
+  window.addEventListener("pageshow",()=>requestAnimationFrame(focusWalkinName));
 })();
 </script>
-<script src="{% static 'hotel/capital_input.js' %}?v=walkin-uppercase-20261221" defer></script>
-<script>document.querySelector("[data-walkin-close]")?.addEventListener("click",()=>window.parent.postMessage({type:"otelsys-walkin-close"},"*"));</script>
+
+<style>
+.walkin-identity-status{margin:5px 0 8px;padding:6px 9px;border-radius:6px;background:#eef5fc;color:#315b83;font-size:11px;font-weight:600}
+.walkin-registered-customers{margin:8px 12px 10px;padding:9px 11px;border:1px solid #a9bfd3;border-radius:7px;background:#f7fbff;color:#20364b}
+.walkin-registered-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;font-size:12px}
+.walkin-registered-heading span{color:#61778d;font-weight:600}
+.walkin-registered-customers>input{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #b8c8d8;border-radius:5px;background:#fff;font:12px Tahoma,Arial,sans-serif}
+.walkin-registered-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:5px;margin-top:7px;max-height:116px;overflow:auto}
+.walkin-registered-customer{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:6px 8px;border:1px solid #d2deea;border-radius:5px;background:#fff;color:#20364b;text-align:left;cursor:pointer}
+.walkin-registered-customer strong,.walkin-registered-customer span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.walkin-registered-customer span{color:#687d91}
+.walkin-registered-customer:hover,.walkin-registered-customer.is-selected{border-color:#4b83b8;background:#eaf3fc}
+.walkin-registered-empty{padding:8px;color:#687d91;font-size:11px}
+</style>
 
 <script>
 (() => {
-  const form = document.getElementById("walkin-form");
-  if (!form) return;
-  const nationalityField = form.querySelector('[name="guest-nationality"]');
-  const tcField = form.querySelector('[name="guest-turkish_identity_number"]');
-  const documentField = form.querySelector('[name="guest-document_number"]');
-  const documentTypeField = form.querySelector('[name="guest-document_type"]');
-  const customerId = form.querySelector("#walkin-customer-id");
-  const lookupUrl = "{% url 'customer_identity_lookup' %}";
-  // Walk-in guest details are optional. Keep every field editable and in the
-  // normal Tab/Next sequence; nationality only selects the default document type.
-  function applyIdentityMode() {
-    if (!nationalityField) return;
-    const country = String(nationalityField.value || "").toUpperCase();
-    const isTurkey = country === "TC" || country === "TUR" || country === "TR";
-    if (documentTypeField) {
-      documentTypeField.value = isTurkey ? "Nüfus Hüviyet Cüzdanı" : "Pasaport";
-    }
-    form.querySelectorAll(".walkin-guest-fields input, .walkin-guest-fields select, .walkin-guest-fields textarea")
-      .forEach(field => {
-        field.disabled = false;
-        field.readOnly = false;
-        field.removeAttribute("aria-disabled");
-      });
-  }
-
-  let lookupTimer = null;
-  let lookupKey = "";
-  async function lookupExistingCustomer() {
-    const tc = (tcField?.value || "").trim();
-    const documentNumber = (documentField?.value || "").trim();
-    const country = String(nationalityField?.value || "").toUpperCase();
-    const isTurkey = country === "TC" || country === "TUR" || country === "TR";
-    const isTcReady = tc.length === 11 && /^[0-9]{11}$/.test(tc);
-    const isDocumentReady = documentNumber.length >= 3;
-    if (!isTcReady && !isDocumentReady) return;
-    const key = isTcReady ? "TC|" + tc : "DOC|" + documentNumber.toLocaleUpperCase();
-    if (key === lookupKey) return;
-    lookupKey = key;
-    const params = new URLSearchParams();
-    if (isTcReady) params.set("tc", tc);
-    else {
-      params.set("document_number", documentNumber);
-      params.set("document_type", documentTypeField?.value || (isTurkey ? "Nüfus Hüviyet Cüzdanı" : "Pasaport"));
-      if (country && !isTurkey) params.set("nationality", country);
-    }
-    try {
-      const response = await fetch(lookupUrl + "?" + params.toString(), {
-        credentials: "same-origin",
-        headers: {"X-Requested-With": "XMLHttpRequest"}
-      });
-      if (!response.ok) return;
-      const result = await response.json();
-      if ((tcField?.value || "").trim() !== tc ||
-          (documentField?.value || "").trim() !== documentNumber ||
-          String(nationalityField?.value || "").toUpperCase() !== country) return;
-      if (!result.found) {
-        if (customerId) customerId.value = "";
-        return;
-      }
-      if (customerId) customerId.value = result.customer_id ? String(result.customer_id) : "";
-      for (const [name, value] of Object.entries(result.values || {})) {
-        const field = form.querySelector('[name="guest-' + name + '"]');
-        if (!field || name === "id" || field.type === "file") continue;
-        if (field.type === "checkbox") field.checked = Boolean(value);
-        else setFieldValue(field, value);
-        const mirror = hiddenMirrors.get(field);
-        if (mirror) mirror.value = field.type === "checkbox" ? (field.checked ? "on" : "") : field.value;
-        field.dispatchEvent(new Event("change", {bubbles: true}));
-      }
-      applyIdentityMode();
-    } catch (error) {
-      console.error("Walk-in misafir kimlik araması başarısız", error);
-    }
-  }
-  nationalityField?.addEventListener("change", () => {
-    lookupKey = "";
-    if (customerId) customerId.value = "";
-    applyIdentityMode();
-    lookupExistingCustomer();
-  });
-  for (const field of [tcField, documentField]) {
-    field?.addEventListener("input", () => {
-      if (customerId) customerId.value = "";
-      clearTimeout(lookupTimer);
-      lookupTimer = setTimeout(lookupExistingCustomer, 350);
-    });
-    field?.addEventListener("change", lookupExistingCustomer);
-  }
-  applyIdentityMode();
-
-  // Same visual-order keyboard navigation as customer_entry.js.
-  function getNextFieldOrder() {
-    return Array.from(form.querySelectorAll("input, select, textarea"))
-      .filter(field => {
-        if (field.disabled || field.readOnly || field.type === "hidden") return false;
-        if (["button", "submit", "reset", "file", "checkbox", "radio"].includes(field.type)) return false;
-        if (field.closest("[hidden], [aria-hidden='true']")) return false;
-        return field.getClientRects().length > 0;
-      })
-      .sort((a, b) => {
-        const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
-        if (Math.abs(ar.top - br.top) > 6) return ar.top - br.top;
-        return ar.left - br.left;
-      });
-  }
-  form.querySelectorAll("input, select, textarea").forEach(field => {
-    if (!field.disabled && field.type !== "hidden" && !field.readOnly) field.setAttribute("enterkeyhint", "next");
-  });
-  form.addEventListener("keydown", event => {
-    const current = event.target;
-    if (!(current instanceof HTMLElement) || !current.matches("input, select, textarea") || current.disabled || current.readOnly) return;
-    if (current.tagName === "TEXTAREA" && event.key === "Enter" && !event.ctrlKey && !event.metaKey) return;
-    if (event.key !== "Tab" && event.key !== "Enter") return;
-    if (event.key === "Enter" && ["button", "submit", "reset", "checkbox", "radio", "file"].includes(current.type)) return;
-    const fields = getNextFieldOrder();
-    const index = fields.indexOf(current);
-    if (index < 0) return;
-    const direction = event.key === "Tab" && event.shiftKey ? -1 : 1;
-    const next = fields[index + direction];
-    if (!next) return;
-    event.preventDefault();
-    next.focus();
-    if (typeof next.select === "function" && next.tagName === "INPUT" && ["text", "search", "tel", "number"].includes(next.type)) next.select();
-  }, true);
+  const form=document.getElementById("walkin-form"),panel=form?.querySelector("[data-walkin-counts]");
+  if(!panel)return;
+  const inputs=[...panel.querySelectorAll("[data-person-count]")],total=panel.querySelector("[data-total-person-count]");
+  const sync=()=>{let sum=0;inputs.forEach(input=>{const min=Number(input.min||0),max=Number(input.max||50);let value=Number.parseInt(input.value,10);if(!Number.isFinite(value))value=min;value=Math.max(min,Math.min(max,value));input.value=String(value);sum+=value;});const guestCount=form.querySelector('[name="guest_count"]');if(guestCount)guestCount.value=String(sum);if(total)total.textContent="Toplam kişi: "+sum;};
+  inputs.forEach(input=>{input.setAttribute("inputmode","numeric");const stepper=document.createElement("span");stepper.className="walkin-count-stepper";const down=document.createElement("button"),up=document.createElement("button");down.type=up.type="button";down.textContent="−";up.textContent="+";down.setAttribute("aria-label","Kişi sayısını azalt");up.setAttribute("aria-label","Kişi sayısını artır");input.insertAdjacentElement("afterend",stepper);stepper.append(down,up);const change=delta=>{input.value=String(Math.max(Number(input.min||0),Math.min(Number(input.max||50),Number(input.value||0)+delta)));input.dispatchEvent(new Event("change",{bubbles:true}));};down.addEventListener("click",()=>change(-1));up.addEventListener("click",()=>change(1));input.addEventListener("change",sync);input.addEventListener("blur",sync);});
+  form.addEventListener("submit",sync);sync();
 })();
-</script>>>
+</script>
+<style>
+.walkin-counts label{position:relative;display:flex;flex-direction:column;gap:6px}
+.walkin-counts input[type=number]{width:100%;box-sizing:border-box;padding-right:66px}
+.walkin-count-stepper{position:absolute;right:7px;bottom:7px;display:flex;gap:3px}
+.walkin-count-stepper button{width:27px;height:27px;border:1px solid #cbd5e1;border-radius:7px;background:#eef5fc;color:#254a70;font-size:19px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
+.walkin-counts output{grid-column:1/-1;font-weight:700;color:#315b83;padding:4px 2px}
+.walkin-identity-status{margin:5px 0 8px;padding:6px 9px;border-radius:6px;background:#eef5fc;color:#315b83;font-size:11px;font-weight:600}
+</style>
+
 <script>
 (() => {
   const form = document.getElementById("walkin-form");
@@ -311,248 +331,5 @@
 })();
 </script>
 
-<script>
-(() => {
-  const form = document.getElementById("walkin-form");
-  const panel = form?.querySelector("[data-walkin-counts]");
-  if (!panel) return;
-  const inputs = [...panel.querySelectorAll("[data-person-count]")];
-  const total = panel.querySelector("[data-total-person-count]");
-  const adult = panel.querySelector('[name="adult_count"]');
-  const sync = () => {
-    let sum = 0;
-    inputs.forEach(input => {
-      const min = Number(input.min || 0);
-      const max = Number(input.max || 50);
-      let value = Number.parseInt(input.value, 10);
-      if (!Number.isFinite(value)) value = min;
-      value = Math.max(min, Math.min(max, value));
-      input.value = String(value);
-      sum += value;
-    });
-    const guestCount = form.querySelector('[name="guest_count"]');
-    if (guestCount) guestCount.value = String(sum);
-    if (total) total.textContent = "Toplam kişi: " + sum;
-  };
-  inputs.forEach((input, index) => {
-    input.setAttribute("inputmode", "numeric");
-    const stepper = document.createElement("span");
-    stepper.className = "walkin-count-stepper";
-    const down = document.createElement("button");
-    down.type = "button"; down.textContent = "−";
-    down.setAttribute("aria-label", input.closest("label")?.textContent.trim() + " azalt");
-    const up = document.createElement("button");
-    up.type = "button"; up.textContent = "+";
-    up.setAttribute("aria-label", input.closest("label")?.textContent.trim() + " artır");
-    input.insertAdjacentElement("afterend", stepper);
-    stepper.append(down, up);
-    const change = delta => {
-      const min = Number(input.min || 0), max = Number(input.max || 50);
-      input.value = String(Math.max(min, Math.min(max, Number(input.value || min) + delta)));
-      input.dispatchEvent(new Event("change", {bubbles:true}));
-    };
-    down.addEventListener("click", () => change(-1));
-    up.addEventListener("click", () => change(1));
-    input.addEventListener("change", sync);
-    input.addEventListener("blur", sync);
-  });
-  form.addEventListener("submit", sync);
-  sync();
-})();
-</script>
-<style>
-.walkin-counts label{position:relative;display:flex;flex-direction:column;gap:6px}
-.walkin-counts input[type=number]{width:100%;box-sizing:border-box;padding-right:66px}
-.walkin-count-stepper{position:absolute;right:7px;bottom:7px;display:flex;gap:3px}
-.walkin-count-stepper button{width:27px;height:27px;border:1px solid #cbd5e1;border-radius:7px;background:#eef5fc;color:#254a70;font-size:19px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation}
-.walkin-counts output{grid-column:1/-1;font-weight:700;color:#315b83;padding:4px 2px}
-</style>
-
-<script>
-(() => {
-  "use strict";
-  const form = document.getElementById("walkin-form");
-  if (!form) return;
-  const isUsable = el => {
-    if (!el || el.disabled || el.readOnly || el.type === "hidden" || el.tabIndex < 0) return false;
-    if (el.closest("[hidden], [inert], [aria-hidden='true']")) return false;
-    const style = window.getComputedStyle(el);
-    return style.display !== "none" && style.visibility !== "hidden" && el.getClientRects().length > 0;
-  };
-  const fields = () => [...form.querySelectorAll("input:not([type='hidden']), select, textarea")]
-    .filter(isUsable);
-  const moveNext = current => {
-    const list = fields();
-    const index = list.indexOf(current);
-    if (index < 0 || index + 1 >= list.length) return false;
-    list[index + 1].focus();
-    if (list[index + 1] instanceof HTMLInputElement && /^(text|search|tel|url)$/i.test(list[index + 1].type)) {
-      list[index + 1].select?.();
-    }
-    return true;
-  };
-  form.addEventListener("keydown", event => {
-    const current = event.target;
-    if (!(current instanceof HTMLElement) || !isUsable(current)) return;
-    if (event.key === "Tab") {
-      const list = fields();
-      const index = list.indexOf(current);
-      const nextIndex = event.shiftKey ? index - 1 : index + 1;
-      if (index >= 0 && nextIndex >= 0 && nextIndex < list.length) {
-        event.preventDefault();
-        list[nextIndex].focus();
-      }
-      return;
-    }
-    // Mobile keyboards label this action "Next". Enter advances through the same
-    // enabled, visible field order; multiline notes keep their normal newline.
-    if (event.key === "Enter" && !(current instanceof HTMLTextAreaElement) &&
-        !(current instanceof HTMLButtonElement) && current.tagName !== "SELECT") {
-      if (moveNext(current)) event.preventDefault();
-    }
-  });
-})();
-</script>
-
-<script>
-(() => {
-  "use strict";
-  const form = document.getElementById("walkin-form");
-  const picker = document.querySelector("[data-walkin-customer-picker]");
-  if (!form || !picker) return;
-  const search = picker.querySelector("[data-walkin-customer-search]");
-  const results = picker.querySelector("[data-walkin-customer-results]");
-  const count = picker.querySelector("[data-walkin-customer-count]");
-  const customerId = form.querySelector("#walkin-customer-id");
-  const lookupUrl = "{% url 'customer_identity_lookup' %}";
-  let timer = null;
-  let requestNumber = 0;
-
-  function setGuestField(name, value) {
-    const field = form.querySelector('[name="guest-' + name + '"]');
-    if (!field || field.type === "file") return;
-    field.value = value == null ? "" : String(value);
-    field.dispatchEvent(new Event("change", {bubbles: true}));
-  }
-
-  function chooseCustomer(customer) {
-    const values = customer.values || {};
-    const firstName = values.first_name || "";
-    const lastName = values.last_name || "";
-    // Set nationality first so the identity-mode handler can prepare the
-    // document controls; then restore the selected customer's exact values.
-    setGuestField("nationality", values.nationality || "");
-    for (const name of [
-      "turkish_identity_number", "document_number", "document_type", "title",
-      "last_name", "first_name", "birth_date", "marital_status", "gender",
-      "residence_address", "birthplace", "registry_province", "registry_district"
-    ]) setGuestField(name, values[name] || "");
-    const reservationFirstName = form.querySelector('[name="guest_first_name"]');
-    const reservationLastName = form.querySelector('[name="guest_last_name"]');
-    if (reservationFirstName) reservationFirstName.value = firstName;
-    if (reservationLastName) reservationLastName.value = lastName;
-    if (customerId) customerId.value = String(customer.customer_id || "");
-    results.querySelectorAll("[data-walkin-customer]").forEach(button => {
-      button.classList.toggle("is-selected", button.dataset.customerId === String(customer.customer_id));
-      button.setAttribute("aria-selected", button.dataset.customerId === String(customer.customer_id) ? "true" : "false");
-    });
-  }
-
-  function render(items) {
-    results.replaceChildren();
-    count.textContent = items.length + " kayıt";
-    if (!items.length) {
-      const empty = document.createElement("div");
-      empty.className = "walkin-registered-empty";
-      empty.textContent = "Eşleşen kayıtlı misafir bulunamadı.";
-      results.append(empty);
-      return;
-    }
-    items.forEach(customer => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "walkin-registered-customer";
-      button.dataset.walkinCustomer = "";
-      button.dataset.customerId = String(customer.customer_id);
-      button.setAttribute("role", "option");
-      button.setAttribute("aria-selected", "false");
-      const name = document.createElement("strong");
-      name.textContent = customer.name || "İsimsiz misafir";
-      const detail = document.createElement("span");
-      detail.textContent = customer.summary || "Ek kimlik bilgisi yok";
-      button.append(name, detail);
-      button.addEventListener("click", () => chooseCustomer(customer));
-      results.append(button);
-    });
-  }
-
-  async function loadCustomers(query = "") {
-    const currentRequest = ++requestNumber;
-    const params = new URLSearchParams();
-    if (query) params.set("search", query);
-    else params.set("list", "1");
-    try {
-      const response = await fetch(lookupUrl + "?" + params.toString(), {
-        credentials: "same-origin",
-        headers: {"X-Requested-With": "XMLHttpRequest"}
-      });
-      if (!response.ok) throw new Error("Kayıtlı misafirler alınamadı.");
-      const payload = await response.json();
-      if (currentRequest !== requestNumber) return;
-      render(payload.results || []);
-    } catch (error) {
-      if (currentRequest !== requestNumber) return;
-      results.replaceChildren();
-      const empty = document.createElement("div");
-      empty.className = "walkin-registered-empty";
-      empty.textContent = error.message;
-      results.append(empty);
-      count.textContent = "—";
-    }
-  }
-
-  search?.addEventListener("input", () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => loadCustomers(search.value.trim()), 180);
-  });
-  loadCustomers();
-})();
-</script>
-<style>
-.walkin-registered-customers{margin:8px 12px 10px;padding:9px 11px;border:1px solid #a9bfd3;border-radius:7px;background:#f7fbff;color:#20364b}
-.walkin-registered-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;font-size:12px}
-.walkin-registered-heading span{color:#61778d;font-weight:600}
-.walkin-registered-customers>input{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #b8c8d8;border-radius:5px;background:#fff;font:12px Tahoma,Arial,sans-serif}
-.walkin-registered-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:5px;margin-top:7px;max-height:116px;overflow:auto}
-.walkin-registered-customer{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:6px 8px;border:1px solid #d2deea;border-radius:5px;background:#fff;color:#20364b;text-align:left;cursor:pointer}
-.walkin-registered-customer strong,.walkin-registered-customer span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
-.walkin-registered-customer span{color:#687d91}
-.walkin-registered-customer:hover,.walkin-registered-customer.is-selected{border-color:#4b83b8;background:#eaf3fc}
-.walkin-registered-empty{padding:8px;color:#687d91;font-size:11px}
-</style>
 </body>
 </html>
-
-<script>
-(() => {
-  "use strict";
-  const focusWalkinName = () => {
-    const form = document.getElementById("walkin-form");
-    const field = form?.querySelector('[name="guest_first_name"]');
-    if (!field || field.disabled || field.readOnly) return;
-    if (field.value.trim().toUpperCase() === "WALKIN") {
-      field.focus({ preventScroll: true });
-      field.select();
-    }
-  };
-  // The Walk-in iframe can finish loading before its parent modal is shown.
-  // Focus again when the iframe receives focus as the modal opens.
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", focusWalkinName, { once: true });
-  } else {
-    requestAnimationFrame(focusWalkinName);
-  }
-  window.addEventListener("focus", () => requestAnimationFrame(focusWalkinName));
-  window.addEventListener("pageshow", () => requestAnimationFrame(focusWalkinName));
-})();
-</script>
