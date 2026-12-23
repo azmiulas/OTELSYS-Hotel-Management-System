@@ -22,6 +22,7 @@ urlpatterns = [
     path("reservation-room-plans/<int:room_plan_id>/posting-transfer/", views.transfer_folio_postings, name="transfer_folio_postings"),
     path("reservations/<int:pk>/", views.reservation_detail, name="reservation_detail"),
     path("reservations/<int:pk>/screen/", views.reservation_screen, name="reservation_screen"),
+    path("folios/search/", views.folio_search, name="folio_search"),
     path("reservations/<int:pk>/folio/", views.room_folio, name="room_folio"),
     path("reservation-room-plans/<int:room_plan_id>/folio/", views.room_folio, name="room_plan_folio"),
     path("reservations/<int:pk>/master-folio/", views.master_folio, name="master_folio"),
