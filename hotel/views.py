@@ -3437,6 +3437,8 @@ def cash_dashboard(request):
     # Kasa fişlerindeki hesap kodları, ilgili sütuna güvenle eşlenebilir.
     voucher_columns = {"111": "cash", "113": "card", "122": "city_ledger"}
     for voucher in vouchers:
+        if voucher.currency not in status_totals:
+            continue
         if voucher.operation_type == CashVoucher.OperationType.EXCHANGE_BUY:
             status_totals[voucher.currency]["cash"] += voucher.amount
             continue
@@ -3444,9 +3446,8 @@ def cash_dashboard(request):
             status_totals[voucher.currency]["cash"] -= voucher.amount
             continue
         column = voucher_columns.get(voucher.account_name, "cash")
-        if voucher.currency in status_totals:
-            sign = Decimal("1") if voucher.direction == CashVoucher.Direction.IN else Decimal("-1")
-            status_totals[voucher.currency][column] += voucher.amount * sign
+        sign = Decimal("1") if voucher.direction == CashVoucher.Direction.IN else Decimal("-1")
+        status_totals[voucher.currency][column] += voucher.amount * sign
     cash_status_rows = [
         {"code": code, **status_totals[code]}
         for code in ("TRY", "EUR", "USD", "GBP")
@@ -3482,6 +3483,7 @@ def cash_dashboard(request):
             "users": form.fields["user"].queryset,
             "payments": payments,
             "cash_vouchers": vouchers,
+            "exchange_vouchers": exchange_vouchers,
             "voucher_form": CashVoucherForm(initial={"business_date": selected_date or business_day.date, "exchange_rate": 1}),
             "voucher_in_try": voucher_in_try,
             "voucher_out_try": voucher_out_try,
