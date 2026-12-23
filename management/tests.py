@@ -79,19 +79,25 @@ class HotelSelectionMiddlewareTests(SimpleTestCase):
         "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
         "management": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
     })
-    def test_registered_hotel_user_without_selection_is_sent_to_selector(self):
+    def test_hotel_account_without_selection_is_sent_to_selector(self):
+        request = RequestFactory().get("/")
+        request.session = {"hotel_account_requires_selection": True}
+        request.user = SimpleNamespace(is_authenticated=True, is_superuser=False, pk=42)
+        response = HotelDatabaseMiddleware(lambda _request: "legacy")(request)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/hotels/")
+
+    @override_settings(DATABASES={
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+    })
+    def test_legacy_account_without_selection_never_queries_management_database(self):
         request = RequestFactory().get("/")
         request.session = {}
         request.user = SimpleNamespace(is_authenticated=True, is_superuser=False, pk=42)
-        query = SimpleNamespace(
-            using=lambda alias: SimpleNamespace(
-                filter=lambda **kwargs: SimpleNamespace(exists=lambda: True)
-            )
-        )
-        with patch("management.middleware.HotelUserAccess.objects", query):
+        with patch("management.middleware.Hotel.objects") as hotel_manager:
             response = HotelDatabaseMiddleware(lambda _request: "legacy")(request)
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], "/hotels/")
+        self.assertEqual(response, "legacy")
+        hotel_manager.using.assert_not_called()
 
     @override_settings(DATABASES={
         "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
