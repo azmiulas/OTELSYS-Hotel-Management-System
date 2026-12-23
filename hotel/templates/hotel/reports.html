@@ -191,18 +191,18 @@
             <table class="aston-adr-table">
               <thead>
                 <tr><th class="adr-date-head" rowspan="2">Tarih</th>
-                  {% for room_type in adr_room_types %}{% if not adr_room_type or room_type in adr_room_type %}
-                    <th colspan="3">{{ room_type }}</th>
-                  {% endif %}{% endfor %}
+                  {% for room_number in adr_room_numbers %}
+                    <th colspan="3">Oda {{ room_number }}</th>
+                  {% endfor %}
                 </tr>
-                <tr>{% for room_type in adr_room_types %}{% if not adr_room_type or room_type in adr_room_type %}
+                <tr>{% for room_number in adr_room_numbers %}
                   <th>Oda Döviz</th><th>ADR Döviz</th><th>Adet</th>
-                {% endif %}{% endfor %}</tr>
+                {% endfor %}</tr>
               </thead>
               <tbody>
                 {% for row in adr_rows %}
                   <tr><td>{{ row.date|date:"d.m.Y" }}</td>
-                    {% for cell in row.cells %}
+                    {% for cell in row.room_cells %}
                       <td>{% if cell.count %}{{ cell.revenue|floatformat:2 }}{% endif %}</td>
                       <td>{% if cell.count %}{{ cell.adr|floatformat:2 }}{% endif %}</td>
                       <td>{% if cell.count %}{{ cell.count }}{% endif %}</td>
@@ -212,9 +212,11 @@
                   <tr><td class="aston-adr-empty" colspan="99">Kayıt bulunamadı.</td></tr>
                 {% endfor %}
                 <tr class="aston-adr-grand-total"><th>Genel Toplam</th>
-                  {% for room_type, total in adr_totals_by_type.items %}{% if not adr_room_type or room_type in adr_room_type %}
-                    <th>{{ total.revenue|floatformat:2 }}</th><th>{% if total.count %}{{ total.adr|floatformat:2 }}{% endif %}</th><th>{{ total.count }}</th>
-                  {% endif %}{% endfor %}
+                  {% for room_number in adr_room_numbers %}
+                    {% with total=adr_room_totals|get_item:room_number %}
+                      <th>{{ total.revenue|floatformat:2 }}</th><th>{% if total.count %}{{ total.adr|floatformat:2 }}{% endif %}</th><th>{{ total.count }}</th>
+                    {% endwith %}
+                  {% endfor %}
                 </tr>
               </tbody>
             </table>
@@ -226,26 +228,6 @@
                   <tr><td>{{ room_type }}</td><td>{{ total.revenue|floatformat:2 }}</td><td>{{ total.count }}</td><td>{% if total.count %}{{ total.adr|floatformat:2 }}{% endif %}</td></tr>
                 {% endif %}
               {% empty %}<tr><td colspan="4">Kayıt bulunamadı.</td></tr>{% endfor %}
-              </tbody>
-            </table>
-          </section>
-          <section class="aston-adr-summary aston-adr-room-summary">
-            <h3>Oda Bazında Gerçekleşen Gelir ve ADR</h3>
-            <table>
-              <thead><tr><th>Tarih</th><th>Oda No</th><th>Oda Tipi</th><th>Oda Döviz</th><th>Adet</th><th>ADR Döviz</th></tr></thead>
-              <tbody>
-                {% for row in adr_room_rows %}
-                  <tr>
-                    <td>{{ row.date|date:"d.m.Y" }}</td>
-                    <td>{{ row.room_number|default:"-" }}</td>
-                    <td>{{ row.room_type }}</td>
-                    <td>{{ row.revenue|floatformat:2 }}</td>
-                    <td>{{ row.count }}</td>
-                    <td>{% if row.count %}{{ row.adr|floatformat:2 }}{% endif %}</td>
-                  </tr>
-                {% empty %}
-                  <tr><td colspan="6">Kayıt bulunamadı.</td></tr>
-                {% endfor %}
               </tbody>
             </table>
           </section>
