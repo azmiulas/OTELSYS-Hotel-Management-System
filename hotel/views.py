@@ -576,9 +576,16 @@ def reservation_plan(request):
 
 
 @login_required
+@xframe_options_sameorigin
 def reservation_list(request):
     reservations = Reservation.objects.select_related("room").prefetch_related("payments")
-    return render(request, "hotel/reservation_list.html", {"reservations": reservations})
+    paginator = Paginator(reservations, 50)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    return render(request, "hotel/reservation_list.html", {
+        "reservations": page_obj.object_list,
+        "page_obj": page_obj,
+        "modal": request.GET.get("modal") == "1",
+    })
 
 
 @login_required

@@ -1,0 +1,54 @@
+.page:has(.reservation-list-shell){width:100%;max-width:none;margin:0;padding:0;background:transparent}
+body:has(.reservation-list-shell.is-embedded){overflow:hidden;background:#f4f7fc}
+body:has(.reservation-list-shell.is-embedded) .page{height:100dvh;max-height:100dvh;padding:0;overflow:hidden}
+body:has(.reservation-list-shell.is-embedded) .topbar,body:has(.reservation-list-shell.is-embedded) .workspace-navigation{display:none}
+.reservation-list-shell{display:flex;width:100%;height:calc(100dvh - 112px);min-height:440px;flex-direction:column;gap:10px;padding:16px;border:1px solid #d8e4f4;border-radius:18px;background:linear-gradient(145deg,#f9fbff 0%,#eaf2fc 100%);color:#14233d;font:12px Arial,Helvetica,sans-serif;box-shadow:0 12px 34px #17365d18}
+.reservation-list-shell.is-embedded{height:100dvh;min-height:0;padding:15px 16px 12px;border:1px solid #ffffffa8;border-radius:18px;background:#eaf3ffdc;box-shadow:0 18px 55px #17365d32;backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%)}
+.reservation-list-heading,.reservation-list-title,.reservation-list-toolbar,.reservation-list-actions,.reservation-list-footer{display:flex;align-items:center}
+.reservation-list-heading{justify-content:space-between;min-height:44px;padding:0 4px}
+.reservation-list-title{gap:11px}.reservation-list-title h1{margin:0;color:#102448;font-size:22px;font-weight:800;letter-spacing:-.45px}
+.reservation-list-icon{display:grid;width:42px;height:42px;place-items:center;border-radius:12px;background:#fff;color:#1768e8;font-size:27px;box-shadow:0 2px 9px #24508d12}
+.reservation-list-x{width:42px;height:42px;border:0;border-radius:10px;background:#fff;color:#19345b;font-size:29px;line-height:1;cursor:pointer}
+.reservation-list-toolbar{justify-content:space-between;gap:12px;min-height:58px;padding:9px 10px;border:1px solid #dce7f5;border-radius:13px;background:#ffffffa8}
+.reservation-list-actions{gap:10px}.reservation-list-new,.reservation-list-close{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer}
+.reservation-list-new{border:1px solid #0a9f67;background:#12b981;color:#fff;box-shadow:0 3px 8px #10a66b2a}
+.reservation-list-close{border:1px solid #f1b7b7;background:#fff;color:#dc3434}.reservation-list-new span,.reservation-list-close span{font-size:20px}
+.reservation-list-search{display:flex;align-items:center;gap:8px;width:min(420px,48%);height:40px;padding:0 12px;border:1px solid #cbd9ec;border-radius:10px;background:#fff;color:#30476a}
+.reservation-list-search>span{font-size:22px}.reservation-list-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#172b49;font:12px Arial,sans-serif}
+.reservation-list-table-wrap{flex:1;min-height:0;overflow:auto;border:1px solid #d6e0ed;border-radius:11px;background:#fff;scrollbar-color:#aabbd2 #f3f6fb}
+.reservation-list-table{width:100%;min-width:1320px;border-collapse:separate;border-spacing:0;background:#fff;font:12px Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}
+.reservation-list-table th,.reservation-list-table td{height:27px;padding:5px 7px;border-right:1px solid #d4dce7;border-bottom:1px solid #d4dce7;text-align:left;white-space:nowrap}
+.reservation-list-table thead th{position:sticky;top:0;z-index:2;height:31px;background:#edf3fb;color:#16243b;font-weight:800}
+.reservation-list-table td a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.reservation-list-table .guest-name{min-width:190px;font-weight:700}
+.reservation-list-table tbody tr:hover{filter:brightness(.97)}
+.reservation-row.status-check-out{background:#548de0;color:#fff}
+.reservation-row.status-check-in{background:#54c9d3;color:#10243d}
+.reservation-row.status-rezervasyon,.reservation-row.booking-guaranteed{background:#ffe477;color:#1a2433}
+.reservation-row.status-iptal,.reservation-row.booking-cancelled{background:#ff4037;color:#250c0b}
+.reservation-list-empty{padding:24px!important;background:#fff!important;color:#64748b!important;text-align:center!important}
+.reservation-list-mobile{display:none}
+.reservation-list-footer{justify-content:space-between;gap:12px;min-height:48px;padding:0 8px;color:#243b5c;font-size:13px}
+.reservation-list-footer strong{color:#075bd7;font-size:15px}
+.reservation-list-pagination{display:flex;gap:7px}.reservation-list-pagination a,.reservation-list-pagination span{display:grid;width:36px;height:34px;place-items:center;border:1px solid #d4deec;border-radius:9px;background:#fff;color:#183252;font-size:20px;text-decoration:none}.reservation-list-pagination span[aria-disabled=true]{opacity:.45}
+@media(max-width:760px){
+ .page:has(.reservation-list-shell){height:100dvh;max-height:100dvh}
+ .reservation-list-shell,.reservation-list-shell.is-embedded{height:100dvh;min-height:0;gap:8px;padding:10px 9px;border:0;border-radius:0}
+ .reservation-list-heading{min-height:40px}.reservation-list-title{gap:8px}.reservation-list-title h1{font-size:18px}.reservation-list-icon{width:35px;height:35px;font-size:22px}.reservation-list-x{width:36px;height:36px;font-size:25px}
+ .reservation-list-toolbar{align-items:stretch;flex-direction:column;gap:8px;padding:8px}
+ .reservation-list-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.reservation-list-new,.reservation-list-close{min-height:38px;padding:0 8px;font-size:12px}
+ .reservation-list-search{width:100%;height:38px}
+ .reservation-list-table-wrap{display:none}.reservation-list-mobile{display:flex;min-height:0;flex:1;flex-direction:column;gap:8px;overflow:auto;padding:1px}
+ .reservation-mobile-card{padding:11px;border:1px solid #d8e2ef;border-radius:12px;background:#fff;box-shadow:0 2px 7px #17365d0b}
+ .reservation-mobile-card.status-check-out{border-color:#80a9e9;background:#e8f1ff}
+ .reservation-mobile-card.status-check-in{border-color:#80d9dd;background:#e8fbfc}
+ .reservation-mobile-card.status-rezervasyon,.reservation-mobile-card.booking-guaranteed{border-color:#efd66c;background:#fff8d9}
+ .reservation-mobile-card.status-iptal,.reservation-mobile-card.booking-cancelled{border-color:#ff9b96;background:#fff0ef}
+ .reservation-mobile-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.reservation-mobile-top>strong{font-size:15px}.reservation-status-pill{padding:4px 8px;border-radius:20px;background:#4385e7;color:#fff;font-size:10px;font-weight:800}.status-iptal .reservation-status-pill{background:#e83e3e}.reservation-mobile-room{margin-left:auto;font-size:11px;font-weight:700}
+ .reservation-mobile-name{margin:8px 0;color:#172b49;font-size:14px;font-weight:800}
+ .reservation-mobile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px}
+ .reservation-mobile-grid span{display:flex;min-width:0;justify-content:space-between;gap:6px;color:#63728a;font-size:10px}.reservation-mobile-grid b{overflow:hidden;color:#1d2d46;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+ .reservation-mobile-bottom{display:flex;align-items:center;gap:10px;margin-top:9px;padding-top:8px;border-top:1px solid #dce5f0;color:#52647e;font-size:10px}.reservation-mobile-bottom strong{margin-left:auto;color:#14734b;font-size:12px}.reservation-mobile-bottom a{color:#1768e8;font-size:11px;font-weight:800}
+ .reservation-list-footer{min-height:42px;padding:0 2px;font-size:11px}.reservation-list-footer strong{font-size:12px}.reservation-list-pagination{gap:5px}.reservation-list-pagination a,.reservation-list-pagination span{width:31px;height:30px}
+}
+@media(max-width:360px){.reservation-mobile-grid{grid-template-columns:1fr}.reservation-list-footer label{display:none}}
