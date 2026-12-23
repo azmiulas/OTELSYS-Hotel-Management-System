@@ -7607,13 +7607,15 @@ def cancel_folio_movement(request, pk):
 
 
 @login_required
-@require_http_methods(["GET", "POST"])
-@login_required
 @require_GET
 def invoice_search(request):
-    """Find a reservation and open its existing invoice preview."""
+    """List checked-out reservations as awaiting invoice, with optional search."""
     query = request.GET.get("q", "").strip()
-    reservations = Reservation.objects.select_related("room").all()
+    reservations = Reservation.objects.filter(
+        status=Reservation.Status.CHECKED_OUT,
+    ).select_related("room").prefetch_related(
+        "room_plans__room", "additional_room_assignments__room",
+    )
     if query:
         reservations = reservations.filter(
             Q(reservation_id__icontains=query)
@@ -7621,13 +7623,15 @@ def invoice_search(request):
             | Q(guest_last_name__icontains=query)
             | Q(agency__icontains=query)
             | Q(email__icontains=query)
-        )
-    else:
-        reservations = reservations.none()
-    reservations = reservations.order_by("-created_at")[:100]
+            | Q(room__number__icontains=query)
+            | Q(room_plans__room__number__icontains=query)
+            | Q(additional_room_assignments__room__number__icontains=query)
+        ).distinct()
+    reservations = reservations.order_by("-checked_out_at", "-checked_out_on", "-created_at")[:500]
     return render(request, "hotel/invoice_search.html", {
         "query": query,
         "reservations": reservations,
+        "result_count": len(reservations),
     })
 
 
