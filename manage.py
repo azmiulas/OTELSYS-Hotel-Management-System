@@ -5,6 +5,21 @@ import sys
 
 if __name__ == "__main__":
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
-    from django.core.management import execute_from_command_line
+    from django.core.management import call_command, execute_from_command_line
+    from django.conf import settings
 
-    execute_from_command_line(sys.argv)
+    # Render's existing start command is "manage.py migrate --noinput".
+    # When enabled, migrate each isolated hotel DB; never include the central
+    # management DB. Ordinary local/explicit --database invocations stay standard.
+    migrate_all_tenants = (
+        len(sys.argv) > 1
+        and sys.argv[1] == "migrate"
+        and os.environ.get("OTELSYS_MIGRATE_TENANTS", "").lower() in {"1", "true", "yes"}
+        and not any(arg == "--database" or arg.startswith("--database=") for arg in sys.argv[2:])
+    )
+    if migrate_all_tenants:
+        for alias in ("default", "aston"):
+            if alias in settings.DATABASES:
+                call_command("migrate", *sys.argv[2:], database=alias)
+    else:
+        execute_from_command_line(sys.argv)
