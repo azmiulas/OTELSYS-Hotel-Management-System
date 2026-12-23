@@ -200,11 +200,11 @@
               <tbody>
                 {% for row in adr_rows %}
                   <tr><td>{{ row.date|date:"d.m.Y" }}</td>
-                    {% for room_type in adr_room_types %}{% if not adr_room_type or room_type == adr_room_type %}
-                      <td>{% if row.types|get_item:room_type %}{{ row.types|get_item:room_type.revenue|floatformat:2 }}{% endif %}</td>
-                      <td>{% if row.types|get_item:room_type and row.types|get_item:room_type.count %}{{ row.types|get_item:room_type.adr|floatformat:2 }}{% endif %}</td>
-                      <td>{% if row.types|get_item:room_type %}{{ row.types|get_item:room_type.count }}{% endif %}</td>
-                    {% endif %}{% endfor %}
+                    {% for cell in row.cells %}
+                      <td>{% if cell.count %}{{ cell.revenue|floatformat:2 }}{% endif %}</td>
+                      <td>{% if cell.count %}{{ cell.adr|floatformat:2 }}{% endif %}</td>
+                      <td>{% if cell.count %}{{ cell.count }}{% endif %}</td>
+                    {% endfor %}
                   </tr>
                 {% empty %}
                   <tr><td class="aston-adr-empty" colspan="99">Kayıt bulunamadı.</td></tr>
@@ -363,7 +363,7 @@
       </div></label>
       <label class="report-filter"><span>Şirket</span><select name="adr_company"><option value="">Tümü</option>{% for company in adr_companies %}<option value="{{ company }}" {% if adr_company == company %}selected{% endif %}>{{ company }}</option>{% endfor %}</select></label>
       <label class="report-filter"><span>Sob</span><select name="adr_sob"><option value="">Tümü</option>{% for value,label in adr_sobs %}<option value="{{ value }}" {% if adr_sob == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-      <label class="report-filter"><span>Döviz</span><select name="currency">{% for value,label in "EUR,GBP,TL,USD"|make_list %}{% endfor %}<option value="EUR" {% if adr_currency == "EUR" %}selected{% endif %}>EUR</option><option value="GBP" {% if adr_currency == "GBP" %}selected{% endif %}>GBP</option><option value="TL" {% if adr_currency == "TL" or adr_currency == "TRY" %}selected{% endif %}>TL</option><option value="USD" {% if adr_currency == "USD" %}selected{% endif %}>USD</option></select></label>
+      <label class="report-filter"><span>Döviz</span><select name="currency"><option value="EUR" {% if adr_currency == "EUR" %}selected{% endif %}>EUR</option><option value="GBP" {% if adr_currency == "GBP" %}selected{% endif %}>GBP</option><option value="TL" {% if adr_currency == "TL" or adr_currency == "TRY" %}selected{% endif %}>TL</option><option value="USD" {% if adr_currency == "USD" %}selected{% endif %}>USD</option></select></label>
       <label class="report-filter"><span>Oda Tip</span><select name="adr_room_type"><option value="">Tümü</option>{% for room_type in adr_room_types %}<option value="{{ room_type }}" {% if adr_room_type == room_type %}selected{% endif %}>{{ room_type }}</option>{% endfor %}</select></label>
       <label class="report-filter"><span>Blok</span><select name="adr_block"><option value="">Tümü</option>{% for block in adr_blocks %}<option value="{{ block }}" {% if adr_block == block %}selected{% endif %}>{{ block }}</option>{% endfor %}</select></label>
       <div class="report-dialog-actions">
