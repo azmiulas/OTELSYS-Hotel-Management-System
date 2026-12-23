@@ -401,3 +401,63 @@
   .legacy-reports-page [data-dismissible-report] .report-dialog { width:min(100%,460px); max-height:calc(100dvh - 20px); padding:16px; }
   .legacy-reports-page [data-dismissible-report] .report-dialog-actions { position:sticky; bottom:-16px; padding:12px 0 0; background:#fff; }
 }
+
+
+/* ADR report — grouped room-type columns, matching the supplied Aston Hotel reference. */
+.aston-adr-paper {
+  box-sizing:border-box; width:100%; min-height:760px; margin:0; padding:28px 22px 42px;
+  color:#111; background:#fff; box-shadow:none; font-family:"Times New Roman",serif;
+}
+.aston-adr-header {
+  display:grid; grid-template-columns:1fr 1.6fr 1fr; align-items:start; gap:10px;
+  min-height:62px;
+}
+.aston-adr-header>strong { padding:8px 0 0 8px; font-size:16px; }
+.aston-adr-header h2 { margin:5px 0 0; text-align:center; font:normal 19px "Times New Roman",serif; }
+.aston-adr-meta { display:grid; gap:3px; justify-self:end; min-width:145px; font:10px "Times New Roman",serif; }
+.aston-adr-meta span { display:grid; grid-template-columns:48px 1fr; }
+.aston-adr-meta b { font-weight:700; }
+.aston-adr-range { margin:8px 0 14px 4px; font:10px "Times New Roman",serif; }
+.aston-adr-table-wrap { width:100%; max-width:100%; overflow-x:auto; overflow-y:hidden; }
+.aston-adr-table {
+  width:max-content; min-width:100%; border-collapse:collapse; table-layout:auto;
+  color:#111; font:10px "Times New Roman",serif; white-space:nowrap;
+}
+.aston-adr-table th,.aston-adr-table td {
+  min-width:42px; padding:4px 5px; border:1px solid #888; text-align:right;
+  line-height:1.15; vertical-align:middle;
+}
+.aston-adr-table thead th { background:#f5f5f5; font-weight:400; text-align:center; }
+.aston-adr-table thead tr:first-child th:not(.adr-date-head) { min-width:150px; }
+.aston-adr-table th.adr-date-head,.aston-adr-table tbody td:first-child { min-width:76px; text-align:left; }
+.aston-adr-table tbody tr:nth-child(even) { background:#fafafa; }
+.aston-adr-table .aston-adr-empty { padding:18px; text-align:center; }
+.aston-adr-table .aston-adr-grand-total th { background:#edf1f6; border-top:2px solid #444; font-weight:700; }
+.aston-adr-summary { width:min(380px,100%); margin:36px 0 0 4px; }
+.aston-adr-summary table { width:100%; border-collapse:collapse; font:11px "Times New Roman",serif; }
+.aston-adr-summary th,.aston-adr-summary td { padding:4px 6px; border-bottom:1px solid #999; text-align:right; }
+.aston-adr-summary th:first-child,.aston-adr-summary td:first-child { text-align:left; }
+.aston-adr-summary th { border-bottom:2px solid #555; }
+.aston-adr-footer { display:flex; justify-content:space-between; margin-top:18px; font:bold 10px "Times New Roman",serif; }
+.aston-adr-dialog { width:min(470px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; }
+.aston-adr-dialog form { grid-template-columns:minmax(0,1fr); gap:10px; }
+.aston-adr-date-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.aston-adr-dialog .report-filter input,.aston-adr-dialog .report-filter select { box-sizing:border-box; min-width:0; width:100%; }
+.aston-adr-dialog .report-dialog-actions { flex-wrap:wrap; }
+@page { size:A4 landscape; margin:9mm; }
+@media print {
+  .aston-adr-paper { width:100%; min-height:0; margin:0; padding:5mm 3mm 8mm; }
+  .aston-adr-table { font-size:8px; }
+  .aston-adr-table th,.aston-adr-table td { padding:2.5px 2px; }
+  .aston-adr-table-wrap { overflow:visible; }
+  .aston-adr-summary { margin-top:8mm; }
+}
+@media(max-width:760px) {
+  .aston-adr-paper { min-height:0; padding:16px 10px 24px; }
+  .aston-adr-header { grid-template-columns:1fr 1.3fr 1fr; gap:4px; min-height:54px; }
+  .aston-adr-header>strong { padding-left:0; font-size:13px; }
+  .aston-adr-header h2 { font-size:16px; }
+  .aston-adr-meta { min-width:0; font-size:9px; }
+  .aston-adr-table { min-width:760px; }
+  .aston-adr-date-fields { grid-template-columns:1fr; }
+}
