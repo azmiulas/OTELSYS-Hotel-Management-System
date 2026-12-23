@@ -364,7 +364,7 @@
 
 <script>
 (() => {
- const grid=document.querySelector(".rooms-page .room-grid");
+ const grid=document.querySelector(".rooms-view .room-grid");
  if(!grid||grid.dataset.floorRowsReady==="1")return;
  const cards=[...grid.querySelectorAll(":scope > .room-card-wrap")];
  if(!cards.length)return;
