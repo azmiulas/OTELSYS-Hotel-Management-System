@@ -401,7 +401,7 @@ document.addEventListener("DOMContentLoaded",()=>{
 <header><div><p class="eyebrow">GRUP: POSTING</p><h2 id="room-price-title">Oda Fiyat Listesi</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
 <form method="get" action="{% url 'reports' %}">
 <input type="hidden" name="catalog" value="oda-fiyat-listesi"><input type="hidden" name="run" value="1">
-<label class="report-filter"><span>Tarih</span><input class="otelsys-date-input" type="text" name="date" value="{{ room_price_date|date:'d.m.Y' }}" inputmode="numeric" placeholder="GG.AA.YYYY" autocomplete="off"></label>
+<label class="report-filter"><span>Tarih</span><input type="date" name="date" value="{{ room_price_date|date:'Y-m-d' }}"></label>
 <label class="report-filter"><span>Şirket</span><select name="company"><option value="">Tümü</option>{% for company in room_price_company_choices %}<option value="{{ company }}" {% if room_price_company == company %}selected{% endif %}>{{ company }}</option>{% endfor %}</select></label>
 <label class="report-filter"><span>KDV Hariç Mi?</span><select name="vat_excluded"><option value="1" {% if room_price_vat_excluded %}selected{% endif %}>Evet</option><option value="0" {% if not room_price_vat_excluded %}selected{% endif %}>Hayır</option></select></label>
 <div class="report-dialog-actions"><a class="button secondary" href="{% url 'reports' %}">Kapat</a><button class="button primary" type="submit">Görüntüle</button></div>
