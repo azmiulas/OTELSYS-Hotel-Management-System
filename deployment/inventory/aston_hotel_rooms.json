@@ -1,0 +1,387 @@
+{
+  "hotel": {
+    "name": "Aston Hotel Taksim",
+    "address": "Kocatepe, Feridiye Cd. No:26, 34437 Beyoğlu/İstanbul",
+    "physical_room_count": 22,
+    "licensed_room_count": 20,
+    "unlicensed_room_count": 2,
+    "smoking_policy": "Smoking is prohibited inside all rooms. Designated smoking areas are the terraces of rooms 501 and 502 only."
+  },
+  "source_note": "Prepared from the inventory details supplied by the hotel operator. This is an import specification, not an applied database migration or Django fixture.",
+  "room_records": [
+    {
+      "model": "inventory.roominventory",
+      "pk": 101,
+      "fields": {
+        "room_number": "101",
+        "room_type": "SUPERIOR",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "1 French bed",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": true,
+        "max_occupancy": 4,
+        "notes": "Front-facing; spacious; no large balcony. One large French bed. Four-person arrangement includes one child up to age 6 sharing with parents."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 102,
+      "fields": {
+        "room_number": "102",
+        "room_type": "ECONOM",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "1 French bed",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": null,
+        "notes": "One French bed; no balcony. Occupancy not specified."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 103,
+      "fields": {
+        "room_number": "103",
+        "room_type": "ECONOM",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "French bed; can be separated into Twin beds",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": null,
+        "notes": "Beds can be separated into Twin configuration; no balcony. Occupancy not specified."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 104,
+      "fields": {
+        "room_number": "104",
+        "room_type": "FAMILY",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "2 French beds",
+        "balcony": true,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": 4,
+        "notes": "Small balcony. Child under 6 may share parents' bed; child aged 6 or older requires extra bed."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 201,
+      "fields": {
+        "room_number": "201",
+        "room_type": "SUPERIOR",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "1 French bed",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": true,
+        "max_occupancy": 4,
+        "notes": "Front-facing; spacious; no large balcony. One large French bed. Four-person arrangement includes one child up to age 6 sharing with parents."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 202,
+      "fields": {
+        "room_number": "202",
+        "room_type": "ECONOM",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "1 French bed",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": null,
+        "notes": "One French bed; no balcony. Occupancy not specified."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 203,
+      "fields": {
+        "room_number": "203",
+        "room_type": "ECONOM",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "French bed; can be separated into Twin beds",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": null,
+        "notes": "Beds can be separated into Twin configuration; no balcony. Occupancy not specified."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 204,
+      "fields": {
+        "room_number": "204",
+        "room_type": "FAMILY",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "2 French beds",
+        "balcony": true,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": 4,
+        "notes": "Small balcony. Child under 6 may share parents' bed; child aged 6 or older requires extra bed."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 301,
+      "fields": {
+        "room_number": "301",
+        "room_type": "SUPERIOR",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "1 French bed",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": true,
+        "max_occupancy": 4,
+        "notes": "Front-facing; spacious; no large balcony. One large French bed. Four-person arrangement includes one child up to age 6 sharing with parents."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 302,
+      "fields": {
+        "room_number": "302",
+        "room_type": "ECONOM",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "1 French bed",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": null,
+        "notes": "One French bed; no balcony. Occupancy not specified."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 303,
+      "fields": {
+        "room_number": "303",
+        "room_type": "ECONOM",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "French bed; can be separated into Twin beds",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": null,
+        "notes": "Beds can be separated into Twin configuration; no balcony. Occupancy not specified."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 304,
+      "fields": {
+        "room_number": "304",
+        "room_type": "FAMILY",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "2 French beds",
+        "balcony": true,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": 4,
+        "notes": "Small balcony. Child under 6 may share parents' bed; child aged 6 or older requires extra bed."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 401,
+      "fields": {
+        "room_number": "401",
+        "room_type": "SUPERIOR",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "1 French bed",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": true,
+        "max_occupancy": 4,
+        "notes": "Front-facing; spacious; no large balcony. One large French bed. Four-person arrangement includes one child up to age 6 sharing with parents."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 402,
+      "fields": {
+        "room_number": "402",
+        "room_type": "ECONOM",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "1 French bed",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": null,
+        "notes": "One French bed; no balcony. Occupancy not specified."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 403,
+      "fields": {
+        "room_number": "403",
+        "room_type": "ECONOM",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "French bed; can be separated into Twin beds",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": null,
+        "notes": "Beds can be separated into Twin configuration; no balcony. Occupancy not specified."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 404,
+      "fields": {
+        "room_number": "404",
+        "room_type": "FAMILY",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "2 French beds",
+        "balcony": true,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": 4,
+        "notes": "Small balcony. Child under 6 may share parents' bed; child aged 6 or older requires extra bed."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 501,
+      "fields": {
+        "room_number": "501",
+        "room_type": "FAMILY",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "2 French beds",
+        "balcony": false,
+        "terrace": true,
+        "smoking_area": true,
+        "extra_bed_allowed": true,
+        "max_occupancy": 7,
+        "notes": "Front-facing; large terrace with smoking area, outdoor table and chairs."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 502,
+      "fields": {
+        "room_number": "502",
+        "room_type": "SUITE",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "2 large beds + sofa bed",
+        "balcony": false,
+        "terrace": true,
+        "smoking_area": true,
+        "extra_bed_allowed": false,
+        "max_occupancy": 7,
+        "notes": "Two separate sections; maximum 5 adults + 2 children."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 601,
+      "fields": {
+        "room_number": "601",
+        "room_type": "ECO",
+        "licensed": false,
+        "online_channel_enabled": false,
+        "bed_configuration": "1 French bed",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": 2,
+        "notes": "Windowless, narrow; one large French bed; more suitable for single occupancy. Not licensed; front-desk/direct sales only; exclude from OTAs and online channels."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 602,
+      "fields": {
+        "room_number": "602",
+        "room_type": "ECO",
+        "licensed": false,
+        "online_channel_enabled": false,
+        "bed_configuration": "1 French bed",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": 2,
+        "notes": "Windowless, narrow; one large French bed; more suitable for single occupancy. Not licensed; front-desk/direct sales only; exclude from OTAs and online channels."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 603,
+      "fields": {
+        "room_number": "603",
+        "room_type": "ECONOM",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "French bed; can be separated into Twin beds",
+        "balcony": false,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": null,
+        "notes": "Beds can be separated into Twin configuration; no balcony. Occupancy not specified."
+      }
+    },
+    {
+      "model": "inventory.roominventory",
+      "pk": 604,
+      "fields": {
+        "room_number": "604",
+        "room_type": "FAMILY",
+        "licensed": true,
+        "online_channel_enabled": true,
+        "bed_configuration": "2 French beds",
+        "balcony": true,
+        "terrace": false,
+        "smoking_area": false,
+        "extra_bed_allowed": false,
+        "max_occupancy": 4,
+        "notes": "Small balcony. Child under 6 may share parents' bed; child aged 6 or older requires extra bed."
+      }
+    }
+  ]
+}

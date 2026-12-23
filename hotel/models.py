@@ -43,6 +43,30 @@ class Room(models.Model):
         return f"{self.number} · {self.room_type}"
 
 
+class AstonRoomMetadata(models.Model):
+    """Aston-only inventory and licensing data; never migrated into Cheya."""
+
+    room = models.OneToOneField(
+        Room, on_delete=models.CASCADE, related_name="aston_inventory",
+    )
+    licensed = models.BooleanField(default=True)
+    online_channel_enabled = models.BooleanField(default=True)
+    bed_configuration = models.CharField(max_length=120, blank=True)
+    balcony = models.BooleanField(default=False)
+    terrace = models.BooleanField(default=False)
+    smoking_area = models.BooleanField(default=False)
+    extra_bed_allowed = models.BooleanField(default=False)
+    max_occupancy = models.PositiveSmallIntegerField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = "Aston oda envanteri"
+        verbose_name_plural = "Aston oda envanteri"
+
+    def __str__(self):
+        return f"{self.room.number} · {'Lisanslı' if self.licensed else 'Lisanssız'}"
+
+
 class RoomDateLock(models.Model):
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="date_locks")
     reservation = models.ForeignKey(

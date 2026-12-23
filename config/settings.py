@@ -47,6 +47,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.gzip.GZipMiddleware",
+    "hotel.tenant_middleware.TenantDatabaseMiddleware",
 ]
 if not DEBUG:
     MIDDLEWARE.append("whitenoise.middleware.WhiteNoiseMiddleware")
@@ -99,6 +100,26 @@ else:
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+
+# Each hotel has a separate operational database. DATABASE_URL remains Cheya
+# for backward compatibility; Aston is selected explicitly by host or tenant cookie.
+aston_database_url = os.environ.get("DATABASE_URL_ASTON")
+if aston_database_url:
+    DATABASES["aston"] = dj_database_url.parse(
+        aston_database_url,
+        conn_max_age=600,
+        ssl_require=not DEBUG,
+    )
+
+ASTON_HOSTS = {
+    host.strip().lower().split(":")[0]
+    for host in os.environ.get("ASTON_HOSTS", "").split(",")
+    if host.strip()
+}
+TENANT_DATABASE_ALIASES = {"default"} | ({"aston"} if "aston" in DATABASES else set())
+TENANT_COOKIE_NAME = "otelsys_tenant"
+TENANT_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
+DATABASE_ROUTERS = ["hotel.db_router.TenantDatabaseRouter"]
 
 
 # Central management database is isolated from the hotel's operational database.

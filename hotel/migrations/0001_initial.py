@@ -19,6 +19,10 @@ ROOMS = [
 
 
 def create_rooms(apps, schema_editor):
+    # The initial 53-room catalog belongs only to the legacy/default Cheya DB.
+    # Aston receives its own 22-room inventory through import_aston_inventory.
+    if schema_editor.connection.alias != "default":
+        return
     Room = apps.get_model("hotel", "Room")
     Room.objects.using(schema_editor.connection.alias).bulk_create(
         [Room(number=number, room_type=room_type) for number, room_type in ROOMS]

@@ -4,6 +4,8 @@ from django.db import migrations
 def restore_missing_rooms(apps, schema_editor):
     Room = apps.get_model("hotel", "Room")
     database = schema_editor.connection.alias
+    if database != "default":
+        return
 
     # Restore only missing catalog entries. Existing room records and their
     # housekeeping state, reservations, and other relations remain untouched.

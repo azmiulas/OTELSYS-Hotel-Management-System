@@ -4,7 +4,7 @@ from django.db import migrations, models
 
 def remove_legacy_unassigned_locks(apps, schema_editor):
     RoomDateLock = apps.get_model("hotel", "RoomDateLock")
-    RoomDateLock.objects.all().delete()
+    RoomDateLock.objects.using(schema_editor.connection.alias).all().delete()
 
 
 class Migration(migrations.Migration):
