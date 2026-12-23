@@ -1438,6 +1438,8 @@ def registration_card_room_guests(reservation, room_id):
 
 @login_required
 def rooms_dashboard(request):
+    if request.user.is_authenticated and request.user.groups.filter(name="housekeeping_manager").exists():
+        return redirect("housekeeping_manager_dashboard")
     business_day = current_business_day()
     rooms = list(Room.objects.all())
     reservations = list(
@@ -4003,6 +4005,23 @@ def housekeeping(request):
 
 
 @login_required
+
+@login_required
+def housekeeping_manager_dashboard(request):
+    """Department landing page for the housekeeping manager."""
+    rooms = list(Room.objects.all())
+    status_counts = {
+        status: sum(room.housekeeping_status == status for room in rooms)
+        for status, _label in Room.HousekeepingStatus.choices
+    }
+    open_work_orders = WorkOrder.objects.filter(completed=False).count()
+    return render(request, "hotel/housekeeping_manager.html", {
+        "room_total": len(rooms),
+        "status_counts": status_counts,
+        "open_work_orders": open_work_orders,
+    })
+
+
 def work_orders(request):
     selected_id = request.GET.get("id") or request.POST.get("work_order_id")
     selected = WorkOrder.objects.filter(pk=selected_id).select_related("room").first() if selected_id else None
