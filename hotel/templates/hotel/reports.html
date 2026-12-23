@@ -442,7 +442,7 @@ document.addEventListener("DOMContentLoaded",()=>{
 <div class="report-dialog-backdrop" data-dismissible-report>
 <section class="report-dialog aston-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="daily-checkout-title">
 <header><div><p class="eyebrow">GRUP: FRONTDESK</p><h2 id="daily-checkout-title">Günlük Check Out Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
-<form method="get" action="{% url 'reports' %}" target="_top">
+<form method="get" action="{% url 'reports' %}" target="_top" data-daily-checkout-run-form>
 <input type="hidden" name="catalog" value="gunluk-checkout-raporu"><input type="hidden" name="run" value="1">
 <div class="report-filter-row"><label class="report-filter"><span>Tarih Başlangıç</span><input type="date" name="start_date" value="{{ daily_checkout_start|date:'Y-m-d' }}"></label><label class="report-filter"><span>Tarih Bitiş</span><input type="date" name="end_date" value="{{ daily_checkout_end|date:'Y-m-d' }}"></label></div>
 <label class="report-filter"><span>Şirket</span><select name="company" multiple size="5">{% for company in daily_checkout_company_choices %}<option value="{{ company }}">{{ company }}</option>{% endfor %}</select></label>
@@ -451,7 +451,14 @@ document.addEventListener("DOMContentLoaded",()=>{
 </form></section></div>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
- const form=document.querySelector(".aston-checkout-dialog form"); if(!form)return;
+ const form=document.querySelector("[data-daily-checkout-run-form]"); if(!form)return;
+ form.addEventListener("submit",event=>{
+  event.preventDefault();
+  const query=new URLSearchParams(new FormData(form));
+  const target=new URL(form.action, window.top.location.href);
+  target.search=query.toString();
+  window.top.location.assign(target.toString());
+ });
  const key="otelsys-daily-checkout-filter";
  document.getElementById("daily-checkout-save")?.addEventListener("click",()=>{
   const data={}; for(const el of form.elements){if(!el.name||["catalog","run"].includes(el.name))continue;data[el.name]=el.multiple?[...el.selectedOptions].map(o=>o.value):el.type==="checkbox"?el.checked:el.value;}
