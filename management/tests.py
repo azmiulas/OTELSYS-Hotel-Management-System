@@ -50,6 +50,7 @@ class HotelSelectionMiddlewareTests(SimpleTestCase):
     def test_selected_hotel_sets_and_resets_database_context(self):
         request = RequestFactory().get("/")
         request.session = {"active_hotel_slug": "aston"}
+        request.user = SimpleNamespace(is_authenticated=True, is_superuser=True)
         hotel = SimpleNamespace(resolve_database=lambda: "aston")
         manager = SimpleNamespace(get=lambda **kwargs: hotel)
         query = SimpleNamespace(using=lambda alias: manager)
