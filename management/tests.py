@@ -151,6 +151,20 @@ class HotelSelectionMiddlewareTests(SimpleTestCase):
         self.assertEqual(middleware(request), "legacy")
 
 
+    @override_settings(DATABASES={
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "management": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+    })
+    def test_legacy_user_request_does_not_touch_central_database(self):
+        request = RequestFactory().get("/")
+        request.session = {}
+        request.user = SimpleNamespace(is_authenticated=True, is_superuser=False, pk=42)
+        with patch("management.middleware.HotelUserAccess.objects") as access_manager:
+            response = HotelDatabaseMiddleware(lambda _request: "legacy")(request)
+        self.assertEqual(response, "legacy")
+        access_manager.using.assert_not_called()
+
+
 class HotelDatabaseResolutionTests(SimpleTestCase):
     @override_settings(DATABASES={
         "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
