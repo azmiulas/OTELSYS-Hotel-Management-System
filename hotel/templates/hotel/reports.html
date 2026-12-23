@@ -64,7 +64,7 @@
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=flash-manager-raporu">Flash Manager Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=forecast-raporu">Forecast Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=form-log">Form Log</a>
-        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelecekler-listesi-raporu">Gelecekler Listesi Raporu</a>
+        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelecekler-listesi-raporu">Arrivals</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelen-faturalar">Gelen Faturalar</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelir-gider-raporu">Gelir Gider Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelir-yonetim-raporu">Gelir Yönetim Raporu</a>
@@ -172,7 +172,7 @@
         <article class="report-paper aston-departures-paper">
           <header class="aston-departures-header">
             <strong>Aston Hotel</strong>
-            <h2>Departures</h2>
+            <h2>Gidecekler Listesi Raporu</h2>
             <div class="aston-departures-meta"><span><b>Date</b>{{ report_generated_at|date:"d.m.Y" }}</span><span><b>Time</b>{{ report_generated_at|date:"H:i" }}</span><span><b>User</b>{{ request.user.get_username }}</span></div>
           </header>
           <div class="aston-departures-date">Date {{ departures_date|date:"d.m.Y" }}</div>
@@ -303,7 +303,7 @@
 {% endif %}
 {% if report_name == "departures_list" and not ran_report %}
 <div class="report-dialog-backdrop"><section class="report-dialog aston-departures-dialog" role="dialog" aria-modal="true" aria-labelledby="departures-report-title">
-  <header><div><p class="eyebrow">GROUP: FRONTDESK</p><h2 id="departures-report-title">Departures</h2></div><a href="{% url 'reports' %}" aria-label="Close">×</a></header>
+  <header><div><p class="eyebrow">GROUP: FRONTDESK</p><h2 id="departures-report-title">Gidecekler Listesi Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Close">×</a></header>
   <form method="get" action="{% url 'reports' %}">
     <input type="hidden" name="catalog" value="gidecekler-listesi-raporu"><input type="hidden" name="run" value="1">
     <label class="report-filter"><span>Date</span><input type="date" name="date" value="{{ departures_date|date:'Y-m-d' }}"></label>
