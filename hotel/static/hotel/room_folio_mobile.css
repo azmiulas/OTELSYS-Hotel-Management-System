@@ -642,3 +642,52 @@
     height:36px !important;
   }
 }
+
+
+/* Desktop counterpart of the mobile three-action folio bar. */
+@media (min-width: 761px) {
+  .folio-mobile-actionbar {
+    position: fixed;
+    right: 20px;
+    bottom: 16px;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(145px, 180px));
+    gap: 10px;
+    width: max-content;
+    max-width: calc(100vw - 40px);
+    padding: 10px;
+    border: 1px solid #d8e0ed;
+    border-radius: 16px;
+    background: rgba(255,255,255,.97);
+    box-shadow: 0 -4px 20px #1c35551a;
+    backdrop-filter: blur(14px);
+  }
+  .folio-mobile-actionbar > a,
+  .folio-mobile-actionbar > button {
+    display: flex;
+    min-width: 0;
+    min-height: 58px;
+    box-sizing: border-box;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 7px 10px;
+    border: 1px solid #cbd7e6;
+    border-radius: 12px;
+    background: #fff;
+    color: #1b2d48;
+    font: 700 12px/1.2 "Segoe UI", Arial, sans-serif;
+    text-align: center;
+    text-decoration: none;
+  }
+  .folio-mobile-actionbar > a span,
+  .folio-mobile-actionbar > button span { font-size: 20px; }
+  .folio-mobile-actionbar > a:last-child {
+    border-color: #3922bd;
+    background: linear-gradient(135deg,#5534dc,#3921bd);
+    color: #fff;
+  }
+  .folio-page { padding-bottom: 100px; }
+}
