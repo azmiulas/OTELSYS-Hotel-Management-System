@@ -2,9 +2,11 @@
 {% load static i18n %}
 {% block title %}{% translate "Checkout Ekranı" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/checkout.css' %}">{% if modal %}<style>
-html, body.checkout-modal-embed { margin:0!important; padding:0!important; min-height:0!important; height:auto!important; background:transparent!important; overflow:hidden!important; }
-body.checkout-modal-embed .page { width:100%!important; max-width:none!important; margin:0!important; padding:0!important; background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; }
-body.checkout-modal-embed .checkout-window { margin:0!important; width:100%!important; max-width:none!important; box-shadow:none!important; border-radius:0!important; }
+html.checkout-modal-embed { height:100%!important; min-height:100%!important; overflow-y:auto!important; overflow-x:hidden!important; background:transparent!important; }
+body.checkout-modal-embed { box-sizing:border-box; width:100%!important; height:100%!important; min-height:100%!important; margin:0!important; padding:0!important; overflow-y:auto!important; overflow-x:hidden!important; overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch; background:transparent!important; }
+body.checkout-modal-embed .page { box-sizing:border-box; width:100%!important; max-width:none!important; min-height:100%!important; height:auto!important; margin:0!important; padding:0!important; overflow:visible!important; background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; }
+body.checkout-modal-embed .checkout-window { box-sizing:border-box; margin:0!important; width:100%!important; max-width:none!important; box-shadow:none!important; border-radius:0!important; }
+body.checkout-modal-embed .checkout-window form { padding-bottom:max(.75rem, env(safe-area-inset-bottom))!important; }
 body.checkout-modal-embed .messages { display:none!important; }
 </style>{% endif %}{% endblock %}
 {% block content %}
