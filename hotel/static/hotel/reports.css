@@ -632,3 +632,9 @@
   overflow: hidden;
   appearance: auto;
 }
+
+
+/* Dedicated cash report: no report catalogue, use the full available width. */
+.standalone-cash-report-page .reports-workspace{display:block;min-height:calc(100vh - 24px)}
+.standalone-cash-report-page .report-content{width:100%;max-width:none;min-width:0;margin:0 auto}
+.standalone-cash-report-page .aston-cash-paper{width:100%;max-width:none;margin:0 auto}
