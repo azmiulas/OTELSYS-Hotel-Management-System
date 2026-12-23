@@ -4495,58 +4495,58 @@ def reports(request):
     daily_checkout_company_choices = arrivals_company_choices
     daily_checkout_zero_spend = request.GET.get("zero_spend") == "1"
     if report_name == "daily_checkout" and ran_report and daily_checkout_end >= daily_checkout_start:
-        checkout_logs = ReservationActivityLog.objects.filter(
-            created_at__date__range=(daily_checkout_start, daily_checkout_end),
-            activity_code__icontains="CHECKOUT",
-        ).select_related("reservation", "room").order_by("created_at", "pk")
-        seen_checkout_keys = set()
-        for log in checkout_logs:
-            reservation = log.reservation
-            if not reservation:
-                continue
+        checkout_reservations = Reservation.objects.exclude(
+            status=Reservation.Status.CANCELLED,
+        ).filter(
+            Q(checked_out_on__range=(daily_checkout_start, daily_checkout_end))
+            | Q(room_plans__checked_out_on__range=(daily_checkout_start, daily_checkout_end))
+        ).select_related("room").prefetch_related(
+            "guests", "folios", "room_plans__room", "room_plans__folios",
+            "room_plans__manual_postings", "additional_room_assignments__room",
+            "manual_postings",
+        ).distinct().order_by("room__number", "reservation_id", "pk")
+        for reservation in checkout_reservations:
             if daily_checkout_companies and reservation.agency not in daily_checkout_companies:
                 continue
-            plan = reservation.room_plans.filter(room_id=log.room_id).select_related("room").first() if log.room_id else None
-            key = (reservation.pk, plan.pk if plan else None, log.room_id)
-            if key in seen_checkout_keys:
-                continue
-            seen_checkout_keys.add(key)
-            room = log.room or (plan.room if plan and plan.room_id else reservation.room)
-            if not room:
-                continue
-            folio = (
-                plan.folios.filter(kind=ReservationFolio.Kind.ROOM).first()
-                if plan else reservation.folios.filter(kind=ReservationFolio.Kind.ROOM, room_plan__isnull=True).first()
-            )
-            guest_names = [
-                " ".join(part for part in (guest.first_name, guest.last_name) if part).strip()
-                for guest in reservation.guests.all()
-            ]
-            guest_names = [name for name in guest_names if name]
-            spend = (
-                (plan.manual_postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
-                if plan else
-                (reservation.manual_postings.filter(room_plan__isnull=True).aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
-            )
-            if not daily_checkout_zero_spend and spend == 0:
-                continue
-            daily_checkout_rows.append({
-                "checkout": timezone.localtime(log.created_at),
-                "room": room.number,
-                "checkin": plan.effective_check_in if plan else reservation.check_in,
-                "folio": folio.folio_number if folio else "",
-                "type": "ODA" if folio else "",
-                "reservation_no": reservation.reservation_id,
-                "group": reservation.get_reservation_group_display() or "",
-                "title": reservation.guest_name or "",
-                "room_type": room.room_type,
-                "spend": spend,
-                "customer": ", ".join(guest_names) or reservation.guest_name or "",
-                "people": plan.planned_guest_count if plan and plan.planned_guest_count is not None else reservation.guest_count,
-                "time": timezone.localtime(log.created_at).strftime("%H:%M"),
-                "reservation": reservation,
-                "room_plan": plan,
-            })
+            plans = list(reservation.room_plans.all())
+            entries = []
+            if plans:
+                for plan in plans:
+                    if plan.effective_status != Reservation.Status.CHECKED_OUT or not plan.checked_out_on or not (daily_checkout_start <= plan.checked_out_on <= daily_checkout_end) or not plan.room_id:
+                        continue
+                    entries.append((plan.room, plan, plan.folios.filter(kind=ReservationFolio.Kind.ROOM).first(), plan.checked_out_at or reservation.checked_out_at))
+            elif reservation.status == Reservation.Status.CHECKED_OUT and reservation.checked_out_on and daily_checkout_start <= reservation.checked_out_on <= daily_checkout_end:
+                assigned_rooms = ([reservation.room] if reservation.room_id else [])
+                assigned_rooms += [item.room for item in reservation.additional_room_assignments.all() if item.room_id]
+                folio = reservation.folios.filter(kind=ReservationFolio.Kind.ROOM, room_plan__isnull=True).first()
+                entries.extend((room, None, folio, reservation.checked_out_at) for room in assigned_rooms)
+            for room, plan, folio, checked_out_at in entries:
+                checkout_at = timezone.localtime(checked_out_at) if checked_out_at else timezone.make_aware(datetime.combine(plan.checked_out_on if plan else reservation.checked_out_on, datetime.min.time()))
+                postings = plan.manual_postings.all() if plan else reservation.manual_postings.filter(room_plan__isnull=True)
+                spend = sum((posting.total_try for posting in postings), Decimal("0"))
+                if not daily_checkout_zero_spend and spend == 0:
+                    continue
+                guest_names = [
+                    " ".join(part for part in (guest.first_name, guest.last_name) if part).strip()
+                    for guest in reservation.guests.all()
+                ]
+                daily_checkout_rows.append({
+                    "checkout": checkout_at,
+                    "room": room.number,
+                    "checkin": plan.effective_check_in if plan else reservation.check_in,
+                    "folio": folio.folio_number if folio else "",
+                    "type": "ODA" if folio else "",
+                    "reservation_no": reservation.reservation_id,
+                    "group": reservation.get_reservation_group_display() or "",
+                    "title": reservation.guest_name or "",
+                    "room_type": room.room_type,
+                    "spend": spend,
+                    "customer": ", ".join(name for name in guest_names if name) or reservation.guest_name or "",
+                    "people": plan.planned_guest_count if plan and plan.planned_guest_count is not None else reservation.guest_count,
+                    "time": checkout_at.strftime("%H:%M"),
+                    "reservation": reservation,
+                    "room_plan": plan,
+                })
         daily_checkout_rows.sort(key=lambda row: (str(row["room"]).zfill(12), row["checkout"]))
         for row in daily_checkout_rows:
             payments = RoomPayment.objects.filter(
