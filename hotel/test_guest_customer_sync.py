@@ -1,9 +1,11 @@
 from datetime import date, timedelta
 
 from django.test import TestCase
+from django.contrib.auth import get_user_model
+from django.urls import reverse
 from django.utils import timezone
 
-from hotel.models import Customer, Guest, Reservation
+from hotel.models import Customer, Guest, Reservation, ReservationActivityLog
 from hotel.services import sync_customer_to_active_guests, sync_guest_to_customer
 
 
@@ -86,3 +88,22 @@ class GuestCustomerSynchronizationTests(TestCase):
         self.assertEqual(customer.pk, self.customer.pk)
         self.customer.refresh_from_db()
         self.assertEqual((self.customer.first_name, self.customer.last_name), ("MEHMET", "DEMIR"))
+
+    def test_editing_existing_guest_name_logs_rename_without_creating_guest(self):
+        guest = self.make_guest()
+        user = get_user_model().objects.create_user(username="folio-editor", password="test-password")
+        self.client.force_login(user)
+
+        response = self.client.post(
+            reverse("reservation_guest_field", args=[self.reservation.pk, guest.pk]),
+            {"field": "first_name", "value": "MEHMET", "expected": "AYSE"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        guest.refresh_from_db()
+        self.assertEqual((guest.first_name, guest.last_name), ("MEHMET", "YILMAZ"))
+        self.assertEqual(self.reservation.guests.count(), 1)
+        log = ReservationActivityLog.objects.get(activity_code="guest_name_changed")
+        self.assertEqual(log.old_value, "AYSE YILMAZ")
+        self.assertEqual(log.new_value, "MEHMET YILMAZ")
+        self.assertEqual(log.reservation_id, self.reservation.pk)
