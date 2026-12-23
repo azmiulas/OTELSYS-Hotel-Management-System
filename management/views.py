@@ -51,7 +51,7 @@ def membership_dashboard(request):
         hotels = Hotel.objects.using("management").filter(is_active=True)
     else:
         allowed_ids = HotelUserAccess.objects.using("management").filter(
-            user_id=request.user.pk, is_active=True
+            user_id=request.user.pk, is_active=True, role="manager"
         ).values_list("hotel_id", flat=True)
         hotels = Hotel.objects.using("management").filter(pk__in=allowed_ids, is_active=True)
     hotel_ids = list(hotels.values_list("id", flat=True))
