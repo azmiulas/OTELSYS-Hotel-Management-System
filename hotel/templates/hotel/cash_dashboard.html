@@ -111,6 +111,17 @@
 </div>
 
 
+  <dialog class="cash-status-dialog" data-cash-status-dialog aria-labelledby="cash-status-title">
+    <div class="cash-status-dialog-titlebar"><strong id="cash-status-title">{% translate "Kasa Durum" %}</strong><button type="button" data-cash-status-close aria-label="{% translate 'Kapat' %}">×</button></div>
+    <div class="cash-status-dialog-content">
+      <table class="cash-status-matrix">
+        <thead><tr><th></th><th>{% translate "NAKİT" %}</th><th>{% translate "KREDİ KART" %}</th><th>MAIL ORDER</th><th>CITY LEDGER</th></tr></thead>
+        <tbody>{% for row in cash_status_rows %}<tr><th scope="row">{% if row.code == "TRY" %}TL{% else %}{{ row.code }}{% endif %}</th><td>{{ row.cash|floatformat:2 }}</td><td>{{ row.card|floatformat:2 }}</td><td>{{ row.mail_order|floatformat:2 }}</td><td>{{ row.city_ledger|floatformat:2 }}</td></tr>{% endfor %}</tbody>
+      </table>
+      <p class="cash-status-dialog-note">{% translate "Tutarlar seçili iş günü ve kullanıcı filtresine göre gösterilir. Kaynak kayıtlarda bulunmayan MAIL ORDER tutarı sıfır gösterilir." %}</p>
+    </div>
+  </dialog>
+
   <dialog class="cash-voucher-dialog" data-cash-voucher-dialog aria-label="{% translate 'Kasa Hareket Ekranı' %}">
     <div class="cash-voucher-titlebar">
       <div><span class="cash-voucher-mark">↗</span><strong>{% translate "KASA HAREKET EKRANI" %}</strong></div>
