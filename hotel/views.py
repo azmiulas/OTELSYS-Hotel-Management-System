@@ -4772,7 +4772,7 @@ def reports(request):
         posting_queryset = NightAuditPosting.objects.filter(
             audit__date__range=(adr_start, adr_end),
         ).select_related(
-            "audit", "reservation", "room_plan__room", "room_type_plan",
+            "audit", "reservation__room", "room_plan__room", "room_type_plan",
         ).order_by("audit__date", "pk")
 
         day_buckets = {}
@@ -4793,7 +4793,11 @@ def reports(request):
             room_type = (
                 posting.room_plan.room.room_type
                 if posting.room_plan_id and posting.room_plan.room_id
-                else (posting.room_type_plan.room_type if posting.room_type_plan_id else "")
+                else (
+                    posting.room_type_plan.room_type
+                    if posting.room_type_plan_id
+                    else (reservation.room.room_type if reservation.room_id else "")
+                )
             )
             if not room_type or (adr_room_type and room_type not in adr_room_type):
                 continue
