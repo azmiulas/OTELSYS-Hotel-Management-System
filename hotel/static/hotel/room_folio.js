@@ -150,14 +150,18 @@ if (customerCheckoutForm && customerCheckoutDialog) {
     const checkoutId = customerCheckoutForm.querySelector('input[name="guest_id"]');
     const rows = [...(guestRows?.querySelectorAll("tr[data-guest-id]") || [])];
     const selectedId = guestRows?.dataset.selectedGuestId || checkoutId?.value || "";
+    const activeRows = rows.filter((candidate) =>
+      !candidate.classList.contains("guest-checked-out")
+    );
     const selectedRow = rows.find((candidate) =>
       candidate.classList.contains("guest-row-active") ||
       candidate.getAttribute("aria-selected") === "true"
-    ) || rows.find((candidate) => candidate.getAttribute("data-guest-id") === selectedId);
+    ) || rows.find((candidate) => candidate.getAttribute("data-guest-id") === selectedId) ||
+      (activeRows.length === 1 ? activeRows[0] : null);
     const guestId = selectedRow?.getAttribute("data-guest-id") || "";
     const row = rows.find((candidate) => candidate.getAttribute("data-guest-id") === guestId);
     if (!guestId || !row || row.classList.contains("guest-checked-out")) {
-      window.alert("Check-Out için önce aktif misafir satırını seçin.");
+      window.alert("Check-Out için önce çıkış yapılacak misafir satırını seçin.");
       return;
     }
     if (checkoutId) checkoutId.value = guestId;
