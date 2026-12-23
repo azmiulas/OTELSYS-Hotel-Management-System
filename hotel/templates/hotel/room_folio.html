@@ -4,7 +4,7 @@
 
 
 {% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=folio-room-transfer-visible-v5-20261223"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-room-transfer-visible-v5-20261223"><script src="{% static 'hotel/room_folio.js' %}?v=guest-checkout-active-row-v7-20261223" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=folio-actions-desktop-sync-v6-20261223"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-actions-desktop-sync-v6-20261223"><script src="{% static 'hotel/room_folio.js' %}?v=guest-checkout-active-row-v8-20261223" defer></script>{% endblock %}
 {% block content %}
 <dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
   <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
@@ -126,7 +126,7 @@
         {% endif %}
         {% if reservation.status == "Check-in" and not master_folio_selected and not shared_folio %}
         <a class="folio-guest-heading-button folio-guest-add-button" data-guest-detail data-guest-slot-url="{% if selected_room_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}{% endif %}?popup=1&amp;return_to=folio" href="{% if selected_room_plan %}{% url 'reservation_room_plan_guest_slot_entry' reservation.pk selected_room_plan.pk selected_room_next_guest_slot %}{% else %}{% url 'reservation_guest_slot_entry' reservation.pk guest_record_count|add:1 %}{% endif %}?popup=1&amp;return_to=folio" aria-label="Misafir ekle" title="Misafir ekle">+</a>
-        <form method="post" action="{% url 'room_folio' reservation.pk %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" class="folio-customer-checkout-form folio-guest-heading-checkout" data-customer-checkout-form>{% csrf_token %}<input type="hidden" name="action" value="customer_checkout"><input type="hidden" name="guest_id" value=""><button class="folio-guest-heading-button folio-guest-checkout-button" type="button" data-customer-checkout disabled aria-label="Seçili misafiri Check-Out yap" title="Seçili misafiri Check-Out yap">−</button></form>
+        <form method="post" action="{% url 'room_folio' reservation.pk %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" class="folio-customer-checkout-form folio-guest-heading-checkout" data-customer-checkout-form>{% csrf_token %}<input type="hidden" name="action" value="customer_checkout"><input type="hidden" name="guest_id" value=""><button class="folio-guest-heading-button folio-guest-checkout-button" type="button" data-customer-checkout aria-label="Seçili misafiri Check-Out yap" title="Seçili misafiri Check-Out yap">−</button></form>
         {% endif %}
       </div></div>
       <table class="folio-table guest-table">
