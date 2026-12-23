@@ -31,7 +31,7 @@
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-fiyat-listesi">Oda Fiyat Listesi</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-fiyat-kontrol-raporu">Oda Fiyat Kontrol Raporu</a>
       </details>
-      <details class="report-group" {% if report_name == 'housekeeping' %}open{% endif %}>
+      <details class="report-group" {% if report_name == 'housekeeping' or report_name == 'adr' %}open{% endif %}>
         <summary>GRUP: FRONTDESK</summary>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-aylik-performans-raporu">Acente Aylık Performans Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-komisyon-raporu">Acente Komisyon Raporu</a>
@@ -40,7 +40,7 @@
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-satis-detayli-raporu">Acente Satış Detaylı Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-yillik-kumule-performanslari">Acente Yıllık Kümule Performansları</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=acente-yillik-performans-raporu">Acente Yıllık Performans Raporu</a>
-        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=adr-raporu">ADR Raporu</a>
+        <a class="report-catalog-link{% if report_name == 'adr' %} selected{% endif %}" href="{% url 'reports' %}?catalog=adr-raporu"{% if report_name == 'adr' %} aria-current="page"{% endif %}>ADR Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=aylik-devirli-fatura-raporu">Aylık Devirli Fatura Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=aylik-musteri-raporu">Aylık Müşteri Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=bilgi-islem-raporu">Bilgi İşlem Raporu</a>
