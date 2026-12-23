@@ -4969,6 +4969,7 @@ def reports(request):
         cash_report_payments = cash_report_payments.filter(created_by__username=cash_report_username)
         cash_report_vouchers = cash_report_vouchers.filter(created_by__username=cash_report_username)
     cash_report_rows = []
+    cash_report_card_rows = []
     cash_report_currency_totals = defaultdict(lambda: {
         "collection": Decimal("0"), "payment": Decimal("0"), "balance": Decimal("0"),
     })
@@ -4986,6 +4987,13 @@ def reports(request):
             "user": payment.created_by.get_username(), "room": ", ".join(room_numbers) or "—",
             "reservation": payment.reservation.reservation_id,
         })
+        if payment.method == RoomPayment.Method.CARD:
+            cash_report_card_rows.append({
+                "date": payment.business_date, "reservation": payment.reservation.reservation_id,
+                "room": ", ".join(room_numbers) or "—", "guest": payment.reservation.guest_name or "—",
+                "currency": payment.currency, "amount": payment.total_currency,
+                "user": payment.created_by.get_username(),
+            })
         bucket = cash_report_currency_totals[payment.currency]
         bucket["collection"] += payment.total_currency
         cash_report_in += payment.total_try
@@ -5015,12 +5023,28 @@ def reports(request):
     for bucket in cash_report_currency_totals.values():
         bucket["balance"] = bucket["collection"] - bucket["payment"]
 
+    if report_name == "cash_report" and ran_report and request.GET.get("export") == "csv":
+        output = StringIO()
+        writer = csv.writer(output, delimiter=";")
+        writer.writerow(["Saat", "İşlem Tipi", "Belge No", "Açıklama", "Döviz", "Borç", "Alacak", "TL Tutar", "Kullanıcı", "Rezervasyon"])
+        for row in cash_report_rows:
+            writer.writerow([
+                row["time"], row["type"], row["document"], row["description"], row["currency"],
+                row["amount"] if row["direction"] == "out" else "",
+                row["amount"] if row["direction"] == "in" else "",
+                row["try_amount"], row["user"], row["reservation"],
+            ])
+        response = HttpResponse("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="otelsys-kasa-raporu.csv"'
+        return response
+
     return render(request, "hotel/reports.html", {
         "report_name": report_name,
         "cash_report_date": cash_report_date,
         "cash_report_username": cash_report_username,
         "cash_report_users": cash_report_users,
         "cash_report_rows": cash_report_rows,
+        "cash_report_card_rows": cash_report_card_rows,
         "cash_report_currency_totals": dict(cash_report_currency_totals),
         "cash_report_in": cash_report_in,
         "cash_report_out": cash_report_out,
