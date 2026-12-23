@@ -82,3 +82,74 @@ class HotelSelectionMiddlewareTests(SimpleTestCase):
         request.session = {}
         middleware = HotelDatabaseMiddleware(lambda _request: "legacy")
         self.assertEqual(middleware(request), "legacy")
+
+
+from django.test import override_settings
+from django.core.exceptions import ImproperlyConfigured
+from unittest.mock import patch
+from .models import Hotel
+
+
+class HotelDatabaseResolutionTests(SimpleTestCase):
+    @override_settings(DATABASES={
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "management": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "aston": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+    })
+    def test_hotel_cannot_resolve_to_default_cheya_database(self):
+        hotel = Hotel(
+            name="Misconfigured hotel",
+            slug="misconfigured",
+            database_alias="default",
+            connection_env="DATABASE_URL_DEFAULT",
+        )
+        with patch.dict("os.environ", {"DATABASE_URL_DEFAULT": "sqlite:///unused"}):
+            with self.assertRaises(ImproperlyConfigured):
+                hotel.resolve_database()
+
+    @override_settings(DATABASES={
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "management": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "aston": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+    })
+    def test_hotel_cannot_resolve_to_central_management_database(self):
+        hotel = Hotel(
+            name="Misconfigured hotel",
+            slug="misconfigured",
+            database_alias="management",
+            connection_env="DATABASE_URL_MANAGEMENT",
+        )
+        with patch.dict("os.environ", {"DATABASE_URL_MANAGEMENT": "sqlite:///unused"}):
+            with self.assertRaises(ImproperlyConfigured):
+                hotel.resolve_database()
+
+    @override_settings(DATABASES={
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "management": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "aston": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+    })
+    def test_aston_resolves_only_through_its_dedicated_connection(self):
+        hotel = Hotel(
+            name="Aston Hotel Taksim",
+            slug="aston",
+            database_alias="aston",
+            connection_env="DATABASE_URL_ASTON",
+        )
+        with patch.dict("os.environ", {"DATABASE_URL_ASTON": "sqlite:///aston"}):
+            self.assertEqual(hotel.resolve_database(), "aston")
+
+    @override_settings(DATABASES={
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "management": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "aston": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+    })
+    def test_aston_requires_its_dedicated_environment_variable(self):
+        hotel = Hotel(
+            name="Aston Hotel Taksim",
+            slug="aston",
+            database_alias="aston",
+            connection_env="DATABASE_URL_ASTON",
+        )
+        with patch.dict("os.environ", {}, clear=True):
+            with self.assertRaises(ImproperlyConfigured):
+                hotel.resolve_database()
