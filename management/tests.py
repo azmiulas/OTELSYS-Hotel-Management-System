@@ -67,6 +67,32 @@ class HotelSelectionMiddlewareTests(SimpleTestCase):
 
     @override_settings(DATABASES={
         "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "management": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "aston": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+    })
+    def test_selected_hotel_rechecks_non_superuser_membership(self):
+        from django.core.exceptions import PermissionDenied
+
+        request = RequestFactory().get("/")
+        request.session = {"active_hotel_slug": "aston"}
+        request.user = SimpleNamespace(is_authenticated=True, is_superuser=False, pk=42)
+        hotel = SimpleNamespace(resolve_database=lambda: "aston")
+        hotel_manager = SimpleNamespace(get=lambda **kwargs: hotel)
+        hotel_query = SimpleNamespace(using=lambda alias: hotel_manager)
+        access_query = SimpleNamespace(
+            using=lambda alias: SimpleNamespace(
+                filter=lambda **kwargs: SimpleNamespace(exists=lambda: False)
+            )
+        )
+        with patch("management.middleware.Hotel.objects", hotel_query), patch(
+            "management.middleware.HotelUserAccess.objects", access_query
+        ):
+            with self.assertRaises(PermissionDenied):
+                HotelDatabaseMiddleware(lambda _request: "must not reach tenant")(request)
+        self.assertNotIn("active_hotel_slug", request.session)
+
+    @override_settings(DATABASES={
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
     })
     def test_selected_hotel_fails_closed_without_management_database(self):
         request = RequestFactory().get("/")
