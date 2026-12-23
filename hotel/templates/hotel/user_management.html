@@ -1,0 +1,86 @@
+{% extends "hotel/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Kullanıcı Yönetimi" %} · OTELSYS{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'hotel/user_management.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+<section class="user-management-page">
+  <header class="user-management-heading">
+    <div>
+      <p class="user-management-eyebrow">OTELSYS · MERKEZ YÖNETİM</p>
+      <h1>{% translate "Kullanıcı Yönetimi" %}</h1>
+      <p>{% translate "Otel personel hesaplarını ve erişim durumlarını yönetin." %}</p>
+    </div>
+    <a class="button secondary" href="{% url 'rooms' %}">{% translate "Oda Planına Dön" %}</a>
+  </header>
+
+  <form class="user-hotel-filter" method="get">
+    <label for="user-hotel-select">{% translate "Otel" %}</label>
+    <select id="user-hotel-select" name="hotel" onchange="this.form.submit()">
+      {% for hotel in hotels %}
+      <option value="{{ hotel.alias }}"{% if selected_hotel == hotel.alias %} selected{% endif %}>{{ hotel.label }}</option>
+      {% endfor %}
+    </select>
+    <span>{% translate "Seçilen otelin kullanıcıları görüntülenir ve yalnızca o otelin veritabanında değiştirilir." %}</span>
+  </form>
+
+  <section class="user-management-panel">
+    <div class="user-panel-heading">
+      <div><h2>{% translate "Yeni kullanıcı tanımla" %}</h2><p>{% translate "Kullanıcı adı ve ilk giriş şifresi oluşturun." %}</p></div>
+    </div>
+    <form method="post" class="user-create-form">
+      {% csrf_token %}
+      <input type="hidden" name="hotel" value="{{ selected_hotel }}">
+      <input type="hidden" name="action" value="create">
+      <label>{% translate "Ad" %}<input name="first_name" autocomplete="given-name" maxlength="150"></label>
+      <label>{% translate "Soyad" %}<input name="last_name" autocomplete="family-name" maxlength="150"></label>
+      <label>{% translate "Kullanıcı adı" %}<input name="username" autocomplete="off" maxlength="150" required></label>
+      <label>{% translate "E-posta" %}<input type="email" name="email" autocomplete="email"></label>
+      <label>{% translate "İlk giriş şifresi" %}<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+      <label>{% translate "Görev / Rol" %}
+        <select name="role" required>
+          <option value="">{% translate "Rol seçin" %}</option>
+          {% for value, label in role_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <div class="user-create-actions"><button class="button primary" type="submit">+ {% translate "Kullanıcı oluştur" %}</button></div>
+    </form>
+  </section>
+
+  <section class="user-management-panel">
+    <div class="user-panel-heading">
+      <div><h2>{% translate "Tanımlı kullanıcılar" %}</h2><p>{{ user_rows|length }} {% translate "hesap" %}</p></div>
+    </div>
+    <div class="user-table-wrap">
+      <table class="user-management-table">
+        <thead><tr><th>{% translate "Personel" %}</th><th>{% translate "Kullanıcı adı" %}</th><th>{% translate "Rol" %}</th><th>{% translate "Durum" %}</th><th>{% translate "İşlem" %}</th></tr></thead>
+        <tbody>
+          {% for row in user_rows %}
+          <tr>
+            <td><strong>{{ row.user.get_full_name|default:row.user.username }}</strong><small>{{ row.user.email|default:"—" }}</small></td>
+            <td>{{ row.user.username }}{% if row.user.is_superuser %}<small>{% translate "Merkez yönetici" %}</small>{% endif %}</td>
+            <td>{{ row.role_label }}</td>
+            <td><span class="user-state{% if not row.user.is_active %} is-inactive{% endif %}">{% if row.user.is_active %}{% translate "Aktif" %}{% else %}{% translate "Pasif" %}{% endif %}</span></td>
+            <td>
+              {% if not row.user.is_superuser %}
+              <form method="post">
+                {% csrf_token %}<input type="hidden" name="hotel" value="{{ selected_hotel }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="user_id" value="{{ row.user.pk }}">
+                <button class="user-toggle-button" type="submit">{% if row.user.is_active %}{% translate "Pasife al" %}{% else %}{% translate "Etkinleştir" %}{% endif %}</button>
+              </form>
+              {% else %}<span class="user-protected-label">{% translate "Korunan hesap" %}</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="user-empty">{% translate "Bu otelde henüz kullanıcı bulunmuyor." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <p class="user-management-note">{% translate "Her otelin kullanıcı hesapları kendi veritabanında tutulur. Bir otelde oluşturulan personel hesabı diğer otelin kullanıcı listesine aktarılmaz." %}</p>
+</section>
+{% endblock %}
