@@ -100,6 +100,17 @@ else:
         }
     }
 
+
+# Central management database is isolated from the hotel's operational database.
+# Keep DATABASE_URL as the default connection for existing hotel operations.
+management_database_url = os.environ.get("MANAGEMENT_DATABASE_URL")
+if management_database_url:
+    DATABASES["management"] = dj_database_url.parse(
+        management_database_url,
+        conn_max_age=600,
+        ssl_require=not DEBUG,
+    )
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
