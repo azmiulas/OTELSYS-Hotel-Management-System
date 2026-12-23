@@ -33,3 +33,51 @@ class HotelDatabaseRouterTests(SimpleTestCase):
         self.assertTrue(self.router.allow_migrate("management", "management"))
         self.assertFalse(self.router.allow_migrate("default", "management"))
         self.assertFalse(self.router.allow_migrate("aston", "management"))
+
+
+from unittest.mock import patch
+from django.test import RequestFactory
+from django.core.exceptions import ImproperlyConfigured
+from .middleware import HotelDatabaseMiddleware
+
+
+class HotelSelectionMiddlewareTests(SimpleTestCase):
+    @override_settings(DATABASES={
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "management": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "aston": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+    })
+    def test_selected_hotel_sets_and_resets_database_context(self):
+        request = RequestFactory().get("/")
+        request.session = {"active_hotel_slug": "aston"}
+        hotel = SimpleNamespace(resolve_database=lambda: "aston")
+        manager = SimpleNamespace(get=lambda **kwargs: hotel)
+        query = SimpleNamespace(using=lambda alias: manager)
+        observed = []
+
+        def response(_request):
+            observed.append(get_current_database())
+            return "ok"
+
+        with patch("management.middleware.Hotel.objects", query):
+            middleware = HotelDatabaseMiddleware(response)
+            self.assertEqual(middleware(request), "ok")
+
+        self.assertEqual(observed, ["aston"])
+        self.assertIsNone(get_current_database())
+
+    @override_settings(DATABASES={
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+    })
+    def test_selected_hotel_fails_closed_without_management_database(self):
+        request = RequestFactory().get("/")
+        request.session = {"active_hotel_slug": "aston"}
+        middleware = HotelDatabaseMiddleware(lambda _request: "legacy")
+        with self.assertRaises(ImproperlyConfigured):
+            middleware(request)
+
+    def test_no_selection_preserves_legacy_cheya_route(self):
+        request = RequestFactory().get("/")
+        request.session = {}
+        middleware = HotelDatabaseMiddleware(lambda _request: "legacy")
+        self.assertEqual(middleware(request), "legacy")
