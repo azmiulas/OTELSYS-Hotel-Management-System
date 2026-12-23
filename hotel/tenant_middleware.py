@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.core import signing
-from django.http import HttpResponseBadRequest, HttpResponseServiceUnavailable
+from django.http import HttpResponse, HttpResponseBadRequest
 
 from .tenant_context import reset_current_database, set_current_database
 
@@ -45,9 +45,7 @@ class TenantDatabaseMiddleware:
         if alias not in {"default", "aston"}:
             return HttpResponseBadRequest("Unknown hotel selection.")
         if alias not in allowed:
-            return HttpResponseServiceUnavailable(
-                "This hotel's database is not configured."
-            )
+            return HttpResponse("This hotel's database is not configured.", status=503)
 
         request.tenant_database = alias
         token = set_current_database(alias)
