@@ -16,7 +16,6 @@ from django.core import signing
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
 from django.forms import modelformset_factory
 from django.db.models import Count, F, Max, Q, Sum
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed, JsonResponse
@@ -7556,6 +7555,35 @@ def room_folio(request, pk):
         "unassigned_balance": (
             unassigned_reservation_balance(reservation) if reservation.room_count > 1 else None
         ),
+    })
+
+
+@login_required
+def folio_search(request):
+    """Search room folios belonging to checked-out reservations or checked-out room plans."""
+    query = request.GET.get("q", "").strip()
+    folios = ReservationFolio.objects.select_related(
+        "reservation", "room_plan", "room_plan__room",
+    ).filter(
+        kind=ReservationFolio.Kind.ROOM,
+    ).filter(
+        Q(reservation__status=Reservation.Status.CHECKED_OUT)
+        | Q(room_plan__status=Reservation.Status.CHECKED_OUT)
+    ).order_by("-reservation__checked_out_at", "-pk")
+
+    if query:
+        folios = folios.filter(
+            Q(folio_number__icontains=query)
+            | Q(reservation__reservation_id__icontains=query)
+            | Q(reservation__guest_first_name__icontains=query)
+            | Q(reservation__guest_last_name__icontains=query)
+            | Q(room_plan__room__number__icontains=query)
+        )
+
+    return render(request, "hotel/folio_search.html", {
+        "folios": folios,
+        "query": query,
+        "folio_count": folios.count(),
     })
 
 
