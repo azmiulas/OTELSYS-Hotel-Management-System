@@ -4965,6 +4965,9 @@ def reports(request):
     cash_report_vouchers = CashVoucher.objects.filter(business_date=cash_report_date).select_related(
         "created_by",
     ).order_by("created_at", "pk")
+    if report_name != "cash_report":
+        cash_report_payments = RoomPayment.objects.none()
+        cash_report_vouchers = CashVoucher.objects.none()
     if cash_report_username:
         cash_report_payments = cash_report_payments.filter(created_by__username=cash_report_username)
         cash_report_vouchers = cash_report_vouchers.filter(created_by__username=cash_report_username)
