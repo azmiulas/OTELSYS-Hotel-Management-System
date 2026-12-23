@@ -36,6 +36,12 @@ class RoleAccessMiddleware:
     def __call__(self, request):
         user = getattr(request, "user", None)
         path = request.path
+
+        # Signing out is an account-level action, not access to an operational
+        # module. Every authenticated role must be able to end its own session.
+        if path == "/accounts/logout/":
+            return self.get_response(request)
+
         if user and user.is_authenticated and not user.is_superuser and not user.is_staff:
             role_names = set(user.groups.values_list("name", flat=True))
             assigned_roles = role_names.intersection(ROLE_PATHS)
