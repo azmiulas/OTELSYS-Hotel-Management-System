@@ -159,6 +159,7 @@
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=flash-analiz-raporu">Flash Analiz Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=forecast-yillik">Forecast Yıllık</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=kasa-odeme-raporu">Kasa Ödeme Raporu</a>
+        <a class="report-catalog-link{% if report_name == 'cash_report' %} selected{% endif %}" href="{% url 'reports' %}?catalog=kasa-raporu"{% if report_name == 'cash_report' %} aria-current="page"{% endif %}>Kasa Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-gelir-dagilim-raporu">Oda Gelir Dağılım Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=oda-pansiyon-gelir-raporu">Oda Pansiyon Gelir Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=yonetim-raporu">Yönetim Raporu</a>
@@ -542,6 +543,29 @@ document.addEventListener("DOMContentLoaded",()=>{const f=document.getElementByI
     </section>
   </div>
 {% endif %}
+
+{% if report_name == "cash_report" and not ran_report %}
+<div class="report-dialog-backdrop" data-dismissible-report><section class="report-dialog aston-cash-report-dialog" role="dialog" aria-modal="true" aria-labelledby="cash-report-title">
+<header><div><p class="eyebrow">GRUP: FİNANSAL</p><h2 id="cash-report-title">Kasa Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
+<form method="get" action="{% url 'reports' %}"><input type="hidden" name="catalog" value="kasa-raporu"><input type="hidden" name="run" value="1">
+<label class="report-filter"><span>Tarih</span><input type="date" name="date" value="{{ cash_report_date|date:'Y-m-d' }}"></label>
+<label class="report-filter"><span>Kullanıcı</span><select name="username"><option value="">Tüm Kullanıcılar</option>{% for user in cash_report_users %}<option value="{{ user.username }}">{{ user.username }}</option>{% endfor %}</select></label>
+<div class="report-dialog-actions"><a class="button secondary" href="{% url 'reports' %}">Kapat</a><button class="button primary" type="submit">Görüntüle</button></div>
+</form></section></div>{% endif %}
+{% if report_name == "cash_report" and ran_report %}
+<nav class="report-toolbar"><a href="{% url 'reports' %}?catalog=kasa-raporu">Parametreler</a><a href="?{{ request.GET.urlencode }}&amp;export=csv">Export to Excel</a><button type="button" onclick="window.print()">Yazdır</button><a href="{% url 'reports' %}">Kapat</a></nav>
+<article class="report-paper aston-cash-paper">
+<header class="aston-cash-header"><strong>Aston Hotel</strong><h2>Ön Büro Kasa İşlem Raporu</h2><div><span><b>Tarih</b>{{ cash_report_date|date:"d.m.Y" }}</span><span><b>Kullanıcı</b>{{ cash_report_username|default:"Tümü" }}</span><span><b>Rapor</b>{{ report_generated_at|date:"d.m.Y H:i" }}</span></div></header>
+<div class="aston-cash-overview"><section class="aston-cash-summary"><h3>Kasa Nakit Durum</h3>
+<div><b>Bakiye</b><strong>{{ cash_report_tl_total|floatformat:2 }}</strong></div><div><b>Kasa Açılış</b><strong>—</strong></div><div><b>Vardiya Hareket</b><strong>{{ cash_report_in|floatformat:2 }}</strong></div><div><b>Ödeme</b><strong>{{ cash_report_out|floatformat:2 }}</strong></div>
+<div><b>Muhasebe İşlem</b><strong>—</strong></div><div><b>Exchange</b><strong>—</strong></div><div><b>Firma Tahsilat</b><strong>—</strong></div><div><b>Pos Nakit Gelir</b><strong>—</strong></div><div><b>Pos Kredi Kartı</b><strong>—</strong></div><div><b>Pos Gelir</b><strong>—</strong></div><div><b>Kredi Kartı</b><strong>—</strong></div><div><b>CL Gelir</b><strong>—</strong></div><div><b>Mail Order</b><strong>—</strong></div><div><b>Banka Havale</b><strong>—</strong></div></section>
+<div class="aston-cash-detail"><section><h3>Döviz Durum</h3><div class="aston-cash-table-wrap"><table><thead><tr><th>Döviz Adı</th><th>Pos</th><th>Exchange</th><th>Tahsilat</th><th>Ödeme</th><th>Giriş</th><th>Çıkış</th><th>F.Tahsilat</th><th>Bakiye</th></tr></thead><tbody>{% for code,values in cash_report_currency_totals.items %}<tr><td>{{ code }}</td><td>—</td><td>—</td><td>{{ values.collection|floatformat:2 }}</td><td>{{ values.payment|floatformat:2 }}</td><td>—</td><td>—</td><td>—</td><td>{{ values.balance|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="9" class="aston-cash-empty">Kayıt bulunamadı.</td></tr>{% endfor %}</tbody></table></div></section>
+<section><h3>Dövizli Kredi Kart Hareketleri Kümüle</h3><div class="aston-cash-table-wrap"><table><thead><tr><th>Döviz</th><th>Tahsilat</th></tr></thead><tbody><tr><td colspan="2" class="aston-cash-empty">Kayıt bulunamadı.</td></tr></tbody></table></div></section>
+<section><h3>Exchange İşlemleri</h3><div class="aston-cash-table-wrap"><table><thead><tr><th>Saat</th><th>Döviz</th><th>Döviz Tutar</th><th>Kur</th><th>TL Tutar</th><th>Açıklama</th><th>Belge No</th><th>Döviz Alış</th><th>Kullanıcı</th></tr></thead><tbody><tr><td colspan="9" class="aston-cash-empty">Kayıt bulunamadı.</td></tr></tbody></table></div></section></div></div>
+<section class="aston-cash-ledger"><h3>Kasa İşlemleri</h3><div class="aston-cash-table-wrap"><table><thead><tr><th>Saat</th><th>İşlem Tip</th><th>Belge No</th><th>Açıklama</th><th>Döviz</th><th>Borç</th><th>Alacak</th><th>TL Tutar</th><th>Kullanıcı</th><th>Rez#</th></tr></thead><tbody>{% for row in cash_report_rows %}<tr><td>{{ row.time }}</td><td>{{ row.type }}</td><td>{{ row.document }}</td><td>{{ row.description }}</td><td>{{ row.currency }}</td><td>{% if row.direction == "out" %}{{ row.amount|floatformat:2 }}{% else %}—{% endif %}</td><td>{% if row.direction == "in" %}{{ row.amount|floatformat:2 }}{% else %}—{% endif %}</td><td>{{ row.try_amount|floatformat:2 }}</td><td>{{ row.user }}</td><td>{{ row.reservation }}</td></tr>{% empty %}<tr><td colspan="10" class="aston-cash-empty">Kayıt bulunamadı.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="aston-cash-ledger"><h3>Dövizli Kredi Kart Hareketleri</h3><div class="aston-cash-table-wrap"><table><thead><tr><th>Tarih</th><th>Folyo</th><th>Oda</th><th>Misafir Adı</th><th>Döviz</th><th>Tutar</th><th>Kullanıcı</th></tr></thead><tbody>{% for row in cash_report_rows %}{% if row.type == "Kredi Kartı" %}<tr><td>{{ cash_report_date|date:"d.m.Y" }}</td><td>{{ row.reservation }}</td><td>{{ row.room }}</td><td>{{ row.description }}</td><td>{{ row.currency }}</td><td>{{ row.amount|floatformat:2 }}</td><td>{{ row.user }}</td></tr>{% endif %}{% empty %}<tr><td colspan="7" class="aston-cash-empty">Kayıt bulunamadı.</td></tr>{% endfor %}</tbody></table></div></section>
+<footer class="aston-cash-footer"><strong>Toplam Giriş: {{ cash_report_in|floatformat:2 }} TL</strong><strong>Toplam Çıkış: {{ cash_report_out|floatformat:2 }} TL</strong><strong>Net Bakiye: {{ cash_report_tl_total|floatformat:2 }} TL</strong></footer></article>{% endif %}
+
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   // Keep every report's parameter fields empty on first open; users choose filters explicitly.
