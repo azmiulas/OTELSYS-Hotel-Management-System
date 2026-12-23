@@ -4776,11 +4776,19 @@ def reports(request):
         ).order_by("audit__date", "pk")
 
         day_buckets = {}
+        room_block_by_number = {
+            str(room.number): locations.get(room.pk, ("", ""))[0]
+            for room in rooms
+        }
+        target_currency = "TL" if adr_currency in ("TRY", "TL") else adr_currency
         for posting in posting_queryset.iterator(chunk_size=500):
             reservation = posting.reservation
             if adr_company and reservation.agency not in adr_company:
                 continue
             if adr_sob and reservation.source not in adr_sob:
+                continue
+            posting_currency = "TL" if posting.currency in ("TRY", "TL") else posting.currency
+            if posting_currency != target_currency:
                 continue
             room_type = (
                 posting.room_plan.room.room_type
@@ -4793,11 +4801,7 @@ def reports(request):
             if posting.room_plan_id and posting.room_plan.room_id:
                 block = locations.get(posting.room_plan.room_id, ("", ""))[0]
             elif posting.room_number:
-                room_match = next(
-                    (room for room in rooms if str(room.number) == str(posting.room_number)),
-                    None,
-                )
-                block = locations.get(room_match.pk, ("", ""))[0] if room_match else ""
+                block = room_block_by_number.get(str(posting.room_number), "")
             if adr_block and block not in adr_block:
                 continue
 
