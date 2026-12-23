@@ -1064,6 +1064,15 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
         self.assertIn(reservation.reservation_id, response.content.decode("utf-8-sig"))
 
+    def test_reports_landing_page_does_not_auto_open_daily_checkin_dialog(self):
+        response = self.client.get(reverse("reports"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["report_name"], "")
+        self.assertFalse(response.context["ran_report"])
+        self.assertNotContains(response, "Günlük Check-in Raporu</h2>")
+        self.assertContains(response, "Rapor Klasörü")
+
     def test_departures_report_runs_without_company_or_group_filters(self):
         day = self.business_date
         reservation = self.create_reservation(
