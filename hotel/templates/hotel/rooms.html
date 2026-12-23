@@ -361,6 +361,39 @@
   </form>
 </dialog>
 <script src="{% static 'hotel/room_filters.js' %}" defer></script>
+
+<script>
+(() => {
+ const grid=document.querySelector(".rooms-page .room-grid");
+ if(!grid||grid.dataset.floorRowsReady==="1")return;
+ const cards=[...grid.querySelectorAll(":scope > .room-card-wrap")];
+ if(!cards.length)return;
+ const groups=new Map();
+ for(const card of cards){
+  const raw=(card.dataset.roomNumber||"").trim();
+  const match=raw.match(/^(\\d+)(.*)$/);
+  const number=match?Number(match[1]):Number.MAX_SAFE_INTEGER;
+  const floor=number===100?0:Math.floor(number/100);
+  if(!groups.has(floor))groups.set(floor,[]);
+  groups.get(floor).push({card,number,suffix:match?(match[2]||"").toLocaleUpperCase():raw.toLocaleUpperCase()});
+ }
+ const fragment=document.createDocumentFragment();
+ [...groups.keys()].sort((a,b)=>a-b).forEach(floor=>{
+  const entries=groups.get(floor).sort((a,b)=>a.number-b.number||a.suffix.localeCompare(b.suffix,undefined,{numeric:true}));
+  const row=document.createElement("div");
+  row.className="room-floor-row"+(entries.length>=9?" room-floor-row-dense":"");
+  row.dataset.roomFloor=String(floor);
+  row.style.setProperty("--room-floor-count",String(entries.length));
+  entries.forEach(entry=>row.appendChild(entry.card));
+  fragment.appendChild(row);
+ });
+ const empty=grid.querySelector(":scope > .room-filter-empty");
+ grid.replaceChildren(fragment);
+ if(empty)grid.appendChild(empty);
+ grid.dataset.floorRowsReady="1";
+})();
+</script>
+
 <script src="{% static 'hotel/room_pull_refresh.js' %}?v=render-style-pull-refresh-20261221" defer></script>
 <style>
 .room-pull-refresh{display:flex;align-items:center;justify-content:center;gap:10px;height:0;min-height:0;margin:0 auto;max-width:320px;overflow:hidden;color:#64748b;font-size:13px;font-weight:600;transition:height .08s linear;will-change:height;}
