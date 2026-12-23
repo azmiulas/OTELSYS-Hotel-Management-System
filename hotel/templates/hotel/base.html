@@ -103,6 +103,9 @@
       </div>
       
 
+    {% if request.user.is_superuser %}
+    <a class="workspace-tab user-management-nav" href="{% url 'user_management' %}"{% if request.resolver_match.url_name == "user_management" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">♙</span> {% translate "Kullanıcı Yönetimi" %}</a>
+    {% endif %}
     {% include "hotel/language_switch.html" with switch_class="drawer-language" %}
     {% if request.user.is_superuser and tenant_choices|length > 1 %}
     <form class="tenant-switch-form" method="post" action="{% url 'switch_hotel' %}">
