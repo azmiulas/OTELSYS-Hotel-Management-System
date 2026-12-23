@@ -1857,6 +1857,8 @@ def reservation_search_popup(request):
     arrival_form = None
     departure_form = None
     show_guests = False
+    departed_rows = []
+    report_date = None
     if tab == "arrivals":
         # Gelecekler is always an arrival-date report. On first opening,
         # show arrivals for the current business date; users can select one day
@@ -2031,33 +2033,43 @@ def reservation_search_popup(request):
                     "last_name": guest.last_name,
                 } for guest in reservation.guests.all()]
             reservation.search_guest_rows = guest_rows
-        if tab == "departed":
+        if tab == "departed" and report_date is not None:
             checked_out_plans = [
                 plan for plan in reservation.room_plans.all()
-                if plan.status == Reservation.Status.CHECKED_OUT and plan.checked_out_on is not None
+                if plan.status == Reservation.Status.CHECKED_OUT
+                and plan.checked_out_on == report_date
+                and plan.room_id
             ]
-            reservation.search_undo_plan = next(
-                (plan for plan in checked_out_plans if plan.checked_out_on == day), None
-            )
-            if checked_out_plans and reservation.checked_out_on is None:
-                latest_plan = max(checked_out_plans, key=lambda plan: (plan.checked_out_on, plan.checked_out_at or timezone.now()))
-                reservation.search_checkout_date = latest_plan.checked_out_on
-                reservation.search_checkout_time = latest_plan.checked_out_at
-                reservation.search_checkin_date = latest_plan.checked_in_on
-                reservation.search_room_numbers = ", ".join(
-                    plan.room.number for plan in checked_out_plans if plan.room_id
-                )
-                reservation.assigned_room_types = ", ".join(dict.fromkeys(
-                    plan.room.room_type for plan in checked_out_plans if plan.room_id
-                ))
-            else:
-                reservation.search_checkout_date = reservation.checked_out_on
-                reservation.search_checkout_time = reservation.checked_out_at
-                reservation.search_checkin_date = reservation.checked_in_on
-            if reservation.search_checkin_date and reservation.search_checkout_date:
-                reservation.search_nights = max(
-                    0, (reservation.search_checkout_date - reservation.search_checkin_date).days,
-                )
+            for plan in checked_out_plans:
+                departed_rows.append({
+                    "reservation": reservation,
+                    "room_number": plan.room.number,
+                    "room_type": plan.room.room_type,
+                    "checkin_date": plan.checked_in_on or plan.effective_check_in,
+                    "checkout_date": plan.checked_out_on,
+                    "checkout_time": plan.checked_out_at,
+                    "undo_url": (
+                        reverse("undo_room_plan_checkout", args=[reservation.pk, plan.pk])
+                        if plan.checked_out_on == day else ""
+                    ),
+                    "folio_url": (
+                        f'{reverse("room_folio", args=[reservation.pk])}?room={plan.room_id}&room_plan={plan.pk}'
+                    ),
+                })
+            if not checked_out_plans and reservation.checked_out_on == report_date and reservation.room_id:
+                departed_rows.append({
+                    "reservation": reservation,
+                    "room_number": reservation.room.number,
+                    "room_type": reservation.room.room_type,
+                    "checkin_date": reservation.checked_in_on or reservation.check_in,
+                    "checkout_date": reservation.checked_out_on,
+                    "checkout_time": reservation.checked_out_at,
+                    "undo_url": (
+                        reverse("undo_checkout", args=[reservation.pk])
+                        if reservation.checked_out_on == day else ""
+                    ),
+                    "folio_url": f'{reverse("room_folio", args=[reservation.pk])}?room={reservation.room_id}',
+                })
         if tab == "arrivals":
             plans = list(reservation.room_type_plans.all())
             if plans:
@@ -2137,6 +2149,7 @@ def reservation_search_popup(request):
         "reservations": reservations, "active_tab": tab, "arrival_form": arrival_form,
         "show_guests": show_guests, "departure_form": departure_form,
         "departed_form": departed_form if tab == "departed" else None, "today": day,
+        "departed_rows": departed_rows,
     })
 
 
@@ -10148,7 +10161,7 @@ def undo_checkout(request, pk, room_plan_id=None):
                 messages.error(request, _("Checkout yalnızca yapıldığı iş gününde geri alınabilir."))
                 return redirect(f'{reverse("reservation_search_popup")}?tab=departed')
             room = Room.objects.select_for_update().get(pk=plan.room_id)
-            plan.status = Reservation.Status.RESERVED
+            plan.status = Reservation.Status.CHECKED_IN
             plan.checked_out_on = None
             plan.checked_out_at = None
             plan.save(update_fields=["status", "checked_out_on", "checked_out_at"])
@@ -10162,7 +10175,7 @@ def undo_checkout(request, pk, room_plan_id=None):
                 return redirect(f'{reverse("reservation_search_popup")}?tab=departed')
             room_ids = [room.pk for room in reservation.assigned_rooms]
             rooms = list(Room.objects.select_for_update().filter(pk__in=room_ids).order_by("pk"))
-            reservation.status = Reservation.Status.RESERVED
+            reservation.status = Reservation.Status.CHECKED_IN
             reservation.checked_out_on = None
             reservation.checked_out_at = None
             reservation.save(update_fields=["status", "checked_out_on", "checked_out_at"])
