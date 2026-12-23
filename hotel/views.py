@@ -4433,6 +4433,84 @@ def reports(request):
                 else:
                     finance_totals["posted_revenue"] += amount
         finance_rows.sort(key=lambda row: (row["room"].zfill(8), row["folio"]))
+    adr_start = parse_date(request.GET.get("start_date", "")) or business_date.replace(day=1)
+    adr_end = parse_date(request.GET.get("end_date", "")) or business_date
+    adr_currency = (request.GET.get("currency") or "EUR").upper()
+    adr_company = request.GET.get("adr_company", "").strip()
+    adr_sob = request.GET.get("adr_sob", "").strip()
+    adr_room_type = request.GET.get("adr_room_type", "").strip()
+    adr_block = request.GET.get("adr_block", "").strip()
+    adr_rows = []
+    adr_totals_by_type = {}
+    adr_room_types = sorted({room.room_type for room in rooms}, key=str.casefold)
+    adr_companies = sorted({value.strip() for value in Reservation.objects.exclude(agency="").values_list("agency", flat=True) if value and value.strip()}, key=str.casefold)
+    adr_sobs = [(value, label) for value, label in Reservation.Source.choices]
+    adr_blocks = sorted({block for block, _floor in locations.values() if block})
+    adr_type_order = [value for value in adr_room_types if not adr_room_type or value == adr_room_type]
+    if report_name == "adr" and ran_report:
+        if adr_end < adr_start:
+            adr_start, adr_end = adr_end, adr_start
+        if (adr_end - adr_start).days > 366:
+            adr_end = adr_start + timedelta(days=366)
+        day_values = []
+        for offset in range((adr_end - adr_start).days + 1):
+            day = adr_start + timedelta(days=offset)
+            by_type = {}
+            reservations = Reservation.objects.filter(
+                check_in__lte=day, check_out__gt=day
+            ).exclude(status=Reservation.Status.CANCELLED).select_related("room").prefetch_related(
+                "room_plans__room", "room_plans__folios", "room_type_plans", "additional_room_assignments__room"
+            )
+            for reservation in reservations:
+                if adr_company and reservation.agency != adr_company:
+                    continue
+                if adr_sob and reservation.source != adr_sob:
+                    continue
+                plans = list(reservation.room_plans.all())
+                assigned = []
+                if plans:
+                    for plan in plans:
+                        if not plan.room_id or not (plan.effective_check_in <= day < plan.effective_check_out):
+                            continue
+                        if plan.effective_status in (Reservation.Status.CANCELLED, Reservation.Status.CHECKED_OUT):
+                            continue
+                        assigned.append((plan.room, plan, plan.room_type_plan_id))
+                else:
+                    room_list = ([reservation.room] if reservation.room_id else [])
+                    room_list += [item.room for item in reservation.additional_room_assignments.all() if item.room_id]
+                    assigned.extend((room, None, None) for room in room_list)
+                for room, plan, room_type_plan_id in assigned:
+                    if adr_room_type and room.room_type != adr_room_type:
+                        continue
+                    block, _floor = locations.get(room.pk, ("", ""))
+                    if adr_block and block != adr_block:
+                        continue
+                    rate_qs = ReservationNightlyRate.objects.filter(reservation=reservation, service_date=day)
+                    rate = rate_qs.filter(room_type_plan_id=room_type_plan_id).first() if room_type_plan_id else rate_qs.filter(room_type_plan__isnull=True).first()
+                    amount = rate.amount if rate else reservation.price
+                    currency = (rate.currency if rate and rate.currency else reservation.currency or "TRY").upper()
+                    normalized_currency = "TL" if currency in ("TRY", "TL") else currency
+                    if normalized_currency != ("TL" if adr_currency in ("TRY", "TL") else adr_currency):
+                        continue
+                    room_type = room.room_type
+                    bucket = by_type.setdefault(room_type, {"revenue": Decimal("0.00"), "count": 0})
+                    bucket["revenue"] += amount
+                    bucket["count"] += 1
+            day_row = {"date": day, "types": {}}
+            for room_type in adr_type_order:
+                bucket = by_type.get(room_type, {"revenue": Decimal("0.00"), "count": 0})
+                day_row["types"][room_type] = {
+                    "revenue": bucket["revenue"],
+                    "count": bucket["count"],
+                    "adr": (bucket["revenue"] / bucket["count"]) if bucket["count"] else None,
+                }
+                total = adr_totals_by_type.setdefault(room_type, {"revenue": Decimal("0.00"), "count": 0})
+                total["revenue"] += bucket["revenue"]
+                total["count"] += bucket["count"]
+            adr_rows.append(day_row)
+        for room_type, total in adr_totals_by_type.items():
+            total["adr"] = total["revenue"] / total["count"] if total["count"] else None
+
     if report_name == "housekeeping" and ran_report:
         if form.is_valid():
             report_date = form.cleaned_data["date"]
