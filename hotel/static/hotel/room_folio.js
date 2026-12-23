@@ -12,6 +12,36 @@ if (guestThemeSample) {
   }
 }
 
+const folioCheckoutDialog = document.querySelector("[data-folio-checkout-popup]");
+const folioCheckoutFrame = folioCheckoutDialog?.querySelector("[data-folio-checkout-frame]");
+if (folioCheckoutDialog && folioCheckoutFrame) {
+  document.addEventListener("click", (event) => {
+    const link = event.target instanceof Element
+      ? event.target.closest("[data-folio-checkout-action]")
+      : null;
+    if (!link || link.dataset.checkoutZeroBalance !== "1") return;
+    event.preventDefault();
+    const modalUrl = link.dataset.checkoutModalUrl;
+    if (!modalUrl) return;
+    folioCheckoutFrame.src = modalUrl;
+    if (!folioCheckoutDialog.open) folioCheckoutDialog.showModal();
+  });
+  window.addEventListener("message", (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (event.data?.type === "otelsys-checkout-close" || event.data === "checkout-completed") {
+      folioCheckoutDialog.close();
+      folioCheckoutFrame.src = "about:blank";
+      window.location.assign(document.querySelector("[data-folio-screen]")?.dataset.folioRoomsUrl || "/");
+    }
+  });
+  folioCheckoutDialog.addEventListener("click", (event) => {
+    if (event.target === folioCheckoutDialog) {
+      folioCheckoutDialog.close();
+      folioCheckoutFrame.src = "about:blank";
+    }
+  });
+}
+
 const movementTable = document.querySelector(".movement-table");
 const movementRows = movementTable.querySelector("tbody");
 const selectionError = document.querySelector("[data-selection-error]");
