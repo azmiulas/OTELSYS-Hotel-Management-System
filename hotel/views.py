@@ -1438,8 +1438,8 @@ def registration_card_room_guests(reservation, room_id):
 
 @login_required
 def rooms_dashboard(request):
-    if request.user.is_authenticated and request.user.groups.filter(name="housekeeping_manager").exists():
-        return redirect("housekeeping_manager_dashboard")
+    # Every hotel staff role starts from the shared room plan. RoleAccessMiddleware
+    # controls which room actions and operational modules each role may use.
     business_day = current_business_day()
     rooms = list(Room.objects.all())
     reservations = list(
