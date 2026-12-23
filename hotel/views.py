@@ -7220,6 +7220,7 @@ def reservation_guest_field(request, pk, guest_pk):
         ):
             return JsonResponse({"error": _("Bu müşteri kaydı düzenlenemez.")}, status=409)
         current = getattr(guest, field)
+        old_guest_name = f"{guest.first_name} {guest.last_name}".strip()
         if field in date_fields:
             if current != parsed_expected:
                 return JsonResponse({"error": _("Bilgi başka bir işlemle değişti; sayfayı yenileyin.")}, status=409)
@@ -7236,6 +7237,16 @@ def reservation_guest_field(request, pk, guest_pk):
             return JsonResponse({"error": _("Bilgi başka bir işlemle değişti; sayfayı yenileyin.")}, status=409)
         setattr(guest, field, value)
         guest.save(update_fields=[field])
+        if field in ("first_name", "last_name") and current != value:
+            _log_reservation_activity(
+                reservation=reservation,
+                user=request.user,
+                activity_code="guest_name_changed",
+                description=_("Oda müşteri ismi değiştirildi."),
+                room=guest.room or reservation.room,
+                old_value=old_guest_name,
+                new_value=f"{guest.first_name} {guest.last_name}".strip(),
+            )
     return JsonResponse({"value": value})
 
 @login_required
@@ -9931,6 +9942,7 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                     })
             if guest:
                 locked_guest = get_object_or_404(Guest.objects.select_for_update(), pk=guest.pk, reservation=reservation)
+                old_guest_name = f"{locked_guest.first_name} {locked_guest.last_name}".strip()
                 if locked_guest.customer_id != guest.customer_id:
                     messages.error(request, _("Misafir kaydı değişti; lütfen yeniden deneyin."))
                     return redirect("folio_guest", pk=pk, guest_pk=guest_pk)
@@ -9952,6 +9964,17 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
                 locked_guest.citizenship = Guest.Citizenship.TURKISH if customer.nationality == "TC" else Guest.Citizenship.FOREIGN
                 locked_guest.full_clean()
                 locked_guest.save()
+                new_guest_name = f"{locked_guest.first_name} {locked_guest.last_name}".strip()
+                if old_guest_name != new_guest_name:
+                    _log_reservation_activity(
+                        reservation=reservation,
+                        user=request.user,
+                        activity_code="guest_name_changed",
+                        description=_("Oda müşteri ismi değiştirildi."),
+                        room=selected_room,
+                        old_value=old_guest_name,
+                        new_value=new_guest_name,
+                    )
                 messages.success(request, _("Misafir bilgileri kaydedildi."))
                 if request.GET.get("popup") == "1":
                     return HttpResponse("<!doctype html><script>parent.postMessage('otelsys-customer-saved', location.origin);</script>")
