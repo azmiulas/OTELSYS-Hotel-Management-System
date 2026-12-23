@@ -3386,6 +3386,13 @@ def cash_dashboard(request):
         vouchers = vouchers.filter(created_by=selected_user)
     voucher_in_try = sum((v.total_try for v in vouchers if v.direction == CashVoucher.Direction.IN), Decimal("0"))
     voucher_out_try = sum((v.total_try for v in vouchers if v.direction == CashVoucher.Direction.OUT), Decimal("0"))
+    exchange_vouchers = [v for v in vouchers if v.operation_type in (
+        CashVoucher.OperationType.EXCHANGE_BUY, CashVoucher.OperationType.EXCHANGE_SELL,
+    )]
+    exchange_totals = defaultdict(lambda: {"buy": Decimal("0"), "sell": Decimal("0")})
+    for voucher in exchange_vouchers:
+        key = "buy" if voucher.operation_type == CashVoucher.OperationType.EXCHANGE_BUY else "sell"
+        exchange_totals[voucher.currency][key] += voucher.amount
     payments = RoomPayment.objects.select_related("reservation__room", "created_by").prefetch_related(
         "reservation__additional_room_assignments__room",
     )
@@ -3430,6 +3437,12 @@ def cash_dashboard(request):
     # Kasa fişlerindeki hesap kodları, ilgili sütuna güvenle eşlenebilir.
     voucher_columns = {"111": "cash", "113": "card", "122": "city_ledger"}
     for voucher in vouchers:
+        if voucher.operation_type == CashVoucher.OperationType.EXCHANGE_BUY:
+            status_totals[voucher.currency]["cash"] += voucher.amount
+            continue
+        if voucher.operation_type == CashVoucher.OperationType.EXCHANGE_SELL:
+            status_totals[voucher.currency]["cash"] -= voucher.amount
+            continue
         column = voucher_columns.get(voucher.account_name, "cash")
         if voucher.currency in status_totals:
             sign = Decimal("1") if voucher.direction == CashVoucher.Direction.IN else Decimal("-1")
@@ -3445,11 +3458,17 @@ def cash_dashboard(request):
             "code": code,
             "label": label,
             "collection": totals[code][RoomPayment.Method.CASH],
+            "buy": exchange_totals[code]["buy"],
+            "sell": exchange_totals[code]["sell"],
             "pos": Decimal("0"),
             "payment_total": totals[code][RoomPayment.Method.CASH],
         }
         for code, label in CURRENCY_CHOICES
-        if code != "TRY" and totals[code][RoomPayment.Method.CASH] > 0
+        if code != "TRY" and (
+            totals[code][RoomPayment.Method.CASH] > 0
+            or exchange_totals[code]["buy"] > 0
+            or exchange_totals[code]["sell"] > 0
+        )
     ]
     return render(
         request,
@@ -3484,6 +3503,16 @@ def cash_voucher_create(request):
     form = CashVoucherForm(request.POST)
     if form.is_valid():
         voucher = form.save(commit=False)
+        if voucher.operation_type == CashVoucher.OperationType.EXCHANGE_BUY:
+            voucher.direction = CashVoucher.Direction.OUT
+        elif voucher.operation_type == CashVoucher.OperationType.EXCHANGE_SELL:
+            voucher.direction = CashVoucher.Direction.IN
+        if voucher.operation_type in (
+            CashVoucher.OperationType.EXCHANGE_BUY, CashVoucher.OperationType.EXCHANGE_SELL,
+        ) and voucher.currency == "TRY":
+            form.add_error("currency", _("Döviz alış/satış için TL dışında bir para birimi seçin."))
+            messages.error(request, _("Döviz işlemi kaydedilemedi. Lütfen döviz türünü kontrol edin."))
+            return redirect(f"{reverse('cash_dashboard')}?date={request.POST.get('business_date', '')}")
         if voucher.currency == "TRY":
             voucher.exchange_rate = Decimal("1")
         voucher.total_try = (voucher.amount * voucher.exchange_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
