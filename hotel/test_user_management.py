@@ -106,6 +106,31 @@ class CentralUserManagementTests(TestCase):
         self.assertNotEqual(response.status_code, 403)
 
 
+    def test_central_admin_can_edit_existing_staff_role(self):
+        staff = get_user_model().objects.create_user(
+            username="DILOR",
+            password="Cedar!Moon#2026Hotel",
+            first_name="Dilor",
+            last_name="Mirzayeva",
+            email="dilor@example.test",
+        )
+        staff.groups.add(Group.objects.create(name="housekeeping"))
+        response = self.client.post(reverse("user_management"), {
+            "hotel": "aston",
+            "action": "edit",
+            "user_id": staff.pk,
+            "first_name": "Dilor",
+            "last_name": "Mirzayeva",
+            "email": "dilor@example.test",
+            "role": "housekeeping_manager",
+        })
+        self.assertRedirects(response, reverse("user_management") + "?hotel=aston")
+        staff.refresh_from_db()
+        self.assertTrue(staff.groups.filter(name="housekeeping_manager").exists())
+        self.assertFalse(staff.groups.filter(name="housekeeping").exists())
+        self.assertTrue(staff.check_password("Cedar!Moon#2026Hotel"))
+
+
 class HotelManagerUserManagementTests(TestCase):
     def setUp(self):
         self.manager = get_user_model().objects.create_user(username="aston-manager", password="Cedar!Moon#2026Hotel")
@@ -146,28 +171,3 @@ class HotelManagerUserManagementTests(TestCase):
         self.assertRedirects(response, reverse("user_management"))
         self.manager.refresh_from_db()
         self.assertTrue(self.manager.is_active)
-
-
-    def test_central_admin_can_edit_existing_staff_role(self):
-        staff = get_user_model().objects.create_user(
-            username="DILOR",
-            password="Cedar!Moon#2026Hotel",
-            first_name="Dilor",
-            last_name="Mirzayeva",
-            email="dilor@example.test",
-        )
-        staff.groups.add(Group.objects.create(name="housekeeping"))
-        response = self.client.post(reverse("user_management"), {
-            "hotel": "aston",
-            "action": "edit",
-            "user_id": staff.pk,
-            "first_name": "Dilor",
-            "last_name": "Mirzayeva",
-            "email": "dilor@example.test",
-            "role": "housekeeping_manager",
-        })
-        self.assertRedirects(response, reverse("user_management") + "?hotel=aston")
-        staff.refresh_from_db()
-        self.assertTrue(staff.groups.filter(name="housekeeping_manager").exists())
-        self.assertFalse(staff.groups.filter(name="housekeeping").exists())
-        self.assertTrue(staff.check_password("Cedar!Moon#2026Hotel"))
