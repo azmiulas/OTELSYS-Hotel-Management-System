@@ -53,7 +53,7 @@ class RoleAccessMiddleware:
                     for prefix in ROLE_PATHS[role]
                     if prefix != "/"
                 )
-                if "housekeeping" in assigned_roles and path.startswith("/rooms/") and path.endswith("/housekeeping/"):
+                if assigned_roles.intersection({"housekeeping", "housekeeping_manager"}) and path.startswith("/rooms/") and path.endswith("/housekeeping/"):
                     allowed = True
                 if not allowed:
                     return HttpResponseForbidden(
