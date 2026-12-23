@@ -2415,8 +2415,10 @@ def room_transfer(request, pk):
             "room_plans__room", "additional_room_assignments__room",
         ),
         pk=pk,
-        status=Reservation.Status.CHECKED_IN,
     )
+    if reservation.status != Reservation.Status.CHECKED_IN:
+        messages.error(request, _("Oda transferi yalnızca check-in yapılmış rezervasyonlarda kullanılabilir."))
+        return redirect("rooms")
     guest_value = request.POST.get("guest_id", "") if request.method == "POST" else request.GET.get("guest_id", "")
     guest_id = int(guest_value) if guest_value.isascii() and guest_value.isdecimal() and len(guest_value) <= 18 else None
     guest_transfer = bool(guest_id)
@@ -2449,10 +2451,10 @@ def room_transfer(request, pk):
             source_assignment = reservation.additional_room_assignments.select_related("room").filter(room_id=source_id).first()
             if source_assignment:
                 source_room = source_assignment.room
-        # A redirect or a direct visit may reach this endpoint without the
-        # optional source_room query/form value. Fall back to the reservation's
-        # current assigned room so the transfer page does not return a 404.
-        if source_room is None and source_id is None:
+        # Links can carry a stale source_room after a transfer has already
+        # changed the assignment. Never turn that stale id into a 404: reopen
+        # the transfer screen against the reservation's current assigned room.
+        if source_room is None:
             source_room = reservation.room
             if source_room is None:
                 source_room = next(iter(reservation.assigned_rooms), None)
@@ -2787,12 +2789,9 @@ def room_transfer(request, pk):
                                 "source": source.number, "target": target.number,
                             },
                         )
-                        if request.POST.get("return_to") == "rooms":
-                            return redirect("rooms")
-                        return redirect(
-                            f"{reverse('room_folio', args=[locked_reservation.pk])}"
-                            + (f"?room_plan={current_plan.pk}" if current_plan else "")
-                        )
+                        # Room transfers always finish at the room dashboard.
+                        # This avoids stale folio/transfer URLs after the room assignment changes.
+                        return redirect("rooms")
         if error:
             messages.error(request, error)
 
