@@ -9639,6 +9639,7 @@ def room_plan_check_in(request, pk, room_plan_id):
 
 
 @login_required
+@xframe_options_sameorigin
 @require_http_methods(["GET", "POST"])
 def room_plan_check_out(request, pk, room_plan_id):
     modal = request.GET.get("modal") == "1"
