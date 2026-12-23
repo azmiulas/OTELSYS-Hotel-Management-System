@@ -7277,7 +7277,7 @@ def room_folio(request, pk):
                 guest.checked_out_at = timezone.now()
                 guest.save(update_fields=["check_out_date", "checked_out_at"])
                 messages.success(request, _("%(name)s için Müşteri Checkout kaydedildi.") % {"name": guest.first_name + " " + guest.last_name})
-        return redirect("room_folio", pk=pk)
+        return redirect(f"{reverse('room_folio', args=[pk])}?{request.GET.urlencode()}" if request.GET else reverse("room_folio", args=[pk]))
     if request.method == "POST" and request.POST.get("action") == "save_reservation_description":
         if reservation.status == Reservation.Status.CANCELLED:
             return JsonResponse({"ok": False, "error": _("İptal edilmiş rezervasyon düzenlenemez.")}, status=400)
