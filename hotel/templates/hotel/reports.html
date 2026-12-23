@@ -577,7 +577,7 @@ document.addEventListener("DOMContentLoaded", () => {
 </script>
 {% if report_name == "cash_report" and not ran_report %}
 <div class="report-dialog-backdrop" data-dismissible-report><section class="report-dialog aston-cash-report-dialog" role="dialog" aria-modal="true" aria-labelledby="cash-report-title">
-<header><div><p class="eyebrow">GRUP: FİNANSAL</p><h2 id="cash-report-title">Kasa Günlük Bakiye Raporu</h2></div><a href="{% url 'reports' %}" aria-label="Kapat">×</a></header>
+<header><div><p class="eyebrow">GRUP: FİNANSAL</p><h2 id="cash-report-title">Kasa Günlük Bakiye Raporu</h2></div><a href="{% if standalone_cash_report %}{% url 'cash_dashboard' %}{% else %}{% url 'reports' %}{% endif %}" aria-label="Kapat">×</a></header>
 <form method="get" action="{% url 'cash_report' %}" data-cash-report-run-form><input type="hidden" name="catalog" value="kasa-raporu"><input type="hidden" name="run" value="1">
 <label class="report-filter"><span>Başlangıç Tarihi</span><input type="date" name="start_date" value="{{ cash_report_start_date|date:'Y-m-d' }}"></label>
 <label class="report-filter"><span>Bitiş Tarihi</span><input type="date" name="end_date" value="{{ cash_report_end_date|date:'Y-m-d' }}"></label>
