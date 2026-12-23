@@ -30,6 +30,8 @@ from django.utils.dateparse import parse_date
 from django.utils.cache import patch_cache_control
 from django.utils.translation import gettext as _
 
+from management.tenant import get_current_database
+
 from .forms import (
     AGENCY_NAMES, MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CashVoucherForm, CustomerForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, DepartedSearchForm, FolioExtendStayForm, FolioSaveForm,
@@ -2257,7 +2259,7 @@ def folio_transfer(request, pk):
                 messages.error(request, _("Tek odalı rezervasyonda MASTER transferi yapılamaz."))
                 return redirect("room_folio", pk=pk)
             try:
-                with transaction.atomic():
+                with transaction.atomic(using=get_current_database()):
                     locked_source = get_object_or_404(
                         Reservation.objects.select_for_update(),
                         pk=pk, status__in=[Reservation.Status.CHECKED_IN, Reservation.Status.CHECKED_OUT],
@@ -2333,7 +2335,7 @@ def folio_transfer(request, pk):
                 retry_url += f"&room={source_room_id}"
             return redirect(retry_url)
         try:
-            with transaction.atomic():
+            with transaction.atomic(using=get_current_database()):
                 locked_source = get_object_or_404(Reservation.objects.select_for_update(), pk=pk, status=Reservation.Status.CHECKED_IN)
                 locked_room = Room.objects.select_for_update().filter(pk=target_id).first()
                 locked_target = get_object_or_404(Reservation.objects.select_for_update(), pk=target_row["reservation"].pk, status=Reservation.Status.CHECKED_IN)
@@ -2540,7 +2542,7 @@ def room_transfer(request, pk):
             lock_date = date.fromisoformat(date_value)
         except ValueError:
             lock_date = None
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             Room.objects.select_for_update().order_by("pk").first()
             locked_room = Room.objects.select_for_update().filter(pk=room_id).first()
             locked_booking = Reservation.objects.select_for_update().filter(pk=reservation_id).first()
@@ -2588,7 +2590,7 @@ def room_transfer(request, pk):
         except ValueError:
             transfer_date = None
         try:
-            with transaction.atomic():
+            with transaction.atomic(using=get_current_database()):
                 Room.objects.select_for_update().order_by("pk").first()
                 locked_reservation = get_object_or_404(
                     Reservation.objects.select_for_update(), pk=reservation.pk,
@@ -2729,7 +2731,7 @@ def room_transfer(request, pk):
         target_value = request.POST.get("target_room", "")
         target_id = int(target_value) if target_value.isascii() and target_value.isdecimal() and len(target_value) <= 18 else None
         error = None
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             Room.objects.select_for_update().order_by("pk").first()
             locked_reservation = get_object_or_404(
                 Reservation.objects.select_for_update(), pk=reservation.pk,
@@ -2991,7 +2993,7 @@ def room_block(request):
         if not date_form.is_valid() or not lock_date or not visible_dates[0] <= lock_date <= visible_dates[-1]:
             messages.error(request, _("Geçerli bir oda tarihi seçin."))
         else:
-            with transaction.atomic():
+            with transaction.atomic(using=get_current_database()):
                 Room.objects.select_for_update().order_by("pk").first()
                 room = Room.objects.select_for_update().filter(pk=room_id).first()
                 reservation = Reservation.objects.select_for_update().filter(pk=reservation_id).first()
@@ -3037,7 +3039,7 @@ def room_block(request):
         source_id = int(source_value) if source_value.isascii() and source_value.isdecimal() and len(source_value) <= 18 else None
         target_id = int(target_value) if target_value.isascii() and target_value.isdecimal() and len(target_value) <= 18 else None
         error = None
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             Room.objects.select_for_update().order_by("pk").first()
             reservation = Reservation.objects.select_for_update().filter(pk=reservation_id).first()
             source = Room.objects.select_for_update().filter(pk=source_id).first()
@@ -3160,7 +3162,7 @@ def room_block(request):
                     error = _("Oda yalnızca rezervasyonun konaklama tarihleri için atanabilir.")
 
         if error is None:
-            with transaction.atomic():
+            with transaction.atomic(using=get_current_database()):
                 Room.objects.select_for_update().order_by("pk").first()
                 locked_reservation = get_object_or_404(
                     Reservation.objects.select_for_update(), pk=reservation.pk,
@@ -3622,7 +3624,7 @@ def room_payment(request, pk):
         total_try = (precise_total_currency * cleaned["exchange_rate"]).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             business_day = lock_business_day()
             locked_reservation = get_object_or_404(
                 Reservation.objects.select_for_update(), pk=pk
@@ -3770,7 +3772,7 @@ def room_posting(request, pk):
         total_try = (precise_total_currency * data["exchange_rate"]).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP,
         )
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             day = lock_business_day()
             locked = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
             if locked.status != Reservation.Status.CHECKED_IN:
@@ -4134,7 +4136,7 @@ def desk_folio_create(request):
         messages.error(request, _("Geçersiz döviz seçimi."))
         return redirect("active_folios")
 
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         existing = DeskFolio.objects.filter(business_date=business_day.date)
         next_number = existing.count() + 1
         number = f"{next_number}-00"
@@ -4156,7 +4158,7 @@ def desk_folio_create(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def desk_folio_detail(request, folio_id):
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         folio = get_object_or_404(DeskFolio.objects.select_for_update(), pk=folio_id)
         if request.method == "POST":
             description = request.POST.get("description", "").strip()
@@ -6014,7 +6016,7 @@ def reservation_create(request):
             except TCMBRateUnavailable as error:
                 rate_error = str(error)
         room_id = request.POST.get("room")
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             business_day = lock_business_day()
             Room.objects.select_for_update().order_by("pk").first()
             if room_id and room_id.isdecimal() and Room.objects.filter(pk=room_id).exists():
@@ -6217,7 +6219,7 @@ def reservation_room_options(request, pk):
     ajax_save = request.headers.get("x-requested-with") == "XMLHttpRequest"
     save_succeeded = False
     save_message = _("Oda bilgileri kaydedilemedi; seçimleri kontrol edin.")
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         day = lock_business_day()
         Room.objects.select_for_update().order_by("pk").first()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
@@ -6500,7 +6502,7 @@ def reservation_room_type_mapping(request, pk):
     modal = request.POST.get("modal") == "1"
     target = reverse("reservation_screen" if return_screen else "reservation_edit", args=[pk])
     target += f"?tab=rooms{'&modal=1' if modal else ''}"
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         room_plans = list(
@@ -6615,7 +6617,7 @@ def reservation_edit(request, pk):
             return redirect(f'{reverse("reservation_edit", args=[pk])}?modal={int(modal)}')
 
         enabled = request.POST.get("daily_rate_enabled") == "on"
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             locked = get_object_or_404(
                 Reservation.objects.select_for_update(), pk=pk,
             )
@@ -6744,7 +6746,7 @@ def reservation_edit(request, pk):
         return redirect(return_url)
 
     if request.method == "POST" and cancelling_reservation:
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             locked = get_object_or_404(
                 Reservation.objects.select_for_update(), pk=pk,
             )
@@ -6779,7 +6781,7 @@ def reservation_edit(request, pk):
                 rate, rate_date = get_tcmb_rate(requested_currency)
             except TCMBRateUnavailable as error:
                 rate_error = str(error)
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             day = lock_business_day()
             Room.objects.select_for_update().order_by("pk").first()
             locked = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
@@ -7171,7 +7173,7 @@ def reservation_screen(request, pk):
     if request.method == "POST":
         if request.POST.get("action") == "assign_guest_room_plans":
             error = None
-            with transaction.atomic():
+            with transaction.atomic(using=get_current_database()):
                 reservation = get_object_or_404(
                     Reservation.objects.select_for_update(), pk=pk,
                 )
@@ -7238,7 +7240,7 @@ def reservation_screen(request, pk):
 
         if request.POST.get("action") == "save_room_distribution":
             error = None
-            with transaction.atomic():
+            with transaction.atomic(using=get_current_database()):
                 reservation = get_object_or_404(
                     Reservation.objects.select_for_update(), pk=pk,
                 )
@@ -7308,7 +7310,7 @@ def reservation_screen(request, pk):
 
         status_form = ReservationStatusForm(request.POST)
         if status_form.is_valid():
-            with transaction.atomic():
+            with transaction.atomic(using=get_current_database()):
                 lock_business_day()
                 reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
                 selected = status_form.cleaned_data["booking_status"]
@@ -7362,7 +7364,7 @@ def reservation_screen(request, pk):
 @login_required
 @require_POST
 def reservation_guest_slot_add(request, pk, room_plan_id=None):
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
             messages.error(request, _("Bu rezervasyona yeni kişi eklenemez."))
@@ -7420,7 +7422,7 @@ def reservation_room_guest_draft(request, pk, room_plan_id, slot_number):
     expected = request.POST.get("expected", "")
     if field not in allowed_fields or len(value) > allowed_fields[field]:
         return JsonResponse({"error": _("Geçerli bir müşteri bilgisi girin.")}, status=400)
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         plan = get_object_or_404(
             ReservationRoomPlan.objects.select_for_update(), pk=room_plan_id, reservation=reservation,
@@ -7468,7 +7470,7 @@ def reservation_guest_field(request, pk, guest_pk):
         ord(char) < 32 or ord(char) == 127 for char in value
     ) or (field in ("first_name", "last_name") and not value):
         return JsonResponse({"error": _("Geçerli bir müşteri bilgisi girin.")}, status=400)
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
             return JsonResponse({"error": _("Bu müşteri kaydı düzenlenemez.")}, status=409)
@@ -7517,7 +7519,7 @@ def reservation_guest_customer(request, pk, guest_pk):
     customer_id = request.POST.get("customer", "")
     if not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18:
         return JsonResponse({"error": _("Kayıtlı müşteri seçin.")}, status=400)
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if reservation.status not in (
             Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
@@ -7555,7 +7557,7 @@ def reservation_guest_slot_customer(request, pk, slot_number, room_plan_id=None)
     customer_id = request.POST.get("customer", "")
     if not customer_id.isascii() or not customer_id.isdecimal() or len(customer_id) > 18:
         return JsonResponse({"error": _("Kayıtlı müşteri seçin.")}, status=400)
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if reservation.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
             return JsonResponse({"error": _("Bu müşteri satırı kaldırılamaz.")}, status=409)
@@ -7627,7 +7629,7 @@ def reservation_guest_slot_customer(request, pk, slot_number, room_plan_id=None)
 @login_required
 @require_POST
 def reservation_guest_remove(request, pk, guest_pk):
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         guest = get_object_or_404(
             Guest.objects.select_for_update(of=("self",)),
@@ -7665,7 +7667,7 @@ def reservation_guest_remove(request, pk, guest_pk):
 @login_required
 @require_POST
 def reservation_guest_slot_remove(request, pk, row_number, room_plan_id=None):
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if room_plan_id is not None:
             room_plan = get_object_or_404(
@@ -7924,7 +7926,7 @@ def room_folio(request, pk):
         if not guest_value.isascii() or not guest_value.isdecimal():
             messages.error(request, _("Önce çıkış yapılacak misafiri seçin."))
             return redirect("room_folio", pk=pk)
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
             guest = get_object_or_404(Guest.objects.select_for_update(), pk=int(guest_value), reservation=locked_reservation)
             if guest.checked_out_at:
@@ -8211,7 +8213,7 @@ def room_folio(request, pk):
         if price_form.is_valid():
             rate_type = price_form.cleaned_data["exchange_rate_type"]
             currency = price_form.cleaned_data["currency"]
-            with transaction.atomic():
+            with transaction.atomic(using=get_current_database()):
                 day = lock_business_day()
                 locked = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
                 if locked.status not in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN):
@@ -8430,7 +8432,7 @@ def cancel_folio_movement(request, pk):
         messages.error(request, _("İptal bilgileri geçersiz. Kayıt silinmedi."))
         return redirect("room_folio", pk=pk)
 
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         reservation = get_object_or_404(
             Reservation.objects.select_for_update(), pk=pk,
         )
@@ -8697,7 +8699,7 @@ def room_invoice(request, pk):
             if not guest:
                 form.add_error("bill_to_guest", _("Adres kaydetmek için bir misafir seçin."))
             else:
-                with transaction.atomic():
+                with transaction.atomic(using=get_current_database()):
                     customer = guest.customer
                     if customer is None:
                         name = form.cleaned_data["customer_name"].strip().split(maxsplit=1)
@@ -8773,7 +8775,7 @@ def save_folio(request, pk):
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({"ok": ok, "message": detail})
         return redirect(target_url)
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         day = lock_business_day()
         reservation = get_object_or_404(
             Reservation.objects.select_for_update(of=("self",)).select_related("room"), pk=pk,
@@ -8901,7 +8903,7 @@ def extend_folio_stay(request, pk):
     # This action extends the reservation-level MASTER stay date only.
     # It must not depend on room check-in/out states, room assignments,
     # room availability, or MASTER balance.
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         form = FolioExtendStayForm(
@@ -9025,7 +9027,7 @@ def night_audit(request):
     if request.method == "POST":
         action = request.POST.get("action", "")
         try:
-            with transaction.atomic():
+            with transaction.atomic(using=get_current_database()):
                 day = lock_business_day()
                 today = timezone.localdate()
                 if day.date > today - timedelta(days=1):
@@ -9429,7 +9431,7 @@ def night_audit(request):
             messages.error(request, str(error))
             return redirect("night_audit")
 
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         day = lock_business_day()
     return render(request, "hotel/night_audit.html", night_audit_context(day, user=request.user))
 
@@ -9576,7 +9578,7 @@ def room_plan_check_in(request, pk, room_plan_id):
     formset = GuestFormSet(request.POST or None, queryset=guests, prefix="form")
 
     if request.method == "POST" and formset.is_valid():
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             business_day = lock_business_day()
             locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
             plans = list(
@@ -9689,7 +9691,7 @@ def room_plan_check_out(request, pk, room_plan_id):
             f"{reverse('room_posting', args=[pk])}?checkout=1&checkout_plan={plan.pk}&room={plan.room_id}&modal=1"
         )
     completed = False
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         plans = list(
@@ -9770,7 +9772,7 @@ def check_in(request, pk):
         and (allow_empty or guest_forms_valid)
     )
     if can_process_checkin:
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             day = lock_business_day()
             locked_reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
             current_room_ids = [room.pk for room in locked_reservation.assigned_rooms]
@@ -10128,7 +10130,7 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
             form.fields["stay_room"].required = False
             form.fields["stay_room"].queryset = Room.objects.none()
     if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             def save_customer():
                 saved_customer = form.save()
                 # Customer profile edits refresh only current/future linked stays.
@@ -10325,7 +10327,7 @@ def customer_entry(request, pk=None, guest_pk=None, slot_number=None, room_plan_
 @login_required
 @require_POST
 def customer_delete(request, pk):
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         customer = get_object_or_404(Customer.objects.select_for_update(), pk=pk)
         # Keep the historical guest and reservation snapshot, but detach the
         # customer master record so it can be safely removed.
@@ -10457,7 +10459,7 @@ def group_check_in(request):
             messages.error(request, _("Check-in için en az bir geçerli oda seçin."))
             return redirect("group_check_in")
 
-        with transaction.atomic():
+        with transaction.atomic(using=get_current_database()):
             day = lock_business_day()
             plans = list(
                 ReservationRoomPlan.objects.select_for_update(of=("self",))
@@ -10565,7 +10567,7 @@ def group_check_in(request):
 @login_required
 @require_POST
 def cancel_room_check_in(request, pk):
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         has_individual_stays = _has_individual_stays(reservation)
@@ -10625,7 +10627,7 @@ def cancel_room_check_in(request, pk):
 @require_POST
 def cancel_room_plan_check_in(request, pk, room_plan_id):
     """Cancel check-in for one room plan without changing MASTER folio movements."""
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         plans = list(
@@ -10662,7 +10664,7 @@ def cancel_room_plan_check_in(request, pk, room_plan_id):
 @login_required
 @require_POST
 def undo_checkout(request, pk, room_plan_id=None):
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if room_plan_id is not None:
@@ -10738,7 +10740,7 @@ def check_out(request, pk):
     accommodation = _checkout_accommodation_details(reservation, day.date)
     if accommodation:
         return redirect(f"{reverse('room_posting', args=[pk])}?checkout=1&modal=1")
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         day = lock_business_day()
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if reservation.room_count > 1 or _has_individual_stays(reservation):
