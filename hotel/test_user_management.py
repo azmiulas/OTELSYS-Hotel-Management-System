@@ -38,6 +38,20 @@ class CentralUserManagementTests(TestCase):
         self.assertFalse(user.is_superuser)
         self.assertTrue(user.groups.filter(name="receptionist").exists())
 
+
+    def test_central_admin_can_assign_housekeeping_manager_role(self):
+        response = self.client.post(reverse("user_management"), {
+            "hotel": "aston",
+            "action": "create",
+            "first_name": "Furkan",
+            "username": "FURKAN.hkmanager.test",
+            "password": "Cedar!Moon#2026Hotel",
+            "role": "housekeeping_manager",
+        })
+        self.assertRedirects(response, reverse("user_management") + "?hotel=aston")
+        user = get_user_model().objects.get(username="FURKAN.hkmanager.test")
+        self.assertTrue(user.groups.filter(name="housekeeping_manager").exists())
+
     def test_superuser_can_deactivate_and_reactivate_staff_account(self):
         staff = get_user_model().objects.create_user(
             username="staff-toggle",
