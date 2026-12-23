@@ -33,3 +33,10 @@
 @keyframes cash-voucher-in{from{opacity:0;transform:translate(-50%,-48%) scale(.985)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @media(max-width:600px){.cash-voucher-dialog{width:100vw;height:90dvh;max-height:90dvh;border-radius:10px}.cash-voucher-body{overflow:auto}.cash-voucher-form{width:100%;padding:10px;grid-template-columns:76px minmax(0,1fr);gap:7px 7px}.cash-voucher-form>label:not(.cash-voucher-description){grid-template-columns:76px minmax(0,1fr)}.cash-voucher-description{grid-template-columns:76px minmax(0,1fr)!important}.cash-voucher-toolbar{position:sticky;top:0;z-index:2}.cash-voucher-ledger{flex:0 0 34%;min-height:110px}.cash-voucher-ledger-scroll{overflow:auto}.cash-voucher-actions button{min-height:36px}}
 @media(prefers-reduced-motion:reduce){.cash-voucher-dialog[open]{animation:none}}
+
+/* Cash voucher: explicit calendar trigger next to the Turkish date field. */
+.cash-voucher-form .otelsys-date-input-wrap{display:flex;align-items:stretch;width:100%;min-width:0;gap:3px}
+.cash-voucher-form .otelsys-date-input-wrap>.otelsys-date-display{flex:1 1 auto;width:1%;min-width:0;cursor:pointer;background:#fff}
+.cash-voucher-form .otelsys-date-input-wrap>.otelsys-date-trigger{flex:0 0 30px;width:30px;min-width:30px;min-height:22px;padding:0;border:1px solid #9eafc4;border-radius:2px;background:linear-gradient(#fff,#e7edf5);color:#34465b;font:16px/1 Arial,sans-serif;cursor:pointer}
+.cash-voucher-form .otelsys-date-input-wrap>.otelsys-date-trigger:hover{border-color:#4f86bc;background:#e7f0fa}
+.cash-voucher-form .otelsys-date-input-wrap>.otelsys-date-source{display:none}
