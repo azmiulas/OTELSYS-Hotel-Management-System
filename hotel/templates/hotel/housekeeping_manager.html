@@ -1,0 +1,31 @@
+{% extends "hotel/base.html" %}
+{% load static i18n %}
+{% block title %}{% translate "Housekeeping Yönetimi" %} · OTELSYS{% endblock %}
+{% block content %}
+<section class="hk-manager-page">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">{% translate "ODA BAKIM" %}</p>
+      <h1>{% translate "Housekeeping Yönetimi" %}</h1>
+      <p class="muted">{% translate "Departman görevlerini, oda hazırlığını ve günlük operasyonu yönetin." %}</p>
+    </div>
+  </div>
+  <div class="hk-manager-stats" aria-label="{% translate 'Günlük oda özeti' %}">
+    <article><span>{% translate "Toplam oda" %}</span><strong>{{ room_total }}</strong></article>
+    <article><span>{% translate "Temiz" %}</span><strong>{{ status_counts.clean|default:0 }}</strong></article>
+    <article><span>{% translate "Kirli" %}</span><strong>{{ status_counts.dirty|default:0 }}</strong></article>
+    <article><span>DND</span><strong>{{ status_counts.dnd|default:0 }}</strong></article>
+    <article><span>{% translate "Açık iş emri" %}</span><strong>{{ open_work_orders }}</strong></article>
+  </div>
+  <div class="hk-manager-grid">
+    <a class="hk-manager-card" href="{% url 'rooms' %}"><span class="hk-manager-icon">▦</span><strong>{% translate "Oda Planı" %}</strong><small>{% translate "Ön Büro ile aynı renkler, B blokaj işareti ve oda bilgileri." %}</small></a>
+    <a class="hk-manager-card" href="{% url 'housekeeping' %}"><span class="hk-manager-icon">✧</span><strong>{% translate "Oda Temizlik" %}</strong><small>{% translate "Temiz, kirli ve DND durumlarını takip edin." %}</small></a>
+    <a class="hk-manager-card" href="{% url 'housekeeping' %}"><span class="hk-manager-icon">✓</span><strong>{% translate "Housekeeper Kontrol" %}</strong><small>{% translate "Kontrol iş akışı bir sonraki geliştirme adımında açılacak." %}</small></a>
+    <a class="hk-manager-card" href="{% url 'work_orders' %}"><span class="hk-manager-icon">⚒</span><strong>{% translate "İş Emirleri" %}</strong><small>{% translate "Açık bakım ve arıza kayıtlarını takip edin." %}</small></a>
+    <a class="hk-manager-card" href="{% url 'reports' %}?report=housekeeping"><span class="hk-manager-icon">▤</span><strong>{% translate "Housekeeping Raporları" %}</strong><small>{% translate "Temizlik ve oda durum raporlarına ulaşın." %}</small></a>
+  </div>
+</section>
+<style>
+.hk-manager-page{max-width:1180px;margin:0 auto}.hk-manager-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:22px 0}.hk-manager-stats article,.hk-manager-card{background:var(--surface,#fff);border:1px solid var(--border,#e3e7ee);border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(20,35,60,.04)}.hk-manager-stats article{display:grid;gap:8px}.hk-manager-stats span,.hk-manager-card small{color:var(--muted,#687386);font-size:.88rem}.hk-manager-stats strong{font-size:1.8rem;color:var(--text,#172033)}.hk-manager-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.hk-manager-card{display:grid;gap:9px;text-decoration:none;color:var(--text,#172033);min-height:145px;align-content:start;transition:border-color .15s,transform .15s}.hk-manager-card:hover{border-color:#5275e8;transform:translateY(-1px)}.hk-manager-card strong{font-size:1.08rem}.hk-manager-icon{font-size:1.5rem;color:#d88920}.hk-manager-card small{line-height:1.45}@media(max-width:760px){.hk-manager-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.hk-manager-stats article{padding:13px}.hk-manager-grid{grid-template-columns:1fr}.hk-manager-card{min-height:112px}}
+</style>
+{% endblock %}
