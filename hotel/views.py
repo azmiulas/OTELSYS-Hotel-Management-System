@@ -4215,6 +4215,8 @@ def reports(request):
         report_name = "arrivals_list"
     elif request.GET.get("catalog") == "gidecekler-listesi-raporu":
         report_name = "departures_list"
+    elif request.GET.get("catalog") == "adr-raporu":
+        report_name = "adr"
     ran_report = request.GET.get("run") == "1"
     form = HousekeepingReportForm(
         request.GET if report_name == "housekeeping" and ran_report else None,
@@ -4677,6 +4679,19 @@ def reports(request):
     return render(request, "hotel/reports.html", {
         "report_name": report_name,
         "finance_rows": finance_rows,
+        "adr_rows": adr_rows,
+        "adr_totals_by_type": adr_totals_by_type,
+        "adr_start": adr_start,
+        "adr_end": adr_end,
+        "adr_currency": adr_currency,
+        "adr_company": adr_company,
+        "adr_sob": adr_sob,
+        "adr_room_type": adr_room_type,
+        "adr_block": adr_block,
+        "adr_room_types": adr_room_types,
+        "adr_companies": adr_companies,
+        "adr_sobs": adr_sobs,
+        "adr_blocks": adr_blocks,
         "arrivals_rows": arrivals_rows,
         "arrivals_date": arrivals_date,
         "arrivals_end_date": arrivals_end_date,
@@ -4702,7 +4717,7 @@ def reports(request):
         "report_form": form,
         "report_rows": report_rows,
         "report_date": report_date,
-        "ran_report": (ran_report if report_name in ("inside", "finance_list", "arrivals_list", "departures_list") else ran_report and form.is_valid()),
+        "ran_report": (ran_report if report_name in ("inside", "finance_list", "arrivals_list", "departures_list", "adr") else ran_report and form.is_valid()),
         "room_count": len(report_rows),
         "occupied_count": sum(row["occupied"] for row in report_rows),
         "vacant_count": sum(not row["occupied"] for row in report_rows),
