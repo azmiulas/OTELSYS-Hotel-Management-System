@@ -1,5 +1,7 @@
+from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db import models
+import os
 
 
 class Hotel(models.Model):
@@ -14,9 +16,23 @@ class Hotel(models.Model):
         ordering = ["name"]
 
     def resolve_database(self):
-        from django.conf import settings
         from django.db import connections
         from django.db.utils import ConnectionDoesNotExist
+
+        # A hotel must never resolve to the legacy/default (Cheya) or central
+        # management connection, even if a registry row is misconfigured.
+        if self.database_alias in {"default", "management"}:
+            raise ImproperlyConfigured(
+                "Hotel operational databases cannot use default or management."
+            )
+        if not self.connection_env.startswith("DATABASE_URL_"):
+            raise ImproperlyConfigured(
+                "Hotel connection_env must identify a dedicated DATABASE_URL_* variable."
+            )
+        if not os.environ.get(self.connection_env):
+            raise ImproperlyConfigured(
+                f"Hotel database environment variable '{self.connection_env}' is not set."
+            )
 
         try:
             config = settings.DATABASES[self.database_alias]
@@ -25,7 +41,9 @@ class Hotel(models.Model):
                 f"Hotel database alias '{self.database_alias}' is not configured."
             ) from exc
         if not config.get("NAME"):
-            raise ImproperlyConfigured(f"Hotel database '{self.database_alias}' has no NAME.")
+            raise ImproperlyConfigured(
+                f"Hotel database '{self.database_alias}' has no NAME."
+            )
         try:
             connections[self.database_alias]
         except ConnectionDoesNotExist as exc:
