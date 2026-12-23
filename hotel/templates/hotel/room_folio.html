@@ -143,8 +143,6 @@
       </div>
     </section>
     <aside id="folio-reservation-mobile" class="folio-details" data-section-title="Rezervasyon Bilgileri" aria-label="{% translate 'Rezervasyon bilgileri' %}">
-      {# Keep room transfer as a separate form: nested forms are invalid HTML and
-         cause the browser to submit the outer Folio Save form instead. #}
       {% if reservation.status == "Check-in" and selected_room or reservation.status == "Check-in" and reservation.room %}
       <form id="folio-room-transfer-form" method="post" action="{% url 'room_transfer' reservation.pk %}">
         {% csrf_token %}
