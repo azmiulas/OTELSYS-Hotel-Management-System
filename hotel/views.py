@@ -3414,6 +3414,30 @@ def cash_dashboard(request):
         total_try += payment.total_try
     cash_total_try = method_totals[RoomPayment.Method.CASH] + voucher_in_try - voucher_out_try
     card_total_try = method_totals[RoomPayment.Method.CARD]
+
+    # Kasa Durum penceresi: yalnızca kaynak kayıtlarda bulunan ödeme türlerini toplar.
+    status_totals = {
+        code: {"cash": Decimal("0"), "card": Decimal("0"), "mail_order": Decimal("0"), "city_ledger": Decimal("0")}
+        for code in ("TRY", "EUR", "USD", "GBP")
+    }
+    for payment in payments:
+        column = {
+            RoomPayment.Method.CASH: "cash",
+            RoomPayment.Method.CARD: "card",
+        }.get(payment.method)
+        if column and payment.currency in status_totals:
+            status_totals[payment.currency][column] += payment.total_currency
+    # Kasa fişlerindeki hesap kodları, ilgili sütuna güvenle eşlenebilir.
+    voucher_columns = {"111": "cash", "113": "card", "122": "city_ledger"}
+    for voucher in vouchers:
+        column = voucher_columns.get(voucher.account_name, "cash")
+        if voucher.currency in status_totals:
+            sign = Decimal("1") if voucher.direction == CashVoucher.Direction.IN else Decimal("-1")
+            status_totals[voucher.currency][column] += voucher.amount * sign
+    cash_status_rows = [
+        {"code": code, **status_totals[code]}
+        for code in ("TRY", "EUR", "USD", "GBP")
+    ]
     # The upper currency grid is foreign-currency-only.
     # TRY totals belong exclusively in the right-side TL summary.
     currency_rows = [
@@ -3445,6 +3469,7 @@ def cash_dashboard(request):
             "voucher_dialog_open": request.GET.get("voucher") == "1",
             "audit_postings": audit_postings,
             "currency_rows": currency_rows,
+            "cash_status_rows": cash_status_rows,
             "method_totals": method_totals,
             "total_try": total_try,
             "cash_total_try": cash_total_try,
