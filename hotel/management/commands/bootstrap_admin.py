@@ -16,7 +16,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         alias = options["database"]
-        if alias not in connections:
+        if alias not in connections.databases:
             raise CommandError(f"Unknown database alias: {alias}")
         db = connections[alias]
         # DatabaseCache needs its table before the web workers start.
