@@ -30,7 +30,7 @@ from django.utils.cache import patch_cache_control
 from django.utils.translation import gettext as _
 
 from .forms import (
-    MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CashVoucherForm, CustomerForm,
+    AGENCY_NAMES, MAX_GUESTS_PER_CHECK_IN, TURKEY_DISTRICTS, ArrivalSearchForm, AssistantAvailabilityForm, CashVoucherForm, CustomerForm,
     AssistantOnlineRateForm, AssistantPreReservationForm, AuditReservationForm, CashDateForm, DepartureSearchForm, DepartedSearchForm, FolioExtendStayForm, FolioSaveForm,
     FolioInvoiceForm, FolioManualPriceForm, HousekeepingReportForm, ManualPostingForm, OpeningBalanceForm, ReservationEntryForm, ReservationForm, ReservationPlanDateForm, RoomBlockDateForm,
     ReservationStatusForm, RoomPaymentForm, GuestForm, guest_formset,
@@ -7840,13 +7840,19 @@ def folio_search(request):
 
     rows = [row for row in rows if matches(row)]
     rows.sort(key=lambda row: (str(row["room_no"]).zfill(12), str(row["reservation_no"])))
+    agency_choices = sorted(
+        set(AGENCY_NAMES) | {
+            value for value in Reservation.objects.exclude(agency="").values_list("agency", flat=True)
+        },
+        key=str.casefold,
+    )
     for row in rows:
         row["invoice_url"] = (
             f"{reverse('room_invoice', args=[row['reservation'].pk])}"
             + (f"?room_plan={row['room_plan_id']}" if row["room_plan_id"] else "")
         )
     return render(request, "hotel/folio_search.html", {
-        "rows": rows, "result_count": len(rows),
+        "rows": rows, "result_count": len(rows), "agency_choices": agency_choices,
         "filters": {
             "q": query, "reservation_no": reservation_no, "folio_no": folio_no,
             "room_no": room_no, "guest": guest_name, "agency": agency_name,
