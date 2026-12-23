@@ -1,9 +1,12 @@
 """Safe, append-only allocation of room folio movements to a reservation MASTER."""
 from decimal import Decimal
+from functools import wraps
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Sum
+
+from management.tenant import get_current_database
 
 from .models import (
     FolioMovementTransfer, ManualPosting, NightAuditPosting, Reservation,
@@ -17,7 +20,15 @@ def master_folio_balance(folio):
         master_folio=folio,
     ).aggregate(total=Sum("amount_try"))["total"] or Decimal("0.00")
 
-@transaction.atomic
+def tenant_atomic(func):
+    @wraps(func)
+    def wrapped(*args, **kwargs):
+        with transaction.atomic(using=get_current_database()):
+            return func(*args, **kwargs)
+    return wrapped
+
+
+@tenant_atomic
 def transfer_selected_movements_to_master(
     reservation, payments, manual_postings, audit_postings, user,
 ):
