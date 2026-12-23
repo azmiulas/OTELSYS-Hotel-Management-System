@@ -1211,6 +1211,21 @@ def _financial_room_id(request):
     return int(value) if value.isascii() and value.isdecimal() and len(value) <= 18 else None
 
 
+def _financial_room_plan_for_request(reservation, request):
+    room_id = _financial_room_id(request)
+    plans = reservation.room_plans.select_related("room").all()
+    if room_id is not None:
+        return plans.filter(room_id=room_id).first()
+    if reservation.room_count == 1:
+        return plans.first() if plans.count() == 1 else None
+    return None
+
+
+def _financial_balance_for_request(reservation, request):
+    plan = _financial_room_plan_for_request(reservation, request)
+    return room_plan_balance(plan) if plan else reservation_balance(reservation)
+
+
 @login_required
 def help_assistant(request):
     history = request.session.get("help_agent_history", [])
@@ -3618,8 +3633,8 @@ def room_payment(request, pk):
                 form.add_error(None, _("Oda planı değişti; sayfayı yenileyip tekrar deneyin."))
                 return render(request, "hotel/room_payment.html", {
                     "reservation": locked_reservation, "form": form, "modal": modal,
-                    "balance": reservation_balance(locked_reservation),
-                    "payments": locked_reservation.payments.select_related("created_by")[:12],
+                    "balance": room_plan_balance(room_plan) if room_plan else reservation_balance(locked_reservation),
+                    "payments": locked_reservation.payments.filter(room_plan=room_plan).select_related("created_by")[:12] if room_plan else locked_reservation.payments.select_related("created_by")[:12],
                 })
             payment = RoomPayment.objects.create(
                 reservation=locked_reservation,
@@ -3648,8 +3663,8 @@ def room_payment(request, pk):
         return redirect("reservation_detail", pk=reservation.pk)
     return render(request, "hotel/room_payment.html", {
         "reservation": reservation, "form": form, "modal": modal,
-        "balance": reservation_balance(reservation),
-        "payments": reservation.payments.select_related("created_by")[:12],
+        "balance": _financial_balance_for_request(reservation, request),
+        "payments": reservation.payments.filter(room_plan=_financial_room_plan_for_request(reservation, request)).select_related("created_by")[:12] if _financial_room_plan_for_request(reservation, request) else reservation.payments.select_related("created_by")[:12],
     })
 
 
