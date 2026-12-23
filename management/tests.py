@@ -1,8 +1,12 @@
-from django.test import RequestFactory, SimpleTestCase, override_settings
-from django.core.exceptions import ImproperlyConfigured
 from types import SimpleNamespace
+from unittest.mock import patch
+
+from django.core.exceptions import ImproperlyConfigured
+from django.test import RequestFactory, SimpleTestCase, override_settings
 
 from .db_router import HotelDatabaseRouter
+from .middleware import HotelDatabaseMiddleware
+from .models import Hotel
 from .tenant import get_current_database, reset_current_database, set_current_database
 
 
@@ -13,32 +17,26 @@ class HotelDatabaseRouterTests(SimpleTestCase):
     def test_hotel_models_route_to_selected_database(self):
         token = set_current_database("aston")
         try:
-            Model = SimpleNamespace(_meta=SimpleNamespace(app_label="hotel"))
-            self.assertEqual(self.router.db_for_read(Model), "aston")
-            self.assertEqual(self.router.db_for_write(Model), "aston")
+            model = SimpleNamespace(_meta=SimpleNamespace(app_label="hotel"))
+            self.assertEqual(self.router.db_for_read(model), "aston")
+            self.assertEqual(self.router.db_for_write(model), "aston")
         finally:
             reset_current_database(token)
 
     def test_no_tenant_preserves_legacy_default_routing(self):
-        Model = SimpleNamespace(_meta=SimpleNamespace(app_label="hotel"))
-        self.assertIsNone(self.router.db_for_read(Model))
-        self.assertIsNone(self.router.db_for_write(Model))
+        model = SimpleNamespace(_meta=SimpleNamespace(app_label="hotel"))
+        self.assertIsNone(self.router.db_for_read(model))
+        self.assertIsNone(self.router.db_for_write(model))
 
-    def test_management_models_never_route_to_hotel_database(self):
-        Model = SimpleNamespace(_meta=SimpleNamespace(app_label="management"))
-        self.assertIsNone(self.router.db_for_read(Model))
-        self.assertIsNone(self.router.db_for_write(Model))
+    def test_management_models_route_to_central_database(self):
+        model = SimpleNamespace(_meta=SimpleNamespace(app_label="management"))
+        self.assertEqual(self.router.db_for_read(model), "management")
+        self.assertEqual(self.router.db_for_write(model), "management")
 
     def test_management_migrations_are_isolated(self):
         self.assertTrue(self.router.allow_migrate("management", "management"))
         self.assertFalse(self.router.allow_migrate("default", "management"))
         self.assertFalse(self.router.allow_migrate("aston", "management"))
-
-
-from unittest.mock import patch
-from django.test import RequestFactory
-from django.core.exceptions import ImproperlyConfigured
-from .middleware import HotelDatabaseMiddleware
 
 
 class HotelSelectionMiddlewareTests(SimpleTestCase):
@@ -77,17 +75,48 @@ class HotelSelectionMiddlewareTests(SimpleTestCase):
         with self.assertRaises(ImproperlyConfigured):
             middleware(request)
 
+    @override_settings(DATABASES={
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "management": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+    })
+    def test_registered_hotel_user_without_selection_is_sent_to_selector(self):
+        request = RequestFactory().get("/")
+        request.session = {}
+        request.user = SimpleNamespace(is_authenticated=True, is_superuser=False, pk=42)
+        query = SimpleNamespace(
+            using=lambda alias: SimpleNamespace(
+                filter=lambda **kwargs: SimpleNamespace(exists=lambda: True)
+            )
+        )
+        with patch("management.middleware.HotelUserAccess.objects", query):
+            response = HotelDatabaseMiddleware(lambda _request: "legacy")(request)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/hotels/")
+
+    @override_settings(DATABASES={
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+        "management": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"},
+    })
+    def test_central_user_without_selection_is_sent_to_selector(self):
+        request = RequestFactory().get("/")
+        request.session = {}
+        request.user = SimpleNamespace(is_authenticated=True, is_superuser=True)
+        response = HotelDatabaseMiddleware(lambda _request: "legacy")(request)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/hotels/")
+
+    def test_central_paths_remain_accessible_without_hotel_selection(self):
+        request = RequestFactory().get("/hotels/")
+        request.session = {}
+        request.user = SimpleNamespace(is_authenticated=True, is_superuser=True)
+        response = HotelDatabaseMiddleware(lambda _request: "central")(request)
+        self.assertEqual(response, "central")
+
     def test_no_selection_preserves_legacy_cheya_route(self):
         request = RequestFactory().get("/")
         request.session = {}
         middleware = HotelDatabaseMiddleware(lambda _request: "legacy")
         self.assertEqual(middleware(request), "legacy")
-
-
-from django.test import override_settings
-from django.core.exceptions import ImproperlyConfigured
-from unittest.mock import patch
-from .models import Hotel
 
 
 class HotelDatabaseResolutionTests(SimpleTestCase):
