@@ -4220,6 +4220,8 @@ def reports(request):
         report_name = "adr"
     elif request.GET.get("catalog") == "gunluk-checkin-raporu":
         report_name = "daily_checkin"
+    elif request.GET.get("catalog") == "gunluk-checkout-raporu":
+        report_name = "daily_checkout"
     elif request.GET.get("catalog") == "oda-fiyat-listesi":
         report_name = "room_price_list"
     ran_report = request.GET.get("run") == "1"
@@ -4483,6 +4485,107 @@ def reports(request):
                         "people": reservation.guest_count,
                     })
         departures_rows.sort(key=lambda row: (str(row["room_no"]).zfill(12), str(row["reservation_no"])))
+
+
+    daily_checkout_rows = []
+    daily_checkout_payments = []
+    daily_checkout_start = parse_date(request.GET.get("start_date", "")) or business_date
+    daily_checkout_end = parse_date(request.GET.get("end_date", "")) or daily_checkout_start
+    daily_checkout_companies = [value for value in request.GET.getlist("company") if value]
+    daily_checkout_company_choices = arrivals_company_choices
+    daily_checkout_zero_spend = request.GET.get("zero_spend") == "1"
+    if report_name == "daily_checkout" and ran_report and daily_checkout_end >= daily_checkout_start:
+        checkout_logs = ReservationActivityLog.objects.filter(
+            created_at__date__range=(daily_checkout_start, daily_checkout_end),
+            activity_code__icontains="CHECKOUT",
+        ).select_related("reservation", "room").order_by("created_at", "pk")
+        seen_checkout_keys = set()
+        for log in checkout_logs:
+            reservation = log.reservation
+            if not reservation:
+                continue
+            if daily_checkout_companies and reservation.agency not in daily_checkout_companies:
+                continue
+            plan = reservation.room_plans.filter(room_id=log.room_id).select_related("room").first() if log.room_id else None
+            key = (reservation.pk, plan.pk if plan else None, log.room_id)
+            if key in seen_checkout_keys:
+                continue
+            seen_checkout_keys.add(key)
+            room = log.room or (plan.room if plan and plan.room_id else reservation.room)
+            if not room:
+                continue
+            folio = (
+                plan.folios.filter(kind=ReservationFolio.Kind.ROOM).first()
+                if plan else reservation.folios.filter(kind=ReservationFolio.Kind.ROOM, room_plan__isnull=True).first()
+            )
+            guest_names = [
+                " ".join(part for part in (guest.first_name, guest.last_name) if part).strip()
+                for guest in reservation.guests.all()
+            ]
+            guest_names = [name for name in guest_names if name]
+            spend = (
+                (plan.manual_postings.aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
+                if plan else
+                (reservation.manual_postings.filter(room_plan__isnull=True).aggregate(total=Sum("total_try"))["total"] or Decimal("0"))
+            )
+            if not daily_checkout_zero_spend and spend == 0:
+                continue
+            daily_checkout_rows.append({
+                "checkout": timezone.localtime(log.created_at),
+                "room": room.number,
+                "checkin": plan.effective_check_in if plan else reservation.check_in,
+                "folio": folio.folio_number if folio else "",
+                "type": "ODA" if folio else "",
+                "reservation_no": reservation.reservation_id,
+                "group": reservation.get_reservation_group_display() or "",
+                "title": reservation.guest_name or "",
+                "room_type": room.room_type,
+                "spend": spend,
+                "customer": ", ".join(guest_names) or reservation.guest_name or "",
+                "people": plan.planned_guest_count if plan and plan.planned_guest_count is not None else reservation.guest_count,
+                "time": timezone.localtime(log.created_at).strftime("%H:%M"),
+                "reservation": reservation,
+                "room_plan": plan,
+            })
+        daily_checkout_rows.sort(key=lambda row: (str(row["room"]).zfill(12), row["checkout"]))
+        for row in daily_checkout_rows:
+            payments = RoomPayment.objects.filter(
+                reservation=row["reservation"],
+                room_plan=row["room_plan"],
+                created_at__date__range=(daily_checkout_start, daily_checkout_end),
+            ).select_related("created_by").order_by("created_at", "pk")
+            for payment in payments:
+                row_folio = row["folio"]
+                daily_checkout_payments.append({
+                    "folio": row_folio,
+                    "folio_type": "ODA",
+                    "invoice_no": payment.document_number or "",
+                    "room": row["room"],
+                    "group": row["group"],
+                    "account": payment.get_method_display(),
+                    "amount": payment.total_currency,
+                    "checkout_date": row["checkout"].date(),
+                    "currency": payment.currency,
+                })
+        if request.GET.get("export") == "csv":
+            output = StringIO()
+            writer = csv.writer(output, delimiter=";")
+            writer.writerow(["Checkout", "Oda", "Checkin", "Folyo", "Tip", "Rez", "Grup", "Ünvan", "Ö.Tip", "Harcama", "Müşteri", "Kişi", "Saat"])
+            for row in daily_checkout_rows:
+                writer.writerow([
+                    row["checkout"].strftime("%d.%m.%Y %H:%M"), row["room"],
+                    row["checkin"].strftime("%d.%m.%Y") if row["checkin"] else "",
+                    row["folio"], row["type"], row["reservation_no"], row["group"],
+                    row["title"], row["room_type"], row["spend"], row["customer"],
+                    row["people"], row["time"],
+                ])
+            writer.writerow([])
+            writer.writerow(["Folyo", "Folyo Tip", "Fatura No", "Oda", "Grup", "Hesap", "Tutar", "Checkout Tarih", "Döviz"])
+            for payment in daily_checkout_payments:
+                writer.writerow([payment["folio"], payment["folio_type"], payment["invoice_no"], payment["room"], payment["group"], payment["account"], payment["amount"], payment["checkout_date"].strftime("%d.%m.%Y"), payment["currency"]])
+            response = HttpResponse("\\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = 'attachment; filename="otelsys-gunluk-checkout-raporu.csv"'
+            return response
 
     finance_blocks = sorted({block for block, _floor in locations.values() if block})
     finance_selected_statuses = request.GET.getlist("price_status")
@@ -4867,6 +4970,13 @@ def reports(request):
         "arrivals_groups": arrivals_groups,
         "departures_rows": departures_rows,
         "daily_checkin_rows": daily_checkin_rows,
+        "daily_checkout_rows": daily_checkout_rows,
+        "daily_checkout_payments": daily_checkout_payments,
+        "daily_checkout_start": daily_checkout_start,
+        "daily_checkout_end": daily_checkout_end,
+        "daily_checkout_company_choices": daily_checkout_company_choices,
+        "daily_checkout_companies": daily_checkout_companies,
+        "daily_checkout_zero_spend": daily_checkout_zero_spend,
         "daily_checkin_start": daily_checkin_start,
         "daily_checkin_end": daily_checkin_end,
         "daily_checkin_companies": daily_checkin_companies,
@@ -4890,7 +5000,7 @@ def reports(request):
         "report_form": form,
         "report_rows": report_rows,
         "report_date": report_date,
-        "ran_report": (ran_report if report_name in ("inside", "finance_list", "arrivals_list", "departures_list", "adr", "daily_checkin") else ran_report and form.is_valid()),
+        "ran_report": (ran_report if report_name in ("inside", "finance_list", "arrivals_list", "departures_list", "adr", "daily_checkin", "daily_checkout") else ran_report and form.is_valid()),
         "room_count": len(report_rows),
         "occupied_count": sum(row["occupied"] for row in report_rows),
         "vacant_count": sum(not row["occupied"] for row in report_rows),
