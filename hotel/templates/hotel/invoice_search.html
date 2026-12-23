@@ -32,7 +32,7 @@
             <td style="padding:11px;white-space:nowrap">{{ reservation.check_out|date:"d.m.Y" }}</td>
             <td style="padding:11px;white-space:nowrap">
               {% for plan in reservation.room_plans.all %}
-                {% if plan.room %}<a href="{% url 'room_invoice' reservation.pk %}?room_plan={{ plan.pk }}" style="color:#2455d6;font-weight:700">{% translate "Fatura Aç" %} · {{ plan.room.number }}</a>{% if not forloop.last %}<span style="padding:0 5px;color:#94a3b8">|</span>{% endif %}{% endif %}
+                {% if plan.effective_status == "Check-out" and plan.room %}<a href="{% url 'room_invoice' reservation.pk %}?room_plan={{ plan.pk }}" style="color:#2455d6;font-weight:700">{% translate "Fatura Aç" %} · {{ plan.room.number }}</a>{% if not forloop.last %}<span style="padding:0 5px;color:#94a3b8">|</span>{% endif %}{% endif %}
               {% empty %}
                 <a href="{% url 'room_invoice' reservation.pk %}" style="color:#2455d6;font-weight:700">{% translate "Fatura Aç" %}</a>
               {% endfor %}
