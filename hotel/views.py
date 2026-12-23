@@ -7623,6 +7623,122 @@ def cancel_folio_movement(request, pk):
 
 
 
+
+@login_required
+@require_GET
+def folio_search(request):
+    """Show completed room folios by default; every row opens its invoice screen."""
+    query = request.GET.get("q", "").strip()
+    reservation_no = request.GET.get("reservation_no", "").strip()
+    folio_no = request.GET.get("folio_no", "").strip()
+    room_no = request.GET.get("room_no", "").strip()
+    guest_name = request.GET.get("guest", "").strip()
+    agency_name = request.GET.get("agency", "").strip()
+    group_name = request.GET.get("group", "").strip()
+    check_in_from = parse_date(request.GET.get("check_in_from", ""))
+    check_in_to = parse_date(request.GET.get("check_in_to", ""))
+    check_out_from = parse_date(request.GET.get("check_out_from", ""))
+    check_out_to = parse_date(request.GET.get("check_out_to", ""))
+
+    reservations = Reservation.objects.filter(
+        Q(status=Reservation.Status.CHECKED_OUT)
+        | Q(room_plans__status=Reservation.Status.CHECKED_OUT),
+    ).distinct().select_related("room").prefetch_related(
+        "room_plans__room", "additional_room_assignments__room", "folios",
+    ).order_by("-checked_out_on", "-checked_out_at", "-created_at")
+
+    rows = []
+    for reservation in reservations:
+        plans = [
+            plan for plan in reservation.room_plans.all()
+            if plan.room_id and plan.effective_status == Reservation.Status.CHECKED_OUT
+        ]
+        if plans:
+            for plan in plans:
+                folio = plan.folios.filter(kind=ReservationFolio.Kind.ROOM).first()
+                rows.append({
+                    "reservation": reservation, "reservation_no": reservation.reservation_id,
+                    "folio_no": folio.folio_number if folio else "", "room_no": plan.room.number,
+                    "guest": reservation.guest_name or "—",
+                    "agency": reservation.agency or reservation.get_source_display(),
+                    "group": reservation.get_reservation_group_display() or "—",
+                    "check_in": plan.effective_check_in, "check_out": plan.effective_check_out,
+                    "currency": reservation.currency, "price": reservation.price,
+                    "people": plan.planned_guest_count if plan.planned_guest_count is not None else reservation.guest_count,
+                    "board": plan.effective_board or reservation.board or "—", "room_plan_id": plan.pk,
+                })
+        elif reservation.status == Reservation.Status.CHECKED_OUT:
+            rooms = ([reservation.room] if reservation.room_id else [])
+            rooms.extend(
+                assignment.room for assignment in reservation.additional_room_assignments.all()
+                if assignment.room_id
+            )
+            folio = reservation.folios.filter(
+                kind=ReservationFolio.Kind.ROOM, room_plan__isnull=True,
+            ).first()
+            for room in rooms:
+                rows.append({
+                    "reservation": reservation, "reservation_no": reservation.reservation_id,
+                    "folio_no": folio.folio_number if folio else "", "room_no": room.number,
+                    "guest": reservation.guest_name or "—",
+                    "agency": reservation.agency or reservation.get_source_display(),
+                    "group": reservation.get_reservation_group_display() or "—",
+                    "check_in": reservation.check_in, "check_out": reservation.check_out,
+                    "currency": reservation.currency, "price": reservation.price,
+                    "people": reservation.guest_count, "board": reservation.board or "—",
+                    "room_plan_id": "",
+                })
+
+    def matches(row):
+        if reservation_no and reservation_no.casefold() not in str(row["reservation_no"]).casefold():
+            return False
+        if folio_no and folio_no.casefold() not in row["folio_no"].casefold():
+            return False
+        if room_no and room_no.casefold() not in str(row["room_no"]).casefold():
+            return False
+        if guest_name and guest_name.casefold() not in row["guest"].casefold():
+            return False
+        if agency_name and agency_name.casefold() not in row["agency"].casefold():
+            return False
+        if group_name and group_name.casefold() not in row["group"].casefold():
+            return False
+        if check_in_from and row["check_in"] < check_in_from:
+            return False
+        if check_in_to and row["check_in"] > check_in_to:
+            return False
+        if check_out_from and row["check_out"] < check_out_from:
+            return False
+        if check_out_to and row["check_out"] > check_out_to:
+            return False
+        if query:
+            searchable = " ".join(str(row[key]) for key in (
+                "reservation_no", "folio_no", "room_no", "guest", "agency", "group",
+            ))
+            if query.casefold() not in searchable.casefold():
+                return False
+        return True
+
+    rows = [row for row in rows if matches(row)]
+    rows.sort(key=lambda row: (str(row["room_no"]).zfill(12), str(row["reservation_no"])))
+    for row in rows:
+        row["invoice_url"] = (
+            f"{reverse('room_invoice', args=[row['reservation'].pk])}"
+            + (f"?room_plan={row['room_plan_id']}" if row["room_plan_id"] else "")
+        )
+    return render(request, "hotel/folio_search.html", {
+        "rows": rows, "result_count": len(rows),
+        "filters": {
+            "q": query, "reservation_no": reservation_no, "folio_no": folio_no,
+            "room_no": room_no, "guest": guest_name, "agency": agency_name,
+            "group": group_name,
+            "check_in_from": request.GET.get("check_in_from", ""),
+            "check_in_to": request.GET.get("check_in_to", ""),
+            "check_out_from": request.GET.get("check_out_from", ""),
+            "check_out_to": request.GET.get("check_out_to", ""),
+        },
+    })
+
+
 @login_required
 @require_GET
 def invoice_search(request):
