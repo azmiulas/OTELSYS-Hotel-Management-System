@@ -46,7 +46,7 @@
               <td data-cash-cell="pos">0,00</td>
               <td data-cash-cell="cash">{{ row.collection|floatformat:2 }}</td>
               <td>{{ row.buy|floatformat:2 }}</td><td>{{ row.sell|floatformat:2 }}</td><td>0,00</td><td>0,00</td><td>0,00</td><td>0,00</td>
-              <td><strong>{{ row.collection|floatformat:2 }}</strong></td>
+              <td><strong>{{ row.balance|floatformat:2 }}</strong></td>
             </tr>
           {% empty %}<tr><td colspan="11" class="cash-empty">{% translate "Kayıt bulunamadı." %}</td></tr>{% endfor %}
           </tbody>
