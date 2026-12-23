@@ -3511,6 +3511,7 @@ def cash_voucher_create(request):
     form = CashVoucherForm(request.POST)
     if form.is_valid():
         voucher = form.save(commit=False)
+        voucher.business_date = current_business_day().date
         if voucher.operation_type == CashVoucher.OperationType.EXCHANGE_BUY:
             voucher.direction = CashVoucher.Direction.OUT
         elif voucher.operation_type == CashVoucher.OperationType.EXCHANGE_SELL:
@@ -3520,7 +3521,7 @@ def cash_voucher_create(request):
         ) and voucher.currency == "TRY":
             form.add_error("currency", _("Döviz alış/satış için TL dışında bir para birimi seçin."))
             messages.error(request, _("Döviz işlemi kaydedilemedi. Lütfen döviz türünü kontrol edin."))
-            return redirect(f"{reverse('cash_dashboard')}?date={request.POST.get('business_date', '')}")
+            return redirect(f"{reverse('cash_dashboard')}?date={voucher.business_date.isoformat()}")
         if voucher.currency == "TRY":
             voucher.exchange_rate = Decimal("1")
         voucher.total_try = (voucher.amount * voucher.exchange_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -3529,7 +3530,7 @@ def cash_voucher_create(request):
         messages.success(request, _("Kasa fişi kaydedildi."))
         return redirect(f"{reverse('cash_dashboard')}?date={voucher.business_date.isoformat()}&voucher=1")
     messages.error(request, _("Kasa fişi kaydedilemedi. Lütfen alanları kontrol edin."))
-    date_value = request.POST.get("business_date", "")
+    date_value = current_business_day().date.isoformat()
     return redirect(f"{reverse('cash_dashboard')}?date={date_value}&voucher=1")
 
 
