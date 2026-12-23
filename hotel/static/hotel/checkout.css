@@ -143,3 +143,12 @@
   .checkout-window { margin: 0 auto; }
   .checkout-window form { padding-top: 0.55rem; padding-bottom: 0.55rem; }
 }
+
+.checkout-early-warning {
+  margin: 0;
+  padding: 0.55rem 1rem;
+  background: #e00000;
+  color: #fff;
+  text-align: center;
+  font-weight: 700;
+}
