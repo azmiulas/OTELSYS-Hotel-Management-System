@@ -22,6 +22,14 @@ from .night_audit import current_business_day
 from .room_inventory import tariff_total
 
 
+AGENCY_NAMES = (
+    "Agoda", "Airbnb", "Booking.com", "Expedia", "Hotelbeds", "Hotels.com",
+    "Jolly Tur", "Kayak", "Mr & Mrs Smith", "My Travel", "Odamax (ETS)",
+    "Otelz.com", "Tablet Hotels", "Tatilbudur", "Tatilsepeti", "Trip.com",
+    "Webbeds", "Walkin", "TripAdvisor", "Trivago",
+)
+
+
 class CashDateForm(forms.Form):
     date = forms.DateField(
         label=_("Tarih"),
@@ -381,14 +389,7 @@ class ReservationForm(forms.ModelForm):
         # Walk-in uses the same standard agency list as reservation entry.
         # Keep the field a select so users can choose an existing agency instead
         # of typing a free-form value.
-        agency_names = [
-            "Agoda", "Airbnb", "Booking.com", "Expedia", "Hotelbeds",
-            "Hotels.com", "Jolly Tur", "Kayak", "Mr & Mrs Smith", "My Travel",
-            "Odamax (ETS)", "Otelz.com", "Tablet Hotels", "Tatilbudur",
-            "Tatilsepeti", "Trip.com", "Webbeds", "Walkin", "TripAdvisor",
-            "Trivago",
-        ]
-        agency_names.sort(key=str.casefold)
+        agency_names = sorted(AGENCY_NAMES, key=str.casefold)
         self.fields["agency"] = forms.ChoiceField(
             label=_("Acente"), required=False,
             choices=[("", "") , *[(name, name) for name in agency_names]],
@@ -602,28 +603,7 @@ class ReservationEntryForm(ReservationForm):
         self.fields["currency"].label = _("Döviz")
         self.fields["origin_country"].choices = country_choices()
         agency = self.instance.agency if self.instance.pk else ""
-        agency_names = [
-            "Agoda",
-            "Airbnb",
-            "Booking.com",
-            "Expedia",
-            "Hotelbeds",
-            "Hotels.com",
-            "Jolly Tur",
-            "Kayak",
-            "Mr & Mrs Smith",
-            "My Travel",
-            "Odamax (ETS)",
-            "Otelz.com",
-            "Tablet Hotels",
-            "Tatilbudur",
-            "Tatilsepeti",
-            "Trip.com",
-            "Webbeds",
-            "Walkin",
-            "TripAdvisor",
-            "Trivago",
-        ]
+        agency_names = list(AGENCY_NAMES)
         # Keep an older reservation's existing agency selectable without
         # adding obsolete values to the standard list for new reservations.
         if agency and agency not in agency_names:
