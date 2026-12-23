@@ -4864,6 +4864,7 @@ def reports(request):
     adr_totals_by_type = {}
     adr_room_rows = []
     adr_room_totals = {}
+    adr_room_numbers = []
     adr_room_types = sorted({room.room_type for room in rooms}, key=str.casefold)
     adr_companies = sorted({value.strip() for value in Reservation.objects.exclude(agency="").values_list("agency", flat=True) if value and value.strip()}, key=str.casefold)
     adr_sobs = [(value, label) for value, label in Reservation.Source.choices]
@@ -4960,7 +4961,7 @@ def reports(request):
                 if posting.room_plan_id and posting.room_plan.room_id
                 else (posting.room_number or (reservation.room.number if reservation.room_id else ""))
             )
-            room_key = (posting.audit.date, str(room_number), room_type)
+            room_key = (posting.audit.date, str(room_number))
             room_bucket = adr_room_totals.setdefault(
                 room_key, {"date": posting.audit.date, "room_number": str(room_number),
                            "room_type": room_type, "revenue": Decimal("0.00"), "count": 0}
@@ -4976,11 +4977,38 @@ def reports(request):
             room_row["adr"] = (
                 room_row["revenue"] / room_row["count"] if room_row["count"] else None
             )
+        adr_room_numbers = sorted(
+            {row["room_number"] for row in adr_room_rows if row["room_number"]},
+            key=lambda value: (not value.isdigit(), int(value) if value.isdigit() else value.casefold()),
+        )
+        room_totals = {
+            number: {"revenue": Decimal("0.00"), "count": 0}
+            for number in adr_room_numbers
+        }
+        room_by_day = {}
+        for item in adr_room_rows:
+            cell = room_by_day.setdefault(
+                (item["date"], item["room_number"]),
+                {"revenue": Decimal("0.00"), "count": 0},
+            )
+            cell["revenue"] += item["revenue"]
+            cell["count"] += item["count"]
 
         for offset in range((adr_end - adr_start).days + 1):
             day = adr_start + timedelta(days=offset)
             by_type = day_buckets.get(day, {})
-            day_row = {"date": day, "types": {}, "cells": []}
+            day_row = {"date": day, "types": {}, "cells": [], "room_cells": []}
+            for room_number in adr_room_numbers:
+                bucket = room_by_day.get(
+                    (day, room_number), {"revenue": Decimal("0.00"), "count": 0}
+                )
+                cell = {
+                    "revenue": bucket["revenue"], "count": bucket["count"],
+                    "adr": bucket["revenue"] / bucket["count"] if bucket["count"] else None,
+                }
+                day_row["room_cells"].append(cell)
+                room_totals[room_number]["revenue"] += bucket["revenue"]
+                room_totals[room_number]["count"] += bucket["count"]
             for room_type in adr_type_order:
                 bucket = by_type.get(
                     room_type, {"revenue": Decimal("0.00"), "count": 0}
@@ -4999,6 +5027,9 @@ def reports(request):
                 total["count"] += bucket["count"]
             adr_rows.append(day_row)
 
+        adr_room_totals = room_totals
+        for room_number, total in adr_room_totals.items():
+            total["adr"] = total["revenue"] / total["count"] if total["count"] else None
         for room_type, total in adr_totals_by_type.items():
             total["adr"] = total["revenue"] / total["count"] if total["count"] else None
         if request.GET.get("export") == "csv":
