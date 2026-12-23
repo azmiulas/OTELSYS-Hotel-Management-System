@@ -17,6 +17,7 @@ ROLE_CHOICES = (
     ("receptionist", "Resepsiyonist"),
     ("cashier", "Kasa Personeli"),
     ("housekeeping", "Housekeeping"),
+    ("housekeeping_manager", "Housekeeping Müdürü"),
 )
 ROLE_LABELS = dict(ROLE_CHOICES)
 HOTEL_MANAGER_CREATABLE_ROLES = (
