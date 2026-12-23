@@ -5344,6 +5344,7 @@ def reports(request):
         "adr_rows": adr_rows,
         "adr_totals_by_type": adr_totals_by_type,
         "adr_room_rows": adr_room_rows,
+        "adr_room_numbers": adr_room_numbers,
         "adr_room_total_cells": adr_room_total_cells,
         "adr_start": adr_start,
         "adr_end": adr_end,
