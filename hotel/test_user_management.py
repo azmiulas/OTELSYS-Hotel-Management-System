@@ -117,6 +117,10 @@ class HotelManagerUserManagementTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Yeni kullanıcı tanımla")
         self.assertNotContains(response, "user-hotel-select")
+        self.assertContains(response, "Housekeeping Müdürü")
+        self.assertContains(response, "Teknik")
+        self.assertContains(response, "Servis")
+        self.assertContains(response, "Bellboy")
 
     def test_hotel_manager_can_create_receptionist_in_own_hotel(self):
         response = self.client.post(reverse("user_management"), {
