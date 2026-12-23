@@ -5,28 +5,28 @@ from django.dispatch import receiver
 from .models import Guest, Reservation, ReservationAdditionalRoom, ReservationFolio, ReservationRoomPlan
 
 
-def _append_room_plan(reservation, room_id=None):
+def _append_room_plan(reservation, room_id=None, using=None):
     position = (
-        ReservationRoomPlan.objects.filter(reservation=reservation)
+        ReservationRoomPlan.objects.using(using).filter(reservation=reservation)
         .aggregate(max_position=Max("position"))["max_position"] or 0
     ) + 1
-    return ReservationRoomPlan.objects.create(
+    return ReservationRoomPlan.objects.using(using).create(
         reservation=reservation,
         room_id=room_id,
         position=position,
     )
 
 
-def _attach_room_to_plan(reservation, room, previous_room=None):
+def _attach_room_to_plan(reservation, room, previous_room=None, using=None):
     room_id = getattr(room, "pk", room)
     previous_room_id = getattr(previous_room, "pk", previous_room)
-    plans = ReservationRoomPlan.objects.filter(reservation=reservation)
+    plans = ReservationRoomPlan.objects.using(using).filter(reservation=reservation)
     if previous_room_id is not None:
         plan = plans.filter(room_id=previous_room_id).first()
         if plan:
             plan.room_id = room_id
             plan.save(update_fields=["room"])
-            Guest.objects.filter(room_plan=plan).update(room_id=room_id)
+            Guest.objects.using(using).filter(room_plan=plan).update(room_id=room_id)
             return
     if plans.filter(room_id=room_id).exists():
         return
@@ -35,16 +35,16 @@ def _attach_room_to_plan(reservation, room, previous_room=None):
         plan.room_id = room_id
         plan.save(update_fields=["room"])
     else:
-        _append_room_plan(reservation, room_id)
+        _append_room_plan(reservation, room_id, using=using)
 
 
 @receiver(pre_save, sender=Reservation)
-def remember_reservation_room_plan_state(sender, instance, raw=False, **kwargs):
+def remember_reservation_room_plan_state(sender, instance, raw=False, using=None, **kwargs):
     if raw or not instance.pk:
         instance._room_plan_previous_state = None
         return
     instance._room_plan_previous_state = (
-        sender.objects.filter(pk=instance.pk).values("room_id", "room_count").first()
+        sender.objects.using(using).filter(pk=instance.pk).values("room_id", "room_count").first()
     )
 
 
@@ -83,7 +83,7 @@ def create_or_update_reservation_room_plans(sender, instance, created, raw=False
     previous_state = getattr(instance, "_room_plan_previous_state", None)
     if previous_state and previous_state["room_id"] != instance.room_id:
         _attach_room_to_plan(
-            instance, instance.room_id, previous_room=previous_state["room_id"],
+            instance, instance.room_id, previous_room=previous_state["room_id"], using=using,
         )
     if instance.room_count == 1:
         single_room_plan = plans.filter(position=1).first()
@@ -117,20 +117,20 @@ def assign_additional_room_plan(sender, instance, created, raw=False, using=None
         return
     previous_room_id = getattr(instance, "_room_plan_previous_room_id", None)
     if created:
-        _attach_room_to_plan(instance.reservation, instance.room)
+        _attach_room_to_plan(instance.reservation, instance.room, using=using)
     elif previous_room_id != instance.room_id:
         _attach_room_to_plan(
-            instance.reservation, instance.room, previous_room=previous_room_id,
+            instance.reservation, instance.room, previous_room=previous_room_id, using=using,
         )
 
 
 @receiver(pre_save, sender=ReservationAdditionalRoom)
-def remember_additional_room_plan_state(sender, instance, raw=False, **kwargs):
+def remember_additional_room_plan_state(sender, instance, raw=False, using=None, **kwargs):
     if raw or not instance.pk:
         instance._room_plan_previous_room_id = None
         return
     instance._room_plan_previous_room_id = (
-        sender.objects.filter(pk=instance.pk).values_list("room_id", flat=True).first()
+        sender.objects.using(using).filter(pk=instance.pk).values_list("room_id", flat=True).first()
     )
 
 
