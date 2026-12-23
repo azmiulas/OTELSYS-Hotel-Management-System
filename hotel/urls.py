@@ -15,6 +15,7 @@ urlpatterns = [
     path("logs/", views.activity_log, name="activity_log"),
     path("movements/guest-name-changes/", views.guest_name_change_activity, name="guest_name_change_activity"),
     path("housekeeping/", views.housekeeping, name="housekeeping"),
+    path("housekeeping/manager/", views.housekeeping_manager_dashboard, name="housekeeping_manager_dashboard"),
     path("work-orders/", views.work_orders, name="work_orders"),
     path("housekeeping/statuses/", views.housekeeping_statuses, name="housekeeping_statuses"),
     path("rooms/sync/", views.room_dashboard_sync, name="room_dashboard_sync"),
