@@ -4,7 +4,7 @@
 
 
 {% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=checkout-date-css-v9-20261223"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-actions-desktop-sync-v6-20261223"><script src="{% static 'hotel/room_folio.js' %}?v=guest-checkout-active-row-v8-20261223" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=checkout-date-css-v9-20261223"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-checkout-popup-sync-v7-20261223"><script src="{% static 'hotel/room_folio.js' %}?v=folio-checkout-popup-sync-v7-20261223" defer></script>{% endblock %}
 {% block content %}
 <dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
   <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
@@ -280,10 +280,13 @@
     {% elif scope_active %}<button type="button" disabled><span>▤</span>{% translate "Fatura" %}</button>
     {% else %}<a href="{% url 'room_invoice' reservation.pk %}"><span>▤</span>{% translate "Fatura" %}</a>{% endif %}
     {% if reservation.room_count == 1 %}<a target="_blank" rel="noopener" href="{% url 'registration_card' reservation.pk %}"><span>▧</span>{% translate "Reg. Card" %}</a>{% else %}<button type="button" disabled><span>▧</span>{% translate "Reg. Card" %}</button>{% endif %}
-    {% if selected_plan and selected_plan.room_id and selected_plan.effective_status == "Check-in" %}<a href="{% url 'room_plan_check_out' reservation.pk selected_plan.pk %}"><span>⇥</span>{% translate "Check-Out" %}</a>
-    {% elif not selected_plan and reservation.status == "Check-in" and reservation.has_all_rooms_assigned %}<a href="{% url 'check_out' reservation.pk %}"><span>⇥</span>{% translate "Check-Out" %}</a>
+    {% if selected_plan and selected_plan.room_id and selected_plan.effective_status == "Check-in" %}<a href="{% url 'room_plan_check_out' reservation.pk selected_plan.pk %}" data-folio-checkout-action data-checkout-zero-balance="{% if balance == 0 %}1{% else %}0{% endif %}" data-checkout-modal-url="{% url 'room_plan_check_out' reservation.pk selected_plan.pk %}?modal=1"><span>⇥</span>{% translate "Check-Out" %}</a>
+    {% elif not selected_plan and reservation.status == "Check-in" and reservation.has_all_rooms_assigned %}<a href="{% url 'check_out' reservation.pk %}" data-folio-checkout-action data-checkout-zero-balance="{% if balance == 0 %}1{% else %}0{% endif %}" data-checkout-modal-url="{% url 'check_out' reservation.pk %}?modal=1"><span>⇥</span>{% translate "Check-Out" %}</a>
     {% else %}<button type="button" disabled><span>⇥</span>{% translate "Check-Out" %}</button>{% endif %}
   </nav>
+  <dialog class="folio-checkout-popup" data-folio-checkout-popup aria-label="{% translate 'Checkout Ekranı' %}">
+    <iframe title="{% translate 'Checkout Ekranı' %}" data-folio-checkout-frame></iframe>
+  </dialog>
 <footer class="folio-statusbar"><span>{% translate "Kullanıcı:" %} {{ request.user.get_username }}</span><span>{% translate "İş Günü:" %} {{ business_day.date|date:"d.m.Y" }}</span><span>{% translate "OTELSYS · Misafir Kartı" %}</span><span>{% translate "Görsel taslak · Soluk işlemler henüz kullanılamıyor" %}</span></footer>
 </section>
 <dialog class="folio-price-dialog" data-folio-price-dialog aria-labelledby="folio-price-title"{% if price_dialog_open %} open{% endif %}>
