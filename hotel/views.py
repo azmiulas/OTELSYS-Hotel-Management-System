@@ -1682,6 +1682,7 @@ def rooms_dashboard(request):
         "room_cards": room_cards,
         "business_day": business_day,
         "room_counts": counts,
+        "is_housekeeping_manager": request.user.groups.filter(name="housekeeping_manager").exists(),
     })
 
 
