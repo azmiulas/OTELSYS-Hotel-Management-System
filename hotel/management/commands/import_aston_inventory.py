@@ -56,7 +56,7 @@ class Command(BaseCommand):
                     defaults={"room_type": fields["room_type"]},
                 )
                 AstonRoomMetadata.objects.using(alias).update_or_create(
-                    room=room,
+                    room_id=room.pk,
                     defaults={
                         "licensed": fields.get("licensed", True),
                         "online_channel_enabled": fields.get("online_channel_enabled", True),
