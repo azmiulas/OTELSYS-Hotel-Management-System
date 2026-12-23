@@ -610,3 +610,25 @@
 @page{size:A4 landscape;margin:9mm}
 @media print{.aston-cash-paper{min-height:0;padding:5mm 3mm 8mm}.aston-cash-overview{grid-template-columns:28% 1fr}.aston-cash-table-wrap{overflow:visible}.aston-cash-table-wrap table{font-size:8px}}
 @media(max-width:760px){.aston-cash-paper{min-height:0;padding:16px 10px 24px}.aston-cash-header{grid-template-columns:1fr 1.3fr 1fr;gap:4px}.aston-cash-header>strong{padding:0;font-size:13px}.aston-cash-header h2{font-size:13px}.aston-cash-header>div{min-width:0;font-size:9px}.aston-cash-overview{grid-template-columns:1fr}.aston-cash-footer{flex-wrap:wrap}}
+
+/* Shared report-filter controls: compact closed state, native arrow opens options. */
+.legacy-reports-page .report-dialog .report-filter select,
+.report-dialog .report-filter select {
+  box-sizing: border-box !important;
+  width: 100%;
+  min-width: 0;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 5px 28px 5px 8px !important;
+  line-height: 20px;
+  appearance: auto;
+}
+.legacy-reports-page .report-dialog .report-filter select[multiple],
+.report-dialog .report-filter select[multiple] {
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  overflow: hidden;
+  appearance: auto;
+}
