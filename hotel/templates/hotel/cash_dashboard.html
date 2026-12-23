@@ -148,7 +148,7 @@
     <div class="cash-voucher-body">
       <form id="cash-voucher-form" class="cash-voucher-form" method="post" action="{% url 'cash_voucher_create' %}">
         {% csrf_token %}
-        <label>{% translate "İşlem Tip" %}<select name="operation_type" data-cash-operation-type required><option value="cash">{% translate "Kasa İşlemi" %}</option><option value="exchange_buy">{% translate "Döviz Alış" %}</option><option value="exchange_sell">{% translate "Döviz Satış" %}</option></select></label>
+        <input type="hidden" name="operation_type" data-cash-operation-type value="cash">
         <label>{% translate "Gir-Çık/Döviz Tip" %}<span class="cash-voucher-inline"><select name="direction" required aria-label="{% translate 'Giriş veya çıkış' %}"><option value="out" selected>{% translate "Çıkış" %}</option><option value="in">{% translate "Giriş" %}</option></select><select name="currency" data-cash-voucher-currency required>{% for code, label in currency_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></span></label>
         <label>{% translate "Döviz Tutar / Kur" %}<span class="cash-voucher-inline"><input type="number" name="amount" min="0.01" step="0.01" placeholder="0.00" required><input type="number" name="exchange_rate" data-cash-voucher-rate min="0.000001" step="0.000001" value="1.000000" required aria-label="{% translate 'Döviz kuru' %}"></span></label>
         <label>{% translate "TL Karşılığı" %}<input type="text" data-cash-voucher-total readonly value="0,00 TL"></label>
