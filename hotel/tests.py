@@ -1064,6 +1064,38 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
         self.assertIn(reservation.reservation_id, response.content.decode("utf-8-sig"))
 
+    def test_departures_report_runs_without_company_or_group_filters(self):
+        day = self.business_date
+        reservation = self.create_reservation(
+            status=Reservation.Status.CHECKED_IN,
+            check_in=day - timedelta(days=2),
+            check_out=day,
+            guest_count=2,
+            agency="Atlas Travel",
+        )
+        response = self.client.get(reverse("reports"), {
+            "catalog": "gidecekler-listesi-raporu",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Departures")
+        self.assertContains(response, 'name="company"')
+        self.assertContains(response, 'name="group"')
+
+        response = self.client.get(reverse("reports"), {
+            "catalog": "gidecekler-listesi-raporu",
+            "run": "1",
+            "date": day.isoformat(),
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["ran_report"])
+        self.assertEqual(len(response.context["departures_rows"]), 1)
+        self.assertEqual(
+            response.context["departures_rows"][0]["reservation_no"],
+            reservation.reservation_id,
+        )
+        self.assertContains(response, "Departures")
+        self.assertContains(response, reservation.reservation_id)
+
     def test_housekeeping_report_requires_valid_filters(self):
         response = self.client.get(reverse("reports"), {
             "report": "housekeeping",
