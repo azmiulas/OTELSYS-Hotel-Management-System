@@ -3,7 +3,7 @@ from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.db import transaction
 from django.shortcuts import redirect
 
-from .models import Hotel
+from .models import Hotel, HotelUserAccess
 from .tenant import reset_current_database, set_current_database
 
 
@@ -50,6 +50,13 @@ class HotelDatabaseMiddleware:
             raise ImproperlyConfigured(
                 f"Selected hotel '{slug}' is not registered or active."
             ) from exc
+
+        if not user.is_superuser and not HotelUserAccess.objects.using(
+            "management"
+        ).filter(hotel=hotel, user_id=user.pk, is_active=True).exists():
+            request.session.pop(self.session_key, None)
+            request.session.pop(self.hotel_account_key, None)
+            raise PermissionDenied("Bu otele erişim yetkiniz bulunmuyor.")
 
         alias = hotel.resolve_database()
         token = set_current_database(alias)
