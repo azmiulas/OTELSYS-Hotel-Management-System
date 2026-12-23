@@ -201,6 +201,10 @@ class Guest(models.Model):
         FOREIGN = "OTHER", _("Yabancı")
 
     reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT, related_name="guests")
+    room_plan = models.ForeignKey(
+        "ReservationRoomPlan", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="guests",
+    )
     citizenship = models.CharField(_("Vatandaşlık durumu"), max_length=5, choices=Citizenship.choices)
     nationality = models.CharField(_("Uyruk"), max_length=100)
     turkish_identity_number = models.CharField(_("T.C. kimlik numarası"), max_length=11, blank=True)
@@ -323,6 +327,7 @@ class ReservationRoomPlan(models.Model):
     currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default="TRY")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.RESERVED)
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    checkin_cancelled = models.BooleanField(default=False)
     cancelled_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="cancelled_reservation_room_plans")
     created_at = models.DateTimeField(auto_now_add=True)
 
