@@ -2383,9 +2383,3 @@ body.rooms-page .workspace-flow .workspace-actions-row { display: none !importan
 .rooms-page .room-floor-row .room-card{width:100%;height:80px;min-height:80px}
 .rooms-page .room-floor-row .room-card-top strong{font-size:clamp(12px,1.05vw,16px)}
 @media(max-width:760px){.rooms-page .room-grid{overflow-x:auto}.rooms-page .room-floor-row{width:max-content;min-width:0;grid-template-columns:repeat(var(--room-floor-count),150px)}.rooms-page .room-floor-row.room-floor-row-dense{grid-template-columns:repeat(var(--room-floor-count),150px)}.rooms-page .room-floor-row>.room-card-wrap{width:auto}}
-
-/* OTELSYS room-card background: sampled from the supplied color swatch. */
-.rooms-page .room-card:not(.is-selected) {
-  --folder-color: #B0C5DE;
-  color: #172033;
-}
