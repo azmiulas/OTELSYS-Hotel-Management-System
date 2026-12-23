@@ -8,8 +8,8 @@
     <button class="cash-tool primary" type="button" data-cash-new-voucher-open title="{% translate 'Yeni kasa fişi oluştur' %}"><span>＋</span>{% translate "Yeni Fiş" %}</button>
     <button class="cash-tool" type="button" disabled title="{% translate 'Seçili hareketi düzenleme web sürümünde henüz desteklenmiyor' %}"><span>✎</span>{% translate "Düzenle" %}</button>
     <a class="cash-tool" href="{% url 'cash_dashboard' %}?date={{ selected_date|date:'Y-m-d' }}&amp;user={{ selected_user.pk|default:'' }}&amp;modal=1"><span>⟳</span>{% translate "Yenile" %}</a>
-    <button class="cash-tool" type="button" disabled title="{% translate 'Döviz alış işlemi için ayrı işlem kaydı henüz bulunmuyor' %}"><span>⇩</span>{% translate "Döviz Alış" %}</button>
-    <button class="cash-tool" type="button" disabled title="{% translate 'Döviz satış işlemi için ayrı işlem kaydı henüz bulunmuyor' %}"><span>⇧</span>{% translate "Döviz Satış" %}</button>
+    <button class="cash-tool" type="button" data-cash-fx-open="buy"><span>⇩</span>{% translate "Döviz Alış" %}</button>
+    <button class="cash-tool" type="button" data-cash-fx-open="sell"><span>⇧</span>{% translate "Döviz Satış" %}</button>
     <a class="cash-tool" href="{% url 'reports' %}" target="_top" rel="noopener"><span>▤</span>{% translate "Kasa Raporu" %}</a>
     <button class="cash-tool" type="button" data-cash-toggle-summary><span>▣</span>{% translate "Kasa Durum" %}</button>
     <button class="cash-tool" type="button" disabled title="{% translate 'Kasa notu kaydı için ayrı alan henüz bulunmuyor' %}"><span>▧</span>{% translate "Not" %}</button>
@@ -45,7 +45,7 @@
               <td><strong>{{ row.code }}</strong></td><td>0,00</td>
               <td data-cash-cell="pos">0,00</td>
               <td data-cash-cell="cash">{{ row.collection|floatformat:2 }}</td>
-              <td>0,00</td><td>0,00</td><td>0,00</td><td>0,00</td><td>0,00</td><td>0,00</td>
+              <td>{{ row.buy|floatformat:2 }}</td><td>{{ row.sell|floatformat:2 }}</td><td>0,00</td><td>0,00</td><td>0,00</td><td>0,00</td>
               <td><strong>{{ row.collection|floatformat:2 }}</strong></td>
             </tr>
           {% empty %}<tr><td colspan="11" class="cash-empty">{% translate "Kayıt bulunamadı." %}</td></tr>{% endfor %}
@@ -102,7 +102,19 @@
             <td>{{ payment.total_currency|floatformat:2 }}</td><td>{{ payment.created_at|date:"H:i" }}</td>
             <td>{{ payment.created_by.get_username }}</td><td>{{ payment.reservation.reservation_id }}</td>
           </tr>
-        {% empty %}<tr><td colspan="13" class="cash-empty">{% translate "Seçilen tarihte kayıtlı kasa hareketi yok." %}</td></tr>{% endfor %}
+        {% endfor %}
+        {% for voucher in cash_vouchers %}
+          {% if voucher.operation_type == "exchange_buy" or voucher.operation_type == "exchange_sell" %}
+          <tr data-cash-movement data-method="exchange" data-currency="{{ voucher.currency }}">
+            <td>—</td><td>—</td><td>{{ voucher.document_number|default:"—" }}</td>
+            <td>Exchange</td><td>{{ voucher.get_operation_type_display }}</td><td>{{ voucher.get_operation_type_display }}</td>
+            {% if voucher.operation_type == "exchange_buy" %}<td>{{ voucher.total_try|floatformat:2 }}</td><td>0,00</td>{% else %}<td>0,00</td><td>{{ voucher.total_try|floatformat:2 }}</td>{% endif %}
+            <td>{{ voucher.currency }}</td><td>{{ voucher.amount|floatformat:2 }}</td><td>{{ voucher.created_at|date:"H:i" }}</td>
+            <td>{{ voucher.created_by.get_username }}</td><td>—</td>
+          </tr>
+          {% endif %}
+        {% endfor %}
+        {% if not payments and not exchange_vouchers %}<tr><td colspan="13" class="cash-empty">{% translate "Seçilen tarihte kayıtlı kasa hareketi yok." %}</td></tr>{% endif %}
         </tbody>
       </table>
       <div class="cash-tab-empty" hidden>{% translate "Bu sekme için kayıtlı işlem bulunmuyor." %}</div>
@@ -124,7 +136,7 @@
 
   <dialog class="cash-voucher-dialog" data-cash-voucher-dialog aria-label="{% translate 'Kasa Hareket Ekranı' %}">
     <div class="cash-voucher-titlebar">
-      <div><span class="cash-voucher-mark">↗</span><strong>{% translate "KASA HAREKET EKRANI" %}</strong></div>
+      <div><span class="cash-voucher-mark">↗</span><strong data-cash-voucher-title>{% translate "KASA HAREKET EKRANI" %}</strong></div>
       <button type="button" data-cash-voucher-close aria-label="{% translate 'Kapat' %}">×</button>
     </div>
     <div class="cash-voucher-toolbar">
@@ -137,9 +149,10 @@
       <form id="cash-voucher-form" class="cash-voucher-form" method="post" action="{% url 'cash_voucher_create' %}">
         {% csrf_token %}
         <label>{% translate "Tarih" %}<input type="date" name="business_date" value="{{ selected_date|date:'Y-m-d' }}" readonly aria-readonly="true" required></label>
-        <label>{% translate "İşlem Tip" %}<select name="operation_type"><option value="">{% translate "Seçiniz" %}</option><option value="cash">{% translate "Kasa İşlemi" %}</option></select></label>
+        <label>{% translate "İşlem Tip" %}<select name="operation_type" data-cash-operation-type required><option value="cash">{% translate "Kasa İşlemi" %}</option><option value="exchange_buy">{% translate "Döviz Alış" %}</option><option value="exchange_sell">{% translate "Döviz Satış" %}</option></select></label>
         <label>{% translate "Gir-Çık/Döviz Tip" %}<span class="cash-voucher-inline"><select name="direction" required aria-label="{% translate 'Giriş veya çıkış' %}"><option value="out" selected>{% translate "Çıkış" %}</option><option value="in">{% translate "Giriş" %}</option></select><select name="currency" data-cash-voucher-currency required><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="TRY">TL</option><option value="USD">USD</option></select></span></label>
-        <label>{% translate "Tutar" %}<span class="cash-voucher-inline"><input type="number" name="amount" min="0.01" step="0.01" placeholder="0.00" required><input type="number" name="exchange_rate" data-cash-voucher-rate min="0.000001" step="0.000001" value="1.000000" required aria-label="{% translate 'Döviz kuru' %}"></span></label>
+        <label>{% translate "Döviz Tutar / Kur" %}<span class="cash-voucher-inline"><input type="number" name="amount" min="0.01" step="0.01" placeholder="0.00" required><input type="number" name="exchange_rate" data-cash-voucher-rate min="0.000001" step="0.000001" value="1.000000" required aria-label="{% translate 'Döviz kuru' %}"></span></label>
+        <label>{% translate "TL Karşılığı" %}<input type="text" data-cash-voucher-total readonly value="0,00 TL"></label>
         <label>{% translate "Belge No" %}<input type="text" name="document_number" maxlength="50"></label>
         <label class="cash-voucher-description">{% translate "Açıklama" %}<textarea name="description" rows="3" maxlength="500"></textarea></label>
         <label>{% translate "Grup" %}<select name="group_name"><option value="">{% translate "Seçiniz" %}</option>
