@@ -16,6 +16,9 @@ ROLE_PATHS = {
     "housekeeping": (
         "/", "/housekeeping/", "/work-orders/",
     ),
+    "housekeeping_manager": (
+        "/", "/housekeeping/", "/work-orders/", "/reports/",
+    ),
 }
 
 
