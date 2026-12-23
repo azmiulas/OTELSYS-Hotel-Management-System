@@ -548,3 +548,48 @@
   .report-dialog form { grid-template-columns:1fr; }
   .report-dialog .report-dialog-actions { grid-column:1; flex-wrap:wrap; }
 }
+
+
+/* Daily Check Out Report */
+.aston-checkout-paper{box-sizing:border-box;width:100%;min-height:700px;margin:0;padding:30px 22px 42px;color:#111;background:#fff;font-family:"Times New Roman",serif}
+.aston-checkout-header{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:start;gap:8px;min-height:65px}
+.aston-checkout-header>strong{padding:8px 0 0 8px;font-size:16px}
+.aston-checkout-header h2{margin:5px 0 0;text-align:center;font:normal 19px "Times New Roman",serif}
+.aston-checkout-header>div{display:grid;gap:3px;justify-self:end;min-width:140px;font:10px "Times New Roman",serif}
+.aston-checkout-header>div span{display:grid;grid-template-columns:42px 1fr}
+.aston-checkout-range{margin:10px 0 14px;font:bold 10px "Times New Roman",serif}
+.aston-checkout-table-wrap{width:100%;overflow-x:auto}
+.aston-checkout-table,.aston-checkout-payment-table{width:100%;border-collapse:collapse;table-layout:auto;color:#111;font:9px "Times New Roman",serif;white-space:nowrap}
+.aston-checkout-table th,.aston-checkout-table td,.aston-checkout-payment-table th,.aston-checkout-payment-table td{padding:4px 3px;border:0;border-bottom:1px dotted #777;text-align:left;line-height:1.15;vertical-align:middle}
+.aston-checkout-table th,.aston-checkout-payment-table th{border-bottom:1px solid #444;font-weight:700}
+.aston-checkout-table th:nth-child(1){min-width:92px}.aston-checkout-table th:nth-child(7){min-width:76px}.aston-checkout-table th:nth-child(10){min-width:55px}.aston-checkout-table th:nth-child(11){min-width:85px}
+.aston-checkout-table th:nth-child(10),.aston-checkout-table td:nth-child(10){text-align:right}
+.aston-checkout-empty{text-align:center!important;padding:18px!important}
+.aston-checkout-payments{margin-top:34px}
+.aston-checkout-payments h3{margin:0 0 8px;font:bold 15px "Times New Roman",serif}
+.aston-checkout-payment-table th:last-child,.aston-checkout-payment-table td:last-child{text-align:right}
+.aston-checkout-footer{display:flex;justify-content:space-between;margin-top:18px;font:bold 10px "Times New Roman",serif}
+.aston-checkout-dialog{width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+.aston-checkout-dialog form{display:grid;grid-template-columns:1fr;gap:11px}
+.aston-checkout-dialog .report-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.aston-checkout-dialog .report-filter{min-width:0}
+.aston-checkout-dialog .report-filter input,.aston-checkout-dialog .report-filter select{box-sizing:border-box;width:100%;max-width:100%}
+.aston-checkout-dialog .report-filter select[multiple]{min-height:96px;max-height:24vh}
+.aston-checkout-checkbox{display:flex;align-items:center;gap:9px}
+.aston-checkout-checkbox input{width:16px!important;height:16px}
+@page{size:A4 landscape;margin:9mm}
+@media print{
+ .aston-checkout-paper{width:100%;min-height:0;margin:0;padding:5mm 3mm 8mm}
+ .aston-checkout-table,.aston-checkout-payment-table{font-size:8px}
+ .aston-checkout-table th,.aston-checkout-table td,.aston-checkout-payment-table th,.aston-checkout-payment-table td{padding:2.5px 2px}
+ .aston-checkout-payments{margin-top:25px}
+}
+@media(max-width:760px){
+ .aston-checkout-paper{min-height:0;padding:16px 10px}
+ .aston-checkout-header{grid-template-columns:1fr 1.3fr 1fr;gap:4px}
+ .aston-checkout-header>strong{padding-left:0;font-size:13px}
+ .aston-checkout-header h2{font-size:16px}
+ .aston-checkout-header>div{min-width:0;font-size:9px}
+ .aston-checkout-table,.aston-checkout-payment-table{min-width:1000px}
+ .aston-checkout-dialog .report-filter-row{grid-template-columns:1fr}
+}
