@@ -68,7 +68,7 @@
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelen-faturalar">Gelen Faturalar</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelir-gider-raporu">Gelir Gider Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gelir-yonetim-raporu">Gelir Yönetim Raporu</a>
-        <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gidecekler-listesi-raporu">Gidecekler Listesi Raporu</a>
+        <a class="report-catalog-link{% if report_name == 'departures_list' %} selected{% endif %}" href="{% url 'reports' %}?catalog=gidecekler-listesi-raporu"{% if report_name == 'departures_list' %} aria-current="page"{% endif %}>Departures</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gruplu-kasa-odeme-raporu">Gruplu Kasa Ödeme Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=grup-raporu">Grup Raporu</a>
         <a class="report-catalog-link" href="{% url 'reports' %}?catalog=gunluk-checkin-raporu">Günlük Checkin Raporu</a>
@@ -167,7 +167,24 @@
     </aside>
     <section class="report-content" aria-label="{% translate 'Rapor görünümü' %}">
 
-      {% if report_name == "arrivals_list" and ran_report %}
+      {% if report_name == "departures_list" and ran_report %}
+        <nav class="report-toolbar"><a href="{% url 'reports' %}?catalog=gidecekler-listesi-raporu">Parameters</a><button type="button" onclick="window.print()">Print</button><a href="{% url 'reports' %}">Close</a></nav>
+        <article class="report-paper aston-departures-paper">
+          <header class="aston-departures-header">
+            <strong>Aston Hotel</strong>
+            <h2>Departures</h2>
+            <div class="aston-departures-meta"><span><b>Date</b>{{ report_generated_at|date:"d.m.Y" }}</span><span><b>Time</b>{{ report_generated_at|date:"H:i" }}</span><span><b>User</b>{{ request.user.get_username }}</span></div>
+          </header>
+          <div class="aston-departures-date">Date {{ departures_date|date:"d.m.Y" }}</div>
+          <div class="aston-departures-table-wrap"><table class="aston-departures-table">
+            <thead><tr><th>Res No</th><th>Room</th><th>Folio</th><th>Board</th><th>Guest</th><th>Group</th><th>Agency</th><th>Room Type</th><th>Check-in</th><th>Check-out</th><th>Time</th><th>Balance</th><th>Guests</th></tr></thead>
+            <tbody>{% for row in departures_rows %}
+              <tr><td>{{ row.reservation_no }}</td><td>{{ row.room_no }}</td><td>{{ row.folio }}</td><td>{{ row.board }}</td><td>{{ row.guest }}</td><td>{{ row.group }}</td><td>{{ row.agency }}</td><td>{{ row.room_type }}</td><td>{{ row.check_in|date:"d.m.Y" }}</td><td>{{ row.check_out|date:"d.m.Y" }}</td><td>{{ row.time|time:"H:i"|default:"12:00" }}</td><td>{{ row.balance|floatformat:2 }}</td><td>{{ row.people }}</td></tr>
+            {% empty %}<tr><td colspan="13" class="aston-departures-empty">No records found.</td></tr>{% endfor %}</tbody>
+          </table></div>
+          <footer class="aston-departures-footer"><span>Total rooms: {{ departures_rows|length }}</span><span>Page 1 of 1</span></footer>
+        </article>
+      {% elif report_name == "arrivals_list" and ran_report %}
         <nav class="report-toolbar"><a href="{% url 'reports' %}?catalog=gelecekler-listesi-raporu">Parametreler</a><button type="button" onclick="window.print()">Yazdır</button><a href="{% url 'reports' %}">Kapat</a></nav>
         <article class="report-paper aston-arrivals-paper">
           <div class="aston-arrivals-table-wrap"><table class="aston-arrivals-table">
@@ -281,6 +298,18 @@
     <label class="report-filter"><span>Şirket</span><select name="company" multiple size="5">{% for company in arrivals_company_choices %}<option value="{{ company }}">{{ company }}</option>{% endfor %}</select></label>
     <label class="report-filter"><span>Grup Adı</span><select name="group" multiple size="5">{% for value,label in arrivals_group_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
     <div class="report-dialog-actions"><a class="button secondary" href="{% url 'reports' %}">Kapat</a><button class="button primary" type="submit">Görüntüle</button></div>
+  </form>
+</section></div>
+{% endif %}
+{% if report_name == "departures_list" and not ran_report %}
+<div class="report-dialog-backdrop"><section class="report-dialog aston-departures-dialog" role="dialog" aria-modal="true" aria-labelledby="departures-report-title">
+  <header><div><p class="eyebrow">GROUP: FRONTDESK</p><h2 id="departures-report-title">Departures</h2></div><a href="{% url 'reports' %}" aria-label="Close">×</a></header>
+  <form method="get" action="{% url 'reports' %}">
+    <input type="hidden" name="catalog" value="gidecekler-listesi-raporu"><input type="hidden" name="run" value="1">
+    <label class="report-filter"><span>Date</span><input type="date" name="date" value="{{ departures_date|date:'Y-m-d' }}"></label>
+    <label class="report-filter"><span>Company</span><select name="company" multiple size="5">{% for company in departures_company_choices %}<option value="{{ company }}">{{ company }}</option>{% endfor %}</select></label>
+    <label class="report-filter"><span>Group Name</span><select name="group" multiple size="5">{% for value,label in departures_group_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+    <div class="report-dialog-actions"><a class="button secondary" href="{% url 'reports' %}">Close</a><button class="button primary" type="submit">View</button></div>
   </form>
 </section></div>
 {% endif %}
