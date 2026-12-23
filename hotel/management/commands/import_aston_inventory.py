@@ -72,9 +72,26 @@ class Command(BaseCommand):
 
         imported = Room.objects.using(alias).count()
         metadata_count = AstonRoomMetadata.objects.using(alias).count()
-        if imported != 22 or metadata_count != 22:
+        unlicensed_after = set(
+            AstonRoomMetadata.objects.using(alias)
+            .filter(licensed=False)
+            .values_list("room__number", flat=True)
+        )
+        licensed_after = AstonRoomMetadata.objects.using(alias).filter(licensed=True).count()
+        unlicensed_online = AstonRoomMetadata.objects.using(alias).filter(
+            licensed=False, online_channel_enabled=True,
+        ).exists()
+        if (
+            imported != 22
+            or metadata_count != 22
+            or licensed_after != 20
+            or unlicensed_after != {"601", "602"}
+            or unlicensed_online
+        ):
             raise CommandError(
-                f"Post-import verification failed: {imported} rooms, {metadata_count} metadata rows."
+                "Post-import verification failed: "
+                f"{imported} rooms, {metadata_count} metadata rows, "
+                f"{licensed_after} licensed, unlicensed={sorted(unlicensed_after)}."
             )
         self.stdout.write(self.style.SUCCESS(
             "Aston inventory verified: 22 rooms (20 licensed, 2 unlicensed: 601/602)."
