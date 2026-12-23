@@ -9,6 +9,8 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from management.tenant import get_current_database
+
 from .models import Reservation, ReservationActivityLog, ReservationNightlyRate, Room, RoomDateLock
 from .night_audit import lock_business_day
 from .room_inventory import (
@@ -372,7 +374,7 @@ def process_message(message, session):
 
 
 def confirm_pending_action(pending, decision="confirm"):
-    with transaction.atomic():
+    with transaction.atomic(using=get_current_database()):
         if pending["kind"] == "pre_reservation":
             lock_business_day()
             check_in = date.fromisoformat(pending["check_in"])
