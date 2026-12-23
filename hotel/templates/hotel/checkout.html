@@ -1,7 +1,12 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% translate "Checkout Ekranı" %} · {{ reservation.reservation_id }} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/checkout.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/checkout.css' %}">{% if modal %}<style>
+html, body.checkout-modal-embed { margin:0!important; padding:0!important; min-height:0!important; height:auto!important; background:transparent!important; overflow:hidden!important; }
+body.checkout-modal-embed .page { width:100%!important; max-width:none!important; margin:0!important; padding:0!important; background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; }
+body.checkout-modal-embed .checkout-window { margin:0!important; width:100%!important; max-width:none!important; box-shadow:none!important; border-radius:0!important; }
+body.checkout-modal-embed .messages { display:none!important; }
+</style>{% endif %}{% endblock %}
 {% block content %}
 <main class="checkout-window">
   <header class="checkout-window-header">
