@@ -19,9 +19,9 @@ if (folioCheckoutDialog && folioCheckoutFrame) {
     const link = event.target instanceof Element
       ? event.target.closest("[data-folio-checkout-action]")
       : null;
-    if (!link || link.dataset.checkoutZeroBalance !== "1") return;
+    if (!link) return;
     event.preventDefault();
-    const modalUrl = link.dataset.checkoutModalUrl;
+    const modalUrl = link.dataset.checkoutModalUrl || link.href;
     if (!modalUrl) return;
     folioCheckoutFrame.src = modalUrl;
     if (!folioCheckoutDialog.open) folioCheckoutDialog.showModal();
