@@ -1203,7 +1203,7 @@ class CashVoucherForm(forms.ModelForm):
     class Meta:
         model = CashVoucher
         fields = (
-            "business_date", "direction", "currency", "amount", "exchange_rate",
+            "business_date", "operation_type", "direction", "currency", "amount", "exchange_rate",
             "document_number", "description", "group_name", "account_name",
         )
         widgets = {
