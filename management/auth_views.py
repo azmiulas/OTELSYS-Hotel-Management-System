@@ -10,6 +10,9 @@ class HotelAwareLoginView(auth_views.LoginView):
     def form_valid(self, form):
         response = super().form_valid(form)
         user = form.get_user()
+        # Never carry a previously selected tenant across account changes.
+        self.request.session.pop("active_hotel_slug", None)
+        self.request.session.pop("hotel_account_requires_selection", None)
         if user.is_superuser:
             self.request.session["hotel_account_requires_selection"] = True
         elif "management" in settings.DATABASES:
