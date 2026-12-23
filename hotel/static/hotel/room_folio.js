@@ -142,28 +142,25 @@ if (customerCheckoutDialog) {
 }
 if (customerCheckoutForm && customerCheckoutDialog) {
   const guestName = customerCheckoutDialog.querySelector("[data-customer-checkout-name]");
-  customerCheckoutForm.addEventListener("submit", (event) => {
+  const checkoutButton = customerCheckoutForm.querySelector("[data-customer-checkout]");
+  // The minus control opens the existing customer-checkout confirmation
+  // directly. It must not rely on a native form-submit event being dispatched.
+  checkoutButton?.addEventListener("click", (event) => {
+    event.preventDefault();
     const checkoutId = customerCheckoutForm.querySelector('input[name="guest_id"]');
-    // The selected row is the source of truth. Do not depend solely on the
-    // hidden field being synchronized by an earlier pointer/change event.
     const rows = [...(guestRows?.querySelectorAll("tr[data-guest-id]") || [])];
+    const selectedId = guestRows?.dataset.selectedGuestId || checkoutId?.value || "";
     const selectedRow = rows.find((candidate) =>
       candidate.classList.contains("guest-row-active") ||
-      candidate.getAttribute("aria-selected") === "true" ||
-      Boolean(candidate.querySelector('input.guest-transfer-select[type="radio"]:checked'))
-    );
-    // The visibly selected row must win over any stale hidden form value.
-    const guestId = selectedRow?.getAttribute("data-guest-id") || checkoutId?.value || "";
+      candidate.getAttribute("aria-selected") === "true"
+    ) || rows.find((candidate) => candidate.getAttribute("data-guest-id") === selectedId);
+    const guestId = selectedRow?.getAttribute("data-guest-id") || "";
     const row = rows.find((candidate) => candidate.getAttribute("data-guest-id") === guestId);
-    if (checkoutId && row && !row.classList.contains("guest-checked-out")) {
-      checkoutId.value = guestId;
-    }
     if (!guestId || !row || row.classList.contains("guest-checked-out")) {
-      event.preventDefault();
       window.alert("Check-Out için önce aktif misafir satırını seçin.");
       return;
     }
-    event.preventDefault();
+    if (checkoutId) checkoutId.value = guestId;
     guestName.textContent = `${row.cells[1]?.textContent.trim() || ""} ${row.cells[0]?.textContent.trim() || ""}`.trim();
     customerCheckoutDialog.showModal();
   });
