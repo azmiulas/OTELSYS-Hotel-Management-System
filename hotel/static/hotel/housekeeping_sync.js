@@ -89,12 +89,9 @@ async function syncRoomDashboard() {
       );
       if (currentCount) currentCount.textContent = freshCount.textContent;
     });
-    const gridSignature = grid => {
-      const copy = grid.cloneNode(true);
-      copy.querySelectorAll('input[name="csrfmiddlewaretoken"]').forEach(input => input.remove());
-      return copy.innerHTML;
-    };
-    if (gridSignature(currentGrid) === gridSignature(freshGrid)) {
+    // Comparing cloned DOM trees every poll is expensive on large room plans.
+    // The room grid contains no CSRF form token, so compare its HTML directly.
+    if (currentGrid.innerHTML === freshGrid.innerHTML) {
       document.dispatchEvent(new CustomEvent("rooms:counts-updated"));
       if (syncError) {
         syncError.hidden = true;
@@ -134,7 +131,7 @@ if (roomDashboardContainer) {
   });
   // Full dashboard rendering is a low-frequency safety poll.
   // Cross-tab updates still refresh immediately through BroadcastChannel/storage.
-  window.setInterval(syncRoomDashboard, 10000);
+  window.setInterval(syncRoomDashboard, 30000);
   document.addEventListener("visibilitychange", syncRoomDashboard);
 } else {
   window.setInterval(syncHousekeeping, 15000);
