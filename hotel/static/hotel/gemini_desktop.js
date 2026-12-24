@@ -110,7 +110,7 @@
       const noteContent=document.createElement("div");noteContent.className="gemini-room-note-reservation-content";
       const heading=document.createElement("strong");heading.textContent="REZERVASYON NOTU";
       noteContent.appendChild(heading);
-      lines.slice(noteIndex+1).filter(line=>!line.startsWith("Açık temizlik iş emri:")&&!line.startsWith("⚠️")&&!line.startsWith("Not:")).forEach(line=>{const p=document.createElement("p");p.textContent=line.replace(/^-\\s*/,"");noteContent.appendChild(p);});
+      lines.slice(noteIndex+1).filter(line=>!line.startsWith("Açık temizlik iş emri:")&&!line.startsWith("⚠️")&&!line.startsWith("Not:")).forEach(line=>{const p=document.createElement("p");p.textContent=line.replace(/^-\s*/,"");noteContent.appendChild(p);});
       note.append(noteIcon,noteContent);card.appendChild(note);
     }
     const knownPrefixes=["Konaklayan:","Rezervasyon:","Çıkış:","Temizlik:","Servis/OOO kontrolü:","Temizlik kaydı son güncelleme:","Bakiye:"];
