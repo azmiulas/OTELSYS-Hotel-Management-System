@@ -573,7 +573,7 @@ def answer_room_status_request(room_number, *, service_date=None):
     )
     if active_cleaning_orders.exists():
         availability_label += " Açık temizlik iş emri var; tamamlanması bekleniyor."
-    return "\\n".join((
+    return "\n".join((
         f"{room.number} numaralı oda: {availability_label}",
         f"Temizlik: {housekeeping_summary} (Housekeeping kaydı: {housekeeping_label})",
         f"Servis/OOO kontrolü: {service_state}",
