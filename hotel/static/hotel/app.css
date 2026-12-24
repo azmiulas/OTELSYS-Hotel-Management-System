@@ -2642,3 +2642,35 @@ body.rooms-page .workspace-flow .workspace-actions-row { display: none !importan
     margin-top: 0 !important;
   }
 }
+
+/* Mobile front office: room cards scroll behind the fixed separator and are
+   occluded by the opaque controls panel; the panel stays below the app header. */
+@media (max-width: 760px) {
+  body.rooms-view > .topbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 120 !important;
+    background: var(--surface) !important;
+  }
+  body.rooms-view .page.rooms-page > .rooms-sticky-controls {
+    position: sticky !important;
+    top: 114px !important;
+    z-index: 110 !important;
+    isolation: isolate !important;
+    display: flow-root;
+    margin: 0 -8px 6px !important;
+    padding: 0 8px 6px !important;
+    background: var(--canvas) !important;
+    border-bottom: 1px solid #aeb8c6 !important;
+    box-shadow: 0 3px 6px rgba(23, 32, 51, .07) !important;
+  }
+  body.rooms-view .page.rooms-page > .room-plan {
+    position: static !important;
+    margin-top: 0 !important;
+    transform: none !important;
+    overflow: visible !important;
+  }
+  body.rooms-view .page.rooms-page .room-grid {
+    margin-top: 0 !important;
+  }
+}
