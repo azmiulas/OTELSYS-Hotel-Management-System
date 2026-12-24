@@ -224,7 +224,7 @@ h2 { font-size: 17px; margin: 0 0 18px; }
   .room-card:hover { transform: none; }
 }
 .room-card-top { display: flex; min-width: 0; align-items: center; }
-.room-card-top strong { max-width: 100%; overflow: hidden; font-size: 19px; text-overflow: ellipsis; white-space: nowrap; }
+.room-card-top strong { max-width: 100%; overflow: hidden; color: #fff; font-size: 19px; text-overflow: ellipsis; white-space: nowrap; }
 .room-card.free { --folder-color: var(--room-free); }.room-card.reserved { --folder-color: var(--room-reserved); }.room-card.occupied { --folder-color: var(--room-occupied); }
 .room-card.departing { --folder-color: var(--room-status-dirty); color: #fff; }
 .room-card.is-selected { --folder-color: #808080; color: #111; }
