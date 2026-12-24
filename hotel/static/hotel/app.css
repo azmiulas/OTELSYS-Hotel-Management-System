@@ -2535,3 +2535,45 @@ body.rooms-page .workspace-flow .workspace-actions-row { display: none !importan
     min-height: 72px;
   }
 }
+
+
+/* Keep logout visible in one consistent header position on desktop and mobile.
+   It sits immediately before Gemini and never depends on the navigation drawer. */
+.topbar .topbar-logout {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  white-space: nowrap;
+}
+.topbar .topbar-logout .link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.topbar .topbar-logout .link-button:hover {
+  background: var(--canvas);
+  color: var(--blue);
+}
+@media (max-width: 760px) {
+  .rooms-page .topbar .topbar-logout {
+    order: 4;
+    margin-left: auto;
+    margin-right: 2px;
+  }
+  .rooms-page .topbar .topbar-logout .link-button {
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}
