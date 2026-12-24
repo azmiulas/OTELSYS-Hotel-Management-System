@@ -97,7 +97,13 @@
       try{
         response=await fetch(form.dataset.endpoint,{method:"POST",credentials:"same-origin",signal:controller.signal,headers:{"Content-Type":"application/json","X-CSRFToken":decodeURIComponent(csrf)},body:JSON.stringify({message,...(reservationLookupState?{reservation_lookup:reservationLookupState}:{})})});
       }finally{clearTimeout(timeoutId)}
-      const data=await response.json();
+      const responseText=await response.text();
+      let data;
+      try{data=JSON.parse(responseText);}catch(parseError){
+        const contentType=response.headers.get("content-type")||"";
+        if(!contentType.includes("application/json"))throw new Error("Gemini servisi JSON yerine geçersiz bir sunucu yanıtı döndürdü. Sayfayı yenileyip tekrar deneyin.");
+        throw new Error("Gemini yanıtı okunamadı. Lütfen tekrar deneyin.");
+      }
       if(!response.ok||!data.ok)throw new Error(data.error||"Gemini yanıt veremedi.");
       const answer=add("assistant",data.answer);
       const roomCard=makeRoomStatusCard(data.answer,data);
