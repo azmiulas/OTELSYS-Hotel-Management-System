@@ -53,7 +53,8 @@
 
   form.addEventListener("reservation-tab-activated", (event) => {
     const name = event.detail?.name;
-    const mobileName = name === "customers" ? "customers"
+    const mobileName = name === "room-type" ? "reservation"
+      : name === "customers" ? "customers"
       : name === "notes" ? "notes"
       : ["price-control", "daily-price", "early-payment", "folio", "invoice"].includes(name) ? "price"
       : null;
