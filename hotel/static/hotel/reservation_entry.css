@@ -4211,10 +4211,7 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   box-sizing: border-box;
 }
 .entry-date-range > .entry-row {
-  display: grid;
-  grid-template-columns: 133px minmax(0, 1fr);
   align-items: center;
-  gap: 4px;
   height: 40px;
   min-height: 40px;
 }
