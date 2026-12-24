@@ -4233,3 +4233,15 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 .entry-date-range .entry-row input[data-stay-days] {
   align-self: center;
 }
+
+/* Keep the reservation date rows on the exact same responsive label/control
+   columns as every other .entry-row. Only row height/vertical spacing changes. */
+.entry-date-range > .entry-row {
+  display: grid;
+  grid-template-columns: inherit !important;
+  gap: inherit !important;
+  align-items: center !important;
+}
+.entry-date-range > .entry-row > label {
+  padding-top: 0 !important;
+}
