@@ -2791,3 +2791,54 @@ body.rooms-view .rooms-page .room-card,
 body.rooms-view .rooms-page .room-card-wrap {
   transition-property: color, background-color, border-color, box-shadow;
 }
+
+/* Desktop Aston room dashboard: restore the original right-side filter column.
+   Keep the room list flexible and let every filter row use its natural height. */
+@media (min-width: 761px) {
+  body.rooms-view .page.rooms-page > .room-plan {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body.rooms-view .page.rooms-page > .room-plan > .room-grid {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body.rooms-view .page.rooms-page > .room-plan > .room-filters {
+    display: flex !important;
+    position: static !important;
+    flex: 0 0 180px !important;
+    width: 180px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    align-self: flex-start !important;
+    overflow: visible !important;
+    margin-left: auto !important;
+  }
+  body.rooms-view .room-filters .room-filter-list {
+    display: grid !important;
+    flex: 0 0 auto !important;
+    grid-template-rows: none !important;
+    grid-auto-rows: minmax(23px, auto) !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body.rooms-view .room-filters .room-filter-list button {
+    height: auto !important;
+    min-height: 23px !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    line-height: 1.15 !important;
+    overflow: visible !important;
+  }
+}
