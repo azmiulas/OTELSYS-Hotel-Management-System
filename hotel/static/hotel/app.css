@@ -2620,3 +2620,25 @@ body.rooms-page .workspace-flow .workspace-actions-row { display: none !importan
     font-size: clamp(12px, 4vw, 16px);
   }
 }
+
+/* Mobile front-office: controls and separator scroll away with the document.
+   Room cards begin immediately after the legend; nothing scrolls underneath it. */
+@media (max-width: 760px) {
+  body.rooms-view .rooms-page .rooms-sticky-controls {
+    position: static !important;
+    top: auto !important;
+    z-index: auto !important;
+    margin: 0 !important;
+    isolation: auto !important;
+  }
+  body.rooms-view .rooms-page .room-plan {
+    position: static !important;
+    top: auto !important;
+    z-index: auto !important;
+    margin-top: 0 !important;
+    transform: none !important;
+  }
+  body.rooms-view .rooms-page .room-grid {
+    margin-top: 0 !important;
+  }
+}
