@@ -386,6 +386,7 @@ class ReservationForm(forms.ModelForm):
         # Keep edit screens untouched.
         if not self.instance.pk:
             self.fields["guest_last_name"].widget.attrs["autofocus"] = True
+            self.fields["guest_last_name"].widget.attrs["autocomplete"] = "family-name"
 
         self.fields["room"].label = _("Oda")
         if self.data.get("room"):
