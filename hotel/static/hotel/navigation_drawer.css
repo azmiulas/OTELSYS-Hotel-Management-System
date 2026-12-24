@@ -303,19 +303,79 @@
 }
 
 
-/* Modern pill language selector — preserves the existing Django language POST. */
-.header-language { display:inline-flex; flex:0 0 auto; align-items:center; gap:10px; margin:0; color:#596174; font-size:13px; line-height:1; }
-.header-language > label { margin:0; color:#596174; font:inherit; white-space:nowrap; }
-.header-language .language-select-wrap { position:relative; display:inline-flex; align-items:center; gap:9px; min-height:42px; padding:0 15px; border:1px solid #c9c1ff; border-radius:999px; background:linear-gradient(120deg,#faf8ff,#f3f5ff); box-shadow:0 2px 8px rgba(111,94,220,.08); transition:border-color .18s ease,box-shadow .18s ease,background .18s ease; }
-.header-language .language-select-wrap:hover, .header-language .language-select-wrap:focus-within { border-color:#9c8cf4; box-shadow:0 0 0 3px rgba(139,121,239,.11); }
-.header-language .language-flag { display:inline-flex; align-items:center; justify-content:center; font-size:17px; line-height:1; }
-.header-language select { appearance:none; -webkit-appearance:none; width:auto; max-width:112px; min-height:40px; margin:0; padding:0 20px 0 0; border:0; outline:0; background:transparent; color:#263252; font:inherit; font-size:13px; font-weight:650; line-height:1; cursor:pointer; }
-.header-language .language-select-wrap::after { content:""; position:absolute; right:15px; top:50%; width:7px; height:7px; border-right:2px solid #344267; border-bottom:2px solid #344267; transform:translateY(-68%) rotate(45deg); pointer-events:none; }
-.header-language select option { color:#263252; background:#fff; }
-@media (max-width:760px) {
-  .header-language { gap:5px; font-size:11px; }
-  .header-language .language-select-wrap { min-height:36px; gap:6px; padding:0 10px; }
-  .header-language select { min-height:34px; max-width:88px; font-size:11px; }
-  .header-language .language-flag { font-size:15px; }
-  .header-language .language-select-wrap::after { right:11px; width:6px; height:6px; }
+/* Language selector — match the Gemini launch control. */
+.header-language {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 0 14px;
+  color: #596174;
+  font-size: 13px;
+  line-height: 1;
+}
+.header-language > label {
+  margin: 0;
+  color: #596174;
+  font: inherit;
+  white-space: nowrap;
+}
+.header-language .language-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1.5px solid #9a8af4;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #f7f1ff, #eef3ff);
+  color: #27345b;
+  box-shadow: 0 3px 12px #7765df20;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.header-language .language-select-wrap:hover,
+.header-language .language-select-wrap:focus-within {
+  border-color: #8876ed;
+  box-shadow: 0 0 0 3px rgba(139, 121, 239, .11), 0 3px 12px #7765df20;
+}
+.header-language select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: auto;
+  max-width: 112px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 20px 0 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #27345b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1;
+  cursor: pointer;
+}
+.header-language .language-select-wrap::after {
+  content: "";
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.8px solid #27345b;
+  border-bottom: 1.8px solid #27345b;
+  transform: translateY(-68%) rotate(45deg);
+  pointer-events: none;
+}
+.header-language select option {
+  color: #27345b;
+  background: #fff;
+}
+@media (max-width: 760px) {
+  .header-language { gap: 5px; margin-left: 4px; font-size: 11px; }
+  .header-language .language-select-wrap { min-height: 36px; padding: 0 12px; }
+  .header-language select { min-height: 34px; max-width: 88px; font-size: 11px; }
+  .header-language .language-select-wrap::after { right: 11px; width: 6px; height: 6px; }
 }

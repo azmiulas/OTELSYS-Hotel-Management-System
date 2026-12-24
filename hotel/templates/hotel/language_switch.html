@@ -5,7 +5,6 @@
   <input type="hidden" name="next" value="{{ request.get_full_path }}">
   <label for="{{ switch_class }}-select">{% translate "Dil" %}</label>
   <span class="language-select-wrap">
-    <span class="language-flag" aria-hidden="true">{% if LANGUAGE_CODE == "tr" %}🇹🇷{% else %}🇬🇧{% endif %}</span>
     <select id="{{ switch_class }}-select" name="language" aria-label="{% translate 'Dil seçin' %}" onchange="this.form.submit()">
       <option value="tr"{% if LANGUAGE_CODE == "tr" %} selected{% endif %}>Türkçe</option>
       <option value="en"{% if LANGUAGE_CODE == "en" %} selected{% endif %}>English</option>
