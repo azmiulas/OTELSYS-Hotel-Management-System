@@ -2643,34 +2643,69 @@ body.rooms-page .workspace-flow .workspace-actions-row { display: none !importan
   }
 }
 
-/* Mobile front office: room cards scroll behind the fixed separator and are
-   occluded by the opaque controls panel; the panel stays below the app header. */
+/* Mobile front office: scroll the room list inside the area BELOW the legend separator.
+   The separator itself is not sticky; cards are clipped by the scroll viewport edge. */
 @media (max-width: 760px) {
+  html:has(body.rooms-view),
+  body.rooms-view {
+    height: 100% !important;
+    min-height: 100% !important;
+    overflow: hidden !important;
+  }
+  body.rooms-view {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    touch-action: auto !important;
+  }
   body.rooms-view > .topbar {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 120 !important;
-    background: var(--surface) !important;
+    position: static !important;
+    top: auto !important;
+    z-index: auto !important;
+    flex: 0 0 auto !important;
+  }
+  body.rooms-view .page.rooms-page {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
   }
   body.rooms-view .page.rooms-page > .rooms-sticky-controls {
-    position: sticky !important;
-    top: 114px !important;
-    z-index: 110 !important;
-    isolation: isolate !important;
-    display: flow-root;
-    margin: 0 -8px 6px !important;
-    padding: 0 8px 6px !important;
+    position: static !important;
+    top: auto !important;
+    z-index: auto !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    padding-bottom: 6px !important;
     background: var(--canvas) !important;
     border-bottom: 1px solid #aeb8c6 !important;
-    box-shadow: 0 3px 6px rgba(23, 32, 51, .07) !important;
+    box-shadow: none !important;
   }
   body.rooms-view .page.rooms-page > .room-plan {
-    position: static !important;
-    margin-top: 0 !important;
-    transform: none !important;
-    overflow: visible !important;
+    position: relative !important;
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y !important;
   }
   body.rooms-view .page.rooms-page .room-grid {
-    margin-top: 0 !important;
+    margin: 0 !important;
+    padding-top: 2px !important;
+    padding-bottom: 16px !important;
+    overflow: visible !important;
   }
 }
