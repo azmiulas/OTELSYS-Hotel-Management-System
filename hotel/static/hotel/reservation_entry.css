@@ -4776,3 +4776,24 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     display:grid !important;
   }
 }
+
+
+/* Mobile reservation tabs: keep the two icon rows compact instead of stretching vertically. */
+@media (max-width: 760px) {
+  .reservation-entry .reservation-tabs {
+    grid-template-rows: repeat(2, 54px) !important;
+    grid-auto-rows: 54px !important;
+    align-content: start !important;
+    align-items: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding-bottom: 4px !important;
+  }
+  .reservation-entry .reservation-tabs > button {
+    box-sizing: border-box !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    max-height: 54px !important;
+    padding: 4px 1px !important;
+  }
+}
