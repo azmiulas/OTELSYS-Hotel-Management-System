@@ -2709,3 +2709,83 @@ body.rooms-page .workspace-flow .workspace-actions-row { display: none !importan
     overflow: visible !important;
   }
 }
+
+
+/* Aston / room dashboard: stable room-card geometry and invisible scrollbars.
+   Keep native wheel, keyboard and touch scrolling; remove only the scrollbar chrome. */
+html:has(body.rooms-view),
+body.rooms-view,
+body.rooms-view * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html:has(body.rooms-view)::-webkit-scrollbar,
+body.rooms-view::-webkit-scrollbar,
+body.rooms-view *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+@media (min-width: 761px) {
+  html:has(body.rooms-view) {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    scroll-behavior: auto !important;
+  }
+  body.rooms-view {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 100dvh !important;
+    overflow: visible !important;
+  }
+  body.rooms-view .page.rooms-page {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body.rooms-view .room-plan {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: flex-start !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body.rooms-view .rooms-page .room-grid {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    grid-auto-rows: 80px !important;
+    align-content: start !important;
+    overflow: visible !important;
+    overflow-anchor: none;
+  }
+  body.rooms-view .rooms-page .room-card-wrap {
+    height: 80px !important;
+    min-height: 80px !important;
+  }
+  body.rooms-view .rooms-page .room-card {
+    height: 80px !important;
+    min-height: 80px !important;
+  }
+  body.rooms-view .room-filters {
+    flex: 0 0 170px !important;
+    align-self: flex-start !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+
+/* Do not animate layout-affecting properties during initial paint or refresh. */
+body.rooms-view .room-card {
+  transition: none;
+}
+body.rooms-view .room-card:hover {
+  transition: none;
+}
