@@ -4065,3 +4065,60 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   opacity: 1 !important;
   cursor: text !important;
 }
+
+
+/* Mobile reservation screen must occupy the complete available viewport.
+   Keep the desktop sizing/layout above unchanged. */
+@media (max-width: 760px) {
+  html,
+  body.reservation-entry-view,
+  .reservation-entry-view .reservation-entry-page,
+  .reservation-entry-view .reservation-entry {
+    box-sizing: border-box;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  .reservation-entry-view .reservation-entry {
+    display: flex;
+    flex: 1 1 auto;
+    align-self: stretch;
+  }
+
+  .reservation-entry-view .reservation-title,
+  .reservation-entry-view .reservation-toolbar,
+  .reservation-entry-view .reservation-workspace,
+  .reservation-entry-view .reservation-columns,
+  .reservation-entry-view .reservation-column,
+  .reservation-entry-view .reservation-side-columns {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .reservation-entry-view .reservation-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .reservation-entry-view .entry-row {
+    grid-template-columns: minmax(96px, 36%) minmax(0, 1fr);
+  }
+
+  .reservation-entry-view .reservation-toolbar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .reservation-entry-view .reservation-toolbar > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
