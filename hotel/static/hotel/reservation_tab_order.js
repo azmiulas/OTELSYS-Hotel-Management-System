@@ -14,16 +14,48 @@
     });
   };
 
-  skipDropdownsInTabOrder(form);
+  // On narrow/mobile screens Android may replace the keyboard with its
+  // native time picker when Next focuses an input[type=time]. Keep the
+  // native input and picker intact for direct taps, but remove time inputs
+  // from sequential keyboard navigation on mobile only.
+  const mobileViewport = window.matchMedia("(max-width: 760px)");
+  const updateMobileTimeTabOrder = (root = form) => {
+    const fields = [];
+    if (root.matches?.('input[type="time"]')) fields.push(root);
+    root.querySelectorAll?.('input[type="time"]').forEach((field) => fields.push(field));
+
+    fields.forEach((field) => {
+      if (mobileViewport.matches) {
+        field.tabIndex = -1;
+        field.dataset.mobileTimeTabSkip = "true";
+      } else if (field.dataset.mobileTimeTabSkip === "true") {
+        field.removeAttribute("tabindex");
+        delete field.dataset.mobileTimeTabSkip;
+      }
+    });
+  };
+
+  const updateTabOrder = (root) => {
+    skipDropdownsInTabOrder(root);
+    updateMobileTimeTabOrder(root);
+  };
+
+  updateTabOrder(form);
   new MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (node.nodeType === 1) skipDropdownsInTabOrder(node);
+        if (node.nodeType === 1) updateTabOrder(node);
       }
     }
   }).observe(form, { childList: true, subtree: true });
 
-  
+  const onViewportChange = () => updateMobileTimeTabOrder(form);
+  if (mobileViewport.addEventListener) {
+    mobileViewport.addEventListener("change", onViewportChange);
+  } else {
+    mobileViewport.addListener(onViewportChange);
+  }
+
   // Once the user tabs out of the final control in the room-type editor,
   // continue directly to the next enabled reservation section tab.
   // This keeps the complete room-type row (including its action buttons)
