@@ -51,6 +51,18 @@
     form.querySelector("[data-reservation-panel='" + tabName + "']")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, true);
 
+  form.addEventListener("reservation-tab-activated", (event) => {
+    const name = event.detail?.name;
+    const mobileName = name === "customers" ? "customers"
+      : name === "notes" ? "notes"
+      : ["price-control", "daily-price", "early-payment", "folio", "invoice"].includes(name) ? "price"
+      : null;
+    if (!mobileName) return;
+    form.querySelectorAll("[data-mobile-section]").forEach((item) => {
+      item.classList.toggle("is-active", item.dataset.mobileSection === mobileName);
+    });
+  });
+
   const moreButton = form.querySelector("[data-mobile-toolbar-toggle]");
   moreButton?.addEventListener("click", () => {
     const open = form.classList.toggle("is-mobile-tools-open");
