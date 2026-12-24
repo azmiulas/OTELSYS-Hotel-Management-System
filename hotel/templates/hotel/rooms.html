@@ -1,6 +1,19 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Odalar" %} · OTELSYS{% endblock %}
+{% block title %}{% translate "Odalar" %} · OTELSYS
+<style id="otelsys-mobile-room-grid-fix">
+@media (max-width: 760px) {
+  html:has(body.rooms-view) { height:auto !important; min-height:100% !important; overflow-x:hidden !important; overflow-y:auto !important; }
+  body.rooms-view { height:auto !important; min-height:100dvh !important; overflow-x:hidden !important; overflow-y:auto !important; touch-action:pan-y !important; }
+  body.rooms-view .page.rooms-page { display:block !important; width:100% !important; height:auto !important; min-height:0 !important; overflow:visible !important; }
+  body.rooms-view .page.rooms-page .room-plan { display:block !important; width:100% !important; height:auto !important; min-height:0 !important; overflow:visible !important; }
+  body.rooms-view .page.rooms-page .room-plan > .room-grid { display:grid !important; flex:none !important; width:100% !important; height:auto !important; min-height:0 !important; grid-template-columns:repeat(3,minmax(0,1fr)) !important; grid-template-rows:none !important; grid-auto-rows:80px !important; align-content:start !important; align-items:stretch !important; gap:7px !important; overflow:visible !important; padding:2px 8px 16px !important; box-sizing:border-box !important; }
+  body.rooms-view .page.rooms-page .room-plan > .room-grid > .room-card-wrap { display:block !important; width:auto !important; max-width:100% !important; min-width:0 !important; height:80px !important; min-height:80px !important; max-height:80px !important; aspect-ratio:auto !important; }
+  body.rooms-view .page.rooms-page .room-plan > .room-grid > .room-card-wrap > .room-card { display:block !important; width:100% !important; height:80px !important; min-height:80px !important; max-height:80px !important; padding:0 !important; box-sizing:border-box !important; }
+  body.rooms-view .page.rooms-page .room-card-top strong { font-size:clamp(12px,4vw,16px) !important; }
+}
+</style>
+{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/folio_dialog.css' %}?v=1">{% endblock %}
 {% block content %}
 <div class="rooms-sticky-controls">
