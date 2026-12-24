@@ -2917,3 +2917,36 @@ body.rooms-view .rooms-page .room-card-wrap {
     min-height: 110px !important;
   }
 }
+
+/* Final shared room-card layout lock: direct room-card-wrap children must occupy
+   independent grid cells. This intentionally overrides obsolete floor-row flex rules. */
+@media (min-width: 761px) {
+  body.rooms-view .page.rooms-page > .room-plan > .room-grid {
+    display: grid !important;
+    grid-auto-flow: row !important;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+    grid-auto-rows: 110px !important;
+    align-content: start !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
+    gap: 10px !important;
+    overflow: visible !important;
+  }
+  body.rooms-view .page.rooms-page > .room-plan > .room-grid > .room-card-wrap {
+    position: relative !important;
+    display: block !important;
+    flex: none !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 110px !important;
+    min-height: 110px !important;
+    margin: 0 !important;
+  }
+  body.rooms-view .page.rooms-page > .room-plan > .room-grid > .room-card-wrap > .room-card {
+    position: relative !important;
+    display: flex !important;
+    width: 100% !important;
+    height: 110px !important;
+    min-height: 110px !important;
+  }
+}
