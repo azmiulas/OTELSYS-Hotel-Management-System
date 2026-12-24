@@ -798,7 +798,14 @@ def gemini_chat(request):
             "answer": staff_answer,
         })
 
-    if availability_query_requested(message):
+    # A direct "ODA 105" question is a room-status request even when it does
+    # not contain an availability keyword. Route it to OTELSYS records rather
+    # than sending it to Gemini as an open-ended prompt.
+    direct_room_query = bool(
+        re.search(r"\b(?:oda|room)\b", message, re.IGNORECASE)
+        and extract_room_number(message)
+    )
+    if availability_query_requested(message) or direct_room_query:
         room_number = extract_room_number(message)
         if room_number:
             try:
