@@ -28,11 +28,11 @@
   <header class="topbar">
     {% if not is_housekeeping_role %}<button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>{% endif %}
     <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}">OTELSYS <span>{% translate "ÖN BÜRO" %}</span></a>
-    <nav>
+    {% if not is_housekeeping_role %}<nav>
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">{% translate "Odalar" %}</a>
       <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %}</a>
-      <a class="nav-action" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "Yeni rezervasyon" %}</a>
-    </nav>
+      <a class="nav-action" data-reservation-modal href="{% url 'reservation_create' %}">{% translate "+ Rezervasyon oluştur" %}</a>
+    </nav>{% endif %}
     <div class="account">
       <span class="business-day-label">{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }} · {% translate "Saat" %}: {{ local_datetime|date:"H:i" }}</span>
       {% include "hotel/language_switch.html" with switch_class="header-language" %}
