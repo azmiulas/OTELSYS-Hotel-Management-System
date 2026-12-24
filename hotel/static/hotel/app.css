@@ -797,8 +797,7 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
     transform: translateY(20px);
   }
   .rooms-page .workspace-navigation {
-    position: relative;
-    width: 100%;
+    position: relative;    width: 100%;
     max-height: none;
     overflow: visible;
   }
@@ -1597,8 +1596,7 @@ body.checkin-modal-view { background:#eaf2fc; overflow:auto; }
 .checkin-top-action:focus-visible,
 .checkin-guest-grid .guest-detail-focus:hover,
 .checkin-guest-grid .guest-detail-focus:focus-visible {
-  background:linear-gradient(180deg,#ffffff 0%,#c8e3ff 100%);
-  border-color:#3989d5;
+  background:linear-gradient(180deg,#ffffff 0%,#c8e3ff 100%);  border-color:#3989d5;
   color:#0756a0;
   box-shadow:0 0 0 2px #4b9be833,0 3px 10px #2869a64d;
   outline:none;
@@ -2397,8 +2395,7 @@ body.rooms-page .workspace-flow .workspace-actions-row { display: none !importan
 .housekeeping-role .drawer-open,
 .housekeeping-role .drawer-backdrop,
 .housekeeping-role #workspace-drawer { display: none !important; }
-.housekeeping-mobile-navigation { width: 100%; max-width: none; margin: 0; padding: 0; }
-.housekeeping-mobile-navigation nav,
+.housekeeping-mobile-navigation { width: 100%; max-width: none; margin: 0; padding: 0; }.housekeeping-mobile-navigation nav,
 .housekeeping-mobile-navigation .workspace-primary-row {
   display: flex; align-items: center; justify-content: flex-start; gap: 10px;
 }
@@ -2887,5 +2884,36 @@ body.rooms-view .rooms-page .room-card-wrap {
     padding-bottom: 2px !important;
     line-height: 1.15 !important;
     overflow: visible !important;
+  }
+}
+
+/* Shared desktop room dashboard fix:
+   rooms.html renders .room-card-wrap elements directly inside .room-grid.
+   Do not apply the obsolete floor-row flex-column layout to this markup. */
+@media (min-width: 761px) {
+  body.rooms-view .page.rooms-page > .room-plan > .room-grid {
+    display: grid !important;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+    grid-auto-rows: 110px !important;
+    align-content: start !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    overflow: visible !important;
+  }
+  body.rooms-view .page.rooms-page > .room-plan > .room-grid > .room-card-wrap {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 110px !important;
+    min-height: 110px !important;
+  }
+  body.rooms-view .page.rooms-page > .room-plan > .room-grid > .room-card-wrap > .room-card {
+    display: flex !important;
+    width: 100% !important;
+    height: 110px !important;
+    min-height: 110px !important;
   }
 }
