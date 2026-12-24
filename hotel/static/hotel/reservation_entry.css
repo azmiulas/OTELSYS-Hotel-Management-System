@@ -4230,3 +4230,45 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 .entry-date-range .entry-row input[data-stay-days] {
   align-self: center;
 }
+
+/* Match the original OTELSYS reservation date cells shown in the reference:
+   date 96px, time 50px, stay duration 52px. Keep the existing label column. */
+.reservation-entry .entry-date-range .entry-date-time {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: 7px !important;
+  width: max-content !important;
+  max-width: 100% !important;
+}
+.reservation-entry .entry-date-range .entry-date-time > div:first-child {
+  flex: 0 0 96px !important;
+  width: 96px !important;
+  min-width: 96px !important;
+  max-width: 96px !important;
+}
+.reservation-entry .entry-date-range .entry-date-time > div:first-child input[type="date"] {
+  box-sizing: border-box !important;
+  display: block !important;
+  width: 96px !important;
+  min-width: 96px !important;
+  max-width: 96px !important;
+}
+.reservation-entry .entry-date-range .entry-date-time > div:last-child {
+  flex: 0 0 50px !important;
+  width: 50px !important;
+  min-width: 50px !important;
+  max-width: 50px !important;
+}
+.reservation-entry .entry-date-range .entry-date-time input[type="time"] {
+  box-sizing: border-box !important;
+  width: 50px !important;
+  min-width: 50px !important;
+  max-width: 50px !important;
+}
+.reservation-entry .entry-date-range input[data-stay-days] {
+  box-sizing: border-box !important;
+  width: 52px !important;
+  min-width: 52px !important;
+  max-width: 52px !important;
+}
