@@ -4797,3 +4797,29 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     padding: 4px 1px !important;
   }
 }
+
+
+/* Ensure inline SVG icons remain visible in the compact mobile reservation tabs. */
+@media (max-width: 760px) {
+  .reservation-entry .reservation-tabs > button > .reservation-tab-icon {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex: 0 0 19px !important;
+    width: 19px !important;
+    height: 19px !important;
+    min-width: 19px !important;
+    min-height: 19px !important;
+    color: currentColor !important;
+  }
+  .reservation-entry .reservation-tabs > button > .reservation-tab-icon > svg {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 18px !important;
+    height: 18px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 2 !important;
+  }
+}
