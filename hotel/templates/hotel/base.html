@@ -38,7 +38,7 @@
       {% include "hotel/language_switch.html" with switch_class="header-language" %}
       <span class="account-username">{{ request.user.get_username }}</span>
     </div>
-    <form class="topbar-logout" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit"><span aria-hidden="true">↪</span> {% translate "Çıkış" %}</button></form>
+    {% if is_housekeeping_role %}<form class="topbar-logout" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit"><span aria-hidden="true">↪</span> {% translate "Çıkış" %}</button></form>{% endif %}
     <button class="gemini-launch" type="button" data-gemini-open aria-label="Gemini asistanını aç"><span class="gemini-spark" aria-hidden="true">✦</span> Gemini <span class="gemini-dot" aria-hidden="true"></span></button>
   </header>
   {% if not is_housekeeping_role %}<div class="drawer-backdrop" data-drawer-backdrop hidden></div>{% endif %}
