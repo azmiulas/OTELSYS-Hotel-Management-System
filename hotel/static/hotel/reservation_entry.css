@@ -4386,12 +4386,8 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   .reservation-entry .entry-date-time > div:first-child,
   .reservation-entry .entry-date-time > div:last-child { min-width:0; width:100%; }
   .reservation-entry .entry-date-time input { width:100%; max-width:none; }
-  .reservation-entry .reservation-column > .entry-row:has([name="phone"]),
-  .reservation-entry .reservation-column > .entry-row:has([name="email"]) { display:none !important; }
-
   /* Reservation details: only the three top selectors, five report actions and note remain. */
   .reservation-entry .reservation-options { display:contents !important; }
-  .reservation-entry .reservation-side-columns > .reservation-options > .entry-row:nth-child(n+4) { display:none !important; }
   .reservation-entry .reservation-report-actions {
     display:grid !important;
     order:4;
@@ -4764,4 +4760,19 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   .reservation-mobile-save,
   .reservation-mobile-more { min-height:38px; padding-inline:7px; font-size:11px; }
   .reservation-mobile-more { flex-basis:34px; width:34px; padding:0; }
+}
+
+@media (max-width:760px) {
+  /* Keep every original reservation field available on mobile. */
+  .reservation-entry .reservation-side-columns > .reservation-options > .entry-row {
+    display:flex !important;
+    flex-direction:column;
+    align-items:stretch;
+    min-height:0;
+    gap:4px;
+  }
+  .reservation-entry .reservation-column > .entry-row:has([name="phone"]),
+  .reservation-entry .reservation-column > .entry-row:has([name="email"]) {
+    display:grid !important;
+  }
 }
