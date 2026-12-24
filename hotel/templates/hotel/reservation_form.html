@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n l10n %}
 {% block title %}{% if reservation %}{% translate "Rezervasyon" %} {{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css?v=mobile-reservation-reference-20261224' %}?v=mobile-reservation-reference-20261224"><script src="{% static 'hotel/reservation_window_controls.js' %}?v=single-window-handler-20261216" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css?v=mobile-reservation-reference-20261224b' %}?v=mobile-reservation-reference-20261224b"><script src="{% static 'hotel/reservation_window_controls.js' %}?v=single-window-handler-20261216" defer></script>{% endblock %}
 {% block content %}
 <form method="post" class="reservation-entry" data-close-href="{% url 'rooms' %}" data-reservation-form data-rates-url="{% url 'tcmb_rates' %}"{% if is_new_reservation %} data-new-reservation="true"{% endif %}{% if reservation and reservation.status == "Iptal" or reservation and reservation.booking_status == "cancelled" or form.data.booking_status == "cancelled" %} data-booking-cancelled="true"{% endif %}{% if request.GET.tab == "customers" %} data-initial-tab="customers"{% elif request.GET.tab == "rooms" or request.GET.return_to == "night_audit" %} data-initial-tab="rooms"{% endif %}>
   {% csrf_token %}
@@ -19,10 +19,10 @@
     <button type="button" class="reservation-mobile-more" aria-label="{% translate 'Diğer işlemler' %}" aria-expanded="false" data-mobile-toolbar-toggle>⋮</button>
   </div>
   <nav class="reservation-mobile-nav" aria-label="{% translate 'Rezervasyon bölümleri' %}">
-    <button type="button" class="is-active" data-mobile-section="reservation"><span aria-hidden="true">▦</span>{% translate "Rezervasyon" %}</button>
-    <button type="button" data-mobile-section="customers"><span aria-hidden="true">♙</span>{% translate "Misafir" %}</button>
-    <button type="button" data-mobile-section="price"><span aria-hidden="true">▱</span>{% translate "Fiyat" %}</button>
-    <button type="button" data-mobile-section="notes"><span aria-hidden="true">▤</span>{% translate "Not" %}</button>
+    <button type="button" class="is-active" data-mobile-section="reservation"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16"/></svg>{% translate "Rezervasyon" %}</button>
+    <button type="button" data-mobile-section="customers"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20z M9.5 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>{% translate "Misafir" %}</button>
+    <button type="button" data-mobile-section="price"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 3 8l9 5 9-5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>{% translate "Fiyat" %}</button>
+    <button type="button" data-mobile-section="notes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5"/></svg>{% translate "Not" %}</button>
   </nav>
   <div class="reservation-title"><strong>{% translate "REZERVASYON EKRANI" %}</strong><span>{% if reservation %}{% translate "Rezervasyon #" %}{{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %}</span>
     
@@ -43,7 +43,7 @@
   <div class="reservation-workspace">
     <div class="reservation-columns">
       <section class="reservation-column" aria-label="{% translate 'Rezervasyon ve misafir bilgileri' %}">
-        <div class="mobile-section-heading"><span aria-hidden="true">▦</span>{% translate "1. Rezervasyon Bilgileri" %}<span class="mobile-section-chevron" aria-hidden="true">⌄</span></div>
+        <div class="mobile-section-heading"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16"/></svg>{% translate "1. Rezervasyon Bilgileri" %}<span class="mobile-section-chevron" aria-hidden="true">⌄</span></div>
         <div class="entry-row"><b>{% translate "Rezervasyon No" %}</b>
         <span class="entry-placeholder short" title="{% if reservation %}{% translate 'Rezervasyon numarası' %}{% else %}{% translate 'Kayıt sırasında otomatik oluşturulur' %}{% endif %}">{% if reservation %}{{ reservation.reservation_id }}{% else %}{% translate "Otomatik" %}{% endif %}</span></div>
         {% include "hotel/reservation_entry_field.html" with field=form.guest_last_name %}
@@ -67,7 +67,7 @@
         {% include "hotel/reservation_entry_field.html" with field=form.email %}
       </section>
       <div class="reservation-side-columns">
-      <div class="mobile-section-heading"><span aria-hidden="true">▱</span>{% translate "2. Rezervasyon Detayları" %}<span class="mobile-section-chevron" aria-hidden="true">⌄</span></div>
+      <div class="mobile-section-heading"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 3 8l9 5 9-5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>{% translate "2. Rezervasyon Detayları" %}<span class="mobile-section-chevron" aria-hidden="true">⌄</span></div>
       <section class="reservation-column reservation-options" aria-label="{% translate 'Rezervasyon seçenekleri' %}">
         {% include "hotel/reservation_entry_field.html" with field=form.commission_type %}
         {% include "hotel/reservation_entry_field.html" with field=form.reservation_group %}
@@ -84,16 +84,17 @@
         <div class="entry-description"><label for="{{ form.reservation_description.id_for_label }}">{{ form.reservation_description.label }}</label>{{ form.reservation_description }}</div>
       </section>
       <aside class="reservation-report-actions" aria-label="{% translate 'Rapor işlemleri' %}">
-        <button type="button" disabled>{% translate "⌕ Rapor" %}</button>
-        <button type="button" disabled>{% translate "⌕ Rapor Detay" %}</button>
-        <button type="button" disabled>{% translate "⌕ Onay Raporu" %}</button>
-        <button type="button" disabled>{% translate "▣ Yemek Planı" %}</button>
-        <button type="button" disabled>{% translate "▤ Proforma" %}</button>
+        <button type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 10a6 6 0 1 0 0-0.01 M15 15l5 5"/></svg>{% translate "Rapor" %}</button>
+        <button type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 10a6 6 0 1 0 0-0.01 M15 15l5 5"/></svg>{% translate "Rapor Detay" %}</button>
+        <button type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l4 4L19 6"/></svg>{% translate "Onay Raporu" %}</button>
+        <button type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4z M8 2v4 M16 2v4 M4 9h16"/></svg>{% translate "Yemek Planı" %}</button>
+        <button type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5"/></svg>{% translate "Proforma" %}</button>
       </aside>
       </div>
     </div>
     <div class="reservation-shortcuts"><button type="button" disabled>Max</button><button type="button" disabled>{% translate "▥ Doluluk" %}</button></div>
-    <div class="mobile-section-heading mobile-room-section-heading"><span aria-hidden="true">▰</span>{% translate "3. Oda ve Fiyat Detayları" %}<span class="mobile-section-chevron" aria-hidden="true">⌄</span></div>
+    <div class="mobile-room-section">
+    <div class="mobile-section-heading mobile-room-section-heading"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 13h18v7H3z M5 13V8h7a4 4 0 0 1 4 4v1 M3 20v2 M21 20v2"/></svg>{% translate "3. Oda ve Fiyat Detayları" %}<span class="mobile-section-chevron" aria-hidden="true">⌄</span></div>
     <nav class="reservation-tabs" aria-label="{% translate 'Rezervasyon detay sekmeleri' %}"><button type="button" aria-selected="true" data-reservation-tab="room-type"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 10.5 12 4l9 6.5V21H3z M8 21v-7h8v7"/></svg></span><span class="reservation-tab-label">{% translate "Oda Tip" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="rooms"{% if booking_cancelled %} disabled aria-disabled="true"{% endif %}><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 3h14v18H5z M9 7h.01 M9 11h.01 M9 15h.01"/></svg></span><span class="reservation-tab-label">{% translate "Oda" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="customers"{% if booking_cancelled %} disabled aria-disabled="true"{% endif %}><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20z M9.5 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M17 11a3 3 0 1 0 0-6 M17 14.5h1a3 3 0 0 1 3 3V20"/></svg></span><span class="reservation-tab-label">{% translate "Müşteri" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="assets"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 7 12 3l8 4-8 4z M4 7v10l8 4 8-4V7 M12 11v10"/></svg></span><span class="reservation-tab-label">{% translate "Demirbaş" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="special-requests"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.8 14.8 9l6.7.7-5 4.4 1.5 6.6-6-3.4-6 3.4 1.5-6.6-5-4.4L9.2 9z"/></svg></span><span class="reservation-tab-label">{% translate "Özel İstek" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="notes"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 4h16v13H9l-5 4z M8 9h8 M8 13h6"/></svg></span><span class="reservation-tab-label">{% translate "Not" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="transfer"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 7h15l-3-3 M20 17H5l3 3"/></svg></span><span class="reservation-tab-label">Transfer</span></button><button type="button" aria-selected="false" data-reservation-tab="files"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 12.5 14.5 6a3.5 3.5 0 0 1 5 5l-8 8a5 5 0 0 1-7-7l8-8"/></svg></span><span class="reservation-tab-label">{% translate "Dosya" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="descriptions"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 10v6 M12 7h.01"/></svg></span><span class="reservation-tab-label">{% translate "Açıklamalar" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="daily-price"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h2 M13 14h3"/></svg></span><span class="reservation-tab-label">{% translate "Günlük Fiyat" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="early-payment"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 6h18v12H3z M3 10h18 M7 15h4"/></svg></span><span class="reservation-tab-label">{% translate "Erken Ödeme" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="folio"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span class="reservation-tab-label">{% translate "Folyo" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="invoice"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 3h9l4 4v14H6z M15 3v5h4 M9 12h7 M9 16h7"/></svg></span><span class="reservation-tab-label">{% translate "Fatura" %}</span></button><button type="button" aria-selected="false" data-reservation-tab="price-control"><span class="reservation-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 20V11h4v9 M10 20V6h4v14 M16 20V3h4v17"/></svg></span><span class="reservation-tab-label">{% translate "Fiyat Kontrol" %}</span></button></nav>
     <section class="reservation-rooms" aria-label="{% translate 'Oda tipi bilgileri' %}" data-reservation-panel="room-type">
       {{ form.room_type.as_hidden }}{{ form.room_count.as_hidden }}{{ form.guest_count.as_hidden }}{{ form.price.as_hidden }}{{ form.currency.as_hidden }}
@@ -317,6 +318,7 @@
   {{ legacy_daily_rates|default_if_none:""|json_script:"legacy-daily-rates" }}
   {{ new_guest_draft_values|default_if_none:""|json_script:"new-guest-draft-values" }}
 <footer class="reservation-footer" data-room-total-footer><span>{% translate "Oda Toplamı:" %} <strong data-room-total></strong></span></footer>
+    </div>
   </div>
 </form>
 {% if room_option_plans and room_options_editable %}
