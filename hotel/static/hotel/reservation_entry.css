@@ -4655,3 +4655,90 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   .reservation-entry .reservation-tabs button:focus-visible,
   .reservation-entry .reservation-mobile-header button:focus-visible { outline:2px solid #174fd5; outline-offset:2px; }
 }
+
+@media (max-width:760px) {
+  .reservation-entry .reservation-side-columns {
+    display:grid !important;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    align-items:start;
+    column-gap:6px;
+    row-gap:7px;
+  }
+  .reservation-entry .reservation-side-columns > .mobile-section-heading {
+    grid-column:1 / -1;
+  }
+  .reservation-entry .reservation-options > .entry-row {
+    display:flex !important;
+    flex-direction:column;
+    align-items:stretch;
+    gap:4px;
+    min-width:0;
+    min-height:0;
+    margin:0;
+    grid-column:auto;
+  }
+  .reservation-entry .reservation-options > .entry-row > label,
+  .reservation-entry .reservation-options > .entry-row > b {
+    padding:0 1px;
+    font-size:10px;
+    font-weight:800;
+  }
+  .reservation-entry .reservation-options > .entry-row .entry-control,
+  .reservation-entry .reservation-options > .entry-row .entry-control select {
+    width:100%;
+    min-width:0;
+  }
+  .reservation-entry .reservation-report-actions,
+  .reservation-entry .entry-description {
+    grid-column:1 / -1;
+  }
+  .reservation-entry .mobile-room-section {
+    display:flex;
+    flex-direction:column;
+    gap:0;
+    width:100%;
+    min-width:0;
+    padding:0 8px 9px;
+    box-sizing:border-box;
+    border:1.5px solid #a9c4ff;
+    border-radius:17px;
+    background:#fff;
+    box-shadow:0 2px 5px #294e9412;
+  }
+  .reservation-entry .mobile-room-section > .mobile-section-heading {
+    margin:0 -8px 8px;
+    border-radius:15px 15px 0 0;
+  }
+  .reservation-entry .mobile-room-section > .reservation-tabs {
+    margin:0;
+  }
+  .reservation-entry .mobile-room-section > .reservation-rooms {
+    margin:0;
+  }
+  .reservation-entry .mobile-section-heading > svg,
+  .reservation-entry .reservation-mobile-nav svg,
+  .reservation-entry .reservation-report-actions svg {
+    display:block;
+    width:19px;
+    height:19px;
+    flex:0 0 auto;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:2;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+  .reservation-entry .reservation-mobile-nav button {
+    flex-direction:column;
+    gap:3px;
+    font-size:11px;
+  }
+  .reservation-entry .reservation-mobile-nav svg {
+    width:19px;
+    height:19px;
+  }
+  .reservation-entry .reservation-report-actions button {
+    min-height:56px;
+    font-size:10px;
+  }
+}
