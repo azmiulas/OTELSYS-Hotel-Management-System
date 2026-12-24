@@ -7158,10 +7158,8 @@ def _reservation_customer_context(reservation):
                     "guest": None,
                     "draft": drafts.get(index),
                     "slot_number": index,
-                    "can_open_detail": (
-                        index == len(plan_guests) + 1 and reservation.status in (
-                            Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
-                        )
+                    "can_open_detail": reservation.status in (
+                        Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN,
                     ),
                     "can_remove": (
                         reservation.status in (
