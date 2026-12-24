@@ -4539,7 +4539,7 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   }
   .reservation-entry .reservation-room-entry {
     display:grid;
-    grid-template-columns:minmax(0,1fr);
+    grid-template-columns:32px minmax(0,1fr);
     gap:6px;
     width:100%;
     min-width:0;
@@ -4552,6 +4552,7 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   }
   .reservation-entry .reservation-room-fields {
     display:grid;
+    grid-column:1 / -1;
     flex:initial;
     grid-template-columns:1.25fr .7fr .7fr .85fr .7fr;
     gap:3px;
@@ -4589,10 +4590,21 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     font:600 11px Arial,sans-serif;
   }
   .reservation-entry .reservation-room-daily-rate-shortcut {
-    display:none;
+    display:inline-flex !important;
+    grid-column:1;
+    align-self:stretch;
+    min-width:0;
+    min-height:34px;
+    padding:3px 6px;
+    border:1px solid #e0c900;
+    border-radius:8px;
+    background:#ffe500;
+    color:#111a35;
+    font:800 12px Arial,sans-serif;
   }
   .reservation-entry .reservation-room-actions {
     display:flex;
+    grid-column:2;
     align-items:center;
     justify-content:flex-end;
     flex-wrap:nowrap;
@@ -4741,4 +4753,14 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     min-height:56px;
     font-size:10px;
   }
+}
+
+@media (max-width:760px) {
+  .reservation-mobile-header { gap:4px; padding-inline:7px; }
+  .reservation-mobile-header > strong { font-size:18px; letter-spacing:-.35px; }
+  .reservation-mobile-back { flex-basis:28px; width:28px; }
+  .reservation-mobile-new,
+  .reservation-mobile-save,
+  .reservation-mobile-more { min-height:38px; padding-inline:7px; font-size:11px; }
+  .reservation-mobile-more { flex-basis:34px; width:34px; padding:0; }
 }
