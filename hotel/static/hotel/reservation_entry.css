@@ -4130,6 +4130,7 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
 .reservation-mobile-nav,
 .mobile-section-heading,
 .reservation-tab-icon { display:none; }
+.mobile-room-section { display:contents; }
 
 @media (max-width:760px) {
   html:has(body.reservation-entry-view) {
