@@ -5024,3 +5024,79 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     margin: 0 !important;
   }
 }
+
+
+/* Mobile: keep the guest detail and remove actions visible while the wide
+   reservation guest table is horizontally scrolled. */
+@media (max-width: 760px) {
+  .reservation-entry .room-assignment-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto !important;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .reservation-entry .room-assignment-table td:nth-child(6),
+  .reservation-entry .room-assignment-table th:nth-child(6),
+  .reservation-entry .reservation-customer-table td:nth-child(6),
+  .reservation-entry .reservation-customer-table th:nth-child(6) {
+    position: sticky;
+    right: 76px;
+    z-index: 2;
+    min-width: 36px !important;
+    width: 36px;
+    padding-left: 3px !important;
+    padding-right: 3px !important;
+    text-align: center !important;
+    background: #fff;
+    box-shadow: -2px 0 3px rgba(20, 35, 55, .10);
+  }
+  .reservation-entry .room-assignment-table th:nth-child(6),
+  .reservation-entry .reservation-customer-table th:nth-child(6) {
+    z-index: 4;
+    background: #e1e5ed;
+  }
+  .reservation-entry .room-assignment-table td:nth-child(11),
+  .reservation-entry .room-assignment-table th:nth-child(11),
+  .reservation-entry .reservation-customer-table td:nth-child(11),
+  .reservation-entry .reservation-customer-table th:nth-child(11) {
+    position: sticky;
+    right: 38px;
+    z-index: 3;
+    min-width: 36px !important;
+    width: 36px;
+    padding-left: 3px !important;
+    padding-right: 3px !important;
+    text-align: center !important;
+    background: #fff;
+    box-shadow: -2px 0 3px rgba(20, 35, 55, .10);
+  }
+  .reservation-entry .room-assignment-table th:nth-child(11),
+  .reservation-entry .reservation-customer-table th:nth-child(11) {
+    z-index: 5;
+    background: #e1e5ed;
+  }
+  .reservation-entry .room-assignment-table td:nth-child(6) a,
+  .reservation-entry .room-assignment-table td:nth-child(6) button,
+  .reservation-entry .room-assignment-table td:nth-child(11) a,
+  .reservation-entry .room-assignment-table td:nth-child(11) button,
+  .reservation-entry .reservation-customer-table td:nth-child(6) a,
+  .reservation-entry .reservation-customer-table td:nth-child(6) button,
+  .reservation-entry .reservation-customer-table td:nth-child(11) a,
+  .reservation-entry .reservation-customer-table td:nth-child(11) button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 30px;
+    min-width: 30px;
+    min-height: 28px;
+    padding: 0 !important;
+    color: #173b67 !important;
+    font: 700 17px/1 Arial, sans-serif !important;
+    text-decoration: none;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+}
