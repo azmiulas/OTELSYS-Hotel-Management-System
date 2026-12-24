@@ -2546,3 +2546,77 @@ body.rooms-page .workspace-flow .workspace-actions-row { display: none !importan
     font-size: 12px;
   }
 }
+
+
+/* Mobile front-office room plan: three equal columns and natural page scrolling.
+   Keep desktop room layout and all room-card interactions untouched. */
+@media (max-width: 760px) {
+  html:has(body.rooms-view),
+  body.rooms-view {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: auto;
+    touch-action: pan-y;
+  }
+  body.rooms-view .page.rooms-page {
+    display: block !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body.rooms-view .rooms-sticky-controls {
+    position: relative;
+    flex: 0 0 auto;
+  }
+  body.rooms-view .room-plan {
+    display: block !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body.rooms-view .room-grid {
+    display: grid !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-rows: 80px;
+    grid-template-rows: none !important;
+    align-content: start;
+    align-items: stretch;
+    gap: 7px;
+    overflow: visible !important;
+    padding: 2px 8px 16px !important;
+    box-sizing: border-box;
+  }
+  body.rooms-view .room-floor-row,
+  body.rooms-view .room-floor-row.room-floor-row-dense {
+    display: contents !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+  body.rooms-view .room-floor-row > .room-card-wrap,
+  body.rooms-view .room-card-wrap {
+    display: block;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    aspect-ratio: auto !important;
+  }
+  body.rooms-view .room-floor-row .room-card,
+  body.rooms-view .room-card {
+    display: block;
+    width: 100% !important;
+    height: 80px !important;
+    min-height: 80px !important;
+    box-sizing: border-box;
+  }
+  body.rooms-view .room-card-top strong {
+    font-size: clamp(12px, 4vw, 16px);
+  }
+}
