@@ -35,41 +35,6 @@
     if (focusTab) target.focus();
   };
 
-  // The mobile shortcut bar reuses the exact same tab controller.
-  form.addEventListener("click", (event) => {
-    const shortcut = event.target.closest("[data-mobile-section]");
-    if (!shortcut || !form.contains(shortcut)) return;
-    const name = shortcut.dataset.mobileSection;
-    if (name === "reservation") {
-      form.querySelector(".reservation-columns")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      form.querySelectorAll("[data-mobile-section]").forEach((item) => item.classList.toggle("is-active", item === shortcut));
-      return;
-    }
-    const tabName = name === "customers" ? "customers" : name === "price" ? "price-control" : "notes";
-    activate(tabName);
-    form.querySelectorAll("[data-mobile-section]").forEach((item) => item.classList.toggle("is-active", item === shortcut));
-    form.querySelector("[data-reservation-panel='" + tabName + "']")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, true);
-
-  form.addEventListener("reservation-tab-activated", (event) => {
-    const name = event.detail?.name;
-    const mobileName = name === "room-type" ? "reservation"
-      : name === "customers" ? "customers"
-      : name === "notes" ? "notes"
-      : ["price-control", "daily-price", "early-payment", "folio", "invoice"].includes(name) ? "price"
-      : null;
-    if (!mobileName) return;
-    form.querySelectorAll("[data-mobile-section]").forEach((item) => {
-      item.classList.toggle("is-active", item.dataset.mobileSection === mobileName);
-    });
-  });
-
-  const moreButton = form.querySelector("[data-mobile-toolbar-toggle]");
-  moreButton?.addEventListener("click", () => {
-    const open = form.classList.toggle("is-mobile-tools-open");
-    moreButton.setAttribute("aria-expanded", open ? "true" : "false");
-  });
-
   // Delegation keeps the tab controls working even if the form is refreshed
   // or parts of its markup are replaced by another reservation script.
   form.addEventListener("click", (event) => {
