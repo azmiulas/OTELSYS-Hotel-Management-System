@@ -4905,3 +4905,54 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     text-overflow: clip !important;
   }
 }
+
+
+/* Keep horizontal gestures inside the room/detail pane on mobile. */
+@media (max-width: 760px) {
+  html,
+  body {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    overscroll-behavior-x: none !important;
+  }
+  .reservation-entry {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: clip !important;
+    box-sizing: border-box !important;
+  }
+  .reservation-entry .reservation-workspace,
+  .reservation-entry .reservation-columns,
+  .reservation-entry .reservation-column,
+  .reservation-entry .mobile-room-section {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .reservation-entry .mobile-room-section {
+    overflow-x: hidden !important;
+  }
+  .reservation-entry .reservation-tabs {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+  }
+  .reservation-entry .reservation-rooms {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y !important;
+  }
+  .reservation-entry .reservation-rooms > * {
+    max-width: none;
+  }
+}
