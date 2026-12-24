@@ -4199,4 +4199,37 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   }
 }
 
-
+/* Reservation dates: move both date/time rows down together with their labels.
+   The stay-duration row remains exactly centered between the two date rows. */
+.entry-date-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(3, 40px);
+  align-content: start;
+  padding-top: 8px;
+  margin-bottom: 8px;
+  box-sizing: border-box;
+}
+.entry-date-range > .entry-row {
+  display: grid;
+  grid-template-columns: 133px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  min-height: 40px;
+}
+.entry-date-range > .entry-row > label {
+  padding-top: 0;
+  align-self: center;
+}
+.entry-date-range .entry-date-time {
+  display: flex;
+  align-items: center;
+}
+.entry-date-range .entry-date-time > div:first-child,
+.entry-date-range .entry-date-time > div:last-child {
+  align-self: center;
+}
+.entry-date-range .entry-row input[data-stay-days] {
+  align-self: center;
+}
