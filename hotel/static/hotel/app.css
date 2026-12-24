@@ -2383,3 +2383,27 @@ body.rooms-page .workspace-flow .workspace-actions-row { display: none !importan
 .rooms-page .room-floor-row .room-card{width:100%;height:80px;min-height:80px}
 .rooms-page .room-floor-row .room-card-top strong{font-size:clamp(12px,1.05vw,16px)}
 @media(max-width:760px){.rooms-page .room-grid{overflow-x:auto}.rooms-page .room-floor-row{width:max-content;min-width:0;grid-template-columns:repeat(var(--room-floor-count),150px)}.rooms-page .room-floor-row.room-floor-row-dense{grid-template-columns:repeat(var(--room-floor-count),150px)}.rooms-page .room-floor-row>.room-card-wrap{width:auto}}
+
+
+/* Housekeeping staff use only the two-item room-plan navigation; no global drawer. */
+.housekeeping-role .drawer-open,
+.housekeeping-role .drawer-backdrop,
+.housekeeping-role #workspace-drawer { display: none !important; }
+.housekeeping-mobile-navigation { width: 100%; max-width: none; margin: 0; padding: 0; }
+.housekeeping-mobile-navigation nav,
+.housekeeping-mobile-navigation .workspace-primary-row {
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+}
+.housekeeping-mobile-navigation .workspace-primary-row { padding: 0 12px; }
+.housekeeping-mobile-navigation .workspace-submenu,
+.housekeeping-mobile-navigation .workspace-tab { flex: 0 0 auto; }
+@media (max-width: 760px) {
+  .housekeeping-role .topbar { display: flex; justify-content: flex-start; gap: 10px; }
+  .housekeeping-role .brand { margin-right: auto; }
+  .housekeeping-mobile-navigation { flex: 0 0 auto; width: 100%; max-height: none; overflow: visible; }
+  .housekeeping-mobile-navigation nav { justify-content: flex-start; overflow: visible; padding: 8px 10px; }
+  .housekeeping-mobile-navigation .workspace-primary-row { justify-content: flex-start; gap: 22px; width: 100%; }
+  .housekeeping-mobile-navigation .workspace-submenu summary,
+  .housekeeping-mobile-navigation .workspace-tab { min-height: 42px; font-size: 14px; }
+  .housekeeping-mobile-navigation .workspace-submenu-options { z-index: 120; }
+}
