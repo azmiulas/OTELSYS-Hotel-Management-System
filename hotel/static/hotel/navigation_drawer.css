@@ -379,3 +379,24 @@
   .header-language select { min-height: 34px; max-width: 88px; font-size: 11px; }
   .header-language .language-select-wrap::after { right: 11px; width: 6px; height: 6px; }
 }
+
+/* Header language control: flag + full language name, no TR/US abbreviation. */
+@media (min-width: 761px) {
+  .header-language > label { display: none; }
+}
+.header-language .language-select-wrap { gap: 8px; }
+.header-language .language-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 17px;
+  line-height: 1;
+}
+.header-language select { max-width: 112px; }
+@media (max-width: 760px) {
+  .header-language > label { display: none; }
+  .header-language .language-select-wrap { gap: 6px; }
+  .header-language .language-flag { font-size: 15px; }
+}
