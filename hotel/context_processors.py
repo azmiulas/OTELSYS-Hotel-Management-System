@@ -15,4 +15,8 @@ def business_day(request):
             and (getattr(request.user, "is_superuser", False)
                  or request.user.groups.filter(name="hotel_manager").exists())
         ),
+        "is_housekeeping_role": bool(
+            getattr(getattr(request, "user", None), "is_authenticated", False)
+            and request.user.groups.filter(name__in=("housekeeping", "housekeeping_manager")).exists()
+        ),
     }
