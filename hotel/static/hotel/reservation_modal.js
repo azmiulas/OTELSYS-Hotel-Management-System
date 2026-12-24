@@ -2,6 +2,21 @@ const reservationForm = document.querySelector("[data-reservation-form]");
 reservationForm?.addEventListener("submit", () => {
   window.parent.postMessage("reservation-submitting", window.location.origin);
 });
+
+// On a new reservation opened on a phone, put the cursor in Surname and
+// request the Android keyboard after the form has finished rendering.
+if (
+  reservationForm?.hasAttribute("data-new-reservation") &&
+  window.matchMedia("(max-width: 760px)").matches
+) {
+  const surnameField = reservationForm.querySelector('[name="guest_last_name"]');
+  if (surnameField && !surnameField.disabled && !surnameField.readOnly) {
+    window.setTimeout(() => {
+      surnameField.focus({ preventScroll: true });
+      surnameField.click();
+    }, 300);
+  }
+}
 if (reservationForm) {
   reservationForm.querySelector("[data-window-minimize]").addEventListener("click", () => {
     if (window.parent !== window) {
