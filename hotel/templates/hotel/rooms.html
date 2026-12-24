@@ -2,21 +2,7 @@
 {% load static i18n %}
 {% block title %}{% translate "Odalar" %} · OTELSYS{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/folio_dialog.css' %}?v=1">
-<style id="otelsys-mobile-room-grid-position-fix">
-@media (max-width: 760px) {
-  body.rooms-view .rooms-page .rooms-sticky-controls {
-    position: relative !important;
-    z-index: 5 !important;
-    isolation: isolate;
-    margin-bottom: 0 !important;
-  }
-  body.rooms-view .rooms-page .room-plan {
-    position: relative !important;
-    z-index: 1 !important;
-    margin-top: 92px !important;
-  }
-}
-</style>
+
 {% endblock %}
 {% block content %}
 <div class="rooms-sticky-controls">
