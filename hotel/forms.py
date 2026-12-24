@@ -668,7 +668,7 @@ class ReservationEntryForm(ReservationForm):
         else:
             self.fields["stay_days"].initial = 1
         if not self.is_bound and not self.instance.pk:
-            self.fields["guest_first_name"].widget.attrs["autofocus"] = True
+            self.fields["guest_last_name"].widget.attrs["autofocus"] = True
             self.fields["check_in"].initial = self.business_date
             self.fields["check_out"].initial = self.business_date + timedelta(days=1)
 
