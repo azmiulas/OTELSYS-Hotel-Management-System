@@ -2466,3 +2466,39 @@ body.rooms-page .workspace-flow .workspace-actions-row { display: none !importan
     font-size: clamp(12px, 4vw, 16px);
   }
 }
+
+
+/* Housekeeping mobile: keep the whole room list vertically scrollable. */
+@media (max-width: 760px) {
+  html:has(body.housekeeping-role) { height: auto !important; overflow-y: auto !important; }
+  body.housekeeping-role {
+    height: auto !important;
+    min-height: 100dvh;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: auto;
+    touch-action: pan-y;
+  }
+  .housekeeping-role .rooms-view {
+    display: flex;
+    flex-direction: column;
+    height: auto !important;
+    min-height: 100dvh;
+    overflow: visible !important;
+  }
+  .housekeeping-role .rooms-page {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .housekeeping-role .rooms-page .room-plan { flex: 0 0 auto !important; min-height: 0 !important; overflow: visible !important; }
+  .housekeeping-role .rooms-page .room-grid {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+}
