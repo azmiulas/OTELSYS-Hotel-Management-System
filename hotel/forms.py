@@ -382,6 +382,11 @@ class ReservationForm(forms.ModelForm):
     def __init__(self, *args, business_date=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.business_date = business_date or current_business_day().date
+        # New reservation: make Surname the first field in the form.
+        # Keep edit screens untouched.
+        if not self.instance.pk:
+            self.fields["guest_last_name"].widget.attrs["autofocus"] = True
+
         self.fields["room"].label = _("Oda")
         if self.data.get("room"):
             self.fields["room"].initial = self.data["room"]

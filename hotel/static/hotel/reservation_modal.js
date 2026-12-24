@@ -3,19 +3,18 @@ reservationForm?.addEventListener("submit", () => {
   window.parent.postMessage("reservation-submitting", window.location.origin);
 });
 
-// On a new reservation opened on a phone, put the cursor in Surname and
-// request the Android keyboard after the form has finished rendering.
-if (
-  reservationForm?.hasAttribute("data-new-reservation") &&
-  window.matchMedia("(max-width: 760px)").matches
-) {
-  const surnameField = reservationForm.querySelector('[name="guest_last_name"]');
-  if (surnameField && !surnameField.disabled && !surnameField.readOnly) {
-    window.setTimeout(() => {
-      surnameField.focus({ preventScroll: true });
-      surnameField.click();
-    }, 300);
-  }
+// New reservation only: focus Surname as soon as the form is ready.
+// The HTML autofocus attribute is also set server-side; this retry handles
+// popup/iframe render timing without touching existing reservations.
+if (reservationForm?.hasAttribute("data-new-reservation")) {
+  const focusSurname = () => {
+    const surnameField = reservationForm.querySelector('[name="guest_last_name"]');
+    if (!surnameField || surnameField.disabled || surnameField.readOnly) return;
+    surnameField.focus({ preventScroll: true });
+  };
+  focusSurname();
+  window.requestAnimationFrame(focusSurname);
+  window.setTimeout(focusSurname, 150);
 }
 if (reservationForm) {
   reservationForm.querySelector("[data-window-minimize]").addEventListener("click", () => {
