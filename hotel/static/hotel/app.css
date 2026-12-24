@@ -2374,3 +2374,61 @@ body.rooms-view .workspace-flow .workspace-actions-row { display: none !importan
 .rooms-page .room-info-guest-list > span:not(.room-info-guest-list-label) {
   color: #1c3d6b;
 }
+
+/* Aston room dashboard: use the document as the only vertical scroller on desktop. */
+@media (min-width: 761px) {
+  html:has(body.rooms-view) {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  body.rooms-view {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  body.rooms-view .page.rooms-page {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  body.rooms-view .room-plan {
+    flex: 0 0 auto;
+    min-height: 0;
+    height: auto;
+    align-items: flex-start;
+    overflow: visible;
+  }
+
+  body.rooms-view .rooms-page .room-grid {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    grid-auto-rows: minmax(110px, auto);
+    align-content: start;
+    overflow: visible;
+  }
+
+  body.rooms-view .rooms-page .room-card-wrap {
+    min-height: 110px;
+  }
+
+  body.rooms-view .rooms-page .room-card {
+    height: 100%;
+    min-height: 110px;
+  }
+
+  body.rooms-view .room-filters {
+    align-self: flex-start;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
