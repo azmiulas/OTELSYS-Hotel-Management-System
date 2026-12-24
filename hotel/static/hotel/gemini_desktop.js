@@ -26,14 +26,14 @@
     const lines=normalized.split("\n").map(line=>line.trim()).filter(Boolean);
     const findLine=(prefix)=>lines.find(line=>line.startsWith(prefix))||"";
     const value=(prefix)=>findLine(prefix).slice(prefix.length).trim();
-    const isEmptyRoom=lines.some(line=>/^\\d+ numaralı oda: Oda müsait/i.test(line));
+    const isEmptyRoom=lines.some(line=>/^\d+ numaralı oda: Oda müsait/i.test(line));
     if(isEmptyRoom){
       const card=document.createElement("section");card.className="gemini-room-note-card gemini-room-note-empty";
       const hero=document.createElement("div");hero.className="gemini-room-note-guest";
       const icon=document.createElement("span");icon.className="gemini-room-note-icon gemini-room-note-icon-large";icon.innerHTML=roomStatusIcons.bed;
       const name=document.createElement("div");name.className="gemini-room-note-guest-name";
       const title=document.createElement("strong");title.textContent="Oda durumu";
-      const statusText=document.createElement("b");statusText.textContent=lines.find(line=>/^\\d+ numaralı oda:/i.test(line))||"Oda müsait";
+      const statusText=document.createElement("b");statusText.textContent=lines.find(line=>/^\d+ numaralı oda:/i.test(line))||"Oda müsait";
       name.append(title,statusText);
       const status=document.createElement("span");status.className="gemini-room-note-status";status.innerHTML=roomStatusIcons.bed+'<span>Müsait</span>';
       hero.append(icon,name,status);card.appendChild(hero);
@@ -55,7 +55,7 @@
         const row=document.createElement("div");row.className="gemini-room-note-row";
         const glyph=document.createElement("span");glyph.className="gemini-room-note-icon";glyph.innerHTML=roomStatusIcons.note;
         const caption=document.createElement("strong");caption.className="gemini-room-note-label";caption.textContent="İş emri:";
-        const detail=document.createElement("span");detail.className="gemini-room-note-value";detail.textContent=workOrder.replace(/^Açık temizlik iş emri:?\\s*/,"");
+        const detail=document.createElement("span");detail.className="gemini-room-note-value";detail.textContent=workOrder.replace(/^Açık temizlik iş emri:\s*/,"");
         row.append(glyph,caption,detail);card.appendChild(row);
       }
       return card;
