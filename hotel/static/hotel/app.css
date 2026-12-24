@@ -2709,3 +2709,77 @@ body.rooms-page .workspace-flow .workspace-actions-row { display: none !importan
     overflow: visible !important;
   }
 }
+
+
+/* Aston room dashboard: stable document scrolling without visible scrollbar chrome.
+   Scope to the room dashboard only; preserve modal/file opening transitions globally. */
+@media (min-width: 761px) {
+  html:has(body.rooms-view) {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  html:has(body.rooms-view)::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  body.rooms-view {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  body.rooms-view .page.rooms-page {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  body.rooms-view .room-plan {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    align-items: flex-start;
+    overflow: visible;
+  }
+  body.rooms-view .rooms-page .room-grid {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    grid-auto-rows: 110px;
+    align-content: start;
+    overflow: visible;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  body.rooms-view .rooms-page .room-grid::-webkit-scrollbar,
+  body.rooms-view .room-filters::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  body.rooms-view .rooms-page .room-card-wrap,
+  body.rooms-view .rooms-page .room-card {
+    box-sizing: border-box;
+    height: 110px;
+    min-height: 110px;
+  }
+  body.rooms-view .room-filters {
+    align-self: flex-start;
+    max-height: none;
+    overflow: visible;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+}
+
+/* Prevent room-card layout interpolation only; modal and file-opening animations remain intact. */
+body.rooms-view .rooms-page .room-card,
+body.rooms-view .rooms-page .room-card-wrap {
+  transition-property: color, background-color, border-color, box-shadow;
+}
