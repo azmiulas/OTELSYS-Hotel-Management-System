@@ -5100,3 +5100,29 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     visibility: visible !important;
   }
 }
+
+
+/* Restore the classic blue-and-white reservation detail tabs on desktop and mobile. */
+.reservation-entry .reservation-tabs > button {
+  background: #2868b2;
+  color: #fff;
+  border-right: 1px solid #174f91;
+}
+.reservation-entry .reservation-tabs > button .reservation-tab-icon,
+.reservation-entry .reservation-tabs > button .reservation-tab-label {
+  color: inherit;
+}
+.reservation-entry .reservation-tabs > button[aria-selected="true"] {
+  background: #0750e8;
+  color: #fff;
+}
+.reservation-entry .reservation-tabs > button:disabled {
+  background: #2868b2;
+  color: #fff;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.reservation-entry .reservation-tabs > button:not(:disabled):hover {
+  background: #174f91;
+  color: #fff;
+}
