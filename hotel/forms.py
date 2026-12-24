@@ -318,7 +318,8 @@ class ReservationEntryForm(ReservationForm):
             if self.instance.status == Reservation.Status.CANCELLED:
                 self.initial["booking_status"] = Reservation.BookingStatus.CANCELLED
         if not self.is_bound and not self.instance.pk:
-            self.fields["guest_first_name"].widget.attrs["autofocus"] = True
+            self.fields["guest_last_name"].widget.attrs["autofocus"] = True
+            self.fields["guest_last_name"].widget.attrs["autocomplete"] = "family-name"
             self.fields["check_in"].initial = self.business_date
             self.fields["check_out"].initial = self.business_date + timedelta(days=1)
 
