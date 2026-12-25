@@ -124,6 +124,7 @@
       {% endif %}
     <div class="drawer-footer-controls">
       {% include "hotel/language_switch.html" with switch_class="drawer-language" %}
+      {% if can_manage_hotel_users %}<a class="drawer-user-management" href="{% url 'user_management' %}"{% if request.resolver_match.url_name == "user_management" %} aria-current="page"{% endif %}>{% translate "Kullanıcı Yönetimi" %}</a>{% endif %}
       {% if not is_housekeeping_role %}<form class="tenant-switch-form drawer-mobile-tenant-switch" method="post" action="{% url 'switch_hotel' %}">
         {% csrf_token %}
         <select id="drawer-tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}" onchange="this.form.requestSubmit()">
