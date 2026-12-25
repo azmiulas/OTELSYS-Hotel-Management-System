@@ -3227,3 +3227,17 @@ body.rooms-view .rooms-page .room-card-wrap {
     padding-bottom: 4px;
   }
 }
+
+
+/* Desktop room dashboard: lower the room-status content without moving its action buttons. */
+@media (min-width: 761px) {
+  .rooms-page .page-heading > div:first-child,
+  .rooms-page .legend,
+  .rooms-page .room-plan {
+    position: relative;
+    top: 12px;
+  }
+  .rooms-page .room-plan {
+    margin-bottom: -12px;
+  }
+}
