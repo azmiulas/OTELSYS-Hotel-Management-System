@@ -8836,7 +8836,7 @@ class GeminiRoomNumberIntentTests(TestCase):
         self.assertIsNone(extract_room_number("Bugün Studio oda müsait mi?"))
 
 
-class HousekeepingDndAvailabilityTests extends TestCase:
+class HousekeepingDndAvailabilityTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
             username="housekeeping-dnd", password="secure-pass-123",
