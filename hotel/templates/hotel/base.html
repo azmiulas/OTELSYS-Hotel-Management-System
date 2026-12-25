@@ -80,14 +80,6 @@
           <li class="menu-separator" aria-disabled="true">{% translate "Müşteri Görüşme" %}</li>
         </ul>
       </details>
-      <details class="workspace-submenu housekeeping-menu">
-        <summary{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 20 7.8-7.8M13.8 10.2l5.8-5.8 2.1 2.1-5.8 5.8M3.5 5.5l5 5 2-2-5-5z"/><path d="m12.5 12.5 6 6M17 20l3-3"/></svg></span> {% translate "Oda Bakım" %}</summary>
-        <ul class="workspace-submenu-options" aria-label="{% translate 'Oda Bakım' %}">
-          <li class="submenu-link"><a target="_blank" rel="noopener" href="{% url 'housekeeping' %}"{% if request.resolver_match.url_name == "housekeeping" %} aria-current="page"{% endif %}>{% translate "Oda Temizlik" %}</a></li>
-          <li aria-disabled="true">{% translate "Housekeeper Kontrol" %}</li>
-          <li class="submenu-link"><a href="{% url 'work_orders' %}">{% translate "İş Emirleri" %}</a></li>
-        </ul>
-      </details>
       <a data-cash-modal href="{% url 'cash_dashboard' %}?modal=1"{% if request.resolver_match.url_name == "cash_dashboard" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="11" cy="5" rx="7.5" ry="3"/><path d="M3.5 5v3.8c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V5M3.5 9v3.8c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V9"/><path d="M7 16.2c1.2.5 2.8.8 4.5.8 4.1 0 7.5-1.3 7.5-3V10M7 19c1.2.5 2.8.8 4.5.8 4.1 0 7.5-1.3 7.5-3v-3"/></svg></span> {% translate "Kasa" %}</a>
       <details class="workspace-submenu transactions-menu">
         <summary><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4"/></svg></span> {% translate "Hareketler" %}</summary>
@@ -127,16 +119,6 @@
     <div class="drawer-account"><span>{{ request.user.get_username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış yap" %}</button></form></div>
     </div>
   </div>
-  {% if is_housekeeping_role %}
-  <div class="workspace-navigation housekeeping-mobile-navigation" aria-label="{% translate 'Oda bakım menüsü' %}">
-    <div class="workspace-inner"><nav class="workspace-flow" aria-label="{% translate 'Oda bakım ve oda planı' %}">
-      <div class="workspace-primary-row">
-        <details class="workspace-submenu housekeeping-menu"><summary><span class="nav-icon" aria-hidden="true">✣</span> {% translate "Oda Bakım" %}</summary><ul class="workspace-submenu-options"><li class="submenu-link"><a href="{% url 'housekeeping' %}">{% translate "Oda Temizlik" %}</a></li><li class="submenu-link"><a href="{% url 'work_orders' %}">{% translate "İş Emirleri" %}</a></li></ul></details>
-        <a class="workspace-tab" href="{% url 'rooms' %}"{% if request.resolver_match.url_name == "rooms" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▱</span> {% translate "Oda Planı" %}</a>
-      </div>
-    </nav></div>
-  </div>
-  {% endif %}
   <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'room_invoice' %} invoice-page{% elif request.resolver_match.url_name == 'room_block' %} room-block-page{% elif request.resolver_match.url_name == 'room_transfer' %} room-transfer-page{% elif request.resolver_match.url_name == 'reservation_day_list' %} reservation-day-main{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' or request.resolver_match.url_name == 'reservation_edit' %} reservation-entry-page{% elif request.resolver_match.url_name == 'guests_dashboard' %} guests-page{% endif %}">
   {% endif %}
     {% if messages %}
