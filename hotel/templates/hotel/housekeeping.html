@@ -26,7 +26,7 @@
           <th data-column-key="guests">{% translate "Kişi" %}</th><th data-column-key="checkin">Check-in</th><th data-column-key="checkout">Checkout</th><th data-column-key="clean_action" data-no-column-controls="true" data-column-movable="true">{% translate "Temiz" %}</th><th data-column-key="dirty_action" data-no-column-controls="true" data-column-movable="true">{% translate "Kirli" %}</th><th data-column-key="dnd_action" data-no-column-controls="true" data-column-movable="true">DND</th>
         </tr>
         <tr class="housekeeping-filter-row" data-housekeeping-filter-row>
-          <th aria-hidden="true"></th>
+          <th class="hk-column-picker-cell" aria-label="Sütunları düzenle"></th>
           <th><input type="search" class="hk-column-filter" data-housekeeping-column-filter placeholder="Filtrele..." aria-label="Tip filtresi"></th>
           <th><input type="search" class="hk-column-filter" data-housekeeping-column-filter placeholder="Filtrele..." aria-label="Oda filtresi"></th>
           <th><input type="search" class="hk-column-filter" data-housekeeping-column-filter placeholder="Filtrele..." aria-label="Durum filtresi"></th>
@@ -81,7 +81,7 @@
     });
   });
 </script>
-<link rel="stylesheet" href="{% static 'hotel/housekeeping_table.css' %}?v=20261225-dnd-empty-guard">
+<link rel="stylesheet" href="{% static 'hotel/housekeeping_table.css' %}?v=20261225-column-picker-icon">
 <script src="{% static 'hotel/housekeeping_sync.js' %}" defer></script>
-<script src="{% static 'hotel/housekeeping_table.js' %}?v=20261225-personal-columns" defer></script>
+<script src="{% static 'hotel/housekeeping_table.js' %}?v=20261225-column-picker-icon" defer></script>
 {% endblock %}

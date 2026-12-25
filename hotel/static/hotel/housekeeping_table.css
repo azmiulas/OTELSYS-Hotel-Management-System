@@ -401,3 +401,57 @@
   opacity:1;
   visibility:visible;
 }
+
+
+/* The filter funnel is the column chooser trigger; no separate toolbar button. */
+.housekeeping-table .housekeeping-filter-row th:first-child{
+  width:42px;
+  min-width:42px;
+  padding:4px;
+  text-align:center;
+}
+.housekeeping-table .hk-column-picker{
+  display:inline-block;
+  margin:0;
+}
+.housekeeping-table .hk-column-picker-trigger{
+  width:34px;
+  min-width:34px;
+  height:34px;
+  min-height:34px;
+  padding:5px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#526174;
+  cursor:pointer;
+}
+.housekeeping-table .hk-column-picker-trigger:hover,
+.housekeeping-table .hk-column-picker[open] .hk-column-picker-trigger{
+  background:#eaf3fb;
+  color:#24364b;
+}
+.housekeeping-table .hk-column-picker-trigger svg{
+  display:block;
+  width:22px;
+  height:22px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+@media(max-width:760px){
+  .housekeeping-table .hk-column-picker-panel{
+    position:fixed;
+    top:50%;
+    left:12px;
+    right:12px;
+    width:auto;
+    max-width:360px;
+    max-height:min(72dvh,520px);
+    margin-inline:auto;
+    box-sizing:border-box;
+    transform:translateY(-50%);
+  }
+}
