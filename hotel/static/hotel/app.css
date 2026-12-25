@@ -3546,3 +3546,145 @@ body.rooms-view .rooms-page .room-card-wrap {
 .housekeeping-mobile-navigation .workspace-submenu-options { position:absolute; z-index:120; top:calc(100% + 4px); left:0; min-width:190px; max-width:min(280px,calc(100vw - 24px)); margin:0; padding:6px; border:1px solid var(--line); border-radius:10px; background:#fff; box-shadow:0 12px 28px #17203320; }
 .housekeeping-mobile-navigation .workspace-submenu-options a { display:flex; align-items:center; min-height:40px; padding:8px 10px; border-radius:6px; white-space:normal; }
 @media (max-width:760px) { .housekeeping-mobile-navigation { flex:0 0 auto; padding:6px 10px; } .housekeeping-mobile-navigation .workspace-primary-row { flex-wrap:nowrap; gap:8px; } .housekeeping-mobile-navigation .workspace-submenu > summary, .housekeeping-mobile-navigation .workspace-tab { min-height:40px; padding:7px 11px; font-size:12px; } }
+
+
+/* Dilor / housekeeping mobile dashboard:
+   keep desktop's room data and filters, but stack the filter panel above
+   a full-width three-column room grid on narrow screens. Desktop is untouched. */
+@media (max-width: 760px) {
+  body.housekeeping-role .page.rooms-page > .room-plan {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  body.housekeeping-role .page.rooms-page > .room-plan > .room-filters {
+    display: flex !important;
+    order: 0 !important;
+    position: static !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 10px !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    border: 1px solid var(--line, #d9dee8) !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+  }
+
+  body.housekeeping-role .room-filters-heading {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    margin-bottom: 7px !important;
+  }
+
+  body.housekeeping-role .room-filters-heading .room-filters-close {
+    display: none !important;
+  }
+
+  body.housekeeping-role .page.rooms-page > .room-plan > .room-filters > label {
+    display: block !important;
+    margin: 0 0 4px !important;
+    font-size: 12px !important;
+  }
+
+  body.housekeeping-role .page.rooms-page > .room-plan > .room-filters > input[data-room-search] {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 36px !important;
+    margin: 0 0 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  body.housekeeping-role .room-filters .room-filter-list {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(28px, auto) !important;
+    gap: 4px 6px !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body.housekeeping-role .room-filters .room-filter-list button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 28px !important;
+    height: auto !important;
+    padding: 4px 7px !important;
+    box-sizing: border-box !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
+    white-space: normal !important;
+  }
+
+  body.housekeeping-role .room-filters .room-filter-list button strong {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+  }
+
+  body.housekeeping-role .room-filters .room-filter-actions {
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    margin-top: 8px !important;
+  }
+
+  body.housekeeping-role .page.rooms-page > .room-plan > .room-grid {
+    order: 1 !important;
+    display: grid !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-rows: 80px !important;
+    gap: 7px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 2px 0 16px !important;
+    box-sizing: border-box !important;
+    align-content: start !important;
+    overflow: visible !important;
+  }
+
+  body.housekeeping-role .page.rooms-page > .room-plan > .room-grid > .room-card-wrap {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 80px !important;
+    margin: 0 !important;
+    aspect-ratio: auto !important;
+  }
+
+  body.housekeeping-role .page.rooms-page > .room-plan > .room-grid > .room-card-wrap > .room-card {
+    display: flex !important;
+    width: 100% !important;
+    height: 80px !important;
+    min-height: 80px !important;
+    box-sizing: border-box !important;
+  }
+}
