@@ -5,8 +5,9 @@
 {% block content %}
 <section class="guests-dashboard">
   <header class="guests-heading">
-    <h1><span aria-hidden="true">♙</span> {% translate "Misafirler" %}</h1>
+    <h1><span aria-hidden="true">♙</span> {% translate "Misafirler" %}{% if age_filter == "child" %} <small>· {% translate "10 yaş ve altı" %}</small>{% endif %}</h1>
     <form method="get" class="guests-filters">
+      {% if age_filter %}<input type="hidden" name="age" value="{{ age_filter }}">{% endif %}
       <label class="guest-search"><span aria-hidden="true">⌕</span><input type="search" name="q" value="{{ search }}" placeholder="{% translate 'Oda, Rez. No, Ad Soyad, Acente, Grup, Ülke, Kimlik, Telefon...' %}"></label>
       <label class="guest-select"><strong>{% translate "Durum:" %}</strong><select name="status"><option value="all">{% translate "Tümü" %}</option><option value="inhouse" selected>{% translate "Konaklayan" %}</option></select></label>
       <label class="guest-select"><strong>{% translate "Grup:" %}</strong><select name="group"><option value="">{% translate "Tümü" %}</option>{% for value,label in group_choices %}<option value="{{ value }}"{% if selected_group == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
@@ -55,11 +56,11 @@
       <span class="guest-stat">♧ <strong>{{ total_rooms }}</strong> {% translate "Oda" %}</span>
       <span class="guest-stat">♙ <strong>{{ total_guests }}</strong> {% translate "Kişi" %}</span>
       <nav aria-label="{% translate 'Sayfalar' %}">
-        {% if page_obj.has_previous %}<a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&page=1">«</a><a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&page={{ page_obj.previous_page_number }}">‹</a>{% else %}<span>«</span><span>‹</span>{% endif %}
+        {% if page_obj.has_previous %}<a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&age={{ age_filter|urlencode }}&page=1">«</a><a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&age={{ age_filter|urlencode }}&page={{ page_obj.previous_page_number }}">‹</a>{% else %}<span>«</span><span>‹</span>{% endif %}
         <b>{{ page_obj.number }}</b>
-        {% if page_obj.has_next %}<a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&page={{ page_obj.next_page_number }}">›</a><a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&page={{ page_obj.paginator.num_pages }}">»</a>{% else %}<span>›</span><span>»</span>{% endif %}
+        {% if page_obj.has_next %}<a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&age={{ age_filter|urlencode }}&page={{ page_obj.next_page_number }}">›</a><a href="?q={{ search|urlencode }}&group={{ selected_group|urlencode }}&country={{ selected_country|urlencode }}&page_size={{ page_size }}&age={{ age_filter|urlencode }}&page={{ page_obj.paginator.num_pages }}">»</a>{% else %}<span>›</span><span>»</span>{% endif %}
       </nav>
-      <form method="get" class="guest-page-size"><input type="hidden" name="q" value="{{ search }}"><input type="hidden" name="group" value="{{ selected_group }}"><input type="hidden" name="country" value="{{ selected_country }}"><label>{% translate "Sayfada" %} <select name="page_size" onchange="this.form.submit()"><option value="20"{% if page_size == "20" %} selected{% endif %}>20</option><option value="50"{% if page_size == "50" %} selected{% endif %}>50</option><option value="100"{% if page_size == "100" %} selected{% endif %}>100</option></select> {% translate "kayıt" %}</label></form>
+      <form method="get" class="guest-page-size"><input type="hidden" name="q" value="{{ search }}"><input type="hidden" name="group" value="{{ selected_group }}"><input type="hidden" name="country" value="{{ selected_country }}"><input type="hidden" name="age" value="{{ age_filter }}"><label>{% translate "Sayfada" %} <select name="page_size" onchange="this.form.submit()"><option value="20"{% if page_size == "20" %} selected{% endif %}>20</option><option value="50"{% if page_size == "50" %} selected{% endif %}>50</option><option value="100"{% if page_size == "100" %} selected{% endif %}>100</option></select> {% translate "kayıt" %}</label></form>
     </div>
   </footer>
 </section>
