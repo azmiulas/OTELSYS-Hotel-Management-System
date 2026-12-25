@@ -4409,3 +4409,68 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     overflow-x: auto !important;
   }
 }
+
+/* Restore the December 24 reservation form's three independent columns.
+   Guest fields, reservation options, and report actions are siblings again. */
+@media screen and (min-width: 761px) {
+  .reservation-entry .reservation-columns {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .62fr) minmax(125px, .34fr) !important;
+    align-items: start !important;
+    gap: 12px !important;
+    padding: 8px 7px 4px !important;
+  }
+  .reservation-entry .reservation-column,
+  .reservation-entry .reservation-options {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .reservation-entry .entry-row,
+  .reservation-entry .reservation-options .entry-row {
+    grid-template-columns: minmax(110px, 35%) minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 4px !important;
+    min-height: 22px !important;
+  }
+  .reservation-entry .entry-row label,
+  .reservation-entry .entry-row b {
+    padding-top: 0 !important;
+  }
+  .reservation-entry .reservation-report-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    gap: 7px !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+  .reservation-entry .reservation-report-actions button {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 30px !important;
+  }
+  .reservation-entry .entry-description {
+    display: grid !important;
+    gap: 3px !important;
+    padding-top: 3px !important;
+  }
+  .reservation-entry .entry-description textarea {
+    width: 100% !important;
+    min-height: 46px !important;
+    height: 46px !important;
+    border: 1px solid #849abe !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    color: #0b0f16 !important;
+  }
+}
