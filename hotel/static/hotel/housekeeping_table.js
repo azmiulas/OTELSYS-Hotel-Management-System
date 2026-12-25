@@ -118,9 +118,18 @@
     trigger.setAttribute("aria-label", "Sütunları taşı veya gizle");
     const panel = document.createElement("div");
     panel.className = "hk-column-picker-panel";
+    const panelHeader = document.createElement("div");
+    panelHeader.className = "hk-column-picker-header";
     const panelTitle = document.createElement("strong");
     panelTitle.className = "hk-column-picker-title";
     panelTitle.textContent = "Görünen sütunlar";
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "hk-column-picker-close";
+    closeButton.setAttribute("aria-label", "Menüyü kapat");
+    closeButton.textContent = "×";
+    closeButton.addEventListener("click", () => { picker.open = false; });
+    panelHeader.append(panelTitle, closeButton);
     const options = document.createElement("div");
     options.className = "hk-column-picker-options";
     options.setAttribute("role", "group");
@@ -163,10 +172,21 @@
       savePreferences();
     });
 
-    panel.append(panelTitle, options, reset);
+    panel.append(panelHeader, options, reset);
     picker.append(trigger, panel);
     if (filterToggleCell) filterToggleCell.appendChild(picker);
     toolbar.appendChild(count);
+
+    // Close the chooser when the user taps outside it or presses Escape.
+    document.addEventListener("click", event => {
+      if (picker.open && !picker.contains(event.target)) picker.open = false;
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && picker.open) {
+        picker.open = false;
+        trigger.focus();
+      }
+    });
 
     // Save a changed drag order after the shared table helper completes a drop.
     table.addEventListener("dragend", savePreferences);
