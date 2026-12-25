@@ -3,7 +3,7 @@ from django.urls import path
 from . import views
 from . import gemini_views
 from . import tenant_views
-from . import user_management_views
+from . import user_management_views, layout_editor_views
 
 
 urlpatterns = [
@@ -48,6 +48,7 @@ urlpatterns = [
     path("reservations/<int:pk>/room-transfer/", views.room_transfer, name="room_transfer"),
     path("reservations/room-block/<int:pk>/selection/", views.room_block_selection, name="room_block_selection"),
     path("reservations/new/", views.reservation_create, name="reservation_create"),
+    path("preferences/layout/reservation/", layout_editor_views.reservation_layout_preference, name="reservation_layout_preference"),
     path("rooms/<int:room_id>/block-check-in/", views.room_block_quick_check_in, name="room_block_quick_check_in"),
     path("reservations/group-check-in/", views.group_check_in, name="group_check_in"),
     path("postings/", views.room_posting_select, name="room_posting_select"),
