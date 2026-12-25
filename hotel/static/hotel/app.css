@@ -3222,3 +3222,14 @@ body.rooms-view .rooms-page .room-card-wrap {
 }
 .topbar .gemini-launch .gemini-spark { font-size: 16px; }
 .topbar .gemini-launch .gemini-dot { width: 6px; height: 6px; }
+
+
+/* Match account name and logout text to the 12px hotel-switch label. */
+.topbar .topbar-user-desktop {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+.topbar .topbar-logout .link-button {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
