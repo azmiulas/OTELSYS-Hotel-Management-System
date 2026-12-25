@@ -718,3 +718,106 @@
     font-size:11px;
   }
 }
+
+
+/* Final mobile fit: keep the DND action fully visible and leave a small
+   breathing margin at the right edge. Logical keys are assigned to every
+   cell by housekeeping_table.js, so user column reordering is supported. */
+@media (max-width:760px){
+  .housekeeping-table-wrap{
+    width:100%;
+    max-width:100%;
+    overflow-x:hidden;
+    padding-right:0;
+    box-sizing:border-box;
+  }
+  .housekeeping-table{
+    width:calc(100% - 8px) !important;
+    min-width:0 !important;
+    max-width:calc(100% - 8px) !important;
+    margin-right:8px !important;
+    table-layout:fixed !important;
+  }
+  .housekeeping-table th,
+  .housekeeping-table td{
+    box-sizing:border-box !important;
+    min-width:0 !important;
+    max-width:none !important;
+    padding:4px 2px !important;
+    overflow:hidden !important;
+    white-space:nowrap !important;
+  }
+  .housekeeping-table [data-column-key="select"]{
+    width:32px !important;
+    min-width:32px !important;
+    max-width:32px !important;
+    text-align:center !important;
+  }
+  .housekeeping-table [data-column-key="room"]{
+    width:58px !important;
+    min-width:58px !important;
+    max-width:58px !important;
+    text-align:center !important;
+    font-size:12px !important;
+  }
+  .housekeeping-table [data-column-key="status"]{
+    width:68px !important;
+    min-width:68px !important;
+    max-width:68px !important;
+    text-align:center !important;
+  }
+  .housekeeping-table [data-column-key="clean_action"],
+  .housekeeping-table [data-column-key="dirty_action"],
+  .housekeeping-table [data-column-key="dnd_action"]{
+    width:52px !important;
+    min-width:52px !important;
+    max-width:52px !important;
+    padding-left:1px !important;
+    padding-right:1px !important;
+    text-align:center !important;
+    font-size:9px !important;
+    letter-spacing:0 !important;
+  }
+  .housekeeping-table [data-column-key="clean_action"] .row-status-button,
+  .housekeeping-table [data-column-key="dirty_action"] .row-status-button,
+  .housekeeping-table [data-column-key="dnd_action"] .row-status-button{
+    width:32px !important;
+    min-width:32px !important;
+    max-width:32px !important;
+    height:32px !important;
+    min-height:32px !important;
+    margin:0 auto !important;
+    padding:0 !important;
+  }
+  .housekeeping-table [data-column-key="status"] .housekeeping-status{
+    max-width:100% !important;
+    padding:4px 5px !important;
+    font-size:11px !important;
+  }
+  .housekeeping-table .hk-column-picker-trigger{
+    width:28px !important;
+    min-width:28px !important;
+    height:28px !important;
+    min-height:28px !important;
+    padding:3px !important;
+  }
+  .housekeeping-table .hk-column-resize-handle{
+    right:-3px;
+    width:7px;
+  }
+  .housekeeping-table .hk-column-resize-handle::after{
+    left:3px;
+  }
+  .housekeeping-table .housekeeping-filter-row [data-column-key="room"] .hk-column-filter{
+    width:100% !important;
+    max-width:100% !important;
+    padding:3px !important;
+    font-size:10px !important;
+  }
+  .housekeeping-table .housekeeping-filter-row [data-column-key="status"] .hk-column-filter{
+    width:100% !important;
+    max-width:100% !important;
+    padding:3px !important;
+    font-size:10px !important;
+  }
+}

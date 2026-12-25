@@ -115,6 +115,20 @@
     }
 
     applyOrder(savedOrder);
+
+    // Tag every header/body/filter cell with its logical column key. This
+    // keeps responsive sizing correct even after the user reorders columns.
+    function syncCellColumnKeys() {
+      const keys = [...headerRow.cells].map((header, index) =>
+        header.dataset.columnKey || "column-" + index
+      );
+      [...table.rows].forEach(row => {
+        keys.forEach((key, index) => {
+          if (row.cells[index]) row.cells[index].dataset.columnKey = key;
+        });
+      });
+    }
+    syncCellColumnKeys();
     applyHiddenColumns();
 
     // Resizable housekeeping action columns (Temiz, Kirli and DND).
@@ -122,7 +136,10 @@
     function setColumnWidth(key, width) {
       const header = [...headerRow.cells].find(cell => cell.dataset.columnKey === key);
       if (!header) return;
-      const safeWidth = Math.max(42, Math.min(220, Math.round(width)));
+      const mobile = window.matchMedia("(max-width:760px)").matches;
+      const safeWidth = mobile
+        ? Math.max(46, Math.min(52, Math.round(width)))
+        : Math.max(42, Math.min(220, Math.round(width)));
       header.dataset.columnWidth = String(safeWidth);
       const columnIndex = header.cellIndex;
       [...table.rows].forEach(row => {
@@ -232,6 +249,7 @@
     reset.addEventListener("click", () => {
       hiddenColumns.clear();
       applyOrder(defaultOrder);
+      syncCellColumnKeys();
       resizableColumnKeys.forEach(key => {
         const header = [...headerRow.cells].find(cell => cell.dataset.columnKey === key);
         if (header) {
