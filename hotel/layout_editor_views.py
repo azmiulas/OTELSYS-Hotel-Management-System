@@ -14,15 +14,30 @@ _MAX_BODY_BYTES = 32768
 
 
 def _valid_layout(value):
-    if not isinstance(value, dict) or set(value) - {"order", "columns", "table_widths"}:
+    if not isinstance(value, dict) or set(value) - {"order", "columns", "table_widths", "items"}:
         return False
     order = value.get("order", {})
     columns = value.get("columns", {})
     table_widths = value.get("table_widths", {})
-    if not all(isinstance(part, dict) for part in (order, columns, table_widths)):
+    items = value.get("items", {})
+    if not all(isinstance(part, dict) for part in (order, columns, table_widths, items)):
         return False
-    if len(order) > 250 or len(columns) > 20 or len(table_widths) > 250:
+    if len(order) > 250 or len(columns) > 20 or len(table_widths) > 250 or len(items) > 600:
         return False
+    for key, placement in items.items():
+        if not isinstance(key, str) or not _KEY_RE.fullmatch(key) or not isinstance(placement, dict):
+            return False
+        if set(placement) - {"x", "y", "w", "h", "parent"}:
+            return False
+        for dimension, minimum, maximum in (("x", 1, 48), ("y", 1, 200), ("w", 1, 48), ("h", 1, 100)):
+            number = placement.get(dimension)
+            if isinstance(number, bool) or not isinstance(number, int) or not minimum <= number <= maximum:
+                return False
+        if placement["x"] + placement["w"] - 1 > 48:
+            return False
+        parent = placement.get("parent", "")
+        if not isinstance(parent, str) or len(parent) > 80 or (parent and not _KEY_RE.fullmatch(parent)):
+            return False
     for key, position in order.items():
         if not isinstance(key, str) or not _KEY_RE.fullmatch(key):
             return False
