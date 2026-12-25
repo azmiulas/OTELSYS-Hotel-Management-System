@@ -3522,3 +3522,30 @@ body.rooms-view .rooms-page .room-card-wrap {
     margin: 0 !important;
   }
 }
+
+
+/* Dilor profile: keep the room workspace simple and place account actions beside the brand. */
+body.dilor-profile .topbar { justify-content:flex-start; gap:12px; }
+body.dilor-profile .topbar .account { order:3; margin-left:0; }
+body.dilor-profile .topbar .business-day-label,
+body.dilor-profile .topbar .topbar-user-desktop,
+body.dilor-profile .topbar .topbar-user-mobile,
+body.dilor-profile .topbar .header-language { display:none !important; }
+body.dilor-profile .topbar .topbar-logout { display:flex; margin:0; }
+body.dilor-profile .dilor-room-actions {
+  display:flex; align-items:center; gap:10px; padding:10px 16px;
+  background:var(--surface); border-bottom:1px solid var(--line);
+}
+body.dilor-profile .dilor-room-actions a {
+  display:inline-flex; align-items:center; justify-content:center; min-height:38px;
+  padding:8px 16px; border:1px solid var(--line); border-radius:8px;
+  color:var(--ink); background:#fff; text-decoration:none; font-weight:600;
+}
+body.dilor-profile .dilor-room-actions a[aria-current="page"] {
+  color:#1557a6; border-color:#9bbbe5; background:#f2f7ff;
+}
+@media(max-width:760px) {
+  body.dilor-profile .topbar { min-height:52px; padding:8px 12px; }
+  body.dilor-profile .dilor-room-actions { padding:8px 10px; gap:8px; }
+  body.dilor-profile .dilor-room-actions a { min-height:36px; padding:7px 12px; font-size:13px; }
+}
