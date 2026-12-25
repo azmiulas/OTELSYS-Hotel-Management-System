@@ -3142,3 +3142,9 @@ body.rooms-view .rooms-page .room-card-wrap {
     height: 36px;
   }
 }
+
+
+/* Move the room legend and room-card area slightly downward as one section. */
+.rooms-page .legend {
+  margin-top: 10px;
+}
