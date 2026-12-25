@@ -455,3 +455,34 @@
     transform:translateY(-50%);
   }
 }
+
+
+.hk-column-picker-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:30px;
+}
+.hk-column-picker-close{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 32px;
+  width:32px;
+  height:32px;
+  padding:0;
+  border:0;
+  border-radius:7px;
+  background:#f1f4f8;
+  color:#34445b;
+  font-size:25px;
+  line-height:1;
+  cursor:pointer;
+}
+.hk-column-picker-close:hover,
+.hk-column-picker-close:focus-visible{
+  background:#e3ebf5;
+  outline:2px solid #9bb6d5;
+  outline-offset:1px;
+}
