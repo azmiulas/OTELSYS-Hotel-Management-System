@@ -5814,6 +5814,10 @@ class ReservationWorkflowTests(TestCase):
 
     def test_housekeeping_can_set_clean_dirty_and_dnd_for_selected_rooms(self):
         second_room = Room.objects.get(number="100B")
+        self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        self.create_reservation(
+            reservation_id="1001", room=second_room, status=Reservation.Status.CHECKED_IN,
+        )
         for action, expected in (
             ("clean", Room.HousekeepingStatus.CLEAN),
             ("dnd", Room.HousekeepingStatus.DND),
@@ -5833,7 +5837,12 @@ class ReservationWorkflowTests(TestCase):
         reserved_room = Room.objects.get(number="100B")
         free_room = Room.objects.get(number="100C")
         occupied = self.create_reservation(status=Reservation.Status.CHECKED_IN)
-        reserved = self.create_reservation(reservation_id="1001", room=reserved_room)
+        reserved = self.create_reservation(
+            reservation_id="1001",
+            room=reserved_room,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=1),
+        )
         self.client.post(
             reverse("housekeeping"),
             {"action": "dnd", "room": [self.room.pk, reserved_room.pk, free_room.pk]},
@@ -5842,7 +5851,8 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("rooms"))
         self.assertContains(response, f'class="room-card occupied dnd"\n       href="{reverse("room_folio", args=[occupied.pk])}"')
         self.assertContains(response, f'class="room-card reserved dnd"\n       href="{reverse("room_folio", args=[reserved.pk])}"')
-        self.assertContains(response, f'class="room-card free dnd"\n       href="{reverse("reservation_create")}?room={free_room.pk}"')
+        self.assertContains(response, f'class="room-card free"\n       href="{reverse("reservation_create")}?room={free_room.pk}"')
+        self.assertNotContains(response, f'class="room-card free dnd"\n       href="{reverse("reservation_create")}?room={free_room.pk}"')
         self.assertContains(response, "Ada Yilmaz")
         self.assertContains(response, "Misafir ekle")
         self.assertContains(response, "Walk-in (rezervasyon oluştur)")
@@ -8834,3 +8844,72 @@ class GeminiRoomNumberIntentTests(TestCase):
         self.assertEqual(extract_room_number("BUGÜN 105 NUMARALI ODA MÜSAİT Mİ?"), "105")
         self.assertEqual(extract_room_number("Oda 100D bugün boş mu?"), "100D")
         self.assertIsNone(extract_room_number("Bugün Studio oda müsait mi?"))
+
+
+class HousekeepingDndAvailabilityTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="housekeeping-dnd", password="secure-pass-123",
+        )
+        self.client.force_login(self.user)
+        self.business_date = current_business_day().date
+        self.occupied_room = Room.objects.get(number="100A")
+        self.empty_room = Room.objects.exclude(pk=self.occupied_room.pk).order_by("pk").first()
+        self.assertIsNotNone(self.empty_room, "DND testi için ikinci bir oda gerekli.")
+        self.empty_room.housekeeping_status = Room.HousekeepingStatus.CLEAN
+        self.empty_room.save(update_fields=["housekeeping_status"])
+
+    def create_inhouse_reservation(self):
+        return Reservation.objects.create(
+            reservation_id="HK-DND-TEST",
+            guest_first_name="Ada",
+            guest_last_name="Yilmaz",
+            room=self.occupied_room,
+            room_type=self.occupied_room.room_type,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=1),
+            checked_in_on=self.business_date,
+            status=Reservation.Status.CHECKED_IN,
+            price=Decimal("100.00"),
+        )
+
+    def test_empty_room_dnd_button_is_disabled_with_hover_hint(self):
+        self.create_inhouse_reservation()
+        response = self.client.get(reverse("housekeeping"))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+
+        empty_start = html.index(f"<strong>{self.empty_room.number}</strong>")
+        empty_row = html[empty_start:html.index("</tr>", empty_start)]
+        self.assertIn("housekeeping-dnd-unavailable", empty_row)
+        self.assertIn('data-tooltip="Oda boş, DND konulamaz"', empty_row)
+        self.assertIn("disabled", empty_row)
+        self.assertIn('aria-disabled="true"', empty_row)
+
+        occupied_start = html.index(f"<strong>{self.occupied_room.number}</strong>")
+        occupied_row = html[occupied_start:html.index("</tr>", occupied_start)]
+        self.assertNotIn("housekeeping-dnd-unavailable", occupied_row)
+        self.assertNotIn("aria-disabled=\"true\"", occupied_row)
+
+    def test_bulk_dnd_does_not_change_an_empty_room(self):
+        response = self.client.post(reverse("housekeeping"), {
+            "action": "dnd",
+            "room": [str(self.empty_room.pk)],
+        }, follow=True)
+
+        self.empty_room.refresh_from_db()
+        self.assertEqual(self.empty_room.housekeeping_status, Room.HousekeepingStatus.CLEAN)
+        self.assertContains(response, "Boş odalara DND uygulanamaz.")
+
+    def test_bulk_dnd_updates_occupied_rooms_and_skips_empty_rooms(self):
+        self.create_inhouse_reservation()
+        response = self.client.post(reverse("housekeeping"), {
+            "action": "dnd",
+            "room": [str(self.occupied_room.pk), str(self.empty_room.pk)],
+        }, follow=True)
+
+        self.occupied_room.refresh_from_db()
+        self.empty_room.refresh_from_db()
+        self.assertEqual(self.occupied_room.housekeeping_status, Room.HousekeepingStatus.DND)
+        self.assertEqual(self.empty_room.housekeeping_status, Room.HousekeepingStatus.CLEAN)
+        self.assertContains(response, "1 dolu oda DND olarak işaretlendi; 1 boş oda atlandı.")

@@ -4000,15 +4000,39 @@ def housekeeping(request):
             messages.error(request, _("Geçerli oda seçimi yapın."))
             return redirect("housekeeping")
 
-        rooms = Room.objects.filter(pk__in=selected_ids)
-        if rooms.count() != len(selected_ids):
+        rooms = list(
+            Room.objects.filter(pk__in=selected_ids).prefetch_related("reservations")
+        )
+        if len(rooms) != len(selected_ids):
             messages.error(request, _("Seçilen odalardan biri bulunamadı; listeyi yenileyin."))
             return redirect("housekeeping")
-        updated = rooms.update(
+
+        skipped_empty_rooms = 0
+        if action == "dnd":
+            business_date = current_business_day().date
+            eligible_rooms = [
+                room for room in rooms
+                if room_reservation_for_today(room.reservations.all(), business_date)
+            ]
+            skipped_empty_rooms = len(rooms) - len(eligible_rooms)
+            if not eligible_rooms:
+                messages.error(request, _("Boş odalara DND uygulanamaz."))
+                return redirect("housekeeping")
+            rooms = eligible_rooms
+
+        updated = Room.objects.filter(pk__in=[room.pk for room in rooms]).update(
             housekeeping_status=status_actions[action],
             housekeeping_updated_at=timezone.now(),
         )
-        messages.success(request, _("%(count)s odanın durumu güncellendi.") % {"count": updated})
+        if skipped_empty_rooms:
+            messages.warning(
+                request,
+                _("%(updated)s dolu oda DND olarak işaretlendi; %(skipped)s boş oda atlandı.") % {
+                    "updated": updated, "skipped": skipped_empty_rooms,
+                },
+            )
+        else:
+            messages.success(request, _("%(count)s odanın durumu güncellendi.") % {"count": updated})
         return redirect("housekeeping")
 
     business_day = current_business_day()

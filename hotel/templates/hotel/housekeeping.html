@@ -51,7 +51,15 @@
           <td>{% if row.reservation %}{{ row.reservation.check_out|date:"d.m.Y" }}{% else %}—{% endif %}</td>
           <td><button class="row-status-button" type="submit" name="action" value="clean" aria-label="{{ row.room.number }} Temiz" data-room-status>✓</button></td>
           <td><button class="row-status-button" type="submit" name="action" value="dirty" aria-label="{{ row.room.number }} Kirli" data-room-status>×</button></td>
-          <td><button class="row-status-button" type="submit" name="action" value="dnd" aria-label="{{ row.room.number }} DND" data-room-status>—</button></td>
+          <td>
+            {% if row.reservation %}
+              <button class="row-status-button" type="submit" name="action" value="dnd" aria-label="{{ row.room.number }} DND" data-room-status>—</button>
+            {% else %}
+              <span class="housekeeping-dnd-unavailable" data-tooltip="{% translate 'Oda boş, DND konulamaz' %}" tabindex="0" aria-label="{% translate 'Oda boş, DND konulamaz' %}">
+                <button class="row-status-button" type="submit" name="action" value="dnd" aria-label="{{ row.room.number }} DND" data-room-status disabled aria-disabled="true" tabindex="-1">—</button>
+              </span>
+            {% endif %}
+          </td>
         </tr>
       {% empty %}
         <tr data-empty-state="true"><td colspan="12" class="empty-state">{% translate "Oda kaydı bulunamadı." %}</td></tr>
@@ -73,7 +81,7 @@
     });
   });
 </script>
-<link rel="stylesheet" href="{% static 'hotel/housekeeping_table.css' %}?v=20261225-personal-columns">
+<link rel="stylesheet" href="{% static 'hotel/housekeeping_table.css' %}?v=20261225-dnd-empty-guard">
 <script src="{% static 'hotel/housekeeping_sync.js' %}" defer></script>
 <script src="{% static 'hotel/housekeeping_table.js' %}?v=20261225-personal-columns" defer></script>
 {% endblock %}
