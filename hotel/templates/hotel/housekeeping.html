@@ -2,14 +2,6 @@
 {% load static i18n %}
 {% block title %}{% translate "Oda Temizliği" %} · OTELSYS{% endblock %}
 {% block content %}
-<div class="page-heading">
-  <div>
-    <p class="eyebrow">{% translate "ODA BAKIM" %}</p>
-    <h1>{% translate "Oda temizliği" %}</h1>
-    <p class="muted">{% translate "Oda temizliğini takip edin ve durumları güncelleyin." %}</p>
-  </div>
-  <a class="button secondary" href="{% url 'rooms' %}">{% translate "Oda planına dön" %}</a>
-</div>
 <div class="housekeeping-summary" aria-label="{% translate 'Oda durum özeti' %}">
   <span class="housekeeping-count clean"><i></i>{% translate "Temiz" %} <strong>{{ status_counts.clean }}</strong></span>
   <span class="housekeeping-count dirty"><i></i>{% translate "Kirli" %} <strong>{{ status_counts.dirty }}</strong></span>
