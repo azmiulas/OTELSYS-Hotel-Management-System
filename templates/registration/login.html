@@ -11,7 +11,6 @@
 <body class="login-page">
   <main class="login-card">
     <a class="brand login-brand" href="/">OTELSYS <span>{% translate "ÖN BÜRO" %}</span></a>
-    {% include "hotel/language_switch.html" with switch_class="login-language" %}
     <p class="eyebrow">{% translate "PERSONEL ERİŞİMİ" %}</p><h1>{% translate "Tekrar hoş geldiniz" %}</h1>
     <p class="muted">{% translate "Otel operasyonlarına devam etmek için giriş yapın." %}</p>
     {% if form.errors %}<div class="message error">{% translate "Kullanıcı adı veya parola hatalı." %}</div>{% endif %}
