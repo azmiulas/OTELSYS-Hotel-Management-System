@@ -3523,11 +3523,35 @@ body.rooms-view .rooms-page .room-card-wrap {
   }
 }
 
-/* Dilor logout control: visible in mobile header, without affecting desktop. */
+/* Dilor mobile logout: visible on every mobile page, not only the room plan. */
 .dilor-mobile-logout { display: none; margin: 0; }
-.dilor-mobile-logout button { min-height: 30px; padding: 4px 8px; border: 1px solid #d5deeb; border-radius: 6px; background: #fff; color: #344054; font: inherit; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.dilor-mobile-logout button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid #d5deeb;
+  border-radius: 7px;
+  background: #fff;
+  color: #344054;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+}
 @media (max-width: 760px) {
-  .rooms-view .topbar .dilor-mobile-logout { display: block; flex: 0 0 auto; margin-left: auto; }
+  .topbar > .dilor-mobile-logout {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex: 0 0 auto !important;
+    align-items: center;
+    margin: 0 4px 0 auto !important;
+    position: relative;
+    z-index: 5;
+  }
 }
 
 
