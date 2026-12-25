@@ -613,3 +613,64 @@
     padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* Mobile drawer footer: keep language and user-management controls on one row. */
+@media (max-width: 760px) {
+  .workspace-navigation .drawer-footer-controls {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 10px 10px !important;
+    border-top: 1px solid #e5e9f0 !important;
+    overflow: hidden !important;
+  }
+
+  .workspace-navigation .drawer-footer-controls > .drawer-language {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  .workspace-navigation .drawer-footer-controls .drawer-language .language-dropdown-trigger {
+    min-height: 40px !important;
+    padding: 0 12px !important;
+  }
+
+  .workspace-navigation .drawer-footer-controls > .drawer-user-management {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 8px !important;
+    box-sizing: border-box !important;
+    border: 1px solid #d5dce7 !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    color: #26364c !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1.1 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+}
