@@ -203,3 +203,78 @@
     box-shadow:0 2px 3px rgba(23,32,51,.08);
   }
 }
+
+
+/* Personal column chooser for Oda Bakım. */
+.housekeeping-toolbar{position:relative;overflow:visible}
+.hk-column-picker{position:relative;z-index:35;margin-left:4px}
+.hk-column-picker-trigger{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:36px;
+  padding:0 12px;
+  border:1px solid #d7dfeb;
+  border-radius:8px;
+  background:#f7f9fc;
+  color:#26364c;
+  font:inherit;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  list-style:none;
+  white-space:nowrap;
+}
+.hk-column-picker-trigger::-webkit-details-marker{display:none}
+.hk-column-picker-trigger::marker{content:""}
+.hk-column-picker[open] .hk-column-picker-trigger{
+  border-color:#9bb6d5;
+  background:#edf4fb;
+}
+.hk-column-picker-panel{
+  position:absolute;
+  top:calc(100% + 7px);
+  left:0;
+  z-index:100;
+  display:grid;
+  gap:10px;
+  width:230px;
+  max-height:min(60vh,420px);
+  overflow:auto;
+  padding:12px;
+  border:1px solid #d7dfeb;
+  border-radius:10px;
+  background:#fff;
+  box-shadow:0 12px 28px rgba(24,42,68,.18);
+}
+.hk-column-picker-title{color:#24364b;font-size:12px}
+.hk-column-picker-options{display:grid;gap:2px}
+.hk-column-picker-option{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:30px;
+  padding:4px 6px;
+  border-radius:6px;
+  color:#34445b;
+  font-size:12px;
+  cursor:pointer;
+}
+.hk-column-picker-option:hover{background:#eef5fb}
+.hk-column-picker-option input{margin:0;accent-color:#3474bd}
+.hk-column-picker-reset{
+  min-height:32px;
+  border:1px solid #d7dfeb;
+  border-radius:7px;
+  background:#f7f9fc;
+  color:#34445b;
+  font:inherit;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+}
+.hk-column-picker-reset:hover{background:#eaf3fb}
+.housekeeping-table [hidden]{display:none !important}
+@media(max-width:760px){
+  .hk-column-picker-panel{left:auto;right:0;width:min(230px,calc(100vw - 36px))}
+}
