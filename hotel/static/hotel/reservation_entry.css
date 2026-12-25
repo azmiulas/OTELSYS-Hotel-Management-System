@@ -4255,16 +4255,32 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   max-width: 96px !important;
 }
 .reservation-entry .entry-date-range .entry-date-time > div:last-child {
-  flex: 0 0 50px !important;
-  width: 50px !important;
-  min-width: 50px !important;
-  max-width: 50px !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: 5px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+.reservation-entry .entry-date-range .entry-time-caption {
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  color: inherit !important;
+  font: inherit !important;
+  white-space: nowrap !important;
 }
 .reservation-entry .entry-date-range .entry-date-time input[type="time"] {
   box-sizing: border-box !important;
   width: 50px !important;
   min-width: 50px !important;
   max-width: 50px !important;
+  cursor: default !important;
+}
+.reservation-entry .entry-date-range .entry-date-time input[type="time"][readonly] {
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
 }
 .reservation-entry .entry-date-range input[data-stay-days] {
   box-sizing: border-box !important;
@@ -4360,11 +4376,19 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     min-width: 0 !important;
     max-width: 150px !important;
   }
-  body.reservation-entry-view .entry-date-range .entry-date-time > div:last-child,
-  body.reservation-entry-view .entry-date-range .entry-date-time input[type="time"] {
-    flex: 0 1 92px !important;
-    width: 92px !important;
+  body.reservation-entry-view .entry-date-range .entry-date-time > div:last-child {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: 4px !important;
+    width: auto !important;
     min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  body.reservation-entry-view .entry-date-range .entry-date-time input[type="time"] {
+    flex: 0 0 92px !important;
+    width: 92px !important;
+    min-width: 92px !important;
     max-width: 92px !important;
   }
   body.reservation-entry-view .entry-date-range input[data-stay-days] {
