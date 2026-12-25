@@ -60,11 +60,11 @@ const cancelDialog = document.querySelector("[data-folio-cancel-dialog]");
 const cancelForm = cancelDialog?.querySelector("[data-folio-cancel-form]");
 const cancelMenuButton = movementMenu?.querySelector?.("[data-movement-cancel]");
 const transferMenuButton = movementMenu?.querySelector?.("[data-movement-transfer]");
-const postingEditButton = movementMenu?.querySelector("[data-movement-posting-edit]");
+const postingViewButton = movementMenu?.querySelector("[data-movement-posting-view]");
 const postingApprovalDialog = document.querySelector("[data-posting-approval-dialog]");
-if (postingEditButton && postingApprovalDialog) {
+if (postingViewButton && postingApprovalDialog) {
   const closePostingApproval = () => postingApprovalDialog.close();
-  postingEditButton.addEventListener("click", () => {
+  postingViewButton.addEventListener("click", () => {
     movementMenu.hidden = true;
     const checked = [...movementRows.querySelectorAll(".movement-select:checked")];
     if (checked.length !== 1 || !checked[0].value.startsWith("posting-")) return;
@@ -599,7 +599,7 @@ ledgerBody.addEventListener("contextmenu", (event) => {
   }
   const selectedValues = [...selectedMovements];
   cancelMenuButton.disabled = selectedValues.length !== 1 || !/^(payment|manual)-\d+$/.test(selectedValues[0] || "");
-  if (postingEditButton) postingEditButton.disabled = selectedValues.length !== 1 || !/^posting-\d+$/.test(selectedValues[0] || "");
+  if (postingViewButton) postingViewButton.disabled = selectedValues.length !== 1 || !/^posting-\d+$/.test(selectedValues[0] || "");
   const transferButton = movementMenu.querySelector("[data-movement-transfer]");
   if (transferButton) transferButton.disabled = selectedValues.length === 0;
   const previousFocus = document.activeElement;
