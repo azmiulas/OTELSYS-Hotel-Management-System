@@ -61,4 +61,154 @@
   });
 
   if (rows.length) selectRow(rows[0]);
+
+  // Excel-like column controls: resize, reorder, sort, and remember per-browser layout.
+  const table = document.querySelector(".guests-table");
+  const headerRow = table?.tHead?.rows?.[0];
+  if (table && headerRow) {
+    const storageKey = "otelsys:guest-table-layout:" + location.pathname;
+    const headers = () => [...headerRow.cells];
+    const rows = () => [...(table.tBodies[0]?.rows || [])].filter(row => row.matches("[data-guest-row]"));
+    const keyOf = th => th.dataset.columnKey || th.textContent.trim().replace(/[↑↓↕]/g, "").trim();
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch (_) {}
+
+    const saveLayout = () => {
+      const widths = {};
+      headers().forEach(th => {
+        const width = Math.round(th.getBoundingClientRect().width);
+        if (width > 0) widths[keyOf(th)] = width;
+      });
+      try { localStorage.setItem(storageKey, JSON.stringify({ order: headers().map(keyOf), widths })); } catch (_) {}
+    };
+
+    const moveColumn = (from, to) => {
+      if (from < 1 || to < 1 || from === to) return;
+      [headerRow, ...table.tBodies[0].rows].forEach(row => {
+        const cells = [...row.cells];
+        if (from >= cells.length || to >= cells.length) return;
+        const moved = cells.splice(from, 1)[0];
+        cells.splice(to, 0, moved);
+        cells.forEach(cell => row.appendChild(cell));
+      });
+    };
+
+    if (Array.isArray(saved.order)) {
+      saved.order.forEach((key, targetIndex) => {
+        const from = headers().findIndex(th => keyOf(th) === key);
+        if (from > 0 && targetIndex > 0 && from !== targetIndex) moveColumn(from, targetIndex);
+      });
+    }
+    if (saved.widths && typeof saved.widths === "object") {
+      headers().forEach((th, index) => {
+        const width = Number(saved.widths[keyOf(th)]);
+        if (!Number.isFinite(width) || width < 48) return;
+        [th, ...[...table.tBodies[0].rows].map(row => row.cells[index]).filter(Boolean)]
+          .forEach(cell => { cell.style.width = width + "px"; cell.style.minWidth = width + "px"; });
+      });
+    }
+
+    const resizeColumn = (th, width) => {
+      const index = headers().indexOf(th);
+      const safeWidth = Math.max(48, Math.min(600, Math.round(width)));
+      [th, ...[...table.tBodies[0].rows].map(row => row.cells[index]).filter(Boolean)]
+        .forEach(cell => { cell.style.width = safeWidth + "px"; cell.style.minWidth = safeWidth + "px"; });
+    };
+
+    let sortState = { key: "", direction: 1 };
+    const sortValue = (row, index) => {
+      const raw = (row.cells[index]?.innerText || row.cells[index]?.textContent || "").trim();
+      const date = raw.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+      if (date) return new Date(Number(date[3]), Number(date[2]) - 1, Number(date[1])).getTime();
+      const numeric = raw.replace(/[^\d,.-]/g, "").replace(",", ".");
+      if (numeric && /^-?\d+(?:\.\d+)?$/.test(numeric)) return Number(numeric);
+      return raw.toLocaleLowerCase("tr");
+    };
+
+    headers().forEach(th => {
+      th.classList.add("guest-column-header");
+      if (!th.classList.contains("select-col")) {
+        const indicator = document.createElement("span");
+        indicator.className = "guest-sort-indicator";
+        indicator.setAttribute("aria-hidden", "true");
+        th.appendChild(indicator);
+        th.addEventListener("click", event => {
+          if (event.target.closest(".guest-column-resizer") || th.dataset.justDragged === "1") {
+            th.dataset.justDragged = "0";
+            return;
+          }
+          const index = headers().indexOf(th);
+          const key = keyOf(th);
+          sortState = { key, direction: sortState.key === key ? -sortState.direction : 1 };
+          rows().sort((a, b) => {
+            const av = sortValue(a, index), bv = sortValue(b, index);
+            const result = typeof av === "number" && typeof bv === "number"
+              ? av - bv : String(av).localeCompare(String(bv), "tr", { numeric: true, sensitivity: "base" });
+            return result * sortState.direction;
+          }).forEach(row => table.tBodies[0].appendChild(row));
+          headers().forEach(item => {
+            const mark = item.querySelector(".guest-sort-indicator");
+            if (mark) mark.textContent = item === th ? (sortState.direction === 1 ? " ↑" : " ↓") : "";
+          });
+        });
+      }
+      const resizer = document.createElement("span");
+      resizer.className = "guest-column-resizer";
+      resizer.setAttribute("role", "separator");
+      resizer.setAttribute("aria-orientation", "vertical");
+      resizer.setAttribute("aria-label", "Sütun genişliğini ayarla");
+      resizer.tabIndex = 0;
+      th.appendChild(resizer);
+      resizer.addEventListener("keydown", event => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        resizeColumn(th, th.getBoundingClientRect().width + (event.key === "ArrowRight" ? 16 : -16));
+        saveLayout();
+      });
+    });
+
+    let resizeState = null;
+    table.addEventListener("pointerdown", event => {
+      const handle = event.target.closest(".guest-column-resizer");
+      if (!handle) return;
+      const th = handle.closest("th");
+      resizeState = { th, x: event.clientX, width: th.getBoundingClientRect().width };
+      event.preventDefault();
+      handle.setPointerCapture?.(event.pointerId);
+    });
+    table.addEventListener("pointermove", event => {
+      if (resizeState) resizeColumn(resizeState.th, resizeState.width + event.clientX - resizeState.x);
+    });
+    table.addEventListener("pointerup", () => { if (resizeState) { resizeState = null; saveLayout(); } });
+    table.addEventListener("pointercancel", () => { resizeState = null; });
+
+    let dragState = null;
+    headerRow.addEventListener("pointerdown", event => {
+      if (event.target.closest(".guest-column-resizer") || (event.pointerType === "mouse" && event.button !== 0)) return;
+      const th = event.target.closest("th");
+      if (!th || th.classList.contains("select-col")) return;
+      dragState = { th, x: event.clientX, y: event.clientY, active: false };
+    });
+    document.addEventListener("pointermove", event => {
+      if (!dragState) return;
+      if (!dragState.active && Math.hypot(event.clientX - dragState.x, event.clientY - dragState.y) > 9) {
+        dragState.active = true;
+        dragState.th.classList.add("is-column-dragging");
+      }
+      if (!dragState.active) return;
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest("thead th");
+      if (!target || target.closest("table") !== table) return;
+      moveColumn(headers().indexOf(dragState.th), headers().indexOf(target));
+    });
+    document.addEventListener("pointerup", () => {
+      if (!dragState) return;
+      if (dragState.active) {
+        dragState.th.dataset.justDragged = "1";
+        dragState.th.classList.remove("is-column-dragging");
+        saveLayout();
+      }
+      dragState = null;
+    });
+  }
+
 })();
