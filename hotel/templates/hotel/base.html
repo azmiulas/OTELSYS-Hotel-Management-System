@@ -28,6 +28,14 @@
   <header class="topbar">
     {% if not is_housekeeping_role %}<button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>{% endif %}
     <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}" aria-label="OtelSys"><img class="brand-mark" src="{% static 'hotel/otelsys-os-mark.svg' %}" alt="" aria-hidden="true"><span class="brand-name"><b>Otel</b><b>Sys</b></span></a>
+    {% if not is_housekeeping_role %}<form class="tenant-switch-form header-tenant-switch" method="post" action="{% url 'switch_hotel' %}">
+      {% csrf_token %}
+      <label for="header-tenant-switch-select">{% translate "Otel değiştir" %}</label>
+      <select id="header-tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}" onchange="this.form.requestSubmit()">
+        {% if "default" in tenant_choices %}<option value="default"{% if tenant_database == "default" %} selected{% endif %}>Cheya</option>{% endif %}
+        {% if "aston" in tenant_choices %}<option value="aston"{% if tenant_database == "aston" %} selected{% endif %}>Aston</option>{% endif %}
+      </select>
+    </form>{% endif %}
     {% if not is_housekeeping_role %}<nav>
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">{% translate "Odalar" %}</a>
       <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %}</a>
@@ -118,11 +126,10 @@
     <form class="tenant-switch-form" method="post" action="{% url 'switch_hotel' %}">
       {% csrf_token %}
       <label for="tenant-switch-select">{% translate "Otel değiştir" %}</label>
-      <select id="tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}">
+      <select id="tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}" onchange="this.form.requestSubmit()">
         {% if "default" in tenant_choices %}<option value="default"{% if tenant_database == "default" %} selected{% endif %}>Cheya</option>{% endif %}
         {% if "aston" in tenant_choices %}<option value="aston"{% if tenant_database == "aston" %} selected{% endif %}>Aston</option>{% endif %}
       </select>
-      <button type="submit">{% translate "Geçiş yap" %}</button>
     </form>
     {% endif %}
     <div class="drawer-account"><span>{{ request.user.get_username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış yap" %}</button></form></div>
