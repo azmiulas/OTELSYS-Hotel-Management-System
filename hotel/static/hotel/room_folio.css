@@ -3067,3 +3067,30 @@ body.folio-view .folio-details .folio-detail-grid .folio-field > .otelsys-date-i
     max-height:100dvh;
   }
 }
+
+
+/* Posting approval form: compact print-preview layout matching the legacy Onay Formu. */
+.posting-approval-dialog {
+  width:min(690px,calc(100vw - 28px)); max-width:none; max-height:calc(100dvh - 28px);
+  margin:auto; padding:0; border:1px solid #b8c7d8; border-radius:4px;
+  background:#fff; color:#172536; box-shadow:0 18px 55px rgba(20,35,55,.28);
+}
+.posting-approval-dialog::backdrop { background:rgba(25,39,57,.52); }
+.posting-approval-paper { min-height:470px; padding:24px 30px; box-sizing:border-box; font:13px Georgia,"Times New Roman",serif; }
+.posting-approval-header { display:grid; grid-template-columns:1fr 1fr 120px; align-items:start; gap:12px; padding-bottom:14px; border-bottom:1px dotted #777; }
+.posting-approval-header>strong { padding-top:10px; text-align:center; }
+.posting-approval-header>#posting-approval-title { padding-top:7px; text-align:center; font-size:18px; }
+.posting-approval-header>div { display:grid; grid-template-columns:1fr auto; gap:3px 8px; font-size:10px; }
+.posting-approval-fields { display:grid; grid-template-columns:82px 12px minmax(0,1fr); gap:8px 0; margin-top:16px; max-width:490px; }
+.posting-approval-fields>div { display:contents; }
+.posting-approval-fields b { font-weight:700; }
+.posting-approval-fields b::after { content:":"; float:right; padding-right:7px; }
+.posting-approval-fields span { grid-column:2 / 4; min-width:0; overflow-wrap:anywhere; }
+.posting-approval-paper footer { display:flex; justify-content:flex-end; margin-top:32px; padding-top:12px; border-top:1px solid #e1e7ee; }
+.posting-approval-paper footer button { min-width:90px; padding:8px 16px; border:1px solid #9bb2ca; border-radius:5px; background:linear-gradient(#fff,#e7eef7); color:#234565; font-weight:700; cursor:pointer; }
+@media(max-width:600px) {
+ .posting-approval-paper { min-height:0; padding:18px 16px; }
+ .posting-approval-header { grid-template-columns:1fr 1fr; }
+ .posting-approval-header>div { grid-column:1 / -1; grid-template-columns:auto 1fr auto 1fr auto 1fr; }
+ .posting-approval-fields { max-width:none; grid-template-columns:78px 10px minmax(0,1fr); }
+}
