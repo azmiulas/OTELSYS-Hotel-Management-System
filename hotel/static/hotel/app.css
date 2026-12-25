@@ -3050,3 +3050,16 @@ body.rooms-view .rooms-page .room-card-wrap {
   .topbar > nav { gap: 10px; font-size: 12px; }
   .topbar .account { gap: 8px; font-size: 12px; }
 }
+
+
+/* Desktop account order: business day, user/logout, then language beside Gemini.
+   Mobile header layout remains unchanged; mobile logout stays in the drawer. */
+@media (min-width: 761px) {
+  .topbar .account { display: contents; }
+  .topbar .business-day-label { margin-left: auto; }
+  .topbar .topbar-user-desktop { display: inline-flex; }
+  .topbar .topbar-logout { display: flex; }
+}
+@media (max-width: 760px) {
+  .topbar .topbar-logout { display: none !important; }
+}
