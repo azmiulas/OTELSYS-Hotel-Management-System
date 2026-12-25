@@ -107,6 +107,12 @@
   });
   buttons.forEach((button) => button.addEventListener("click", () => {
     const filter = button.dataset.filter;
+    if (filter === "guests" || filter === "children") {
+      const guestsUrl = new URL(panel.dataset.guestsUrl, window.location.href);
+      if (filter === "children") guestsUrl.searchParams.set("age", "child");
+      window.location.assign(guestsUrl.toString());
+      return;
+    }
     selected = filter === selected ? "all" : filter;
     applyFilter();
     if (window.matchMedia("(max-width: 760px)").matches) {
