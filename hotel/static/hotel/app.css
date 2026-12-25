@@ -3148,3 +3148,38 @@ body.rooms-view .rooms-page .room-card-wrap {
 .rooms-page .legend {
   margin-top: 10px;
 }
+
+
+/* Header order: OtelSys brand, hotel selector, then user management. */
+.topbar .header-user-management {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  margin-left: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--line, #d7dce5);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink, #182230);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.topbar .header-user-management:hover,
+.topbar .header-user-management[aria-current="page"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+@media (max-width: 760px) {
+  .topbar .header-user-management {
+    min-height: 32px;
+    height: 32px;
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+}
