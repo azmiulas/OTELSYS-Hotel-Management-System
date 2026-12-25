@@ -1129,3 +1129,24 @@ class BackupRecord(models.Model):
 
     def __str__(self):
         return f"{self.created_at:%Y-%m-%d %H:%M} · {self.get_status_display()}"
+
+
+class UserLayoutPreference(models.Model):
+    """Per-user layout settings stored in the currently selected hotel database."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="hotel_layout_preferences",
+    )
+    screen = models.CharField(max_length=80)
+    layout = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "screen"],
+                name="unique_user_hotel_screen_layout",
+            ),
+        ]
