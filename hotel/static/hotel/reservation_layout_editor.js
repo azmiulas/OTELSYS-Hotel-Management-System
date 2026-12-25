@@ -18,6 +18,8 @@
   let dragged = null;
   let resizeState = null;
   let columnHandle = null;
+  let activeItem = null;
+  const UNIT = 5;
 
   const csrfToken = () => {
     const match = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
@@ -45,6 +47,15 @@
         else key = "row:" + safeKey(item.textContent.trim().slice(0, 35));
       }
       item.dataset.layoutKey = safeKey(key);
+      item.draggable = false;
+    });
+
+    form.querySelectorAll(".reservation-column label[for], .reservation-column input:not([type=hidden]), .reservation-column select, .reservation-column textarea, .reservation-toolbar button, .reservation-report-actions button, .reservation-shortcuts button, .reservation-tabs > button, .reservation-room-entry input:not([type=hidden]), .reservation-room-entry select, .reservation-room-entry button").forEach((item) => {
+      if (item.dataset.layoutKey) return;
+      const identity = item.name || item.id || item.getAttribute("for") || item.dataset.reservationTab || item.textContent.trim();
+      if (!identity) return;
+      const prefix = item.tagName.toLowerCase() === "label" ? "label:" : item.tagName.toLowerCase() === "button" ? "button:" : "control:";
+      item.dataset.layoutKey = safeKey(prefix + identity);
       item.draggable = false;
     });
 
@@ -120,7 +131,7 @@
         if (width >= 36 && width <= 1200) table_widths["table-" + tableIndex + "-col-" + columnIndex] = width;
       });
     });
-    return {order, columns, table_widths};
+    const items = {};\n    layoutItems().forEach((item) => {\n      const tx = item.style.translate.split(/\\s+/);\n      const x = Math.max(1, Math.min(48, Math.round((parseFloat(tx[0]) || 0) / UNIT) + 1));\n      const y = Math.max(1, Math.min(200, Math.round((parseFloat(tx[1]) || 0) / UNIT) + 1));\n      const rect = item.getBoundingClientRect();\n      const w = Math.max(1, Math.min(48, Math.round(rect.width / UNIT)));\n      const h = Math.max(1, Math.min(100, Math.round(rect.height / UNIT)));\n      if (item.style.translate || item.style.width || item.style.height) items[item.dataset.layoutKey] = {x, y, w: Math.min(w, 49 - x), h};\n    });\n    return {order, columns, table_widths, items};
   }
 
   function addColumnHandle() {
@@ -158,7 +169,7 @@
     saveButton.hidden = !value;
     cancelButton.hidden = !value;
     resetButton.hidden = !value;
-    layoutItems().forEach((item) => { item.draggable = value; });
+    layoutItems().forEach((item) => { item.draggable = false; });\n    if (value) addItemHandles();
     if (value) {
       addColumnHandle();
       addTableHandles();
@@ -228,7 +239,7 @@
 
   form.addEventListener("pointerdown", (event) => {
     if (!editing) return;
-    const column = event.target.closest(".layout-column-resizer");
+    const itemHandle = event.target.closest("[data-resize]");\n    if (itemHandle) {\n      const item = itemHandle.closest("[data-layout-key]");\n      const rect = item.getBoundingClientRect();\n      activeItem = item;\n      resizeState = {kind: "item", direction: itemHandle.dataset.resize, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top, width: rect.width, height: rect.height, translate: item.style.translate};\n      itemHandle.setPointerCapture(event.pointerId); event.preventDefault(); event.stopPropagation(); return;\n    }\n    const moveItem = event.target.closest("[data-layout-key]");\n    if (moveItem && !event.target.closest("button, input, select, textarea, a, label, .layout-item-handles")) {\n      const rect = moveItem.getBoundingClientRect(); activeItem = moveItem;\n      resizeState = {kind: "move-item", pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseX: parseFloat(moveItem.style.translate.split(/\\s+/)[0]) || 0, baseY: parseFloat(moveItem.style.translate.split(/\\s+/)[1]) || 0};\n      moveItem.setPointerCapture?.(event.pointerId); event.preventDefault(); return;\n    }\n    const column = event.target.closest(".layout-column-resizer");
     if (column) {
       const workspace = form.querySelector(".reservation-columns");
       const bounds = workspace.getBoundingClientRect();
@@ -248,7 +259,7 @@
 
   form.addEventListener("pointermove", (event) => {
     if (!resizeState || event.pointerId !== resizeState.pointerId) return;
-    if (resizeState.kind === "workspace") {
+    if (resizeState.kind === "item") {\n      const s = resizeState, dx = event.clientX - s.startX, dy = event.clientY - s.startY, d = s.direction;\n      let w = s.width, h = s.height, x = s.left, y = s.top;\n      if (d.includes("e")) w = Math.max(24, s.width + dx); if (d.includes("s")) h = Math.max(18, s.height + dy);\n      if (d.includes("w")) { w = Math.max(24, s.width - dx); x = s.left + s.width - w; }\n      if (d.includes("n")) { h = Math.max(18, s.height - dy); y = s.top + s.height - h; }\n      const parent = activeItem.parentElement.getBoundingClientRect();\n      activeItem.style.translate = `${Math.round((x - parent.left) / UNIT) * UNIT}px ${Math.round((y - parent.top) / UNIT) * UNIT}px`;\n      activeItem.style.width = Math.round(w / UNIT) * UNIT + "px"; activeItem.style.height = Math.round(h / UNIT) * UNIT + "px";\n    } else if (resizeState.kind === "move-item") {\n      activeItem.style.translate = `${Math.round((resizeState.baseX + event.clientX - resizeState.startX) / UNIT) * UNIT}px ${Math.round((resizeState.baseY + event.clientY - resizeState.startY) / UNIT) * UNIT}px`;\n    } else if (resizeState.kind === "workspace") {
       const percent = Math.max(20, Math.min(80, ((event.clientX - resizeState.bounds.left) / resizeState.bounds.width) * 100));
       form.classList.add("layout-width-custom");
       form.style.setProperty("--layout-left", percent + "%");
@@ -261,9 +272,9 @@
   });
 
   form.addEventListener("pointerup", (event) => {
-    if (resizeState && event.pointerId === resizeState.pointerId) resizeState = null;
+    if (resizeState && event.pointerId === resizeState.pointerId) { resizeState = null; activeItem = null; }
   });
-  form.addEventListener("pointercancel", () => { resizeState = null; });
+  form.addEventListener("pointercancel", () => { resizeState = null; activeItem = null; });\n  form.addEventListener("click", (event) => { if (editing && event.target.closest("[data-layout-key]") && !event.target.closest("[data-layout-editor-controls]")) { event.preventDefault(); event.stopPropagation(); } }, true);\n  form.addEventListener("submit", (event) => { if (editing) event.preventDefault(); }, true);
 
   editButton.addEventListener("click", () => setEditing(true));
   cancelButton.addEventListener("click", () => {
