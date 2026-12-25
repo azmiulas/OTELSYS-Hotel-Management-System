@@ -12,6 +12,7 @@
     if (number && /^-?\d+(?:\.\d+)?$/.test(number)) return { numeric: true, value: Number(number) };
     return { numeric: false, value: normalize(text) };
   };
+
   tables.forEach(table => {
     if (table.dataset.columnControlsReady === "true") return;
     const head = table.tHead?.rows?.[0];
@@ -23,9 +24,45 @@
     const minWidth = 42;
 
     headers.forEach((header, initialIndex) => {
-      if (initialIndex === 0 || header.dataset.noColumnControls === "true") return;
+      const controlsDisabled = header.dataset.noColumnControls === "true";
+      const movableOnly = controlsDisabled && header.dataset.columnMovable === "true";
+      if (initialIndex === 0 || (controlsDisabled && !movableOnly)) return;
+
       header.classList.add("otelsys-column-header");
       header.draggable = true;
+      if (movableOnly) header.classList.add("otelsys-column-movable-only");
+
+      // Drag-and-drop is available to regular columns and to action-only
+      // columns explicitly marked as movable. The latter do not get resize
+      // grips or sort handlers, so their operation buttons remain untouched.
+      header.addEventListener("dragstart", event => {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", String([...head.cells].indexOf(header)));
+        header.classList.add("otelsys-column-dragging");
+      });
+      header.addEventListener("dragend", () => headers.forEach(cell => cell.classList.remove("otelsys-column-dragging","otelsys-column-target")));
+      header.addEventListener("dragover", event => {
+        event.preventDefault();
+        header.classList.add("otelsys-column-target");
+      });
+      header.addEventListener("dragleave", () => header.classList.remove("otelsys-column-target"));
+      header.addEventListener("drop", event => {
+        event.preventDefault();
+        header.classList.remove("otelsys-column-target");
+        const from = Number(event.dataTransfer.getData("text/plain"));
+        const to = [...head.cells].indexOf(header);
+        if (!Number.isInteger(from) || from <= 0 || to <= 0 || from === to) return;
+        allRows.forEach(row => {
+          const moving = row.cells[from];
+          const target = row.cells[to];
+          if (!moving || !target) return;
+          if (from < to) target.after(moving);
+          else target.before(moving);
+        });
+      });
+
+      if (movableOnly) return;
+
       const grip = document.createElement("span");
       grip.className = "otelsys-column-grip";
       grip.setAttribute("role", "separator");
@@ -55,33 +92,6 @@
         grip.addEventListener("pointermove", move);
         grip.addEventListener("pointerup", stop);
         grip.addEventListener("pointercancel", stop);
-      });
-
-      header.addEventListener("dragstart", event => {
-        if (event.target === grip) { event.preventDefault(); return; }
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", String([...head.cells].indexOf(header)));
-        header.classList.add("otelsys-column-dragging");
-      });
-      header.addEventListener("dragend", () => headers.forEach(cell => cell.classList.remove("otelsys-column-dragging","otelsys-column-target")));
-      header.addEventListener("dragover", event => {
-        event.preventDefault();
-        header.classList.add("otelsys-column-target");
-      });
-      header.addEventListener("dragleave", () => header.classList.remove("otelsys-column-target"));
-      header.addEventListener("drop", event => {
-        event.preventDefault();
-        header.classList.remove("otelsys-column-target");
-        const from = Number(event.dataTransfer.getData("text/plain"));
-        const to = [...head.cells].indexOf(header);
-        if (!Number.isInteger(from) || from <= 0 || to <= 0 || from === to) return;
-        allRows.forEach(row => {
-          const moving = row.cells[from];
-          const target = row.cells[to];
-          if (!moving || !target) return;
-          if (from < to) target.after(moving);
-          else target.before(moving);
-        });
       });
 
       header.classList.add("otelsys-column-sortable");
