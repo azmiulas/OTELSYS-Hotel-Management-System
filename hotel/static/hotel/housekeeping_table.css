@@ -276,5 +276,21 @@
 .hk-column-picker-reset:hover{background:#eaf3fb}
 .housekeeping-table [hidden]{display:none !important}
 @media(max-width:760px){
-  .hk-column-picker-panel{left:auto;right:0;width:min(230px,calc(100vw - 36px))}
+  /* Keep the chooser inside the phone viewport instead of anchoring it to
+     the horizontally scrollable housekeeping table/toolbar. */
+  .hk-column-picker-panel{
+    position:fixed;
+    top:50%;
+    left:12px;
+    right:12px;
+    width:auto;
+    max-width:360px;
+    max-height:min(72dvh,520px);
+    margin-inline:auto;
+    box-sizing:border-box;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    transform:translateY(-50%);
+  }
 }
