@@ -23,7 +23,7 @@
     const minWidth = 42;
 
     headers.forEach((header, initialIndex) => {
-      if (initialIndex === 0) return;
+      if (initialIndex === 0 || header.dataset.noColumnControls === "true") return;
       header.classList.add("otelsys-column-header");
       header.draggable = true;
       const grip = document.createElement("span");
