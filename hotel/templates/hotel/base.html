@@ -16,6 +16,7 @@
   <header class="topbar">
     <button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>
     <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}">OTELSYS <span>{% translate "ÖN BÜRO" %}</span></a>
+    {% if request.user.username == "dilor" %}<form class="dilor-mobile-logout" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış" %}</button></form>{% endif %}
     <nav>
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">{% translate "Odalar" %}</a>
       <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %}</a>

@@ -520,3 +520,11 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
     margin-bottom: -12px;
   }
 }
+
+/* Keep Dilor account exit reachable in the compact mobile header. */
+.dilor-mobile-logout { display: none; margin: 0; }
+.dilor-mobile-logout button { border: 1px solid #d5deeb; border-radius: 6px; padding: 5px 8px; background: #fff; color: #344054; font: 600 11px/1.2 inherit; white-space: nowrap; }
+@media (max-width: 760px) {
+  .rooms-view .topbar { gap: 8px; }
+  .rooms-view .dilor-mobile-logout { display: block; flex: 0 0 auto; margin-left: auto; }
+}
