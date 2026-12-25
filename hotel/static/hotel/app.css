@@ -3522,3 +3522,10 @@ body.rooms-view .rooms-page .room-card-wrap {
     margin: 0 !important;
   }
 }
+
+/* Dilor logout control: visible in mobile header, without affecting desktop. */
+.dilor-mobile-logout { display: none; margin: 0; }
+.dilor-mobile-logout button { min-height: 30px; padding: 4px 8px; border: 1px solid #d5deeb; border-radius: 6px; background: #fff; color: #344054; font: inherit; font-size: 11px; font-weight: 650; white-space: nowrap; }
+@media (max-width: 760px) {
+  .rooms-view .topbar .dilor-mobile-logout { display: block; flex: 0 0 auto; margin-left: auto; }
+}
