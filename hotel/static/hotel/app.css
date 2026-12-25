@@ -3185,59 +3185,36 @@ body.rooms-view .rooms-page .room-card-wrap {
 }
 
 
-/* Desktop room dashboard: fit the room area, filters and exchange bar in one viewport. */
-@media (min-width: 761px) and (min-height: 720px) {
-  .page.rooms-page {
-    min-height: calc(100vh - var(--rooms-header-height, 58px) - 64px);
-    box-sizing: border-box;
-  }
-  .rooms-page .rooms-sticky-controls {
-    flex: 0 0 auto;
-  }
-  .rooms-page .page-heading {
-    margin-bottom: 7px;
-  }
-  .rooms-page .room-plan {
-    flex: 1 1 auto;
-    min-height: 500px;
-    align-items: center;
-    overflow: visible;
-  }
-  .rooms-page .room-filters {
-    flex: 0 0 170px;
-    height: fit-content;
-    max-height: none;
-    overflow: visible;
-  }
-  .rooms-page .room-grid {
-    height: auto;
-    max-height: 260px;
-    grid-auto-rows: 80px;
-    align-content: center;
-    overflow: visible;
-  }
-  .rooms-page .room-card {
-    height: 80px;
-    min-height: 80px;
-  }
-  .rooms-page .room-exchange-rates {
-    flex: 0 0 auto;
-    margin-top: auto;
-    padding-top: 6px;
-    padding-bottom: 4px;
-  }
-}
+/* Removed fixed-height room layout that created excess blank space. */
 
 
-/* Desktop room dashboard: lower the room-status content without moving its action buttons. */
+
+/* Desktop: shift the room dashboard content down while letting the grid fill the remaining area. */
 @media (min-width: 761px) {
   .rooms-page .page-heading > div:first-child,
-  .rooms-page .legend,
-  .rooms-page .room-plan {
+  .rooms-page .legend {
     position: relative;
     top: 12px;
   }
   .rooms-page .room-plan {
+    position: relative;
+    top: 12px;
+    flex: 1 1 0;
+    min-height: 0;
     margin-bottom: -12px;
+    align-items: stretch;
+    overflow: hidden;
+  }
+  .rooms-page .room-grid {
+    height: 100%;
+    max-height: none;
+    grid-auto-rows: minmax(0, 1fr);
+    align-content: stretch;
+    overflow: hidden;
+  }
+  .rooms-page .room-filters {
+    height: 100%;
+    max-height: 100%;
+    overflow-y: auto;
   }
 }
