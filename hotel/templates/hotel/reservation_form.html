@@ -1,14 +1,14 @@
 {% extends "hotel/base.html" %}
 {% load static i18n l10n %}
 {% block title %}{% if reservation %}{% translate "Rezervasyon" %} {{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css?v=reservation-date-cell-widths-20261225' %}?v=reservation-date-cell-widths-20261225"><script src="{% static 'hotel/reservation_window_controls.js' %}?v=single-window-handler-20261216" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reservation_entry.css?v=reservation-date-cell-widths-20261225' %}?v=reservation-date-cell-widths-20261225"><link rel="stylesheet" href="{% static 'hotel/reservation_layout_editor.css' %}?v=layout-editor-20261225"><script src="{% static 'hotel/reservation_window_controls.js' %}?v=single-window-handler-20261216" defer></script>{% endblock %}
 {% block content %}
-<form method="post" class="reservation-entry" data-close-href="{% url 'rooms' %}" data-reservation-form data-rates-url="{% url 'tcmb_rates' %}"{% if is_new_reservation %} data-new-reservation="true"{% endif %}{% if reservation and reservation.status == "Iptal" or reservation and reservation.booking_status == "cancelled" or form.data.booking_status == "cancelled" %} data-booking-cancelled="true"{% endif %}{% if request.GET.tab == "customers" %} data-initial-tab="customers"{% elif request.GET.tab == "rooms" or request.GET.return_to == "night_audit" %} data-initial-tab="rooms"{% endif %}>
+<form method="post" class="reservation-entry" data-close-href="{% url 'rooms' %}" data-reservation-form data-layout-api="{% url 'reservation_layout_preference' %}" data-rates-url="{% url 'tcmb_rates' %}"{% if is_new_reservation %} data-new-reservation="true"{% endif %}{% if reservation and reservation.status == "Iptal" or reservation and reservation.booking_status == "cancelled" or form.data.booking_status == "cancelled" %} data-booking-cancelled="true"{% endif %}{% if request.GET.tab == "customers" %} data-initial-tab="customers"{% elif request.GET.tab == "rooms" or request.GET.return_to == "night_audit" %} data-initial-tab="rooms"{% endif %}>
   {% csrf_token %}
   <div class="reservation-title"><strong>{% translate "REZERVASYON EKRANI" %}</strong><span>{% if reservation %}{% translate "Rezervasyon #" %}{{ reservation.reservation_id }}{% else %}{% translate "Yeni rezervasyon" %}{% endif %}</span>
     
   </div>
-  <nav class="reservation-toolbar" aria-label="{% translate 'Rezervasyon işlemleri' %}">
+  <nav class="reservation-toolbar" aria-label="{% translate 'Rezervasyon işlemleri' %}"><span class="layout-editor-controls" data-layout-editor-controls><button type="button" data-layout-edit>↔ Düzeni Düzenle</button><button type="button" data-layout-save hidden>Kaydet</button><button type="button" data-layout-cancel hidden>Vazgeç</button><button type="button" data-layout-reset hidden>Varsayılan</button><span data-layout-status role="status" aria-live="polite"></span></span>
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "▤ Yeni" %}</button>
     {% if reservation and reservation.status != "Rezervasyon" and reservation.status != "Iptal" and not edit_mode %}<button type="button" disabled>{% translate "▣ Kaydet" %}</button>{% elif reservation and not edit_mode %}<button type="button" data-save-reservation-and-rooms data-save-action="{% url 'reservation_edit' reservation.pk %}{% if modal %}?modal=1&amp;return_to=folio{% elif request.GET.return_to == 'night_audit' %}?return_to=night_audit{% else %}?close_on_save=1&amp;return_to=folio{% endif %}">{% translate "▣ Kaydet" %}</button>{% elif reservation %}<button type="button" data-save-reservation-and-rooms data-save-action="{% url 'reservation_edit' reservation.pk %}{% if modal %}?modal=1&amp;return_to=folio{% elif request.GET.return_to == 'night_audit' %}?return_to=night_audit{% else %}?close_on_save=1&amp;return_to=folio{% endif %}">{% translate "▣ Kaydet" %}</button>{% else %}<button type="submit">{% translate "▣ Kaydet" %}</button>{% endif %}
     <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">⊗ {% translate "Sil" %}</button>
@@ -389,6 +389,7 @@
   })();
 </script>
 {% endif %}
+<script src="{% static 'hotel/reservation_layout_editor.js' %}?v=layout-editor-20261225" defer></script>
 <script src="{% static 'hotel/reservation_count_steppers.js' %}?v=room-guest-count-steppers-20261221" defer></script>
 <script src="{% static 'hotel/room_picker.js' %}?v=customer-room-sync-20261217" defer></script>
 <script src="{% static 'hotel/reservation_save.js' %}?v=reservation-save-close-and-noop-20261222" defer></script>
