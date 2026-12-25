@@ -534,3 +534,49 @@
   .header-language .language-dropdown-menu,
   .drawer-language .language-dropdown-menu { width: 210px; }
 }
+
+
+/* Mobile only: user management sits beside the language control in the drawer footer.
+   Desktop keeps the existing header button; prevent the mobile copy from overflowing. */
+@media (max-width: 760px) {
+  .topbar .header-user-management { display: none !important; }
+  .workspace-navigation .drawer-footer-controls {
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    column-gap: 10px !important;
+    row-gap: 8px !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .workspace-navigation .drawer-footer-controls .drawer-user-management {
+    display: inline-flex !important;
+    flex: 0 1 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    width: auto !important;
+    max-width: calc(100% - 150px) !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 7px 10px !important;
+    border: 1px solid #d5dce7 !important;
+    border-radius: 9px !important;
+    background: #fff !important;
+    color: #172033 !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  .workspace-navigation .drawer-footer-controls .drawer-user-management[aria-current="page"] {
+    border-color: #9a8af4 !important;
+    color: #e97800 !important;
+    background: #f2f5ff !important;
+  }
+}
+@media (min-width: 761px) {
+  .workspace-navigation .drawer-footer-controls .drawer-user-management { display: none !important; }
+}
