@@ -50,10 +50,12 @@
     })();
     let hiddenColumns = new Set();
     let savedOrder = defaultOrder;
+    let savedWidths = {};
 
     try {
       const saved = JSON.parse(storage?.getItem(storageKey) || "{}");
       if (Array.isArray(saved.hidden)) hiddenColumns = new Set(saved.hidden);
+      if (saved.widths && typeof saved.widths === "object") savedWidths = saved.widths;
       if (Array.isArray(saved.order)) {
         const valid = saved.order.filter(key => defaultOrder.includes(key));
         savedOrder = [...valid, ...defaultOrder.filter(key => !valid.includes(key))];
@@ -101,6 +103,11 @@
         storage?.setItem(storageKey, JSON.stringify({
           order: currentOrder(),
           hidden: [...hiddenColumns],
+          widths: Object.fromEntries(
+            [...headerRow.cells]
+              .filter(header => header.dataset.columnKey && header.dataset.columnWidth)
+              .map(header => [header.dataset.columnKey, Number(header.dataset.columnWidth)])
+          ),
         }));
       } catch (_) {
         // The table still works for the current visit when storage is blocked.
@@ -109,6 +116,64 @@
 
     applyOrder(savedOrder);
     applyHiddenColumns();
+
+    // Resizable housekeeping action columns (Temiz, Kirli and DND).
+    const resizableColumnKeys = new Set(["clean_action", "dirty_action", "dnd_action"]);
+    function setColumnWidth(key, width) {
+      const header = [...headerRow.cells].find(cell => cell.dataset.columnKey === key);
+      if (!header) return;
+      const safeWidth = Math.max(42, Math.min(220, Math.round(width)));
+      header.dataset.columnWidth = String(safeWidth);
+      const columnIndex = header.cellIndex;
+      [...table.rows].forEach(row => {
+        const cell = row.cells[columnIndex];
+        if (!cell) return;
+        cell.style.width = safeWidth + "px";
+        cell.style.minWidth = safeWidth + "px";
+        cell.style.maxWidth = safeWidth + "px";
+      });
+    }
+
+    resizableColumnKeys.forEach(key => {
+      const header = [...headerRow.cells].find(cell => cell.dataset.columnKey === key);
+      if (!header) return;
+      if (Number.isFinite(Number(savedWidths[key])) && Number(savedWidths[key]) >= 42) {
+        setColumnWidth(key, savedWidths[key]);
+      }
+      const handle = document.createElement("span");
+      handle.className = "hk-column-resize-handle";
+      handle.setAttribute("role", "separator");
+      handle.setAttribute("aria-orientation", "vertical");
+      handle.setAttribute("aria-label", "Sütun genişliğini ayarla");
+      handle.tabIndex = 0;
+      handle.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const startX = event.clientX;
+        const startWidth = header.getBoundingClientRect().width;
+        handle.setPointerCapture?.(event.pointerId);
+        const move = moveEvent => {
+          setColumnWidth(key, startWidth + moveEvent.clientX - startX);
+        };
+        const finish = finishEvent => {
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", finish);
+          handle.removeEventListener("pointercancel", finish);
+          savePreferences();
+        };
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", finish);
+        handle.addEventListener("pointercancel", finish);
+      });
+      handle.addEventListener("keydown", event => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const current = header.getBoundingClientRect().width;
+        setColumnWidth(key, current + (event.key === "ArrowRight" ? 8 : -8));
+        savePreferences();
+      });
+      header.appendChild(handle);
+    });
 
     const picker = document.createElement("details");
     picker.className = "hk-column-picker";
@@ -167,6 +232,21 @@
     reset.addEventListener("click", () => {
       hiddenColumns.clear();
       applyOrder(defaultOrder);
+      resizableColumnKeys.forEach(key => {
+        const header = [...headerRow.cells].find(cell => cell.dataset.columnKey === key);
+        if (header) {
+          delete header.dataset.columnWidth;
+          const index = header.cellIndex;
+          [...table.rows].forEach(row => {
+            const cell = row.cells[index];
+            if (cell) {
+              cell.style.removeProperty("width");
+              cell.style.removeProperty("min-width");
+              cell.style.removeProperty("max-width");
+            }
+          });
+        }
+      });
       applyHiddenColumns();
       optionInputs.forEach(input => { input.checked = true; });
       savePreferences();
