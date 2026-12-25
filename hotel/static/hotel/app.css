@@ -3063,3 +3063,31 @@ body.rooms-view .rooms-page .room-card-wrap {
 @media (max-width: 760px) {
   .topbar .topbar-logout { display: none !important; }
 }
+
+
+/* Keep hotel switching and user management together in the workspace navigation. */
+.drawer-tenant-user-row {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 18px;
+  margin-left: auto;
+}
+.drawer-tenant-user-row .tenant-switch-form {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.drawer-tenant-user-row .user-management-nav {
+  flex: 0 0 auto;
+}
+@media (max-width: 760px) {
+  .drawer-tenant-user-row {
+    width: 100%;
+    margin-left: 0;
+    gap: 14px;
+  }
+}
