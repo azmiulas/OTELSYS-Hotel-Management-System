@@ -56,7 +56,7 @@
   </header>
   <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
   {% endif %}
-  {% if request.user.username == "dilor" and request.resolver_match.url_name == "rooms" %}
+  {% if request.user.username == "dilor" %}
   <nav class="dilor-room-actions" aria-label="{% translate 'Oda işlemleri' %}">
     <a href="{% url 'rooms' %}" aria-current="page">{% translate "Oda Planı" %}</a>
     <a href="{% url 'housekeeping' %}">{% translate "Oda Bakım" %}</a>
