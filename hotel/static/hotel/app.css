@@ -3031,3 +3031,22 @@ body.rooms-view .rooms-page .room-card-wrap {
     min-height: 110px !important;
   }
 }
+
+/* Keep the desktop header on its original single-row height. */
+@media (min-width: 761px) {
+  .topbar > nav { gap: 18px; min-width: 0; }
+  .topbar .header-tenant-switch { height: 34px; }
+  .topbar .header-tenant-switch select,
+  .topbar .header-tenant-switch button { height: 34px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .topbar { gap: 8px; padding-right: 12px; padding-left: 12px; }
+  .topbar .brand .brand-mark { width: 46px; }
+  .topbar .brand .brand-name { font-size: 19px; }
+  .topbar .header-tenant-switch label { display: none; }
+  .topbar .header-tenant-switch select { width: 104px; min-width: 84px; }
+  .topbar .header-tenant-switch button { padding-right: 8px; padding-left: 8px; }
+  .topbar .topbar-user-desktop { padding-right: 8px; padding-left: 8px; font-size: 12px; }
+  .topbar > nav { gap: 10px; font-size: 12px; }
+  .topbar .account { gap: 8px; font-size: 12px; }
+}
