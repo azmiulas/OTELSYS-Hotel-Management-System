@@ -60,6 +60,37 @@ const cancelDialog = document.querySelector("[data-folio-cancel-dialog]");
 const cancelForm = cancelDialog?.querySelector("[data-folio-cancel-form]");
 const cancelMenuButton = movementMenu?.querySelector?.("[data-movement-cancel]");
 const transferMenuButton = movementMenu?.querySelector?.("[data-movement-transfer]");
+const postingEditButton = movementMenu?.querySelector("[data-movement-posting-edit]");
+const postingApprovalDialog = document.querySelector("[data-posting-approval-dialog]");
+if (postingEditButton && postingApprovalDialog) {
+  const closePostingApproval = () => postingApprovalDialog.close();
+  postingEditButton.addEventListener("click", () => {
+    movementMenu.hidden = true;
+    const checked = [...movementRows.querySelectorAll(".movement-select:checked")];
+    if (checked.length !== 1 || !checked[0].value.startsWith("posting-")) return;
+    const row = checked[0].closest("tr[data-posting-row]");
+    if (!row) return;
+    const fields = {
+      date: "date", time: "time", room: "room", folio: "folio",
+      document: "id", "hotel-date": "hotelDate", amount: "amount",
+      currency: "currency", account: "account", description: "description",
+    };
+    Object.entries(fields).forEach(([field, key]) => {
+      const target = postingApprovalDialog.querySelector(`[data-approval-${field}]`);
+      if (target) target.textContent = row.dataset[`posting${key[0].toUpperCase()}${key.slice(1)}`] || "—";
+    });
+    const amount = postingApprovalDialog.querySelector("[data-approval-amount]");
+    if (amount) amount.textContent = `${row.dataset.postingAmount || "—"} ${row.dataset.postingCurrency || ""}`.trim();
+    const documentNo = postingApprovalDialog.querySelector("[data-approval-document]");
+    if (documentNo) documentNo.textContent = row.dataset.postingId || "—";
+    postingApprovalDialog.showModal();
+  });
+  postingApprovalDialog.querySelector("[data-approval-close]")?.addEventListener("click", closePostingApproval);
+  postingApprovalDialog.addEventListener("click", event => {
+    if (event.target === postingApprovalDialog) closePostingApproval();
+  });
+}
+
 const transferDialog = document.querySelector("[data-folio-transfer-dialog]");
 const transferFrame = transferDialog?.querySelector("[data-folio-transfer-frame]");
 transferMenuButton?.addEventListener("click", () => {
