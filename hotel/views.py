@@ -1686,6 +1686,25 @@ def rooms_dashboard(request):
             )
         )
     )
+    # Keep the room-panel child counter identical to the active-guests dashboard query.
+    # This counts the same checked-in guest records that the age=child link displays.
+    counts["children"] = Guest.objects.filter(
+        Q(room_plan__status=Reservation.Status.CHECKED_IN)
+        | Q(
+            room_plan__isnull=True,
+            reservation__status=Reservation.Status.CHECKED_IN,
+        )
+        | Q(
+            room_plan__status__isnull=True,
+            reservation__status=Reservation.Status.CHECKED_IN,
+        )
+    ).filter(
+        Q(room__isnull=False)
+        | Q(room_plan__room__isnull=False)
+        | Q(reservation__room__isnull=False)
+    ).filter(
+        birth_date__gt=child_age_cutoff,
+    ).distinct().count()
     return render(request, "hotel/rooms.html", {
         "room_cards": room_cards,
         "business_day": business_day,
