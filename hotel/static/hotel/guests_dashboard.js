@@ -200,6 +200,7 @@
       if (!target || target.closest("table") !== table) return;
       moveColumn(headers().indexOf(dragState.th), headers().indexOf(target));
     });
+    document.addEventListener("pointercancel", () => { dragState?.th.classList.remove("is-column-dragging"); dragState = null; });
     document.addEventListener("pointerup", () => {
       if (!dragState) return;
       if (dragState.active) {
