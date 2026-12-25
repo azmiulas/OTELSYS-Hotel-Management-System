@@ -618,3 +618,103 @@
     padding:4px 0 !important;
   }
 }
+
+
+/* Mobile: fit the currently visible housekeeping columns in one viewport.
+   Checkbox | Room | Status | Clean | Dirty | DND. Hidden columns remain
+   available from the column chooser and retain their desktop sizing. */
+@media (max-width:760px){
+  .housekeeping-table-wrap{
+    width:100%;
+    max-width:100%;
+    overflow-x:hidden;
+  }
+  .housekeeping-table{
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    table-layout:fixed !important;
+  }
+  .housekeeping-table th,
+  .housekeeping-table td{
+    box-sizing:border-box !important;
+    min-width:0 !important;
+    max-width:none !important;
+    padding:6px 4px !important;
+    overflow:hidden;
+    text-overflow:clip;
+    white-space:nowrap !important;
+  }
+  /* Fixed checkbox column */
+  .housekeeping-table th[data-column-key="select"],
+  .housekeeping-table td:first-child,
+  .housekeeping-table .housekeeping-filter-row th:first-child{
+    width:34px !important;
+    min-width:34px !important;
+    max-width:34px !important;
+    padding:3px 0 !important;
+    text-align:center !important;
+  }
+  /* Room and status columns: compact but readable (e.g. 100A / Temiz). */
+  .housekeeping-table th[data-column-key="room"],
+  .housekeeping-table td:nth-child(3){
+    width:62px !important;
+    min-width:62px !important;
+    max-width:62px !important;
+    padding-left:3px !important;
+    padding-right:3px !important;
+    text-align:center;
+  }
+  .housekeeping-table th[data-column-key="status"],
+  .housekeeping-table td:nth-child(4){
+    width:78px !important;
+    min-width:78px !important;
+    max-width:78px !important;
+    padding-left:2px !important;
+    padding-right:2px !important;
+    text-align:center;
+  }
+  /* Action columns are sized to their labels and compact square controls. */
+  .housekeeping-table th[data-column-key="clean_action"],
+  .housekeeping-table td:nth-child(10),
+  .housekeeping-table th[data-column-key="dirty_action"],
+  .housekeeping-table td:nth-child(11),
+  .housekeeping-table th[data-column-key="dnd_action"],
+  .housekeeping-table td:nth-child(12){
+    width:52px !important;
+    min-width:52px !important;
+    max-width:52px !important;
+    padding-left:2px !important;
+    padding-right:2px !important;
+    text-align:center;
+  }
+  .housekeeping-table tbody .row-status-button{
+    box-sizing:border-box;
+    width:34px !important;
+    min-width:34px !important;
+    max-width:34px !important;
+    height:34px !important;
+    min-height:34px !important;
+    padding:0 !important;
+    margin:0 auto !important;
+  }
+  .housekeeping-table .housekeeping-status{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    max-width:100%;
+    min-width:0;
+    padding:5px 7px;
+    overflow:hidden;
+    text-overflow:clip;
+    white-space:nowrap;
+    font-size:11px;
+  }
+  .housekeeping-table .housekeeping-filter-row th:not(:first-child) .hk-column-filter{
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    padding:4px 5px;
+    font-size:11px;
+  }
+}

@@ -128,9 +128,9 @@
       [...table.rows].forEach(row => {
         const cell = row.cells[columnIndex];
         if (!cell) return;
-        cell.style.width = safeWidth + "px";
-        cell.style.minWidth = safeWidth + "px";
-        cell.style.maxWidth = safeWidth + "px";
+        cell.style.setProperty("width", safeWidth + "px", "important");
+        cell.style.setProperty("min-width", safeWidth + "px", "important");
+        cell.style.setProperty("max-width", safeWidth + "px", "important");
       });
     }
 
