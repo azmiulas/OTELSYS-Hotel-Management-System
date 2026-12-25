@@ -400,3 +400,22 @@
   .header-language .language-select-wrap { gap: 6px; }
   .header-language .language-flag { font-size: 15px; }
 }
+
+/* Render flags as inline vector artwork so Windows never substitutes country letters. */
+.header-language .language-flag {
+  display: inline-flex;
+  flex: 0 0 19px;
+  width: 19px;
+  height: 13px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 2px;
+  line-height: 0;
+  box-shadow: 0 0 0 1px rgba(35, 45, 70, .14);
+}
+.header-language .language-flag svg {
+  display: block;
+  width: 19px;
+  height: 13px;
+}
