@@ -24,3 +24,16 @@
     </div>
   </details>
 </form>
+
+<script>
+  (function () {
+    if (window.__otelLanguageOutsideClickBound) return;
+    window.__otelLanguageOutsideClickBound = true;
+    document.addEventListener("click", function (event) {
+      if (event.target.closest(".language-dropdown")) return;
+      document.querySelectorAll(".language-dropdown[open]").forEach(function (menu) {
+        menu.removeAttribute("open");
+      });
+    });
+  })();
+</script>
