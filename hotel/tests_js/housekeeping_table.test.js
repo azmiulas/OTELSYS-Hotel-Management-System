@@ -5,10 +5,19 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 function makeRow(values) {
+  const classes = new Set();
   return {
     cells: values.map(value => ({textContent: value})),
     dataset: {},
     hidden: false,
+    classList: {
+      toggle(name, force) {
+        if (force) classes.add(name);
+        else classes.delete(name);
+      },
+      contains(name) { return classes.has(name); },
+      remove(name) { classes.delete(name); },
+    },
   };
 }
 
@@ -25,7 +34,10 @@ function setup() {
     makeRow(["", "SUIT", "102", "Kirli"]),
     makeRow(["", "STD", "103", "Temiz"]),
   ];
-  const body = {rows};
+  const body = {
+    rows,
+    addEventListener(name, fn) { handlers["body:" + name] = fn; },
+  };
   const toolbar = {appendChild(element) { this.count = element; }};
   const form = {querySelector: selector => selector === ".housekeeping-toolbar" ? toolbar : null};
   const table = {
@@ -77,4 +89,16 @@ test("live housekeeping updates reapply active filters", () => {
   handlers["document:housekeeping:updated"]();
   assert.deepEqual(rows.map(row => row.hidden), [false, true, false]);
   assert.equal(toolbar.count.textContent, "2 / 3 oda");
+});
+
+test("clicking a room row highlights it and moves the row arrow marker", () => {
+  const {rows, handlers} = setup();
+  handlers["body:click"]({target: {closest: () => rows[1]}});
+  assert.equal(rows[0].classList.contains("is-selected"), false);
+  assert.equal(rows[1].classList.contains("is-selected"), true);
+  assert.equal(rows[2].classList.contains("is-selected"), false);
+
+  handlers["body:click"]({target: {closest: () => rows[2]}});
+  assert.equal(rows[1].classList.contains("is-selected"), false);
+  assert.equal(rows[2].classList.contains("is-selected"), true);
 });
