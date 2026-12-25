@@ -184,7 +184,7 @@
         handle.dataset.resize = direction;
         overlay.appendChild(handle);
       });
-      document.body.appendChild(overlay);
+      form.appendChild(overlay);
     });
   }
 
