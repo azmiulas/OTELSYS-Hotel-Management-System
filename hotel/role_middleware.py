@@ -53,14 +53,6 @@ class RoleAccessMiddleware:
                     for prefix in ROLE_PATHS[role]
                     if prefix != "/"
                 )
-                if (
-                    assigned_roles.intersection({"housekeeping", "housekeeping_manager"})
-                    and path == "/rooms/"
-                    and request.method == "GET"
-                ):
-                    # The shared room plan is a read-only navigation destination
-                    # for housekeeping staff. Other room operations stay blocked.
-                    allowed = True
                 if assigned_roles.intersection({"housekeeping", "housekeeping_manager"}) and path.startswith("/rooms/") and path.endswith("/housekeeping/"):
                     allowed = True
                 if not allowed:
