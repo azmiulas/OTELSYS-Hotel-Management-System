@@ -105,3 +105,17 @@
   }
   .reservation-entry.layout-editing .layout-column-resizer { display: none; }
 }
+
+/* Individual reservation canvas elements: eight-way touch/mouse resize. */
+.reservation-entry.layout-editing [data-layout-key] { position: relative; touch-action: none; }
+.reservation-entry.layout-editing [data-layout-key] .layout-item-handles { position:absolute; inset:0; z-index:30; pointer-events:none; }
+.reservation-entry.layout-editing [data-layout-key] .layout-item-handles i { position:absolute; display:block; width:9px; height:9px; border:1px solid #fff; border-radius:2px; background:#1769c2; box-shadow:0 0 0 1px #1769c2; pointer-events:auto; touch-action:none; }
+.layout-resize-n { top:-5px; left:calc(50% - 4px); cursor:n-resize; }
+.layout-resize-ne { top:-5px; right:-5px; cursor:ne-resize; }
+.layout-resize-e { top:calc(50% - 4px); right:-5px; cursor:e-resize; }
+.layout-resize-se { bottom:-5px; right:-5px; cursor:se-resize; }
+.layout-resize-s { bottom:-5px; left:calc(50% - 4px); cursor:s-resize; }
+.layout-resize-sw { bottom:-5px; left:-5px; cursor:sw-resize; }
+.layout-resize-w { top:calc(50% - 4px); left:-5px; cursor:w-resize; }
+.layout-resize-nw { top:-5px; left:-5px; cursor:nw-resize; }
+.reservation-entry.layout-editing [data-layout-key] { cursor:move; }
