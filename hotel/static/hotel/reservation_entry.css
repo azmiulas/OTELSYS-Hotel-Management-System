@@ -4270,14 +4270,15 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   font: inherit !important;
   white-space: nowrap !important;
 }
-.reservation-entry .entry-date-range .entry-date-time input[type="time"] {
+.reservation-entry .entry-date-range .entry-date-time input[type="text"] {
   box-sizing: border-box !important;
-  width: 50px !important;
-  min-width: 50px !important;
-  max-width: 50px !important;
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 64px !important;
+  text-align: center !important;
   cursor: default !important;
 }
-.reservation-entry .entry-date-range .entry-date-time input[type="time"][readonly] {
+.reservation-entry .entry-date-range .entry-date-time input[type="text"][readonly] {
   pointer-events: none !important;
   user-select: none !important;
   -webkit-user-select: none !important;
@@ -4385,11 +4386,11 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     min-width: 0 !important;
     max-width: 100% !important;
   }
-  body.reservation-entry-view .entry-date-range .entry-date-time input[type="time"] {
-    flex: 0 0 92px !important;
-    width: 92px !important;
-    min-width: 92px !important;
-    max-width: 92px !important;
+  body.reservation-entry-view .entry-date-range .entry-date-time input[type="text"] {
+    flex: 0 0 64px !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
   }
   body.reservation-entry-view .entry-date-range input[data-stay-days] {
     width: 64px !important;
@@ -4518,7 +4519,7 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   padding: 0 !important;
 }
 .reservation-entry .entry-date-range .entry-date-time > div:first-child input[type="date"],
-.reservation-entry .entry-date-range .entry-date-time > div:last-child input[type="time"] {
+.reservation-entry .entry-date-range .entry-date-time > div:last-child input[type="text"] {
   display: block !important;
   align-self: center !important;
   margin: 0 !important;
@@ -4548,7 +4549,7 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     align-self: stretch !important;
   }
   body.reservation-entry-view .entry-date-range .entry-date-time > div:first-child input[type="date"],
-  body.reservation-entry-view .entry-date-range .entry-date-time > div:last-child input[type="time"] {
+  body.reservation-entry-view .entry-date-range .entry-date-time > div:last-child input[type="text"] {
     align-self: center !important;
     margin: 0 !important;
   }
