@@ -5814,6 +5814,10 @@ class ReservationWorkflowTests(TestCase):
 
     def test_housekeeping_can_set_clean_dirty_and_dnd_for_selected_rooms(self):
         second_room = Room.objects.get(number="100B")
+        self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        self.create_reservation(
+            reservation_id="1001", room=second_room, status=Reservation.Status.CHECKED_IN,
+        )
         for action, expected in (
             ("clean", Room.HousekeepingStatus.CLEAN),
             ("dnd", Room.HousekeepingStatus.DND),
@@ -5833,7 +5837,12 @@ class ReservationWorkflowTests(TestCase):
         reserved_room = Room.objects.get(number="100B")
         free_room = Room.objects.get(number="100C")
         occupied = self.create_reservation(status=Reservation.Status.CHECKED_IN)
-        reserved = self.create_reservation(reservation_id="1001", room=reserved_room)
+        reserved = self.create_reservation(
+            reservation_id="1001",
+            room=reserved_room,
+            check_in=self.business_date,
+            check_out=self.business_date + timedelta(days=1),
+        )
         self.client.post(
             reverse("housekeeping"),
             {"action": "dnd", "room": [self.room.pk, reserved_room.pk, free_room.pk]},
@@ -5842,7 +5851,8 @@ class ReservationWorkflowTests(TestCase):
         response = self.client.get(reverse("rooms"))
         self.assertContains(response, f'class="room-card occupied dnd"\n       href="{reverse("room_folio", args=[occupied.pk])}"')
         self.assertContains(response, f'class="room-card reserved dnd"\n       href="{reverse("room_folio", args=[reserved.pk])}"')
-        self.assertContains(response, f'class="room-card free dnd"\n       href="{reverse("reservation_create")}?room={free_room.pk}"')
+        self.assertContains(response, f'class="room-card free"\n       href="{reverse("reservation_create")}?room={free_room.pk}"')
+        self.assertNotContains(response, f'class="room-card free dnd"\n       href="{reverse("reservation_create")}?room={free_room.pk}"')
         self.assertContains(response, "Ada Yilmaz")
         self.assertContains(response, "Misafir ekle")
         self.assertContains(response, "Walk-in (rezervasyon oluştur)")
