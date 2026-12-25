@@ -8844,7 +8844,8 @@ class HousekeepingDndAvailabilityTests(TestCase):
         self.client.force_login(self.user)
         self.business_date = current_business_day().date
         self.occupied_room = Room.objects.get(number="100A")
-        self.empty_room = Room.objects.get(number="100B")
+        self.empty_room = Room.objects.exclude(pk=self.occupied_room.pk).order_by("pk").first()
+        self.assertIsNotNone(self.empty_room, "DND testi için ikinci bir oda gerekli.")
         self.empty_room.housekeeping_status = Room.HousekeepingStatus.CLEAN
         self.empty_room.save(update_fields=["housekeeping_status"])
 
