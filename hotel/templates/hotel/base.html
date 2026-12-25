@@ -28,6 +28,18 @@
   <header class="topbar">
     {% if not is_housekeeping_role %}<button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>{% endif %}
     <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}" aria-label="OtelSys"><img class="brand-mark" src="{% static 'hotel/otelsys-os-mark.svg' %}" alt="" aria-hidden="true"><span class="brand-name"><b>Otel</b><b>Sys</b></span></a>
+    {% if request.user.is_superuser and tenant_choices|length > 1 %}
+    <form class="tenant-switch-form header-tenant-switch" method="post" action="{% url 'switch_hotel' %}">
+      {% csrf_token %}
+      <label for="header-tenant-switch-select">{% translate "Otel" %}</label>
+      <select id="header-tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}">
+        {% if "default" in tenant_choices %}<option value="default"{% if tenant_database == "default" %} selected{% endif %}>Cheya</option>{% endif %}
+        {% if "aston" in tenant_choices %}<option value="aston"{% if tenant_database == "aston" %} selected{% endif %}>Aston</option>{% endif %}
+      </select>
+      <button type="submit">{% translate "Geçiş yap" %}</button>
+    </form>
+    {% endif %}
+    <span class="topbar-user topbar-user-desktop">{{ request.user.get_username }}</span>
     {% if not is_housekeeping_role %}<nav>
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">{% translate "Odalar" %}</a>
       <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %}</a>
@@ -36,7 +48,7 @@
     <div class="account">
       <span class="business-day-label">{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }} · {% translate "Saat" %}: {{ local_datetime|date:"H:i" }}</span>
       {% include "hotel/language_switch.html" with switch_class="header-language" %}
-      <span class="account-username">{{ request.user.get_username }}</span>
+      <span class="account-username topbar-user-mobile">{{ request.user.get_username }}</span>
     </div>
     {% if is_housekeeping_role %}<form class="topbar-logout" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit"><span aria-hidden="true">↪</span> {% translate "Çıkış" %}</button></form>{% endif %}
     <button class="gemini-launch" type="button" data-gemini-open aria-label="Gemini asistanını aç"><span class="gemini-spark" aria-hidden="true">✦</span> Gemini <span class="gemini-dot" aria-hidden="true"></span></button>
