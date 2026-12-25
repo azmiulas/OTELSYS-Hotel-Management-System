@@ -131,7 +131,17 @@
         if (width >= 36 && width <= 1200) table_widths["table-" + tableIndex + "-col-" + columnIndex] = width;
       });
     });
-    const items = {};\n    layoutItems().forEach((item) => {\n      const tx = item.style.translate.split(/\\s+/);\n      const x = Math.max(1, Math.min(48, Math.round((parseFloat(tx[0]) || 0) / UNIT) + 1));\n      const y = Math.max(1, Math.min(200, Math.round((parseFloat(tx[1]) || 0) / UNIT) + 1));\n      const rect = item.getBoundingClientRect();\n      const w = Math.max(1, Math.min(48, Math.round(rect.width / UNIT)));\n      const h = Math.max(1, Math.min(100, Math.round(rect.height / UNIT)));\n      if (item.style.translate || item.style.width || item.style.height) items[item.dataset.layoutKey] = {x, y, w: Math.min(w, 49 - x), h};\n    });\n    return {order, columns, table_widths, items};
+    const items = {};
+    layoutItems().forEach((item) => {
+      const tx = item.style.translate.split(/\\s+/);
+      const x = Math.max(1, Math.min(48, Math.round((parseFloat(tx[0]) || 0) / UNIT) + 1));
+      const y = Math.max(1, Math.min(200, Math.round((parseFloat(tx[1]) || 0) / UNIT) + 1));
+      const rect = item.getBoundingClientRect();
+      const w = Math.max(1, Math.min(48, Math.round(rect.width / UNIT)));
+      const h = Math.max(1, Math.min(100, Math.round(rect.height / UNIT)));
+      if (item.style.translate || item.style.width || item.style.height) items[item.dataset.layoutKey] = {x, y, w: Math.min(w, 49 - x), h};
+    });
+    return {order, columns, table_widths, items};
   }
 
   function addColumnHandle() {
@@ -157,8 +167,30 @@
     });
   }
 
+  function addItemHandles() {
+    layoutItems().forEach((item) => {
+      if (item.querySelector(":scope > .layout-item-handles")) return;
+      const overlay = document.createElement("div");
+      overlay.className = "layout-item-handles";
+      overlay.dataset.layoutOwner = item.dataset.layoutKey;
+      const rect = item.getBoundingClientRect();
+      overlay.style.left = rect.left + "px";
+      overlay.style.top = rect.top + "px";
+      overlay.style.width = rect.width + "px";
+      overlay.style.height = rect.height + "px";
+      ["n","ne","e","se","s","sw","w","nw"].forEach((direction) => {
+        const handle = document.createElement("i");
+        handle.className = "layout-resize-" + direction;
+        handle.dataset.resize = direction;
+        overlay.appendChild(handle);
+      });
+      form.appendChild(overlay);
+    });
+  }
+
   function removeHandles() {
     form.querySelectorAll(".layout-column-resizer, .layout-th-resizer").forEach((node) => node.remove());
+    document.querySelectorAll(".layout-item-handles").forEach((node) => node.remove());
     columnHandle = null;
   }
 
@@ -169,7 +201,8 @@
     saveButton.hidden = !value;
     cancelButton.hidden = !value;
     resetButton.hidden = !value;
-    layoutItems().forEach((item) => { item.draggable = false; });\n    if (value) addItemHandles();
+    layoutItems().forEach((item) => { item.draggable = false; });
+    if (value) addItemHandles();
     if (value) {
       addColumnHandle();
       addTableHandles();
@@ -239,7 +272,21 @@
 
   form.addEventListener("pointerdown", (event) => {
     if (!editing) return;
-    const itemHandle = event.target.closest("[data-resize]");\n    if (itemHandle) {\n      const item = form.querySelector(`[data-layout-key="${CSS.escape(itemHandle.parentElement.dataset.layoutOwner)}"]`);\n      const rect = item.getBoundingClientRect();\n      activeItem = item;\n      resizeState = {kind: "item", direction: itemHandle.dataset.resize, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top, width: rect.width, height: rect.height, translate: item.style.translate};\n      itemHandle.setPointerCapture(event.pointerId); event.preventDefault(); event.stopPropagation(); return;\n    }\n    const moveItem = event.target.closest("[data-layout-key]");\n    if (moveItem && !event.target.closest("button, input, select, textarea, a, label, .layout-item-handles")) {\n      const rect = moveItem.getBoundingClientRect(); activeItem = moveItem;\n      resizeState = {kind: "move-item", pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseX: parseFloat(moveItem.style.translate.split(/\\s+/)[0]) || 0, baseY: parseFloat(moveItem.style.translate.split(/\\s+/)[1]) || 0};\n      moveItem.setPointerCapture?.(event.pointerId); event.preventDefault(); return;\n    }\n    const column = event.target.closest(".layout-column-resizer");
+    const itemHandle = event.target.closest("[data-resize]");
+    if (itemHandle) {
+      const item = form.querySelector(`[data-layout-key="${CSS.escape(itemHandle.parentElement.dataset.layoutOwner)}"]`);
+      const rect = item.getBoundingClientRect();
+      activeItem = item;
+      resizeState = {kind: "item", direction: itemHandle.dataset.resize, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top, width: rect.width, height: rect.height, translate: item.style.translate};
+      itemHandle.setPointerCapture(event.pointerId); event.preventDefault(); event.stopPropagation(); return;
+    }
+    const moveItem = event.target.closest("[data-layout-key]");
+    if (moveItem && !event.target.closest("button, input, select, textarea, a, label, .layout-item-handles")) {
+      const rect = moveItem.getBoundingClientRect(); activeItem = moveItem;
+      resizeState = {kind: "move-item", pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseX: parseFloat(moveItem.style.translate.split(/\\s+/)[0]) || 0, baseY: parseFloat(moveItem.style.translate.split(/\\s+/)[1]) || 0};
+      moveItem.setPointerCapture?.(event.pointerId); event.preventDefault(); return;
+    }
+    const column = event.target.closest(".layout-column-resizer");
     if (column) {
       const workspace = form.querySelector(".reservation-columns");
       const bounds = workspace.getBoundingClientRect();
@@ -259,7 +306,18 @@
 
   form.addEventListener("pointermove", (event) => {
     if (!resizeState || event.pointerId !== resizeState.pointerId) return;
-    if (resizeState.kind === "item") {\n      const s = resizeState, dx = event.clientX - s.startX, dy = event.clientY - s.startY, d = s.direction;\n      let w = s.width, h = s.height, x = s.left, y = s.top;\n      if (d.includes("e")) w = Math.max(24, s.width + dx); if (d.includes("s")) h = Math.max(18, s.height + dy);\n      if (d.includes("w")) { w = Math.max(24, s.width - dx); x = s.left + s.width - w; }\n      if (d.includes("n")) { h = Math.max(18, s.height - dy); y = s.top + s.height - h; }\n      const parent = activeItem.parentElement.getBoundingClientRect();\n      activeItem.style.translate = `${Math.round((x - parent.left) / UNIT) * UNIT}px ${Math.round((y - parent.top) / UNIT) * UNIT}px`;\n      activeItem.style.width = Math.round(w / UNIT) * UNIT + "px"; activeItem.style.height = Math.round(h / UNIT) * UNIT + "px";\n    } else if (resizeState.kind === "move-item") {\n      activeItem.style.translate = `${Math.round((resizeState.baseX + event.clientX - resizeState.startX) / UNIT) * UNIT}px ${Math.round((resizeState.baseY + event.clientY - resizeState.startY) / UNIT) * UNIT}px`;\n    } else if (resizeState.kind === "workspace") {
+    if (resizeState.kind === "item") {
+      const s = resizeState, dx = event.clientX - s.startX, dy = event.clientY - s.startY, d = s.direction;
+      let w = s.width, h = s.height, x = s.left, y = s.top;
+      if (d.includes("e")) w = Math.max(24, s.width + dx); if (d.includes("s")) h = Math.max(18, s.height + dy);
+      if (d.includes("w")) { w = Math.max(24, s.width - dx); x = s.left + s.width - w; }
+      if (d.includes("n")) { h = Math.max(18, s.height - dy); y = s.top + s.height - h; }
+      const parent = activeItem.parentElement.getBoundingClientRect();
+      activeItem.style.translate = `${Math.round((x - parent.left) / UNIT) * UNIT}px ${Math.round((y - parent.top) / UNIT) * UNIT}px`;
+      activeItem.style.width = Math.round(w / UNIT) * UNIT + "px"; activeItem.style.height = Math.round(h / UNIT) * UNIT + "px";
+    } else if (resizeState.kind === "move-item") {
+      activeItem.style.translate = `${Math.round((resizeState.baseX + event.clientX - resizeState.startX) / UNIT) * UNIT}px ${Math.round((resizeState.baseY + event.clientY - resizeState.startY) / UNIT) * UNIT}px`;
+    } else if (resizeState.kind === "workspace") {
       const percent = Math.max(20, Math.min(80, ((event.clientX - resizeState.bounds.left) / resizeState.bounds.width) * 100));
       form.classList.add("layout-width-custom");
       form.style.setProperty("--layout-left", percent + "%");
@@ -274,7 +332,9 @@
   form.addEventListener("pointerup", (event) => {
     if (resizeState && event.pointerId === resizeState.pointerId) { resizeState = null; activeItem = null; }
   });
-  form.addEventListener("pointercancel", () => { resizeState = null; activeItem = null; });\n  form.addEventListener("click", (event) => { if (editing && event.target.closest("[data-layout-key]") && !event.target.closest("[data-layout-editor-controls]")) { event.preventDefault(); event.stopPropagation(); } }, true);\n  form.addEventListener("submit", (event) => { if (editing) event.preventDefault(); }, true);
+  form.addEventListener("pointercancel", () => { resizeState = null; activeItem = null; });
+  form.addEventListener("click", (event) => { if (editing && event.target.closest("[data-layout-key]") && !event.target.closest("[data-layout-editor-controls]")) { event.preventDefault(); event.stopPropagation(); } }, true);
+  form.addEventListener("submit", (event) => { if (editing) event.preventDefault(); }, true);
 
   editButton.addEventListener("click", () => setEditing(true));
   cancelButton.addEventListener("click", () => {
