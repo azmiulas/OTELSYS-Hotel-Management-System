@@ -3424,7 +3424,10 @@ body.rooms-view .rooms-page .room-card-wrap {
     outline: 0 !important;
     background: #fff !important;
     color: #172033 !important;
-    font: 600 12px/1.2 inherit !important;
+    font-family: inherit !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
     opacity: 1 !important;
     appearance: auto !important;
     -webkit-appearance: menulist !important;
