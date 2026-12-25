@@ -3529,3 +3529,20 @@ body.rooms-view .rooms-page .room-card-wrap {
 @media (max-width: 760px) {
   .rooms-view .topbar .dilor-mobile-logout { display: block; flex: 0 0 auto; margin-left: auto; }
 }
+
+
+/* Restore the dedicated housekeeping mobile navigation; keep the shared drawer for other roles. */
+.housekeeping-role .drawer-open,
+.housekeeping-role .drawer-backdrop,
+.housekeeping-role #workspace-drawer { display:none !important; }
+.housekeeping-mobile-navigation { display:block; width:100%; max-width:100%; margin:0; padding:0 12px; overflow:visible; background:#fff; border-bottom:1px solid var(--line); }
+.housekeeping-mobile-navigation .workspace-inner,
+.housekeeping-mobile-navigation .workspace-flow,
+.housekeeping-mobile-navigation .workspace-primary-row { display:flex; align-items:center; justify-content:flex-start; width:100%; min-width:0; gap:8px; overflow:visible; }
+.housekeeping-mobile-navigation .workspace-primary-row { flex-wrap:wrap; }
+.housekeeping-mobile-navigation .workspace-submenu { position:relative; flex:0 0 auto; }
+.housekeeping-mobile-navigation .workspace-submenu > summary,
+.housekeeping-mobile-navigation .workspace-tab { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:8px 14px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); white-space:nowrap; font-size:13px; }
+.housekeeping-mobile-navigation .workspace-submenu-options { position:absolute; z-index:120; top:calc(100% + 4px); left:0; min-width:190px; max-width:min(280px,calc(100vw - 24px)); margin:0; padding:6px; border:1px solid var(--line); border-radius:10px; background:#fff; box-shadow:0 12px 28px #17203320; }
+.housekeeping-mobile-navigation .workspace-submenu-options a { display:flex; align-items:center; min-height:40px; padding:8px 10px; border-radius:6px; white-space:normal; }
+@media (max-width:760px) { .housekeeping-mobile-navigation { flex:0 0 auto; padding:6px 10px; } .housekeeping-mobile-navigation .workspace-primary-row { flex-wrap:nowrap; gap:8px; } .housekeeping-mobile-navigation .workspace-submenu > summary, .housekeeping-mobile-navigation .workspace-tab { min-height:40px; padding:7px 11px; font-size:12px; } }
