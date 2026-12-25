@@ -83,3 +83,14 @@
 .guests-table tbody tr[data-guest-row].is-selected > td { background:#e6f0ff; color:#173f78; }
 .guests-table tbody tr[data-guest-row]:focus-visible { outline:2px solid #1768df; outline-offset:-2px; }
 .guests-table tbody tr[data-guest-row].is-selected .room-number { color:#0e58c5; font-weight:800; }
+
+/* Excel-like guest table controls */
+.guests-table th.guest-column-header{position:sticky;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;padding-right:17px}
+.guests-table th.guest-column-header:active{cursor:grabbing}
+.guests-table th.guest-column-header.is-column-dragging{opacity:.55;outline:2px dashed #1768df;outline-offset:-3px}
+.guests-table .guest-sort-indicator{color:#1768df;font-weight:800;white-space:nowrap}
+.guests-table .guest-column-resizer{position:absolute;top:0;right:-2px;z-index:5;width:10px;height:100%;cursor:col-resize;touch-action:none}
+.guests-table .guest-column-resizer:after{content:"";position:absolute;top:20%;bottom:20%;left:4px;width:2px;border-radius:2px;background:transparent}
+.guests-table th:hover .guest-column-resizer:after,.guests-table .guest-column-resizer:focus-visible:after{background:#1768df}
+.guests-table .guest-column-resizer:focus-visible{outline:2px solid #1768df;outline-offset:-2px}
+@media(max-width:700px){.guests-table th.guest-column-header{padding-right:15px}.guests-table .guest-column-resizer{width:13px;right:-3px}.guests-table .guest-column-resizer:after{left:5px}}
