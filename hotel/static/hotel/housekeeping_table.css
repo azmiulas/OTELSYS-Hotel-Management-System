@@ -122,3 +122,84 @@
   border-left:6px solid #fff;
   pointer-events:none;
 }
+
+
+/* Desktop Oda Bakım: keep the application chrome, page controls and
+   table header visible; scroll only the room rows. */
+@media (min-width:761px){
+  html:has(.housekeeping-table),
+  body:has(.housekeeping-table){
+    height:100%;
+    min-height:0;
+    overflow:hidden;
+  }
+  body:has(.housekeeping-table){
+    display:flex;
+    flex-direction:column;
+    height:100dvh;
+  }
+  body:has(.housekeeping-table) > .topbar,
+  body:has(.housekeeping-table) > .workspace-navigation{
+    flex:0 0 auto;
+  }
+  body:has(.housekeeping-table) > main.page:has(.housekeeping-table){
+    display:flex;
+    flex:1 1 0;
+    flex-direction:column;
+    width:100%;
+    height:auto;
+    max-height:none;
+    min-height:0;
+    margin:0;
+    overflow:hidden;
+    padding:12px clamp(12px,1.5vw,28px) 8px;
+  }
+  body:has(.housekeeping-table) > main.page:has(.housekeeping-table) > .page-heading,
+  body:has(.housekeeping-table) > main.page:has(.housekeeping-table) > .housekeeping-summary{
+    flex:0 0 auto;
+  }
+  body:has(.housekeeping-table) .housekeeping-form{
+    display:flex;
+    flex:1 1 0;
+    flex-direction:column;
+    gap:8px;
+    min-height:0;
+    overflow:hidden;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    flex:0 0 auto;
+  }
+  body:has(.housekeeping-table) .housekeeping-table-wrap{
+    display:block;
+    flex:1 1 0;
+    min-width:0;
+    min-height:0;
+    overflow:auto;
+    overscroll-behavior:contain;
+    position:relative;
+    scrollbar-gutter:stable;
+  }
+  body:has(.housekeeping-table) .housekeeping-table{
+    margin:0;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead th{
+    white-space:nowrap;
+    background:#fff;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th{
+    position:sticky;
+    top:0;
+    z-index:12;
+    height:34px;
+    background:#fff;
+    box-shadow:0 1px #dce3ed;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
+    position:sticky;
+    top:34px;
+    z-index:11;
+    height:44px;
+    background:#f7f9fc;
+    box-shadow:0 2px 3px rgba(23,32,51,.08);
+  }
+}
