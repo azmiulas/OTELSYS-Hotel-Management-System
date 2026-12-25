@@ -3301,3 +3301,47 @@ body.rooms-view .rooms-page .room-card-wrap {
     font-size: 12px;
   }
 }
+
+
+/* Ensure the hotel selector is visible inside the mobile drawer footer.
+   A legacy mobile rule hides every .tenant-switch-form in the workspace nav. */
+@media (max-width: 760px) {
+  .workspace-navigation .drawer-footer-controls {
+    display: flex !important;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .workspace-navigation .drawer-footer-controls .drawer-mobile-tenant-switch {
+    display: inline-flex !important;
+    position: static !important;
+    visibility: visible !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .workspace-navigation .drawer-footer-controls .drawer-mobile-tenant-switch label {
+    display: inline !important;
+    flex: 0 1 auto;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .workspace-navigation .drawer-footer-controls .drawer-mobile-tenant-switch select {
+    display: block !important;
+    flex: 0 0 78px;
+    width: 78px !important;
+    min-width: 78px;
+    max-width: 78px;
+    box-sizing: border-box;
+  }
+}
