@@ -3233,3 +3233,71 @@ body.rooms-view .rooms-page .room-card-wrap {
   font-size: 12px !important;
   font-weight: 400 !important;
 }
+
+
+/* Mobile-only header branding and drawer hotel switch placement. */
+@media (max-width: 760px) {
+  .topbar .brand .brand-name {
+    display: none !important;
+  }
+  .topbar .brand {
+    flex: 0 0 auto;
+    gap: 0;
+  }
+  .topbar .brand .brand-mark {
+    width: 54px;
+    height: 32px;
+  }
+
+  .drawer-footer-controls {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 72px;
+    padding: 8px 16px;
+    border-top: 1px solid var(--line);
+    background: #fff;
+  }
+  .workspace-navigation .drawer-footer-controls .drawer-language {
+    display: flex !important;
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .drawer-mobile-tenant-switch {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+  }
+  .drawer-mobile-tenant-switch label {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .drawer-mobile-tenant-switch select {
+    width: 78px;
+    min-width: 78px;
+    min-height: 36px;
+    height: 36px;
+    padding: 5px 7px;
+    border: 1px solid #d5dce7;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+  }
+}
