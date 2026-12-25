@@ -118,20 +118,22 @@
       
 
       {% endif %}
-    {% if can_manage_hotel_users %}
-    <a class="workspace-tab user-management-nav" href="{% url 'user_management' %}"{% if request.resolver_match.url_name == "user_management" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">♙</span> {% translate "Kullanıcı Yönetimi" %}</a>
-    {% endif %}
     {% include "hotel/language_switch.html" with switch_class="drawer-language" %}
-    {% if request.user.is_superuser and tenant_choices|length > 1 %}
-    <form class="tenant-switch-form" method="post" action="{% url 'switch_hotel' %}">
-      {% csrf_token %}
-      <label for="tenant-switch-select">{% translate "Otel değiştir" %}</label>
-      <select id="tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}" onchange="this.form.requestSubmit()">
-        {% if "default" in tenant_choices %}<option value="default"{% if tenant_database == "default" %} selected{% endif %}>Cheya</option>{% endif %}
-        {% if "aston" in tenant_choices %}<option value="aston"{% if tenant_database == "aston" %} selected{% endif %}>Aston</option>{% endif %}
-      </select>
-    </form>
-    {% endif %}
+    <div class="drawer-tenant-user-row">
+      {% if request.user.is_superuser and tenant_choices|length > 1 %}
+      <form class="tenant-switch-form" method="post" action="{% url 'switch_hotel' %}">
+        {% csrf_token %}
+        <label for="tenant-switch-select">{% translate "Otel değiştir" %}</label>
+        <select id="tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}" onchange="this.form.requestSubmit()">
+          {% if "default" in tenant_choices %}<option value="default"{% if tenant_database == "default" %} selected{% endif %}>Cheya</option>{% endif %}
+          {% if "aston" in tenant_choices %}<option value="aston"{% if tenant_database == "aston" %} selected{% endif %}>Aston</option>{% endif %}
+        </select>
+      </form>
+      {% endif %}
+      {% if can_manage_hotel_users %}
+      <a class="workspace-tab user-management-nav" href="{% url 'user_management' %}"{% if request.resolver_match.url_name == "user_management" %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">♙</span> {% translate "Kullanıcı Yönetimi" %}</a>
+      {% endif %}
+    </div>
     <div class="drawer-account"><span>{{ request.user.get_username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış yap" %}</button></form></div>
     </div>
   </div>
