@@ -47,7 +47,7 @@
     <div class="account">
       <span class="business-day-label">{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }} · {% translate "Saat" %}: {{ local_datetime|date:"H:i" }}</span>
       <span class="topbar-user topbar-user-desktop">{{ request.user.get_username }}</span>
-      <form class="topbar-logout" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit"><span aria-hidden="true">↪</span> {% translate "Çıkış yap" %}</button></form>
+      <form class="topbar-logout" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit"><span aria-hidden="true">↪</span> {% translate "Çıkış" %}</button></form>
       {% include "hotel/language_switch.html" with switch_class="header-language" %}
       <span class="account-username topbar-user-mobile">{{ request.user.get_username }}</span>
     </div>
