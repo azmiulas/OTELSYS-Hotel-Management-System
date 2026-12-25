@@ -68,7 +68,22 @@
 }
 </style>
 {% endblock %}
+<style id="housekeeping-room-tabs-mobile">
+.housekeeping-room-tabs { display:none; }
+@media (max-width:760px) {
+  body.rooms-view .housekeeping-room-tabs { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; padding:10px 12px 8px; margin:0 0 4px; background:#fff; border-bottom:1px solid #e5e9f0; }
+  body.rooms-view .housekeeping-room-tabs a { display:flex; flex:1 1 0; min-height:42px; align-items:center; justify-content:center; padding:0 10px; border:1px solid #dce3ed; border-radius:12px; background:#f7f9fc; color:#26364c; font-size:14px; font-weight:700; text-decoration:none; }
+  body.rooms-view .housekeeping-room-tabs a[aria-current="page"] { border-color:#f0b34a; background:#fff8e8; color:#bd6900; }
+}
+</style>
+
 {% block content %}
+{% if is_housekeeping_role %}
+<nav class="housekeeping-room-tabs" aria-label="{% translate 'Oda ekranı bölümleri' %}">
+  <a href="{% url 'housekeeping' %}">{% translate "Oda Bakım" %}</a>
+  <a href="{% url 'rooms' %}" aria-current="page">{% translate "Oda Planı" %}</a>
+</nav>
+{% endif %}
 <div class="rooms-sticky-controls">
   <div class="page-heading">
     <div><p class="eyebrow">{% translate "ÖN BÜRO" %}</p><h1>{% translate "Oda durumu" %}</h1><p class="muted">{% translate "Bugünün oda görünümü ve aktif konaklamalar" %}</p></div>
