@@ -31,7 +31,19 @@
         <tr>
           <th><input type="checkbox" aria-label="{% translate 'Tüm odaları seç' %}" data-select-all></th>
           <th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Durum" %}</th><th>{% translate "Kat" %}</th><th>{% translate "Blok" %}</th>
-          <th>{% translate "Kişi" %}</th><th>Check-in</th><th>Checkout</th><th>{% translate "Temiz" %}</th><th>{% translate "Kirli" %}</th><th>DND</th>
+          <th>{% translate "Kişi" %}</th><th>Check-in</th><th>Checkout</th><th data-no-column-controls="true">{% translate "Temiz" %}</th><th data-no-column-controls="true">{% translate "Kirli" %}</th><th data-no-column-controls="true">DND</th>
+        </tr>
+        <tr class="housekeeping-filter-row" data-housekeeping-filter-row>
+          <th aria-hidden="true"></th>
+          <th><input type="search" class="hk-column-filter" data-housekeeping-column-filter placeholder="Filtrele..." aria-label="Tip filtresi"></th>
+          <th><input type="search" class="hk-column-filter" data-housekeeping-column-filter placeholder="Filtrele..." aria-label="Oda filtresi"></th>
+          <th><input type="search" class="hk-column-filter" data-housekeeping-column-filter placeholder="Filtrele..." aria-label="Durum filtresi"></th>
+          <th><input type="search" class="hk-column-filter" data-housekeeping-column-filter placeholder="Filtrele..." aria-label="Kat filtresi"></th>
+          <th><input type="search" class="hk-column-filter" data-housekeeping-column-filter placeholder="Filtrele..." aria-label="Blok filtresi"></th>
+          <th><input type="search" class="hk-column-filter" data-housekeeping-column-filter placeholder="Filtrele..." aria-label="Kişi filtresi"></th>
+          <th><input type="search" class="hk-column-filter" data-housekeeping-column-filter placeholder="Filtrele..." aria-label="Check-in filtresi"></th>
+          <th><input type="search" class="hk-column-filter" data-housekeeping-column-filter placeholder="Filtrele..." aria-label="Checkout filtresi"></th>
+          <th aria-hidden="true"></th><th aria-hidden="true"></th><th aria-hidden="true"></th>
         </tr>
       </thead>
       <tbody>
@@ -50,7 +62,7 @@
           <td><button class="row-status-button" type="submit" name="action" value="dnd" aria-label="{{ row.room.number }} DND" data-room-status>—</button></td>
         </tr>
       {% empty %}
-        <tr><td colspan="12" class="empty-state">{% translate "Oda kaydı bulunamadı." %}</td></tr>
+        <tr data-empty-state="true"><td colspan="12" class="empty-state">{% translate "Oda kaydı bulunamadı." %}</td></tr>
       {% endfor %}
       </tbody>
     </table>
@@ -59,7 +71,8 @@
 <script>
   document.querySelector("[data-select-all]")?.addEventListener("change", (event) => {
     document.querySelectorAll('input[name="room"]').forEach((checkbox) => {
-      checkbox.checked = event.target.checked;
+      const row = checkbox.closest("tr");
+      checkbox.checked = Boolean(event.target.checked && row && !row.hidden);
     });
   });
   document.querySelectorAll("[data-room-status]").forEach((button) => {
@@ -68,5 +81,7 @@
     });
   });
 </script>
+<link rel="stylesheet" href="{% static 'hotel/housekeeping_table.css' %}?v=20261225">
 <script src="{% static 'hotel/housekeeping_sync.js' %}" defer></script>
+<script src="{% static 'hotel/housekeeping_table.js' %}?v=20261225" defer></script>
 {% endblock %}
