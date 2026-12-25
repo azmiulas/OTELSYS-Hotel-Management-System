@@ -84,3 +84,41 @@
   background-color:#eaf3fb;
   color:#24364b;
 }
+
+/* Preserve the red warning row for dirty rooms above the zebra striping. */
+.housekeeping-table tbody tr.housekeeping-dirty:nth-child(odd),
+.housekeeping-table tbody tr.housekeeping-dirty:nth-child(even){
+  background:#f1282f;
+  color:#fff;
+}
+.housekeeping-table tbody tr.housekeeping-dirty td{
+  color:#fff;
+}
+
+/* Active row: blue selection band and the right-pointing row selector arrow. */
+.housekeeping-table tbody tr.is-selected:nth-child(odd),
+.housekeeping-table tbody tr.is-selected:nth-child(even){
+  background:linear-gradient(90deg,#3474bd 0%,#7895b8 100%);
+  color:#fff;
+  box-shadow:inset 0 1px #5b8bc3,inset 0 -1px #5b8bc3;
+}
+.housekeeping-table tbody tr.is-selected td{
+  color:#fff;
+}
+.housekeeping-table tbody tr.is-selected td:first-child{
+  position:relative;
+  padding-left:18px !important;
+}
+.housekeeping-table tbody tr.is-selected td:first-child::before{
+  content:"";
+  position:absolute;
+  left:5px;
+  top:50%;
+  transform:translateY(-50%);
+  width:0;
+  height:0;
+  border-top:5px solid transparent;
+  border-bottom:5px solid transparent;
+  border-left:6px solid #fff;
+  pointer-events:none;
+}

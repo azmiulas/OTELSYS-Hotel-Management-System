@@ -21,6 +21,20 @@
   const normalize = value => String(value || "").trim().toLocaleLowerCase("tr");
   const dataRows = () => [...body.rows].filter(row => row.dataset.emptyState !== "true");
 
+  function activateRow(selectedRow) {
+    dataRows().forEach(row => {
+      row.classList.toggle("is-selected", row === selectedRow);
+    });
+  }
+
+  // Keep a single active-row marker (blue highlight + left arrow) while the
+  // existing checkboxes continue to support multi-room bulk actions.
+  body.addEventListener("click", event => {
+    const row = event.target.closest("tr");
+    if (!row || row.hidden || row.dataset.emptyState === "true") return;
+    activateRow(row);
+  });
+
   function applyFilters() {
     const activeFilters = filters
       .map(input => ({
@@ -37,6 +51,9 @@
       );
       row.hidden = !matches;
       if (matches) visible += 1;
+      if (!matches && row.classList.contains("is-selected")) {
+        row.classList.remove("is-selected");
+      }
     });
 
     count.textContent = activeFilters.length
