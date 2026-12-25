@@ -528,3 +528,93 @@
   outline:2px solid #3474bd;
   outline-offset:-2px;
 }
+
+
+/* Content-sized housekeeping columns: compact checkbox, then only the
+   width required by each heading/value. Filter controls must not inflate
+   the columns or displace the funnel from the select-checkbox column. */
+.housekeeping-table{
+  width:max-content !important;
+  min-width:0 !important;
+  table-layout:auto !important;
+}
+.housekeeping-table th,
+.housekeeping-table td{
+  box-sizing:border-box;
+  width:max-content;
+  min-width:0 !important;
+  max-width:none;
+  padding:7px 9px;
+  white-space:nowrap;
+}
+.housekeeping-table th[data-column-key="select"],
+.housekeeping-table td:first-child,
+.housekeeping-table .housekeeping-filter-row th:first-child{
+  width:36px !important;
+  min-width:36px !important;
+  max-width:36px !important;
+  padding:4px 0 !important;
+  text-align:center !important;
+}
+.housekeeping-table th[data-column-key="room"],
+.housekeeping-table td:nth-child(3){
+  width:max-content !important;
+  min-width:max-content !important;
+  padding-left:9px;
+  padding-right:9px;
+}
+.housekeeping-table .housekeeping-filter-row th{
+  width:max-content;
+  min-width:0 !important;
+  padding:5px 6px;
+}
+.housekeeping-table .hk-column-filter{
+  width:64px;
+  min-width:0;
+  max-width:72px;
+  height:32px;
+  padding:5px 7px;
+}
+.housekeeping-table .hk-column-picker{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:36px;
+  height:32px;
+  margin:0;
+}
+.housekeeping-table .hk-column-picker-trigger{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:28px;
+  min-width:28px;
+  height:28px;
+  min-height:28px;
+  padding:3px;
+}
+.housekeeping-table .housekeeping-filter-row th:first-child .hk-column-picker-panel{
+  text-align:left;
+}
+@media(min-width:761px){
+  .housekeeping-table{
+    width:max-content !important;
+    min-width:0 !important;
+    table-layout:auto !important;
+  }
+  .housekeeping-table th,
+  .housekeeping-table td{
+    width:max-content !important;
+    min-width:0 !important;
+    padding:7px 9px !important;
+    white-space:nowrap !important;
+  }
+  .housekeeping-table th[data-column-key="select"],
+  .housekeeping-table td:first-child,
+  .housekeeping-table .housekeeping-filter-row th:first-child{
+    width:36px !important;
+    min-width:36px !important;
+    max-width:36px !important;
+    padding:4px 0 !important;
+  }
+}
