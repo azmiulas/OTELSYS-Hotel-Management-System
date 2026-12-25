@@ -506,3 +506,17 @@ tbody tr:last-child td { border-bottom: 0; }.table-link { color: var(--blue); fo
 .cash-filters .field input[type="date"] { min-width: 170px; min-height: 38px; }
 .cash-filters button[type="submit"] { min-height: 38px; min-width: 104px; font-weight: 700; }
 .cash-selected-date { margin-left: auto; padding: 5px 10px; border: 1px solid #cbd9e8; border-radius: 6px; background: #edf4fb; color: #244d75; font-size: 12px; white-space: nowrap; }
+
+
+/* Desktop room dashboard: lower the room-status content without moving its action buttons. */
+@media (min-width: 761px) {
+  .rooms-page .page-heading > div:first-child,
+  .rooms-page .legend,
+  .rooms-page .room-plan {
+    position: relative;
+    top: 12px;
+  }
+  .rooms-page .room-plan {
+    margin-bottom: -12px;
+  }
+}
