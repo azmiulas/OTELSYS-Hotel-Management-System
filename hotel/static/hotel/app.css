@@ -3197,3 +3197,28 @@ body.rooms-view .rooms-page .room-card-wrap {
     top: 36px;
   }
 }
+
+
+/* Compact top-right language and Gemini controls without changing header layout. */
+.topbar .header-language .language-dropdown-trigger {
+  min-height: 30px;
+  padding: 5px 9px;
+  gap: 6px;
+  font-size: 11px;
+  border-radius: 999px;
+}
+.topbar .header-language .language-flag,
+.topbar .header-language .language-flag svg {
+  width: 16px;
+  height: 11px;
+}
+.topbar .gemini-launch {
+  min-height: 30px;
+  margin-left: 8px;
+  padding: 6px 11px;
+  gap: 6px;
+  font-size: 12px;
+  border-width: 1px;
+}
+.topbar .gemini-launch .gemini-spark { font-size: 16px; }
+.topbar .gemini-launch .gemini-dot { width: 6px; height: 6px; }
