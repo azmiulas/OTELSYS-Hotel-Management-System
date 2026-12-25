@@ -3091,3 +3091,54 @@ body.rooms-view .rooms-page .room-card-wrap {
     gap: 14px;
   }
 }
+
+
+/* Match the User Management control to the hotel selector's compact dimensions. */
+.drawer-tenant-user-row .tenant-switch-form {
+  flex-wrap: nowrap;
+  padding: 0;
+  border: 0;
+  gap: 8px;
+}
+.drawer-tenant-user-row .tenant-switch-form label {
+  flex: 0 0 auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.drawer-tenant-user-row .tenant-switch-form select {
+  flex: 0 0 110px;
+  width: 110px;
+  min-height: 36px;
+  height: 36px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.drawer-tenant-user-row .user-management-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid var(--line, #d7dce5);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink, #182230);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.drawer-tenant-user-row .user-management-nav:hover,
+.drawer-tenant-user-row .user-management-nav[aria-current="page"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+@media (max-width: 760px) {
+  .drawer-tenant-user-row .tenant-switch-form select,
+  .drawer-tenant-user-row .user-management-nav {
+    min-height: 36px;
+    height: 36px;
+  }
+}
