@@ -1552,6 +1552,11 @@ def rooms_dashboard(request):
             "has_reservation": any(item[2] in (Reservation.Status.RESERVED, Reservation.Status.CHECKED_IN) for item in candidates),
         })
     counts = defaultdict(int)
+    child_age_cutoff = timezone.localdate()
+    try:
+        child_age_cutoff = child_age_cutoff.replace(year=child_age_cutoff.year - 11)
+    except ValueError:
+        child_age_cutoff = date(child_age_cutoff.year - 11, 2, 28)
     counts["departed"] = sum(
         status == Reservation.Status.CHECKED_OUT
         and (plan.checked_out_on if plan and plan.status else reservation.checked_out_on) == business_day.date
@@ -1640,7 +1645,10 @@ def rooms_dashboard(request):
         counts["vacant"] += vacant
         counts["blocked"] += item["has_arrival"]
         counts["guests"] += item["guest_count"]
-        counts["children"] += item["children_count"]
+        counts["children"] += sum(
+            1 for guest in actual_room_guests
+            if getattr(guest, "birth_date", None) and guest.birth_date > child_age_cutoff
+        )
         counts["arrivals"] += item["has_arrival"]
         counts["arrived"] += item["arrived"]
         counts["departing"] += item["departing"]
