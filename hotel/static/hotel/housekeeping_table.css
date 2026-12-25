@@ -278,3 +278,69 @@
 @media(max-width:760px){
   .hk-column-picker-panel{left:auto;right:0;width:min(230px,calc(100vw - 36px))}
 }
+
+
+/* DND is unavailable for rooms without an active reservation today. */
+.housekeeping-dnd-unavailable{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  vertical-align:middle;
+  cursor:help;
+}
+.housekeeping-dnd-unavailable .row-status-button:disabled{
+  opacity:.38;
+  color:#8b95a3;
+  background:#eef1f5;
+  border-color:#d8dee7;
+  cursor:not-allowed;
+  pointer-events:none;
+  box-shadow:none;
+}
+.housekeeping-dnd-unavailable::after{
+  content:attr(data-tooltip);
+  position:absolute;
+  right:0;
+  bottom:calc(100% + 8px);
+  z-index:40;
+  width:max-content;
+  max-width:220px;
+  padding:7px 10px;
+  border:1px solid #d7dfeb;
+  border-radius:7px;
+  background:#fff;
+  color:#334155;
+  box-shadow:0 5px 16px rgba(24,42,68,.16);
+  font-size:11px;
+  font-weight:600;
+  line-height:1.35;
+  white-space:normal;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .12s ease,visibility .12s ease;
+}
+.housekeeping-dnd-unavailable::before{
+  content:"";
+  position:absolute;
+  right:12px;
+  bottom:calc(100% + 3px);
+  z-index:41;
+  width:8px;
+  height:8px;
+  transform:rotate(45deg);
+  border-right:1px solid #d7dfeb;
+  border-bottom:1px solid #d7dfeb;
+  background:#fff;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.housekeeping-dnd-unavailable:hover::after,
+.housekeeping-dnd-unavailable:focus-visible::after,
+.housekeeping-dnd-unavailable:hover::before,
+.housekeeping-dnd-unavailable:focus-visible::before{
+  opacity:1;
+  visibility:visible;
+}
