@@ -674,3 +674,31 @@
     text-overflow: ellipsis !important;
   }
 }
+
+
+/* Housekeeping mobile: use the full drawer, while keeping the room-plan page itself in place. */
+@media (max-width: 760px) {
+  .housekeeping-mobile-navigation { display: none !important; }
+  .housekeeping-mobile-drawer {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    z-index: 1000 !important;
+    width: min(320px, 85vw) !important;
+    max-width: 85vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    visibility: hidden;
+    transform: translateX(-100%);
+    background: #fff;
+  }
+  .housekeeping-mobile-drawer.drawer-visible {
+    visibility: visible;
+    transform: translateX(0);
+  }
+}
+@media (min-width: 761px) {
+  .housekeeping-mobile-drawer { display: none !important; }
+}
