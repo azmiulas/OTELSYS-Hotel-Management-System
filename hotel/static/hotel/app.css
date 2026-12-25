@@ -34,6 +34,81 @@ a { color: inherit; text-decoration: none; }
 .topbar .brand .brand-name b { display: inline; margin: 0; font: inherit; }
 .topbar .brand .brand-name b:first-child { color: #102b54; }
 .topbar .brand .brand-name b:last-child { color: #087fe4; }
+/* Desktop header: hotel switcher sits beside the brand; mobile keeps it in the drawer. */
+.topbar .topbar-user-desktop {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f8fafc;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.topbar .topbar-user-mobile { display: none; }
+@media (min-width: 761px) {
+  .topbar { gap: 14px; }
+  .topbar > nav { gap: 18px; }
+  .topbar .account { gap: 12px; }
+  .topbar .header-tenant-switch {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+  }
+  .topbar .header-tenant-switch label {
+    flex: 0 0 auto;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .topbar .header-tenant-switch select {
+    flex: 0 1 124px;
+    width: 124px;
+    min-width: 96px;
+    max-width: 140px;
+    min-height: 34px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .topbar .header-tenant-switch button {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .workspace-navigation .tenant-switch-form { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .topbar { gap: 8px; padding-right: 12px; padding-left: 12px; }
+  .topbar .brand .brand-mark { width: 46px; }
+  .topbar .brand .brand-name { font-size: 19px; }
+  .topbar .header-tenant-switch label { display: none; }
+  .topbar .header-tenant-switch select { width: 104px; min-width: 84px; }
+  .topbar .header-tenant-switch button { padding-right: 8px; padding-left: 8px; }
+  .topbar .topbar-user-desktop { padding-right: 8px; padding-left: 8px; font-size: 12px; }
+  .topbar > nav { gap: 10px; font-size: 12px; }
+  .topbar .account { gap: 8px; font-size: 12px; }
+}
+@media (max-width: 760px) {
+  .topbar .header-tenant-switch,
+  .topbar .topbar-user-desktop { display: none; }
+  .topbar .topbar-user-mobile { display: inline; }
+}
+
 .topbar nav { display: flex; align-items: center; gap: 26px; flex: 1; font-size: 14px; color: #4b5565; }
 .topbar nav a:hover, .link-button:hover { color: var(--blue); }
 .nav-action { color: var(--blue); font-weight: 700; }
@@ -2955,4 +3030,23 @@ body.rooms-view .rooms-page .room-card-wrap {
     height: 110px !important;
     min-height: 110px !important;
   }
+}
+
+/* Keep the desktop header on its original single-row height. */
+@media (min-width: 761px) {
+  .topbar > nav { gap: 18px; min-width: 0; }
+  .topbar .header-tenant-switch { height: 34px; }
+  .topbar .header-tenant-switch select,
+  .topbar .header-tenant-switch button { height: 34px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .topbar { gap: 8px; padding-right: 12px; padding-left: 12px; }
+  .topbar .brand .brand-mark { width: 46px; }
+  .topbar .brand .brand-name { font-size: 19px; }
+  .topbar .header-tenant-switch label { display: none; }
+  .topbar .header-tenant-switch select { width: 104px; min-width: 84px; }
+  .topbar .header-tenant-switch button { padding-right: 8px; padding-left: 8px; }
+  .topbar .topbar-user-desktop { padding-right: 8px; padding-left: 8px; font-size: 12px; }
+  .topbar > nav { gap: 10px; font-size: 12px; }
+  .topbar .account { gap: 8px; font-size: 12px; }
 }
