@@ -18,12 +18,12 @@
     <button class="button secondary" type="submit" name="action" value="all_clean">{% translate "✓ Tümü Temiz" %}</button>
   </div>
   <div class="table-wrap housekeeping-table-wrap">
-    <table class="housekeeping-table">
+    <table class="housekeeping-table" data-preference-scope="{{ tenant_database|default:'default' }}:{{ request.user.pk }}">
       <thead>
         <tr>
-          <th><input type="checkbox" aria-label="{% translate 'Tüm odaları seç' %}" data-select-all></th>
-          <th>{% translate "Tip" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Durum" %}</th><th>{% translate "Kat" %}</th><th>{% translate "Blok" %}</th>
-          <th>{% translate "Kişi" %}</th><th>Check-in</th><th>Checkout</th><th data-no-column-controls="true">{% translate "Temiz" %}</th><th data-no-column-controls="true">{% translate "Kirli" %}</th><th data-no-column-controls="true">DND</th>
+          <th data-column-key="select"><input type="checkbox" aria-label="{% translate 'Tüm odaları seç' %}" data-select-all></th>
+          <th data-column-key="type">{% translate "Tip" %}</th><th data-column-key="room">{% translate "Oda" %}</th><th data-column-key="status">{% translate "Durum" %}</th><th data-column-key="floor">{% translate "Kat" %}</th><th data-column-key="block">{% translate "Blok" %}</th>
+          <th data-column-key="guests">{% translate "Kişi" %}</th><th data-column-key="checkin">Check-in</th><th data-column-key="checkout">Checkout</th><th data-column-key="clean_action" data-no-column-controls="true">{% translate "Temiz" %}</th><th data-column-key="dirty_action" data-no-column-controls="true">{% translate "Kirli" %}</th><th data-column-key="dnd_action" data-no-column-controls="true">DND</th>
         </tr>
         <tr class="housekeeping-filter-row" data-housekeeping-filter-row>
           <th aria-hidden="true"></th>
@@ -73,7 +73,7 @@
     });
   });
 </script>
-<link rel="stylesheet" href="{% static 'hotel/housekeeping_table.css' %}?v=20261225-sticky-scroll">
+<link rel="stylesheet" href="{% static 'hotel/housekeeping_table.css' %}?v=20261225-personal-columns">
 <script src="{% static 'hotel/housekeeping_sync.js' %}" defer></script>
-<script src="{% static 'hotel/housekeeping_table.js' %}?v=20261225-row-select" defer></script>
+<script src="{% static 'hotel/housekeeping_table.js' %}?v=20261225-personal-columns" defer></script>
 {% endblock %}
