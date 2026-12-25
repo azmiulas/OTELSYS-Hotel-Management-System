@@ -1,0 +1,67 @@
+/* Mobile room dashboard header: visually join the menu, OS mark and user-management control. */
+@media (max-width: 760px) {
+  body.rooms-view .topbar {
+    column-gap: 4px !important;
+  }
+  body.rooms-view .topbar .drawer-open {
+    margin-right: -4px;
+  }
+  body.rooms-view .topbar .header-user-management {
+    margin-left: 0;
+  }
+}
+
+/* Swap mobile hotel selector and user-management positions:
+   hotel selector stays in the header; user management moves to the drawer footer. */
+@media (max-width: 760px) {
+  body.rooms-view .topbar .header-tenant-switch {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  body.rooms-view .topbar .header-tenant-switch label {
+    display: none !important;
+  }
+  body.rooms-view .topbar .header-tenant-switch select {
+    width: 88px !important;
+    min-width: 88px !important;
+    max-width: 88px !important;
+    min-height: 34px !important;
+    height: 34px !important;
+    padding: 4px 6px !important;
+    font-size: 11px !important;
+  }
+  body.rooms-view .topbar .header-user-management {
+    display: none !important;
+  }
+  body.rooms-view .workspace-navigation .drawer-footer-controls .drawer-mobile-tenant-switch {
+    display: none !important;
+  }
+  body.rooms-view .workspace-navigation .drawer-footer-controls {
+    justify-content: space-between !important;
+  }
+  body.rooms-view .workspace-navigation .drawer-footer-controls .drawer-user-management {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid #d5dce5;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  body.rooms-view .workspace-navigation .drawer-footer-controls .drawer-user-management[aria-current="page"] {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+}

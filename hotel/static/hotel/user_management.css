@@ -14,3 +14,24 @@
 .user-create-actions{display:flex;align-items:end}.user-create-actions .button{min-height:43px;padding:0 20px;border:0;border-radius:9px;background:#315fe7;color:#fff;font-weight:750;cursor:pointer}
 .user-table-wrap{width:100%;overflow-x:auto}.user-management-table{width:100%;border-collapse:collapse;text-align:left}.user-management-table th{padding:11px 10px;border-bottom:1px solid #dfe5ee;color:#758094;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.user-management-table td{padding:13px 10px;border-bottom:1px solid #edf0f5;font-size:14px}.user-management-table td:first-child strong{display:block}.user-management-table small{display:block;margin-top:4px;color:#8490a1;font-size:12px}.user-state{display:inline-flex;padding:5px 9px;border-radius:20px;background:#e5f7ed;color:#167347;font-size:12px;font-weight:750}.user-state.is-inactive{background:#f1f2f5;color:#6e7785}.user-toggle-button{padding:7px 11px;border:1px solid #d5dce6;border-radius:8px;background:#fff;color:#344258;font-weight:700;cursor:pointer}.user-protected-label{color:#8b94a2;font-size:12px}.user-empty{text-align:center;color:#818b9a}.user-management-note{margin:14px 4px;color:#778294;font-size:13px;line-height:1.6}
 @media(max-width:720px){.user-management-page{padding:18px 12px 42px}.user-management-heading{align-items:flex-start;flex-direction:column}.user-management-panel{padding:15px}.user-create-form{grid-template-columns:1fr}.user-create-actions{align-items:stretch}.user-create-actions .button{width:100%}.user-hotel-filter{align-items:stretch;flex-direction:column}.user-hotel-filter select{width:100%}}
+
+
+/* Mobile: keep the hotel selector card at its content height. */
+@media (max-width:720px) {
+  .user-management-page .user-hotel-filter {
+    display: flex;
+    flex: 0 0 auto;
+    align-self: stretch;
+    height: auto !important;
+    min-height: 0 !important;
+    margin-bottom: 14px;
+    padding: 14px 15px;
+    gap: 9px;
+    justify-content: flex-start;
+  }
+  .user-management-page .user-hotel-filter span {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    margin: 0;
+  }
+}
