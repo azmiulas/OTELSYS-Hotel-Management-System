@@ -8,7 +8,7 @@
   <title>{% block title %}OTELSYS{% endblock %}</title>
   <meta name="otelsys-business-day" content="{{ business_day.date|date:'Y-m-d' }}">
   <link rel="stylesheet" href="{% static 'hotel/unified_date_picker.css' %}">
-  <link rel="stylesheet" href="{% static 'hotel/app.css' %}?v=room-grid-layout-lock-20261225-otelsys-brand-header-tenant">
+  <link rel="stylesheet" href="{% static 'hotel/app.css' %}?v=mobile-os-logo-drawer-hotel-switch-20261225">
   {% if request.resolver_match.url_name == "active_folios" %}<link rel="stylesheet" href="{% static 'hotel/active_folios.css' %}?v=2">{% endif %}
   <link rel="stylesheet" href="{% static 'hotel/payment_dialog.css' %}">
   <link rel="stylesheet" href="{% static 'hotel/cash_dialog.css' %}?v=1">
@@ -121,7 +121,17 @@
       
 
       {% endif %}
-    {% include "hotel/language_switch.html" with switch_class="drawer-language" %}
+    <div class="drawer-footer-controls">
+      {% include "hotel/language_switch.html" with switch_class="drawer-language" %}
+      {% if not is_housekeeping_role %}<form class="tenant-switch-form drawer-mobile-tenant-switch" method="post" action="{% url 'switch_hotel' %}">
+        {% csrf_token %}
+        <label for="drawer-tenant-switch-select">{% translate "Otel değiştir" %}</label>
+        <select id="drawer-tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}" onchange="this.form.requestSubmit()">
+          {% if "default" in tenant_choices %}<option value="default"{% if tenant_database == "default" %} selected{% endif %}>Cheya</option>{% endif %}
+          {% if "aston" in tenant_choices %}<option value="aston"{% if tenant_database == "aston" %} selected{% endif %}>Aston</option>{% endif %}
+        </select>
+      </form>{% endif %}
+    </div>
     <div class="drawer-account"><span>{{ request.user.get_username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış yap" %}</button></form></div>
     </div>
   </div>
