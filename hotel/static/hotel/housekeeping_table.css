@@ -294,3 +294,44 @@
     transform:translateY(-50%);
   }
 }
+
+
+/* Compact filter toggle stays in the first filter-row cell. */
+.housekeeping-filter-row th:first-child{
+  width:38px;
+  min-width:38px;
+  text-align:center;
+}
+.hk-filter-icon-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:32px;
+  height:32px;
+  padding:5px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#526174;
+  cursor:pointer;
+}
+.hk-filter-icon-button:hover,
+.hk-filter-icon-button:focus-visible{
+  background:#eaf3fb;
+  color:#24364b;
+  outline:2px solid #9bb6d5;
+  outline-offset:1px;
+}
+.hk-filter-icon-button svg{
+  display:block;
+  width:21px;
+  height:21px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.housekeeping-filter-row.filters-collapsed th:not(:first-child){
+  display:none;
+}
