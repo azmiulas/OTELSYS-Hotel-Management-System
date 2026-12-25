@@ -74,3 +74,13 @@
   .housekeeping-table .housekeeping-filter-row th:first-child{min-width:0}
   .housekeeping-table .housekeeping-filter-row th:nth-last-child(-n+3){min-width:0}
 }
+
+/* Alternating white and pale-blue rows, like the Sistem Otel tables. */
+.housekeeping-table tbody tr:nth-child(odd){
+  background-color:#ffffff;
+  color:#24364b;
+}
+.housekeeping-table tbody tr:nth-child(even){
+  background-color:#eaf3fb;
+  color:#24364b;
+}
