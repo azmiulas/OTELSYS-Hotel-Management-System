@@ -65,3 +65,20 @@
     color: var(--blue);
   }
 }
+
+/* Keep the hamburger available on the mobile room dashboard. */
+@media (max-width: 760px) {
+  body.rooms-view .topbar > .drawer-open {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative;
+    z-index: 6;
+  }
+}
