@@ -4498,3 +4498,58 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
     color: #0b0f16 !important;
   }
 }
+
+
+/* Final correction: keep the date and its time control on the exact same
+   vertical centerline in both desktop and mobile reservation forms. */
+.reservation-entry .entry-date-range .entry-date-time {
+  display: flex !important;
+  align-items: center !important;
+  min-height: 40px !important;
+}
+.reservation-entry .entry-date-range .entry-date-time > div:first-child,
+.reservation-entry .entry-date-range .entry-date-time > div:last-child {
+  display: flex !important;
+  align-items: center !important;
+  align-self: stretch !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.reservation-entry .entry-date-range .entry-date-time > div:first-child input[type="date"],
+.reservation-entry .entry-date-range .entry-date-time > div:last-child input[type="time"] {
+  display: block !important;
+  align-self: center !important;
+  margin: 0 !important;
+  vertical-align: middle !important;
+}
+.reservation-entry .entry-date-range .entry-date-time > div:last-child {
+  flex-direction: row !important;
+  justify-content: flex-start !important;
+  gap: 5px !important;
+}
+.reservation-entry .entry-date-range .entry-time-caption {
+  line-height: normal !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+@media screen and (max-width: 760px) {
+  body.reservation-entry-view .entry-date-range .entry-date-time {
+    min-height: 40px !important;
+    height: 40px !important;
+    align-items: center !important;
+  }
+  body.reservation-entry-view .entry-date-range .entry-date-time > div:first-child,
+  body.reservation-entry-view .entry-date-range .entry-date-time > div:last-child {
+    height: 40px !important;
+    min-height: 40px !important;
+    align-items: center !important;
+    align-self: stretch !important;
+  }
+  body.reservation-entry-view .entry-date-range .entry-date-time > div:first-child input[type="date"],
+  body.reservation-entry-view .entry-date-range .entry-date-time > div:last-child input[type="time"] {
+    align-self: center !important;
+    margin: 0 !important;
+  }
+}
