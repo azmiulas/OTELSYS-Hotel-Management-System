@@ -1,0 +1,12 @@
+/* Mobile room dashboard header: visually join the menu, OS mark and user-management control. */
+@media (max-width: 760px) {
+  body.rooms-view .topbar {
+    column-gap: 4px !important;
+  }
+  body.rooms-view .topbar .drawer-open {
+    margin-right: -4px;
+  }
+  body.rooms-view .topbar .header-user-management {
+    margin-left: 0;
+  }
+}
