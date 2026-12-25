@@ -12,6 +12,8 @@
 
   table.dataset.housekeepingFiltersReady = "true";
   const filters = [...filterRow.querySelectorAll("[data-housekeeping-column-filter]")];
+  const summaryFilters = [...document.querySelectorAll("[data-housekeeping-status-filter]")];
+  let selectedSummaryStatus = "";
 
   const filterToggleCell = filterRow.cells[0];
   const count = document.createElement("span");
@@ -303,7 +305,10 @@
     const rows = dataRows();
     let visible = 0;
     rows.forEach(row => {
-      const matches = activeFilters.every(filter =>
+      const rowStatus = row.querySelector(".housekeeping-status");
+      const matchesSummary = !selectedSummaryStatus ||
+        Boolean(rowStatus?.classList.contains(selectedSummaryStatus));
+      const matches = matchesSummary && activeFilters.every(filter =>
         normalize(row.cells[filter.column]?.textContent).includes(filter.value)
       );
       row.hidden = !matches;
@@ -313,12 +318,25 @@
       }
     });
 
-    count.textContent = activeFilters.length
+    const hasFilter = activeFilters.length > 0 || Boolean(selectedSummaryStatus);
+    count.textContent = hasFilter
       ? visible + " / " + rows.length + " oda"
       : rows.length + " oda";
+    summaryFilters.forEach(button => {
+      const active = button.dataset.housekeepingStatusFilter === selectedSummaryStatus;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
   }
 
   filters.forEach(input => input.addEventListener("input", applyFilters));
+  summaryFilters.forEach(button => {
+    button.addEventListener("click", () => {
+      const status = button.dataset.housekeepingStatusFilter || "";
+      selectedSummaryStatus = selectedSummaryStatus === status ? "" : status;
+      applyFilters();
+    });
+  });
   document.addEventListener("housekeeping:updated", applyFilters);
   applyFilters();
 })();

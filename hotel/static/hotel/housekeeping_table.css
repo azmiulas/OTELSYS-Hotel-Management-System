@@ -821,3 +821,23 @@
     font-size:10px !important;
   }
 }
+
+
+/* Summary counters are interactive status filters. */
+.housekeeping-summary .housekeeping-count{
+  appearance:none;
+  -webkit-appearance:none;
+  border:1px solid #dce3eb;
+  font:inherit;
+  cursor:pointer;
+  transition:box-shadow .15s ease,border-color .15s ease,transform .15s ease;
+}
+.housekeeping-summary .housekeeping-count:focus-visible{
+  outline:2px solid #315ee8;
+  outline-offset:2px;
+}
+.housekeeping-summary .housekeeping-count.is-active{
+  border-color:#477fb7;
+  box-shadow:0 0 0 2px #477fb733;
+  transform:translateY(-1px);
+}

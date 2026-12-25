@@ -3,9 +3,9 @@
 {% block title %}{% translate "Oda Temizliği" %} · OTELSYS{% endblock %}
 {% block content %}
 <div class="housekeeping-summary" aria-label="{% translate 'Oda durum özeti' %}">
-  <span class="housekeeping-count clean"><i></i>{% translate "Temiz" %} <strong>{{ status_counts.clean }}</strong></span>
-  <span class="housekeeping-count dirty"><i></i>{% translate "Kirli" %} <strong>{{ status_counts.dirty }}</strong></span>
-  <span class="housekeeping-count dnd"><i></i>DND <strong>{{ status_counts.dnd }}</strong></span>
+  <button type="button" class="housekeeping-count clean" data-housekeeping-status-filter="clean" aria-pressed="false"><i></i>{% translate "Temiz" %} <strong>{{ status_counts.clean }}</strong></button>
+  <button type="button" class="housekeeping-count dirty" data-housekeeping-status-filter="dirty" aria-pressed="false"><i></i>{% translate "Kirli" %} <strong>{{ status_counts.dirty }}</strong></button>
+  <button type="button" class="housekeeping-count dnd" data-housekeeping-status-filter="dnd" aria-pressed="false"><i></i>DND <strong>{{ status_counts.dnd }}</strong></button>
 </div>
 <p class="field-error" data-status-sync-error data-message="{% translate 'Oda durumları güncellenemedi; bağlantınızı kontrol edin veya sayfayı yenileyin.' %}" role="status" hidden></p>
 <form method="post" class="housekeeping-form" data-housekeeping-sync="{% url 'housekeeping_statuses' %}">
