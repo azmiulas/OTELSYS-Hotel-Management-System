@@ -177,7 +177,7 @@
     <button type="button" data-room-transfer-type-yes>Evet</button>
   </div>
 </dialog>
-<aside class="room-filters" id="room-filters" aria-label="{% translate 'Oda filtreleri ve istatistikler' %}" data-room-filters{% if is_housekeeping_manager %} inert aria-disabled="true"{% endif %}>
+<aside class="room-filters" id="room-filters" aria-label="{% translate 'Oda filtreleri ve istatistikler' %}" data-room-filters data-guests-url="{% url 'guests_dashboard' %}"{% if is_housekeeping_manager %} inert aria-disabled="true"{% endif %}>
   <div class="room-filters-heading"><strong>{% translate "Oda filtreleri" %}</strong><button type="button" class="room-filters-close" data-filters-close aria-label="{% translate 'Filtreleri kapat' %}">×</button></div>
   <label for="room-search">{% translate "Arama" %}</label>
   <input id="room-search" type="search" data-room-search placeholder="{% translate 'Oda, misafir veya rezervasyon' %}">

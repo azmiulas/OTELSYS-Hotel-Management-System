@@ -10820,6 +10820,16 @@ def guests_dashboard(request):
     search = request.GET.get("q", "").strip()
     group = request.GET.get("group", "").strip()
     country = request.GET.get("country", "").strip()
+    age_filter = request.GET.get("age", "").strip()
+    if age_filter == "child":
+        today = timezone.localdate()
+        try:
+            age_11_cutoff = today.replace(year=today.year - 11)
+        except ValueError:
+            age_11_cutoff = date(today.year - 11, 2, 28)
+        guests = guests.filter(birth_date__gt=age_11_cutoff)
+    else:
+        age_filter = ""
     if search:
         guests = guests.filter(
             Q(room__number__icontains=search)
@@ -10859,6 +10869,7 @@ def guests_dashboard(request):
         "page_obj": page_obj, "guests": page_obj.object_list,
         "total_guests": total_guests, "total_rooms": total_rooms,
         "search": search, "selected_group": group, "selected_country": country,
+        "age_filter": age_filter,
         "group_choices": Reservation.ReservationGroup.choices,
         "countries": countries, "page_size": page_size,
     })
