@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% translate "Misafirler" %} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/guests_dashboard.css' %}?v=3">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/guests_dashboard.css' %}?v=4">{% endblock %}
 {% block content %}
 <section class="guests-dashboard">
   <header class="guests-heading">
@@ -64,5 +64,5 @@
     </div>
   </footer>
 </section>
-<script src="{% static 'hotel/guests_dashboard.js' %}?v=2" defer></script>
+<script src="{% static 'hotel/guests_dashboard.js' %}?v=3" defer></script>
 {% endblock %}
