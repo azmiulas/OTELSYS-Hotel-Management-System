@@ -12,6 +12,25 @@
 
   table.dataset.housekeepingFiltersReady = "true";
   const filters = [...filterRow.querySelectorAll("[data-housekeeping-column-filter]")];
+
+  // The compact funnel control lives in the first filter-row cell; it replaces
+  // a separate toolbar button and preserves room-table width on mobile.
+  const filterToggleCell = filterRow.cells[0];
+  if (filterToggleCell && !filterToggleCell.querySelector("[data-toggle-housekeeping-filters]")) {
+    const filterToggle = document.createElement("button");
+    filterToggle.type = "button";
+    filterToggle.className = "hk-filter-icon-button";
+    filterToggle.setAttribute("data-toggle-housekeeping-filters", "");
+    filterToggle.setAttribute("aria-label", "Filtreleri göster veya gizle");
+    filterToggle.setAttribute("aria-expanded", "true");
+    filterToggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg>';
+    filterToggle.addEventListener("click", () => {
+      const collapsed = filterRow.classList.toggle("filters-collapsed");
+      filterToggle.setAttribute("aria-expanded", String(!collapsed));
+      filterToggle.setAttribute("aria-label", collapsed ? "Filtreleri göster" : "Filtreleri gizle");
+    });
+    filterToggleCell.appendChild(filterToggle);
+  }
   const count = document.createElement("span");
   count.className = "hk-filter-count";
   count.setAttribute("role", "status");
