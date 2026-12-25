@@ -18,7 +18,7 @@
   <script src="{% static 'hotel/mobile_numeric_inputs.js' %}?v=keyboard-toggle-password-20261220" defer></script>
   {% block extra_head %}{% endblock %}
   {% if request.resolver_match.url_name == "night_audit" %}<style>.topbar .business-day-label { visibility: hidden; }</style>{% endif %}
-  <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}?v=header-language-size-20261221">
+  <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}?v=mobile-user-management-footer-20261226">
   <link rel="stylesheet" href="{% static 'hotel/navigation_redesign.css' %}?v=mobile-drawer-rebuild-20261219">
   <link rel="stylesheet" href="{% static 'hotel/tenant_switch.css' %}?v=central-hotel-switch-20261223">
   <link rel="stylesheet" href="{% static 'hotel/gemini_desktop.css' %}?v=gemini-room-card-sync-20261224">
@@ -125,6 +125,7 @@
       {% endif %}
     <div class="drawer-footer-controls">
       {% include "hotel/language_switch.html" with switch_class="drawer-language" %}
+      {% if can_manage_hotel_users %}<a class="drawer-user-management" href="{% url 'user_management' %}"{% if request.resolver_match.url_name == "user_management" %} aria-current="page"{% endif %}>{% translate "Kullanıcı Yönetimi" %}</a>{% endif %}
       {% if not is_housekeeping_role %}<form class="tenant-switch-form drawer-mobile-tenant-switch" method="post" action="{% url 'switch_hotel' %}">
         {% csrf_token %}
         <select id="drawer-tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}" onchange="this.form.requestSubmit()">
