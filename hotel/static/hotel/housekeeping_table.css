@@ -11,3 +11,66 @@
 .housekeeping-toolbar .hk-filter-count{margin-left:auto;color:#64748b;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .housekeeping-table tbody tr[hidden]{display:none}
 @media(max-width:700px){.housekeeping-toolbar .hk-filter-count{flex-basis:100%;margin-left:0}}
+
+/* Desktop Oda Bakım: use the full viewport width without initial horizontal scrolling. */
+@media (min-width:901px){
+  main.page:has(.housekeeping-table){
+    width:100%;
+    max-width:none;
+    margin:0;
+    padding:22px clamp(12px,1.5vw,28px) 30px;
+  }
+  .housekeeping-table-wrap{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    overflow-x:auto;
+  }
+  .housekeeping-table{
+    width:100%;
+    min-width:0;
+    table-layout:fixed;
+  }
+  .housekeeping-table th,
+  .housekeeping-table td{
+    min-width:0;
+    padding:7px 8px;
+    overflow-wrap:anywhere;
+  }
+  .housekeeping-table thead th{
+    white-space:normal;
+    font-size:12px;
+  }
+  .housekeeping-table th:nth-child(1),
+  .housekeeping-table td:nth-child(1){width:3%;text-align:center}
+  .housekeeping-table th:nth-child(2),
+  .housekeeping-table td:nth-child(2){width:18%}
+  .housekeeping-table th:nth-child(3),
+  .housekeeping-table td:nth-child(3){width:8%}
+  .housekeeping-table th:nth-child(4),
+  .housekeeping-table td:nth-child(4){width:10%}
+  .housekeeping-table th:nth-child(5),
+  .housekeeping-table td:nth-child(5){width:5%}
+  .housekeeping-table th:nth-child(6),
+  .housekeeping-table td:nth-child(6){width:5%}
+  .housekeeping-table th:nth-child(7),
+  .housekeeping-table td:nth-child(7){width:5%}
+  .housekeeping-table th:nth-child(8),
+  .housekeeping-table td:nth-child(8){width:11%;white-space:nowrap}
+  .housekeeping-table th:nth-child(9),
+  .housekeeping-table td:nth-child(9){width:11%;white-space:nowrap}
+  .housekeeping-table th:nth-child(10),
+  .housekeeping-table td:nth-child(10),
+  .housekeeping-table th:nth-child(11),
+  .housekeeping-table td:nth-child(11),
+  .housekeeping-table th:nth-child(12),
+  .housekeeping-table td:nth-child(12){width:7%;text-align:center}
+  .housekeeping-table .hk-column-filter{
+    width:100%;
+    min-width:0;
+    padding:5px 6px;
+    font-size:11px;
+  }
+  .housekeeping-table .housekeeping-filter-row th:first-child{min-width:0}
+  .housekeeping-table .housekeeping-filter-row th:nth-last-child(-n+3){min-width:0}
+}
