@@ -202,5 +202,23 @@
   <script src="{% static 'hotel/country_search_select.js' %}?v=country-tab-next-empty-field-20261222" defer></script>
   <script src="{% static 'hotel/unified_date_picker.js' %}?v=readonly-inhouse-checkin-20261216" defer></script>
   <script src="{% static 'hotel/table_columns.js' %}?v=housekeeping-action-columns-movable-20261225" defer></script>
+  <script>
+    // A login in another tab rotates Django's CSRF cookie. Refresh the hidden
+    // token immediately before hotel switching so an older open page remains valid.
+    document.addEventListener("submit", function (event) {
+      const form = event.target;
+      if (!form.matches(".tenant-switch-form")) return;
+      const cookie = document.cookie.split("; ").find(function (item) {
+        return item.startsWith("csrftoken=");
+      });
+      const tokenInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+      if (!cookie || !tokenInput) return;
+      try {
+        tokenInput.value = decodeURIComponent(cookie.slice("csrftoken=".length));
+      } catch (_) {
+        tokenInput.value = cookie.slice("csrftoken=".length);
+      }
+    }, true);
+  </script>
 </body>
 </html>
