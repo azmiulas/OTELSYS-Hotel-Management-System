@@ -8,7 +8,7 @@
   <title>{% block title %}OTELSYS{% endblock %}</title>
   <meta name="otelsys-business-day" content="{{ business_day.date|date:'Y-m-d' }}">
   <link rel="stylesheet" href="{% static 'hotel/unified_date_picker.css' %}">
-  <link rel="stylesheet" href="{% static 'hotel/app.css' %}?v=room-grid-layout-lock-20261225">
+  <link rel="stylesheet" href="{% static 'hotel/app.css' %}?v=room-grid-layout-lock-20261225-otelsys-brand">
   {% if request.resolver_match.url_name == "active_folios" %}<link rel="stylesheet" href="{% static 'hotel/active_folios.css' %}?v=2">{% endif %}
   <link rel="stylesheet" href="{% static 'hotel/payment_dialog.css' %}">
   <link rel="stylesheet" href="{% static 'hotel/cash_dialog.css' %}?v=1">
@@ -27,7 +27,7 @@
   {% if not modal %}
   <header class="topbar">
     {% if not is_housekeeping_role %}<button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>{% endif %}
-    <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}">OTELSYS <span>{% translate "ÖN BÜRO" %}</span></a>
+    <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}" aria-label="OtelSys"><img class="brand-mark" src="{% static 'hotel/otelsys-os-mark.svg' %}" alt="" aria-hidden="true"><span class="brand-name"><b>Otel</b><b>Sys</b></span></a>
     {% if not is_housekeeping_role %}<nav>
       <a target="_blank" rel="noopener" href="{% url 'rooms' %}">{% translate "Odalar" %}</a>
       <a target="_blank" rel="noopener" href="{% url 'reservation_list' %}"{% if request.resolver_match.url_name == "reservation_list" %} aria-current="page"{% endif %}>{% translate "Rezervasyonlar" %}</a>

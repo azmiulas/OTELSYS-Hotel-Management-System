@@ -28,6 +28,12 @@ a { color: inherit; text-decoration: none; }
 .topbar .account { flex: 0 0 auto; margin-left: auto; justify-content: flex-end; }
 .brand { font-weight: 850; letter-spacing: -.04em; font-size: 19px; white-space: nowrap; }
 .brand span { display: block; color: var(--muted); font-size: 9px; letter-spacing: .16em; margin-top: 2px; }
+.topbar .brand { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; }
+.topbar .brand .brand-mark { display: block; width: 54px; height: 29px; flex: 0 0 auto; object-fit: contain; }
+.topbar .brand .brand-name { display: inline-flex; align-items: baseline; margin: 0; color: var(--ink); font-size: 21px; line-height: 1; letter-spacing: -.045em; font-weight: 850; }
+.topbar .brand .brand-name b { display: inline; margin: 0; font: inherit; }
+.topbar .brand .brand-name b:first-child { color: #102b54; }
+.topbar .brand .brand-name b:last-child { color: #087fe4; }
 .topbar nav { display: flex; align-items: center; gap: 26px; flex: 1; font-size: 14px; color: #4b5565; }
 .topbar nav a:hover, .link-button:hover { color: var(--blue); }
 .nav-action { color: var(--blue); font-weight: 700; }
