@@ -26,13 +26,22 @@ render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
 if render_hostname and render_hostname not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(render_hostname)
 
+# Trust only explicitly configured public origins. Render may expose either
+# RENDER_EXTERNAL_HOSTNAME or RENDER_EXTERNAL_URL depending on service setup.
 CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
 if render_hostname:
     CSRF_TRUSTED_ORIGINS.append(f"https://{render_hostname}")
+render_external_url = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+if render_external_url.startswith("https://"):
+    CSRF_TRUSTED_ORIGINS.append(render_external_url)
+
+# The production OTELSYS Render hostname used by the hotel switch form.
+CSRF_TRUSTED_ORIGINS.append("https://otelsys-hotel-web.onrender.com")
+CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(CSRF_TRUSTED_ORIGINS))
 
 INSTALLED_APPS = [
     "django.contrib.admin",
