@@ -62,7 +62,7 @@
           <td><button class="row-status-button" type="submit" name="action" value="dnd" aria-label="{{ row.room.number }} DND" data-room-status>—</button></td>
         </tr>
       {% empty %}
-        <tr><td colspan="12" class="empty-state">{% translate "Oda kaydı bulunamadı." %}</td></tr>
+        <tr data-empty-state="true"><td colspan="12" class="empty-state">{% translate "Oda kaydı bulunamadı." %}</td></tr>
       {% endfor %}
       </tbody>
     </table>
@@ -72,7 +72,7 @@
   document.querySelector("[data-select-all]")?.addEventListener("change", (event) => {
     document.querySelectorAll('input[name="room"]').forEach((checkbox) => {
       const row = checkbox.closest("tr");
-      if (row && !row.hidden) checkbox.checked = event.target.checked;
+      checkbox.checked = Boolean(event.target.checked && row && !row.hidden);
     });
   });
   document.querySelectorAll("[data-room-status]").forEach((button) => {
