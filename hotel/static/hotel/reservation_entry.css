@@ -4272,3 +4272,108 @@ form.reservation-entry section[data-reservation-panel="rooms"] input[data-previe
   min-width: 52px !important;
   max-width: 52px !important;
 }
+
+
+/* Restore the compact classic reservation form proportions and remove card styling. */
+.reservation-entry .reservation-workspace { gap: 0; }
+.reservation-entry .reservation-columns {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr) 118px !important;
+  gap: 8px !important;
+  padding: 7px 8px 3px !important;
+  align-items: start;
+}
+.reservation-entry .reservation-column,
+.reservation-entry .reservation-options {
+  min-width: 0;
+  margin: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.reservation-entry .entry-row {
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+}
+.reservation-entry .entry-row label,
+.reservation-entry .entry-row b { padding-top: 0; font-weight: 600; }
+.reservation-entry .reservation-options .entry-row { grid-template-columns: 128px minmax(0, 1fr); }
+.reservation-entry .entry-control input,
+.reservation-entry .entry-control select,
+.reservation-entry .entry-placeholder {
+  height: 21px;
+  border: 1px solid #849abe;
+  border-radius: 0;
+  font: 11px Arial, sans-serif;
+}
+.reservation-entry .entry-description { gap: 3px; padding-top: 2px; }
+.reservation-entry .entry-description textarea,
+.reservation-entry .entry-description > div {
+  min-height: 45px !important;
+  height: 45px !important;
+  max-height: 45px;
+  resize: vertical;
+  border: 1px solid #849abe !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: #111 !important;
+}
+.reservation-entry .reservation-report-actions {
+  align-items: stretch;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 112px;
+}
+.reservation-entry .reservation-report-actions button {
+  width: 100%;
+  min-width: 0;
+  min-height: 29px;
+  border-radius: 0;
+}
+.reservation-entry .reservation-shortcuts { padding: 3px 7px; }
+.reservation-entry .reservation-tabs {
+  margin: 0 7px;
+  border: 1px solid #7189a7;
+  background: #d7dbe7;
+}
+.reservation-entry .reservation-rooms {
+  flex: 1 1 auto;
+  min-height: 190px;
+  margin: 0 7px;
+  padding: 5px;
+  border: 1px solid #7189a7;
+  border-top: 0;
+  background: #adbfda;
+  align-content: start;
+}
+.reservation-entry .reservation-room-fields {
+  grid-template-columns: minmax(130px, 1.25fr) minmax(105px, 1fr) repeat(3, minmax(48px, .48fr)) minmax(80px, .8fr) minmax(75px, .7fr);
+  gap: 4px;
+}
+.reservation-entry .reservation-room-fields .entry-row { min-height: 0; }
+.reservation-entry .reservation-room-fields .entry-control input,
+.reservation-entry .reservation-room-fields .entry-control select { height: 23px; }
+.reservation-entry .reservation-room-actions { align-self: end; }
+.reservation-entry .reservation-footer {
+  margin: 0 7px;
+  border: 1px solid #7189a7;
+  border-top: 0;
+  background: #adbfda;
+  min-height: 27px;
+  justify-content: flex-end;
+}
+.reservation-entry .reservation-footer strong { border-radius: 0; }
+@media (max-width: 1050px) and (min-width: 761px) {
+  .reservation-entry .reservation-columns { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) 108px !important; gap: 6px !important; }
+  .reservation-entry .entry-row { grid-template-columns: 112px minmax(0, 1fr); }
+  .reservation-entry .reservation-options .entry-row { grid-template-columns: 108px minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .reservation-entry .reservation-columns { grid-template-columns: 1fr !important; }
+  .reservation-entry .reservation-report-actions { padding-top: 0; }
+  .reservation-entry .reservation-rooms { min-height: 150px; }
+}
