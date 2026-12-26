@@ -7,7 +7,6 @@ on:
       - test/regression-fixture-and-dom-harness
       - fix/room-plan-checkin-cancellation
       - fix/room-statistics-financial-revenue
-      - fix/guests-dashboard-single-live-search
 
 permissions:
   contents: read
