@@ -15,16 +15,17 @@
       </div>
     </div>
   </div>
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    <input type="hidden" name="work_order_id" value="{{ selected.pk|default:'' }}">
-    <div class="wo-toolbar">
-      <button type="button" onclick="window.location.href='{% url 'work_orders' %}{% if selected_room %}?room={{ selected_room.pk }}{% endif %}'"><span aria-hidden="true">＋</span> {% translate "Yeni" %}</button>
-      <button class="primary" type="submit"><span aria-hidden="true">✓</span> {% translate "Kaydet" %}</button>
-      <button type="button" onclick="history.back()"><span aria-hidden="true">×</span> {% translate "Vazgeç" %}</button>
-      <label class="wo-closed"><input type="checkbox" {% if show_closed %}checked{% endif %} onchange="window.location.href='?closed='+(this.checked?'1':'0')"> {% translate "Kapanmış Tadilatları Göster" %}</label>
-    </div>
-    <div class="wo-panels">
+  <div class="wo-toolbar">
+    <button type="button" onclick="window.location.href='{% url 'work_orders' %}{% if selected_room %}?room={{ selected_room.pk }}{% endif %}'"><span aria-hidden="true">＋</span> {% translate "Yeni" %}</button>
+    <button class="primary" type="submit" form="wo-form"><span aria-hidden="true">✓</span> {% translate "Kaydet" %}</button>
+    <button type="button" onclick="history.back()"><span aria-hidden="true">×</span> {% translate "Vazgeç" %}</button>
+    <label class="wo-closed"><input type="checkbox" {% if show_closed %}checked{% endif %} onchange="window.location.href='?closed='+(this.checked?'1':'0')"> {% translate "Kapanmış Tadilatları Göster" %}</label>
+  </div>
+  <div class="wo-content-scroll">
+    <form id="wo-form" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="work_order_id" value="{{ selected.pk|default:'' }}">
+      <div class="wo-panels">
       <section class="wo-panel wo-info-panel">
         <h2><span class="wo-section-icon" aria-hidden="true">ⓘ</span> {% translate "Tadilat Bilgileri" %}</h2>
         <div class="wo-fields">
@@ -64,8 +65,8 @@
           {% endif %}
         </div>
       </section>
-    </div>
-  </form>
+      </div>
+    </form>
   <section class="wo-history" aria-labelledby="wo-history-title">
     <div class="wo-history-heading" id="wo-history-title"><span aria-hidden="true">◷</span> {% translate "Tadilat Geçmişi" %}</div>
     <div class="wo-list-wrap">
@@ -75,6 +76,7 @@
       </table>
     </div>
   </section>
+  </div>
 </div>
 <script>
 (() => {
