@@ -229,12 +229,13 @@
   .folio-mobile-cancel-menu[open] > summary { background: #e8f2fb; color: #245f91; }
   .folio-mobile-cancel-options {
     position: absolute; top: calc(100% + 7px); left: 0; z-index: 80;
-    min-width: 165px; padding: 6px; border: 1px solid #d3dfed; border-radius: 11px;
-    background: #fff; box-shadow: 0 8px 24px #1c355533;
+    width: max-content; min-width: 0; padding: 0;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none;
   }
   .folio-mobile-cancel-options .folio-checkin-cancel-form { margin: 0; }
   .folio-mobile-cancel-options .folio-checkin-cancel {
-    width: 100%; min-height: 40px; border: 0; border-radius: 8px;
+    width: auto; min-width: 165px; min-height: 40px; padding: 8px 16px;
+    border: 1px solid #d3dfed; border-radius: 9px;
     background: #fff; color: #263e58; font-size: 13px; font-weight: 700;
   }
   .folio-mobile-cancel-options .folio-checkin-cancel:disabled { opacity: .5; }
