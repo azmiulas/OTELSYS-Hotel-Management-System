@@ -174,7 +174,7 @@
     <div class="drawer-account">
       <div class="drawer-account-menu">
         <button class="drawer-account-trigger" type="button" aria-expanded="false" aria-controls="drawer-account-dropdown">
-          <span class="drawer-account-user-icon" aria-hidden="true">♙</span><span>{{ request.user.get_username }}</span><span class="drawer-account-chevron" aria-hidden="true">⌄</span>
+          <span class="drawer-account-user-icon" aria-hidden="true">♙</span><span>{{ request.user.get_username }}</span>
         </button>
         <div class="drawer-account-dropdown" id="drawer-account-dropdown" hidden>
           <a href="{% url 'password_change' %}"{% if request.resolver_match.url_name == "password_change" %} aria-current="page"{% endif %}><span aria-hidden="true">♧</span> {% translate "Şifre Değiştir" %}</a>
