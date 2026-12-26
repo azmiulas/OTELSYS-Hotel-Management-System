@@ -3,6 +3,7 @@
 {% block title %}{% translate "Oda Temizliği" %} · OTELSYS{% endblock %}
 {% block content %}
 <div class="housekeeping-summary" aria-label="{% translate 'Oda durum özeti' %}">
+  <button type="button" class="housekeeping-count all" data-housekeeping-status-filter="all" aria-pressed="false"><i></i>{% translate "Tümü" %} <strong>{{ status_counts.clean|add:status_counts.dirty|add:status_counts.dnd }}</strong></button>
   <button type="button" class="housekeeping-count clean" data-housekeeping-status-filter="clean" aria-pressed="false"><i></i>{% translate "Temiz" %} <strong>{{ status_counts.clean }}</strong></button>
   <button type="button" class="housekeeping-count dirty" data-housekeeping-status-filter="dirty" aria-pressed="false"><i></i>{% translate "Kirli" %} <strong>{{ status_counts.dirty }}</strong></button>
   <button type="button" class="housekeeping-count dnd" data-housekeeping-status-filter="dnd" aria-pressed="false"><i></i>DND <strong>{{ status_counts.dnd }}</strong></button>
