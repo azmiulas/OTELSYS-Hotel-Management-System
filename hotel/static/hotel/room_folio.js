@@ -68,7 +68,7 @@ if (movementTable) {
   const order = Array.isArray(saved.order) && saved.order.length === headers.length && new Set(saved.order).size === headers.length ? saved.order : headers.map((_,i)=>i);
   const persist = () => { try {
     localStorage.setItem(key,JSON.stringify({
-      widths:[...colgroup.children].map(col=>Math.round(col.getBoundingClientRect().width)),
+      widths:(()=>{const values=[];[...movementTable.querySelectorAll("thead th")].forEach((th,i)=>{values[Number(th.dataset.columnIndex)]=Math.round(colgroup.children[i].getBoundingClientRect().width);});return values;})(),
       order:[...movementTable.querySelectorAll("thead th")].map(th=>Number(th.dataset.columnIndex))
     }));
   } catch (_) {} };
@@ -111,6 +111,8 @@ if (movementTable) {
     }
     headers.forEach(th=>th.classList.remove("folio-column-dragging"));dragIndex=null;point=null;
   };
+  document.addEventListener("pointermove",event=>{if(dragIndex!==null)point={x:event.clientX,y:event.clientY};});
+  document.addEventListener("pointerup",finish);
   headers.forEach(th=>{
     th.addEventListener("pointerdown",event=>{
       if(event.target.closest(".folio-column-resizer")||event.button===2)return;
