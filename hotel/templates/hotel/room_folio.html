@@ -4,7 +4,7 @@
 
 
 {% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=posting-approval-form-v1"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=posting-approval-form-v1"><script src="{% static 'hotel/room_folio.js' %}?v=folio-checkout-popup-sync-v7-20261223" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/room_folio.css' %}?v=folio-rows-scroll-v2"><link rel="stylesheet" href="{% static 'hotel/room_folio_mobile.css' %}?v=folio-rows-scroll-v2"><script src="{% static 'hotel/room_folio.js' %}?v=folio-rows-scroll-v2" defer></script>{% endblock %}
 {% block content %}
 <dialog class="folio-cancel-dialog" data-folio-cancel-dialog aria-labelledby="folio-cancel-title">
   <form method="post" action="{% url 'cancel_folio_movement' reservation.pk %}" data-folio-cancel-form>
@@ -250,7 +250,7 @@
             {% endif %}
           </div>
         </div>
-        <table class="folio-table movement-table" data-selection-key="folio-selection-{{ request.user.pk }}-{{ reservation.pk }}">
+        <div class="folio-ledger-scroll" aria-label="{% translate 'Folyo hareket satırları' %}"><table class="folio-table movement-table" data-selection-key="folio-selection-{{ request.user.pk }}-{{ reservation.pk }}">
           <thead><tr><th>{% translate "Seç" %}</th><th>{% translate "Tarih" %}</th><th>{% translate "Saat" %}</th><th>{% translate "Kod" %}</th><th>{% translate "Posting Id" %}</th><th>{% translate "Belge No" %}</th><th>{% translate "Hesap" %}</th><th>{% translate "Açıklama" %}</th><th>{% translate "Alacak" %}</th><th>{% translate "Borç" %}</th><th>{% translate "Faturasız Mı" %}</th><th>{% translate "Ref Oda No" %}</th></tr></thead>
           <tbody>
             {% for row in movement_page %}
@@ -259,7 +259,7 @@
             {% else %}<tr data-posting-row data-posting-id="{{ row.posting.pk }}" data-posting-date="{{ row.date|date:'d.m.Y' }}" data-posting-time="{{ row.timestamp|date:'H:i' }}" data-posting-room="{{ row.posting.room_number }}" data-posting-folio="{{ folio_number|default:'' }}" data-posting-hotel-date="{{ row.posting.audit.date|date:'d.m.Y' }}" data-posting-amount="{{ row.posting.amount|floatformat:2 }}" data-posting-currency="{{ row.posting.currency }}" data-posting-rate="{{ row.posting.exchange_rate|floatformat:4 }}" data-posting-total-try="{{ row.posting.total_try|floatformat:2 }}" data-posting-account="Konaklama Bedeli / Accommodation 001" data-posting-description="Oda {{ row.posting.room_number }} · {{ row.posting.amount|floatformat:2 }} {{ row.posting.currency }} · {{ row.posting.guest_name }}"{% if forloop.first %} class="movement-active"{% endif %} tabindex="0"><td><input class="movement-select" type="checkbox" name="selected-movement" value="posting-{{ row.posting.pk }}" aria-label="Konaklama hareketi seç: {{ row.date|date:'d.m.Y' }}, {{ row.posting.total_try|floatformat:2 }} TL, işlem {{ row.posting.pk }}"></td><td>{{ row.date|date:"d.m.Y" }}</td><td>{{ row.timestamp|date:"H:i" }}</td><td></td><td>{{ row.posting.pk }}</td><td></td><td>{% translate "Konaklama Bedeli" %}</td><td>{{ row.posting.amount|floatformat:2 }} × {{ row.posting.room_count }} {{ row.posting.currency }} · {{ row.posting.guest_name }}</td><td></td><td>{{ row.posting.total_try|floatformat:2 }}</td><td></td><td>{% include "hotel/folio_movement_room.html" %}</td></tr>{% endif %}
             {% empty %}<tr><td colspan="12" class="empty-row">{% translate "Henüz folyo hareketi yok." %}</td></tr>{% endfor %}
           </tbody>
-        </table>
+        </table></div>
         <div class="movement-menu" data-movement-menu role="menu" aria-label="{% translate 'Folyo hareket işlemleri' %}" tabindex="-1" hidden>
           <button type="button" role="menuitem" data-movement-cancel disabled>{% translate "İptal" %}</button>
           <hr>
