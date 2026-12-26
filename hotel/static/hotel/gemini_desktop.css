@@ -1,6 +1,8 @@
 /* OTELSYS Gemini assistant — desktop and mobile reference layout */
-.gemini-launch{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:0 0 auto;margin-left:14px;padding:10px 16px;border:1.5px solid #9a8af4;border-radius:999px;background:linear-gradient(120deg,#f7f1ff,#eef3ff);color:#27345b;font-weight:750;box-shadow:0 3px 12px #7765df20;cursor:pointer;white-space:nowrap}
-.gemini-launch .gemini-spark{font-size:21px;color:#7664f5}.gemini-launch .gemini-dot{width:8px;height:8px;border-radius:50%;background:#25ad63}
+.gemini-launch{display:inline-flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;min-width:42px;height:42px;min-height:42px;margin-left:14px;padding:0;border:1.5px solid #9a8af4;border-radius:50%;background:linear-gradient(120deg,#f7f1ff,#eef3ff);box-shadow:0 3px 12px #7765df20;cursor:pointer;white-space:nowrap;box-sizing:border-box}
+.gemini-launch .gemini-help-icon{display:block;width:25px;height:25px;transform-origin:50% 50%;animation:gemini-help-clockwise 7s linear infinite}
+@keyframes gemini-help-clockwise{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.gemini-launch .gemini-help-icon{animation:none}}
 .gemini-dialog{width:min(700px,calc(100% - 32px));max-width:700px;max-height:88dvh;padding:0;border:1px solid #c7b9ff;border-radius:27px;background:linear-gradient(145deg,#fbf8ff,#eef4ff);color:#1d2945;box-shadow:0 24px 80px #101b3b55;overflow:auto}
 .gemini-dialog::backdrop{background:#11182c66;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .gemini-beta-inner{padding:22px}.gemini-beta-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -27,8 +29,8 @@
   .topbar{gap:6px 8px;max-width:100%;box-sizing:border-box}
   .topbar .account{flex:1 1 auto;min-width:0;max-width:none;margin-left:auto;gap:3px 6px}
   .topbar .business-day-label{display:block;flex:0 0 auto;width:auto;max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap;text-align:right;font-size:11px}
-  .gemini-launch{display:inline-flex;flex:0 0 38px;width:38px;min-width:38px;height:38px;margin:0 2px 0 4px;padding:0;gap:0;border-radius:50%;font-size:0;line-height:0;box-sizing:border-box}
-  .gemini-launch .gemini-spark{font-size:19px;line-height:1}.gemini-launch .gemini-dot{display:none}
+  .gemini-launch{display:inline-flex;flex:0 0 38px;width:38px;min-width:38px;height:38px;min-height:38px;margin:0 2px 0 4px;padding:0;border-radius:50%;font-size:0;line-height:0;box-sizing:border-box}
+  .gemini-launch .gemini-help-icon{width:22px;height:22px}
   .gemini-beta-inner{padding:18px}.gemini-beta-brand strong{font-size:17px}.gemini-beta-brand small{font-size:11px}
   .gemini-beta-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.gemini-beta-card{min-height:112px;padding:11px 6px}
   .gemini-beta-card strong{font-size:13px}.gemini-beta-card small{font-size:11px}.gemini-beta-icon{width:40px;height:40px}
@@ -131,13 +133,8 @@
   width: 6px;
   height: 6px;
 }
-.gemini-launch {
-  min-height: 38px;
-  padding: 8px 13px;
-  gap: 7px;
-  font-size: 13px;
-}
-.gemini-launch .gemini-spark { font-size: 18px; }
+.gemini-launch { min-height: 42px; width: 42px; min-width: 42px; padding: 0; }
+.gemini-launch .gemini-help-icon { width: 25px; height: 25px; }
 
 @media (max-width: 760px) {
   .header-language .language-dropdown-trigger {
@@ -152,12 +149,6 @@
     height: 11px;
   }
   .header-language .language-flag { flex-basis: 16px; }
-  .gemini-launch {
-    flex-basis: 34px;
-    width: 34px;
-    min-width: 34px;
-    height: 34px;
-    min-height: 34px;
-  }
-  .gemini-launch .gemini-spark { font-size: 17px; }
+  .gemini-launch { flex-basis: 38px; width: 38px; min-width: 38px; height: 38px; min-height: 38px; }
+  .gemini-launch .gemini-help-icon { width: 22px; height: 22px; }
 }
