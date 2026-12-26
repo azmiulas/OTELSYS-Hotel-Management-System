@@ -121,3 +121,15 @@
   .guests-table thead tr.guest-column-filter-row th{top:44px;height:40px;padding:4px 6px}
   .guests-table .guest-column-filter-row input[data-column-filter]{height:32px;font-size:12px}
 }
+
+
+/* Align the select-all checkbox exactly with row selection checkboxes. */
+.guests-table thead tr:first-child th.select-col{
+  text-align:center;
+  vertical-align:middle;
+}
+.guests-table thead tr:first-child th.select-col input[type="checkbox"]{
+  display:block;
+  margin:0 auto;
+  vertical-align:initial;
+}
