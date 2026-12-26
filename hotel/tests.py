@@ -1064,6 +1064,19 @@ class ReservationWorkflowTests(TestCase):
         self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
         self.assertIn(reservation.reservation_id, response.content.decode("utf-8-sig"))
 
+    def test_reports_catalog_uses_responsive_modular_layout_and_preserves_groups(self):
+        response = self.client.get(reverse("reports"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "reports-responsive-modular-20261226")
+        self.assertContains(response, "GRUP: POSTING")
+        self.assertContains(response, "GRUP: FRONTDESK")
+        self.assertContains(response, "GRUP: FİNANSAL")
+        self.assertContains(response, "Aktif Folyolar Raporu")
+        self.assertContains(response, "Housekeeping Raporu")
+        self.assertContains(response, "Kasa Raporu")
+        self.assertContains(response, 'id="report-catalog-search"')
+
     def test_reports_landing_page_does_not_auto_open_daily_checkin_dialog(self):
         response = self.client.get(reverse("reports"))
 
