@@ -875,19 +875,31 @@
   }
 }
 
-/* Mobile housekeeping: stack pinned controls as one continuous header.
-   Heights are measured from the rendered elements by housekeeping.html. */
+/* Mobile housekeeping: pin the complete app header and all content above
+   the first room row as one measured stack. */
 @media (max-width:760px){
-  body:has(.housekeeping-table) .housekeeping-summary{
+  body.housekeeping-role .topbar{
     position:sticky !important;
     top:0 !important;
-    z-index:60 !important;
+    z-index:100 !important;
+    background:#fff !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-summary{
+    position:sticky !important;
+    top:var(--hk-topbar-height, 0px) !important;
+    z-index:90 !important;
+    background:#f5f7fb !important;
+  }
+  body:has(.housekeeping-table) [data-status-sync-error]:not([hidden]){
+    position:sticky !important;
+    top:var(--hk-summary-top, 0px) !important;
+    z-index:89 !important;
     background:#f5f7fb !important;
   }
   body:has(.housekeeping-table) .housekeeping-toolbar{
     position:sticky !important;
-    top:var(--hk-summary-stack-height, 0px) !important;
-    z-index:59 !important;
+    top:var(--hk-toolbar-top, 0px) !important;
+    z-index:88 !important;
     background:#fff !important;
   }
   body:has(.housekeeping-table) .housekeeping-table-wrap{
@@ -895,14 +907,14 @@
   }
   body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th{
     position:sticky !important;
-    top:var(--hk-summary-toolbar-stack-height, 0px) !important;
-    z-index:58 !important;
+    top:var(--hk-heading-top, 0px) !important;
+    z-index:87 !important;
     background:#fff !important;
   }
   body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
     position:sticky !important;
-    top:var(--hk-filter-stack-top, 0px) !important;
-    z-index:57 !important;
+    top:var(--hk-filter-top, 0px) !important;
+    z-index:86 !important;
     background:#f7f9fc !important;
   }
 }
