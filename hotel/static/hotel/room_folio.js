@@ -119,6 +119,45 @@ const cancelForm = cancelDialog?.querySelector("[data-folio-cancel-form]");
 const cancelMenuButton = movementMenu?.querySelector?.("[data-movement-cancel]");
 const transferMenuButton = movementMenu?.querySelector?.("[data-movement-transfer]");
 const postingViewButton = movementMenu?.querySelector("[data-movement-posting-view]");
+const printMovementsButton = movementMenu?.querySelector("[data-movement-print]");
+if (printMovementsButton) {
+  printMovementsButton.addEventListener("click", () => {
+    movementMenu.hidden = true;
+    const selectedRows = [...movementRows.querySelectorAll(".movement-select:checked")]
+      .map(input => input.closest("tr"))
+      .filter(Boolean);
+    if (!selectedRows.length) {
+      window.alert("Yazdırmak için önce folyo hareketi seçin.");
+      return;
+    }
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      window.alert("Yazdırma penceresi açılamadı. Lütfen açılır pencereye izin verin.");
+      return;
+    }
+    const table = movementTable.cloneNode(false);
+    const header = movementTable.tHead?.cloneNode(true);
+    if (header) table.append(header);
+    const body = document.createElement("tbody");
+    selectedRows.forEach(row => {
+      const copy = row.cloneNode(true);
+      const checkbox = copy.querySelector(".movement-select");
+      if (checkbox) checkbox.closest("td").textContent = "✓";
+      copy.removeAttribute("class");
+      body.append(copy);
+    });
+    table.append(body);
+    const title = document.querySelector(".folio-title strong")?.textContent?.trim() || "Folyo Hareketleri";
+    printWindow.document.open();
+    printWindow.document.write("<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\"><title></title><style>body{font:12px Arial,sans-serif;color:#172033;margin:18px}h2{font-size:17px;margin:0 0 14px}table{border-collapse:collapse;width:100%;table-layout:auto}th,td{border:1px solid #9aa6b2;padding:6px;text-align:left;vertical-align:top;font-size:10px}th{background:#eaf1f8;font-weight:700}tr{break-inside:avoid}@media print{body{margin:8mm}th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><h2></h2></body></html>");
+    printWindow.document.title = title + " - Seçili Hareketler";
+    printWindow.document.querySelector("h2").textContent = title + " · Seçili Hareketler";
+    printWindow.document.body.append(table);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.setTimeout(() => printWindow.print(), 300);
+  });
+}
 const postingApprovalDialog = document.querySelector("[data-posting-approval-dialog]");
 if (postingViewButton && postingApprovalDialog) {
   const closePostingApproval = () => postingApprovalDialog.close();
@@ -657,6 +696,7 @@ ledgerBody.addEventListener("contextmenu", (event) => {
   const selectedValues = [...selectedMovements];
   cancelMenuButton.disabled = selectedValues.length !== 1 || !/^(payment|manual)-\d+$/.test(selectedValues[0] || "");
   if (postingViewButton) postingViewButton.disabled = selectedValues.length !== 1 || !/^posting-\d+$/.test(selectedValues[0] || "");
+  if (printMovementsButton) printMovementsButton.disabled = selectedValues.length === 0;
   const transferButton = movementMenu.querySelector("[data-movement-transfer]");
   if (transferButton) transferButton.disabled = selectedValues.length === 0;
   const previousFocus = document.activeElement;
