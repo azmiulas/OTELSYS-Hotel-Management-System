@@ -1,54 +1,64 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "İş Emirleri" %} · OTELSYS{% endblock %}
+{% block title %}{% translate "Tadilatlar" %} · OTELSYS{% endblock %}
 {% block extra_head %}
-<style>
-.work-orders-page{color:#172033}.wo-toolbar{display:flex;gap:8px;align-items:center;margin:10px 0}.wo-panels{display:grid;grid-template-columns:minmax(280px,360px) minmax(300px,1fr) 235px;gap:10px;align-items:stretch}.wo-panel{border:1px solid #56799c;background:#b6cbe1;min-width:0}.wo-panel h2{margin:0;padding:5px 8px;color:#fff;background:linear-gradient(#1684ca,#07518c);font-size:14px}.wo-fields{padding:8px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:5px 7px;align-items:center;font-size:13px}.wo-fields label{font-weight:600}.wo-fields input,.wo-fields select,.wo-fields textarea{width:100%;min-width:0;box-sizing:border-box;border:1px solid #8b9eb1;background:#fff;color:#172033;padding:4px;font:inherit}.wo-fields textarea{min-height:66px;resize:vertical}.wo-action-fields{background:#f3dfb7;min-height:210px}.wo-files{padding:8px;background:#9eb4ca;min-height:200px}.wo-files input{max-width:100%}.wo-file-list{padding-left:16px;font-size:12px}.wo-list-wrap{margin-top:12px;overflow:auto;border:1px solid #8799ac}.wo-list{width:100%;border-collapse:collapse;background:#fff;font-size:12px;white-space:nowrap}.wo-list th{background:#e8edf3;text-align:left;padding:5px;border:1px solid #c2ccd6}.wo-list td{padding:5px;border:1px solid #d0d8e1}.wo-list tr:hover{background:#e7f1ff}.wo-list tr.selected{background:#6d9cdb;color:#fff}.wo-list a{display:block;color:inherit;text-decoration:none}.wo-empty{padding:14px;color:#56657a}.wo-complete{display:flex;gap:8px;align-items:center}.wo-actions{display:flex;gap:6px;flex-wrap:wrap;padding:6px}.wo-actions button,.wo-toolbar a{padding:6px 12px;border:1px solid #7d8fa3;background:#f7f8fa;color:#172033;text-decoration:none;cursor:pointer}.wo-actions .primary{background:#d9eaff;border-color:#4478ae;font-weight:700}.wo-closed{margin-left:auto;font-size:12px}.wo-date-time{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:4px}
-@media(max-width:900px){.wo-panels{grid-template-columns:1fr 1fr}.wo-files{grid-column:1/-1}}@media(max-width:600px){.wo-panels{grid-template-columns:1fr}.wo-fields{grid-template-columns:92px minmax(0,1fr)}.wo-list{font-size:11px}}
-</style>
+<link rel="stylesheet" href="{% static 'hotel/tadilat.css' %}?v=20261226-1">
 {% endblock %}
 {% block content %}
 <div class="work-orders-page">
-  <div class="page-heading"><div><p class="eyebrow">{% translate "ODA BAKIM" %}</p><h1>{% translate "İş Emri Ekranı" %}</h1></div></div>
+  <div class="wo-heading">
+    <div class="wo-heading-copy">
+      <span class="wo-heading-icon" aria-hidden="true">🔧</span>
+      <div>
+        <p class="eyebrow">{% translate "ODA BAKIM" %}</p>
+        <h1>{% translate "Tadilat Ekranı" %}</h1>
+      </div>
+    </div>
+  </div>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     <input type="hidden" name="work_order_id" value="{{ selected.pk|default:'' }}">
-    <div class="wo-actions">
-      <button type="button" onclick="window.location.href='{% url 'work_orders' %}{% if selected_room %}?room={{ selected_room.pk }}{% endif %}'">{% translate "Yeni" %}</button>
-      <button class="primary" type="submit">{% translate "Kaydet" %}</button>
-      <button type="button" onclick="history.back()">{% translate "Vazgeç" %}</button>
-      <label class="wo-closed"><input type="checkbox" {% if show_closed %}checked{% endif %} onchange="window.location.href='?closed='+(this.checked?'1':'0')"> {% translate "Kapanmış İşleri Göster" %}</label>
+    <div class="wo-toolbar">
+      <button type="button" onclick="window.location.href='{% url 'work_orders' %}{% if selected_room %}?room={{ selected_room.pk }}{% endif %}'"><span aria-hidden="true">＋</span> {% translate "Yeni" %}</button>
+      <button class="primary" type="submit"><span aria-hidden="true">✓</span> {% translate "Kaydet" %}</button>
+      <button type="button" onclick="history.back()"><span aria-hidden="true">×</span> {% translate "Vazgeç" %}</button>
+      <label class="wo-closed"><input type="checkbox" {% if show_closed %}checked{% endif %} onchange="window.location.href='?closed='+(this.checked?'1':'0')"> {% translate "Kapanmış Tadilatları Göster" %}</label>
     </div>
     <div class="wo-panels">
-      <section class="wo-panel">
-        <h2>{% translate "İş Emri" %}</h2>
+      <section class="wo-panel wo-info-panel">
+        <h2><span class="wo-section-icon" aria-hidden="true">ⓘ</span> {% translate "Tadilat Bilgileri" %}</h2>
         <div class="wo-fields">
           <label>{% translate "ID" %}</label><input value="{{ selected.pk|default:'0' }}" readonly>
           <label>{% translate "Oda" %}</label><select name="room" required><option value="">—</option>{% for room in rooms %}<option value="{{ room.pk }}" {% if selected_room.pk == room.pk or selected.room_id == room.pk %}selected{% endif %}>{{ room.number }}</option>{% endfor %}</select>
           <label>{% translate "Oda Hizmet Durum" %}</label><select name="service_status">{% for value,label in service_statuses %}<option value="{{ value }}" {% if selected.service_status == value or not selected and forloop.first %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-          <label>{% translate "İş Emir Tip" %}</label><select name="work_type"><option value="">—</option>{% for value,label in work_types %}<option value="{{ value }}" {% if selected.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <label>{% translate "Tadilat Tipi" %}</label><select name="work_type"><option value="">—</option>{% for value,label in work_types %}<option value="{{ value }}" {% if selected.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
           <label>{% translate "Öncelik" %}</label><select name="priority">{% for value,label in priorities %}<option value="{{ value }}" {% if selected.priority == value or not selected and value == "Önemli" %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
           <label>{% translate "Departman" %}</label><select name="department"><option value="">—</option>{% for value,label in departments %}<option value="{{ value }}" {% if selected.department == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
           <label>{% translate "Belge No" %}</label><input name="document_number" value="{{ selected.document_number|default:'' }}">
-          <label>{% translate "İş Açıklama" %}</label><textarea name="description">{{ selected.description|default:'' }}</textarea>
+          <label>{% translate "Tadilat Açıklaması" %}</label><textarea name="description">{{ selected.description|default:'' }}</textarea>
           <label>{% translate "Bildiren" %}</label><input name="reported_by" value="{{ selected.reported_by|default:'' }}">
           <label>{% translate "Tarih" %}</label><input type="date" name="reported_at" value="{{ selected.reported_at|date:'Y-m-d'|default:today|date:'Y-m-d' }}">
         </div>
       </section>
       <section class="wo-panel wo-action-fields">
-        <h2>{% translate "Yapılan İşlem" %}</h2>
+        <h2><span class="wo-section-icon" aria-hidden="true">⚒</span> {% translate "Yapılan İşlem" %}</h2>
         <div class="wo-fields">
           <label>{% translate "Teknisyen" %}</label><input name="technician" value="{{ selected.technician|default:'' }}">
-          <label>{% translate "İşlem" %}</label><textarea name="action_taken">{{ selected.action_taken|default:'' }}</textarea>
-          <label>{% translate "Başlama Tarih" %}</label><input type="date" name="start_date" required value="{{ start_date_initial }}">
-          <label>{% translate "Bitiş Tarih" %}</label><input type="date" name="end_date" required data-work-order-end-date value="{{ end_date_initial }}">
-          <label>{% translate "Tamam" %}</label><span class="wo-complete"><input type="checkbox" name="completed" data-work-order-complete {% if selected.completed %}checked{% endif %}></span>
+          <label>{% translate "İşlem Açıklaması" %}</label><textarea name="action_taken">{{ selected.action_taken|default:'' }}</textarea>
+          <label>{% translate "Başlama Tarihi" %}</label><input type="date" name="start_date" required value="{{ start_date_initial }}">
+          <label>{% translate "Bitiş Tarihi" %}</label><input type="date" name="end_date" required data-work-order-end-date value="{{ end_date_initial }}">
+          <label>{% translate "Tamamlandı" %}</label><span class="wo-complete"><input type="checkbox" name="completed" data-work-order-complete {% if selected.completed %}checked{% endif %}> {% translate "Evet" %}</span>
         </div>
       </section>
-      <section class="wo-panel">
-        <h2>{% translate "Dosya / Resim" %}</h2>
+      <section class="wo-panel wo-files-panel">
+        <h2><span class="wo-section-icon" aria-hidden="true">⌁</span> {% translate "Dosya / Resim" %}</h2>
         <div class="wo-files">
-          <input type="file" name="attachments" multiple>
+          <label class="wo-upload">
+            <span class="wo-upload-icon" aria-hidden="true">⇧</span>
+            <strong>{% translate "Dosya veya fotoğraf ekleyin" %}</strong>
+            <small>{% translate "Birden fazla dosya seçebilirsiniz" %}</small>
+            <input type="file" name="attachments" multiple>
+          </label>
           {% if selected.attachments.all %}
           <ul class="wo-file-list">{% for attachment in selected.attachments.all %}<li><a href="{{ attachment.file.url }}" target="_blank" rel="noopener">{{ attachment.original_name }}</a></li>{% endfor %}</ul>
           {% endif %}
@@ -56,14 +66,16 @@
       </section>
     </div>
   </form>
-  <div class="wo-list-wrap">
-    <table class="wo-list">
-      <thead><tr><th>{% translate "Belge" %}</th><th>{% translate "Başlama Tarih" %}</th><th>{% translate "Durum Kod" %}</th><th>{% translate "Bitiş Tarih" %}</th><th>{% translate "Oda" %}</th><th>{% translate "İş Tanım" %}</th><th>{% translate "Bildirim Tarihi" %}</th><th>{% translate "Departman" %}</th><th>{% translate "Kayıt Tarih" %}</th><th>{% translate "Dosya Adet" %}</th></tr></thead>
-      <tbody>{% for order in orders %}<tr class="{% if selected.pk == order.pk %}selected{% endif %}"><td><a href="?id={{ order.pk }}{% if show_closed %}&closed=1{% endif %}">{{ order.document_number|default:order.pk }}</a></td><td><a href="?id={{ order.pk }}{% if show_closed %}&closed=1{% endif %}">{{ order.start_date|date:'d.m.Y' }}</a></td><td>{{ order.service_status }}</td><td>{{ order.end_date|date:'d.m.Y' }}</td><td>{{ order.room.number }}</td><td>{{ order.description|truncatechars:60 }}</td><td>{{ order.reported_at|date:'d.m.Y' }}</td><td>{{ order.department }}</td><td>{{ order.created_at|date:'d.m.Y H:i' }}</td><td>{{ order.attachments.count }}</td></tr>{% empty %}<tr><td colspan="10" class="wo-empty">{% translate "Kayıt bulunamadı." %}</td></tr>{% endfor %}</tbody>
-    </table>
-  </div>
+  <section class="wo-history" aria-labelledby="wo-history-title">
+    <div class="wo-history-heading" id="wo-history-title"><span aria-hidden="true">◷</span> {% translate "Tadilat Geçmişi" %}</div>
+    <div class="wo-list-wrap">
+      <table class="wo-list">
+        <thead><tr><th>{% translate "Belge" %}</th><th>{% translate "Başlama Tarihi" %}</th><th>{% translate "Durum" %}</th><th>{% translate "Bitiş Tarihi" %}</th><th>{% translate "Oda" %}</th><th>{% translate "Tadilat Açıklaması" %}</th><th>{% translate "Bildirim Tarihi" %}</th><th>{% translate "Departman" %}</th><th>{% translate "Kayıt Tarihi" %}</th><th>{% translate "Dosya Adedi" %}</th></tr></thead>
+        <tbody>{% for order in orders %}<tr class="{% if selected.pk == order.pk %}selected{% endif %}"><td><a href="?id={{ order.pk }}{% if show_closed %}&closed=1{% endif %}">{{ order.document_number|default:order.pk }}</a></td><td><a href="?id={{ order.pk }}{% if show_closed %}&closed=1{% endif %}">{{ order.start_date|date:'d.m.Y' }}</a></td><td>{{ order.service_status }}</td><td>{{ order.end_date|date:'d.m.Y' }}</td><td>{{ order.room.number }}</td><td>{{ order.description|truncatechars:60 }}</td><td>{{ order.reported_at|date:'d.m.Y' }}</td><td>{{ order.department }}</td><td>{{ order.created_at|date:'d.m.Y H:i' }}</td><td>{{ order.attachments.count }}</td></tr>{% empty %}<tr><td colspan="10" class="wo-empty">{% translate "Kayıt bulunamadı." %}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
 </div>
-
 <script>
 (() => {
   const completed = document.querySelector("[data-work-order-complete]");
@@ -71,7 +83,6 @@
   if (!completed || !endDate) return;
   completed.addEventListener("change", () => {
     if (!completed.checked) return;
-    // Use the actual local date at the moment the checkbox is ticked.
     const tickedAt = new Date();
     endDate.value = [
       tickedAt.getFullYear(),
