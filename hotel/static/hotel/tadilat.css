@@ -164,3 +164,40 @@
 @media (prefers-reduced-motion: reduce) {
   .work-orders-page * { scroll-behavior:auto !important; transition:none !important; }
 }
+
+
+/* Mobile: keep the page heading and action controls fixed; scroll only the
+   form/history region beneath them. The scroll region owns its own viewport. */
+@media (max-width: 640px) {
+  .work-orders-page {
+    display:flex;
+    flex-direction:column;
+    height:calc(100dvh - 140px);
+    min-height:0;
+    overflow:hidden;
+    padding-bottom:0;
+  }
+  .work-orders-page .wo-heading,
+  .work-orders-page .wo-toolbar {
+    flex:0 0 auto;
+  }
+  .work-orders-page .wo-toolbar {
+    position:relative;
+    z-index:5;
+    background:#fff;
+  }
+  .work-orders-page .wo-content-scroll {
+    flex:1 1 auto;
+    min-height:0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-gutter:stable;
+    padding-bottom:16px;
+  }
+  .work-orders-page #wo-form { margin:0; }
+}
+@media (min-width: 641px) {
+  .work-orders-page .wo-content-scroll { overflow:visible; }
+}
