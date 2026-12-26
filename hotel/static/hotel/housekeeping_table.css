@@ -1079,3 +1079,16 @@
     content:none !important;
   }
 }
+
+
+/* Mobile housekeeping: center the Clean / Dirty / DND counters together.
+   Keep their existing dimensions and the full-width opaque summary surface. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) .housekeeping-summary{
+    display:flex !important;
+    justify-content:center !important;
+    align-items:center !important;
+    flex-wrap:nowrap !important;
+    gap:8px !important;
+  }
+}
