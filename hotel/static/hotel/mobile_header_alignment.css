@@ -82,3 +82,14 @@
     z-index: 6;
   }
 }
+
+
+/* The tenant selector must occupy the far-right end of the mobile header.
+   Keep this after the earlier margin:0 rule so the auto margin actually wins. */
+@media (max-width: 760px) {
+  body.rooms-view .topbar > .header-tenant-switch {
+    margin-left: auto !important;
+    margin-right: 0 !important;
+    flex: 0 0 auto !important;
+  }
+}
