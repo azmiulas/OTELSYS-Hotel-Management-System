@@ -1,6 +1,36 @@
 (() => {
   const rows = [...document.querySelectorAll("[data-guest-row]")];
   const selectAll = document.querySelector("[data-select-all]");
+  const searchInput = document.querySelector("[data-guest-live-search]");
+  const emptySearchRow = document.querySelector("[data-search-empty]");
+  const guestCount = document.querySelector("[data-visible-guest-count]");
+  const roomCount = document.querySelector("[data-visible-room-count]");
+  const personCount = document.querySelector("[data-visible-person-count]");
+
+  const normalizeSearch = value => String(value || "").toLocaleLowerCase("tr-TR").normalize("NFC");
+  const applyGuestSearch = () => {
+    const query = normalizeSearch(searchInput?.value).trim();
+    const visibleRows = [];
+    rows.forEach(row => {
+      const searchable = normalizeSearch((row.dataset.search || "") + " " + row.textContent);
+      const visible = !query || searchable.includes(query);
+      row.hidden = !visible;
+      if (visible) visibleRows.push(row);
+    });
+    if (emptySearchRow) emptySearchRow.hidden = visibleRows.length > 0 || rows.length === 0;
+    const visibleRooms = new Set(visibleRows.map(row => row.dataset.roomNumber).filter(Boolean));
+    if (guestCount) guestCount.textContent = String(visibleRows.length);
+    if (personCount) personCount.textContent = String(visibleRows.length);
+    if (roomCount) roomCount.textContent = String(visibleRooms.size);
+    if (selectAll) {
+      const boxes = visibleRows.map(row => row.querySelector("[data-guest-select]")).filter(Boolean);
+      selectAll.checked = boxes.length > 0 && boxes.every(box => box.checked);
+      selectAll.indeterminate = boxes.some(box => box.checked) && !selectAll.checked;
+    }
+  };
+  searchInput?.addEventListener("input", applyGuestSearch);
+  searchInput?.form?.addEventListener("submit", event => event.preventDefault());
+  applyGuestSearch();
 
   const selectRow = (row, focus = false) => {
     rows.forEach(item => item.classList.toggle("is-selected", item === row));
@@ -16,7 +46,7 @@
 
   const updateSelectAll = () => {
     if (!selectAll) return;
-    const boxes = rows.map(row => row.querySelector("[data-guest-select]")).filter(Boolean);
+    const boxes = rows.filter(row => !row.hidden).map(row => row.querySelector("[data-guest-select]")).filter(Boolean);
     selectAll.checked = boxes.length > 0 && boxes.every(box => box.checked);
     selectAll.indeterminate = boxes.some(box => box.checked) && !selectAll.checked;
   };
@@ -38,11 +68,14 @@
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         const direction = event.key === "ArrowDown" ? 1 : -1;
-        const next = rows[Math.max(0, Math.min(rows.length - 1, index + direction))];
+        const visibleRows = rows.filter(item => !item.hidden);
+        const currentIndex = visibleRows.indexOf(row);
+        const next = visibleRows[Math.max(0, Math.min(visibleRows.length - 1, currentIndex + direction))];
         if (next && next !== row) selectRow(next, true);
       } else if (event.key === "Home" || event.key === "End") {
         event.preventDefault();
-        const next = event.key === "Home" ? rows[0] : rows[rows.length - 1];
+        const visibleRows = rows.filter(item => !item.hidden);
+        const next = event.key === "Home" ? visibleRows[0] : visibleRows[visibleRows.length - 1];
         if (next) selectRow(next, true);
       } else if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -53,14 +86,15 @@
   });
 
   selectAll?.addEventListener("change", () => {
-    rows.forEach(row => {
+    rows.filter(row => !row.hidden).forEach(row => {
       const box = row.querySelector("[data-guest-select]");
       if (box) box.checked = selectAll.checked;
     });
     updateSelectAll();
   });
 
-  if (rows.length) selectRow(rows[0]);
+  const firstVisibleRow = rows.find(row => !row.hidden);
+  if (firstVisibleRow) selectRow(firstVisibleRow);
 
   // Excel-like column controls: resize, reorder, sort, and remember per-browser layout.
   const table = document.querySelector(".guests-table");

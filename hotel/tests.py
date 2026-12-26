@@ -7032,6 +7032,38 @@ class ReservationWorkflowTests(TestCase):
             f'data-detail-url="{reverse("folio_guest", args=[reservation.pk, guest.pk])}"',
         )
 
+    def test_guests_dashboard_uses_one_live_search_and_removes_filter_controls(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        self.create_saved_guest(reservation, first_name="Mina", last_name="Kaya")
+
+        response = self.client.get(reverse("guests_dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-guest-live-search')
+        self.assertContains(response, 'data-search=')
+        self.assertNotContains(response, 'name="group"')
+        self.assertNotContains(response, 'name="country"')
+        self.assertNotContains(response, 'name="status"')
+        self.assertNotContains(response, 'data-column-filter')
+        self.assertNotContains(response, 'guest-search-button')
+        self.assertNotContains(response, 'guest-clear-button')
+        self.assertNotContains(response, 'guest-new-button')
+        self.assertNotContains(response, 'guest-page-size')
+
+    def test_guests_dashboard_renders_all_checked_in_guests_without_pagination(self):
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        self.create_saved_guest(reservation, first_name="Mina", last_name="Kaya")
+        self.create_saved_guest(reservation, first_name="Deniz", last_name="Yilmaz")
+
+        response = self.client.get(reverse("guests_dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Mina")
+        self.assertContains(response, "Deniz")
+        self.assertEqual(response.context["total_guests"], 2)
+        self.assertNotContains(response, 'name="page_size"')
+        self.assertNotContains(response, 'class="guest-page-size"')
+
     def test_check_in_validates_entered_guest_details_and_turkish_identity(self):
         reservation = self.create_reservation()
         url = reverse("check_in", args=[reservation.pk])
