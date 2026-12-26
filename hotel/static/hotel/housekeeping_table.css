@@ -874,3 +874,39 @@
     box-sizing:border-box !important;
   }
 }
+
+/* Mobile Oda Bakım: keep everything above the room rows pinned while scrolling.
+   The app topbar occupies the first 115px on mobile; only the room list scrolls
+   beneath the summary, bulk actions, table headings and filter row. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) .housekeeping-summary{
+    position:sticky !important;
+    top:115px !important;
+    z-index:50 !important;
+    background:#f5f7fb !important;
+    padding-top:6px !important;
+    padding-bottom:8px !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    position:sticky !important;
+    top:190px !important;
+    z-index:49 !important;
+    background:#fff !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table-wrap{
+    overflow-x:hidden !important;
+    overflow-y:visible !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th{
+    position:sticky !important;
+    top:323px !important;
+    z-index:48 !important;
+    background:#fff !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
+    position:sticky !important;
+    top:381px !important;
+    z-index:47 !important;
+    background:#f7f9fc !important;
+  }
+}
