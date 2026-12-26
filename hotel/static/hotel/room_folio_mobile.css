@@ -221,7 +221,7 @@
     display: grid; width: 100%; min-height: 43px; box-sizing: border-box;
     place-content: center; justify-items: center; gap: 2px;
     padding: 3px; border: 1px solid #d4dfed; border-radius: 9px;
-    background: #fff; color: #425b76; font-size: 10px; font-weight: 700;
+    background: #FAFCFF; color: #425b76; font-size: 10px; font-weight: 700;
     text-align: center; list-style: none; cursor: pointer;
   }
   .folio-mobile-cancel-menu > summary::-webkit-details-marker { display: none; }
