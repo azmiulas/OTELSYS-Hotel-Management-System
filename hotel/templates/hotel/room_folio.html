@@ -38,7 +38,6 @@
 
 {% translate "Oda ödemesi" as room_payment_label %}
 <dialog class="customer-detail-dialog" data-customer-detail-dialog aria-label="{% translate 'Müşteri Ekranı' %}"><iframe title="{% translate 'Müşteri Ekranı' %}" data-customer-detail-frame></iframe></dialog>
-  <nav class="folio-mobile-section-tabs" aria-label="{% translate 'Folyo bölümleri' %}"><a href="#folio-movements"><span>☷</span>{% translate "Folyo" %}</a><a href="#folio-guests-mobile"><span>♙</span>{% translate "Misafirler" %}</a><a href="#folio-reservation-mobile"><span>▦</span>{% translate "Rezervasyon" %}</a><a href="#folio-notes-mobile"><span>▤</span>{% translate "Notlar" %}</a></nav>
 <section class="folio" data-folio-screen data-folio-rooms-url="{% url 'rooms' %}" aria-label="{% translate 'Misafir kartı' %}">
   <div class="folio-title"><strong>{% translate "Misafir Kartı · Folyo Detay Ekranı" %}</strong><span>{% translate "Rezervasyon #" %}{{ reservation.reservation_id }} · {% if selected_plan %}{{ selected_plan.effective_status }}{% else %}{{ reservation.get_status_display }}{% endif %}{% if reservation.no_show %} · No-show{% endif %}</span></div>
   <section class="folio-mobile-overview" aria-label="{% translate 'Konaklama özeti' %}">
@@ -91,6 +90,7 @@
     {% elif scope_active %}<button class="folio-mobile-hide-top-action" type="button" disabled title="{% translate 'Ayrı oda çıktısı henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Folyo" %}</button><button class="folio-mobile-hide-top-action" type="button" disabled title="{% translate 'Ayrı oda faturası henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Fatura" %}</button>
     {% else %}<a class="folio-mobile-hide-top-action" href="{% url 'folio_preview' reservation.pk %}"><span>▤</span> {% translate "Folyo" %}</a>
     <a class="folio-mobile-hide-top-action" href="{% url 'room_invoice' reservation.pk %}"><span>▤</span> {% translate "Fatura" %}</a>{% endif %}
+      <nav class="folio-mobile-section-tabs" aria-label="{% translate 'Folyo bölümleri' %}"><a href="#folio-movements"><span>☷</span>{% translate "Folyo" %}</a><a href="#folio-guests-mobile"><span>♙</span>{% translate "Misafirler" %}</a><a href="#folio-reservation-mobile"><span>▦</span>{% translate "Rezervasyon" %}</a><a href="#folio-notes-mobile"><span>▤</span>{% translate "Notlar" %}</a></nav>
     {% if selected_plan and selected_plan.effective_status == "Check-in" and selected_plan.checked_in_on == business_day.date %}
     <form class="folio-checkin-cancel-form" method="post" action="{% url 'cancel_room_plan_check_in' reservation.pk selected_plan.pk %}">{% csrf_token %}<button class="folio-checkin-cancel" type="submit"><span>■</span> {% translate "Checkin İptal" %}</button></form>
     {% elif not selected_plan and not scope_active and not check_in_cancel_error %}
