@@ -1053,3 +1053,29 @@
     z-index:300 !important;
   }
 }
+
+/* Mobile housekeeping: extend the pinned summary surface to the viewport's
+   right edge. The counters occupy only part of the row; the remaining strip
+   must stay opaque so scrolling dirty-room colors cannot show through. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) .housekeeping-summary{
+    position:sticky !important;
+    left:0 !important;
+    right:0 !important;
+    width:100vw !important;
+    max-width:none !important;
+    margin-left:calc(50% - 50vw) !important;
+    margin-right:0 !important;
+    box-sizing:border-box !important;
+    background:#f1f3f5 !important;
+    background-color:#f1f3f5 !important;
+    background-image:none !important;
+    opacity:1 !important;
+    overflow:visible !important;
+    z-index:110 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-summary::before,
+  body:has(.housekeeping-table) .housekeeping-summary::after{
+    content:none !important;
+  }
+}
