@@ -1092,3 +1092,58 @@
     gap:8px !important;
   }
 }
+
+
+/* Final mobile alignment: counters and bulk actions share one four-column
+   grid. Remove the old flex sizing and 13px positional nudge; the page gutter
+   supplies the same left and right rails for both rows. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) .housekeeping-summary{
+    display:grid !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    align-items:stretch !important;
+    justify-content:stretch !important;
+    gap:8px !important;
+    padding:8px 12px !important;
+    box-sizing:border-box !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-summary > .housekeeping-count{
+    display:flex !important;
+    justify-content:center !important;
+    align-items:center !important;
+    min-width:0 !important;
+    width:100% !important;
+    box-sizing:border-box !important;
+    margin:0 !important;
+    padding:9px 3px !important;
+    white-space:nowrap !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    display:grid !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    align-items:stretch !important;
+    justify-content:stretch !important;
+    gap:8px !important;
+    width:100% !important;
+    min-width:0 !important;
+    margin:0 !important;
+    padding:8px 0 !important;
+    box-sizing:border-box !important;
+    position:sticky !important;
+    left:auto !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar > span{
+    display:none !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar > button{
+    display:flex !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    margin:0 !important;
+    padding:0 3px !important;
+    box-sizing:border-box !important;
+    justify-content:center !important;
+    white-space:nowrap !important;
+  }
+}
