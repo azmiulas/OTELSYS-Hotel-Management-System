@@ -923,3 +923,64 @@ body:has(.legacy-reports-page) {
   .legacy-reports-page .report-content:has(> .report-toolbar) { padding: 9px; }
   .legacy-reports-page .report-paper { padding: 12px; overflow-x: auto; }
 }
+
+
+/* Shared A4 report preview: same page geometry on every report, scaled only on screen. */
+@media screen {
+  .legacy-reports-page .report-content > .report-paper {
+    box-sizing: border-box;
+    width: 210mm;
+    min-width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    transform-origin: top left;
+    zoom: var(--report-preview-zoom, 1);
+    overflow: visible;
+    background: #fff;
+  }
+  .legacy-reports-page .report-content {
+    overflow: auto;
+    padding: 12px;
+  }
+  .legacy-reports-page .report-content .report-paper table {
+    max-width: 100%;
+  }
+}
+@page { size: A4 portrait; margin: 10mm; }
+@media print {
+  html, body { width: 210mm !important; min-width: 0 !important; }
+  .legacy-reports-page .reports-toolbar,
+  .legacy-reports-page .report-toolbar,
+  .legacy-reports-page .report-catalog { display: none !important; }
+  .legacy-reports-page .reports-workspace,
+  .legacy-reports-page .report-content {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+  .legacy-reports-page .report-content > .report-paper {
+    box-sizing: border-box !important;
+    width: 190mm !important;
+    min-width: 0 !important;
+    max-width: 190mm !important;
+    min-height: 277mm !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    zoom: 1 !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    break-after: auto;
+  }
+  .legacy-reports-page .report-content table { max-width: 100% !important; }
+  .legacy-reports-page .report-content tr { break-inside: avoid; }
+}
