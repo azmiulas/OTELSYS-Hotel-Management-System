@@ -71,7 +71,7 @@
 <script>
   (() => {
     const root = document.documentElement;
-    const topbar = document.querySelector("body.housekeeping-role .topbar");
+    const topbar = document.querySelector("body:has(.housekeeping-table) > .topbar");
     const summary = document.querySelector(".housekeeping-summary");
     const syncError = document.querySelector("[data-status-sync-error]");
     const toolbar = document.querySelector(".housekeeping-toolbar");
