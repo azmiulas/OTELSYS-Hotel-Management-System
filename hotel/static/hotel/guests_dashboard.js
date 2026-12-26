@@ -93,7 +93,8 @@
     updateSelectAll();
   });
 
-  if (rows.length) selectRow(rows[0]);
+  const firstVisibleRow = rows.find(row => !row.hidden);
+  if (firstVisibleRow) selectRow(firstVisibleRow);
 
   // Excel-like column controls: resize, reorder, sort, and remember per-browser layout.
   const table = document.querySelector(".guests-table");
