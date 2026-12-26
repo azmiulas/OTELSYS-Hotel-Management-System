@@ -166,3 +166,45 @@
 .topbar .brand-help-trigger svg{display:block;width:100%;height:100%}
 .topbar .brand-help-trigger:focus-visible{outline:2px solid #1769e8;outline-offset:2px}
 @media(max-width:700px){.topbar .brand-help-trigger{width:12px;height:12px;min-width:12px;min-height:12px}}
+
+
+/* Fit the rotating help lifebuoy fully inside the O counter of the OS mark. */
+.topbar .brand-help-trigger{
+  left:27.5%;
+  top:50%;
+  width:22px;
+  height:22px;
+  min-width:22px;
+  min-height:22px;
+  overflow:visible;
+}
+.topbar .brand-help-trigger svg{
+  display:block;
+  width:100%;
+  height:100%;
+  transform-origin:50% 50%;
+  animation:brand-help-clockwise 7s linear infinite;
+}
+@keyframes brand-help-clockwise{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  .topbar .brand-help-trigger svg{animation:none}
+}
+@media(max-width:700px){
+  .topbar .brand-help-trigger{
+    left:27.5%;
+    width:21px;
+    height:21px;
+    min-width:21px;
+    min-height:21px;
+  }
+}
+
+/* Keep the hotel selector at the far right of the mobile header. */
+@media(max-width:760px){
+  body.rooms-view .topbar .header-tenant-switch{
+    margin-left:auto !important;
+  }
+}
