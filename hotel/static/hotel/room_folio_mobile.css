@@ -720,3 +720,14 @@
   .movement-table th.folio-column-header { min-height: 34px; padding-right: 14px; }
   .folio-column-resizer { width: 16px; right: -3px; }
 }
+
+
+/* Keep Posting/Payment fixed; only the movement rows scroll horizontally. */
+@media (max-width: 760px) {
+  .folio-ledger-body { overflow: visible !important; }
+  .folio-ledger-heading { width: 100%; }
+  .folio-ledger-scroll { display:block; width:100%; max-width:100%; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
+  .folio-ledger-scroll .movement-table { width:max-content !important; min-width:760px; table-layout:fixed; }
+  .movement-table thead { display:none !important; }
+  .movement-table .folio-column-resizer { width:16px; right:-3px; }
+}
