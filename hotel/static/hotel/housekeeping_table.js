@@ -133,30 +133,40 @@
     syncCellColumnKeys();
     applyHiddenColumns();
 
-    // Resizable housekeeping action columns (Temiz, Kirli and DND).
-    const resizableColumnKeys = new Set(["clean_action", "dirty_action", "dnd_action"]);
+    // Every data column can be widened independently. Its initial rendered
+    // width is the minimum; there is deliberately no artificial maximum.
+    const resizableColumnKeys = new Set(
+      [...headerRow.cells]
+        .map((cell, index) => cell.dataset.columnKey || "column-" + index)
+        .filter(key => key !== "select")
+    );
+    const minimumColumnWidths = new Map();
+    resizableColumnKeys.forEach(key => {
+      const header = [...headerRow.cells].find(cell => cell.dataset.columnKey === key);
+      if (header) minimumColumnWidths.set(key, Math.ceil(header.getBoundingClientRect().width));
+    });
+
     function setColumnWidth(key, width) {
       const header = [...headerRow.cells].find(cell => cell.dataset.columnKey === key);
       if (!header) return;
-      const mobile = window.matchMedia("(max-width:760px)").matches;
-      const safeWidth = mobile
-        ? Math.max(46, Math.min(52, Math.round(width)))
-        : Math.max(42, Math.min(220, Math.round(width)));
+      const minimum = minimumColumnWidths.get(key) || 42;
+      const safeWidth = Math.max(minimum, Math.round(width));
       header.dataset.columnWidth = String(safeWidth);
       const columnIndex = header.cellIndex;
       [...table.rows].forEach(row => {
         const cell = row.cells[columnIndex];
         if (!cell) return;
         cell.style.setProperty("width", safeWidth + "px", "important");
-        cell.style.setProperty("min-width", safeWidth + "px", "important");
-        cell.style.setProperty("max-width", safeWidth + "px", "important");
+        cell.style.setProperty("min-width", minimum + "px", "important");
+        cell.style.setProperty("max-width", "none", "important");
       });
     }
 
     resizableColumnKeys.forEach(key => {
       const header = [...headerRow.cells].find(cell => cell.dataset.columnKey === key);
       if (!header) return;
-      if (Number.isFinite(Number(savedWidths[key])) && Number(savedWidths[key]) >= 42) {
+      const minimum = minimumColumnWidths.get(key) || 42;
+      if (Number.isFinite(Number(savedWidths[key])) && Number(savedWidths[key]) >= minimum) {
         setColumnWidth(key, savedWidths[key]);
       }
       const handle = document.createElement("span");
