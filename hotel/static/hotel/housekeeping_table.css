@@ -1198,3 +1198,84 @@
     font-size:clamp(10px,3.1vw,14px) !important;
   }
 }
+
+
+/* Reference-matched mobile housekeeping controls:
+   keep both rows on the same four-column rails and frame each action. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) .housekeeping-summary{
+    display:grid !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    gap:8px !important;
+    align-items:stretch !important;
+    justify-content:stretch !important;
+    width:100vw !important;
+    margin-left:calc(50% - 50vw) !important;
+    padding:8px 12px 12px !important;
+    box-sizing:border-box !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-summary > .housekeeping-count{
+    width:100% !important;
+    min-width:0 !important;
+    min-height:52px !important;
+    margin:0 !important;
+    padding:0 4px !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:5px !important;
+    border:1px solid #dce3eb !important;
+    border-radius:12px !important;
+    background:#fff !important;
+    box-shadow:0 1px 2px rgba(25,45,75,.06) !important;
+    box-sizing:border-box !important;
+    white-space:nowrap !important;
+    font-size:clamp(10px,3.1vw,14px) !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    display:grid !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    gap:8px !important;
+    align-items:stretch !important;
+    justify-content:stretch !important;
+    width:100vw !important;
+    min-width:0 !important;
+    margin:0 0 0 calc(50% - 50vw) !important;
+    padding:8px 12px 12px !important;
+    box-sizing:border-box !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar > span{
+    display:none !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar > button{
+    display:inline-flex !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    min-height:52px !important;
+    margin:0 !important;
+    padding:0 4px !important;
+    align-items:center !important;
+    justify-content:center !important;
+    border:1px solid #dce3eb !important;
+    border-radius:12px !important;
+    box-shadow:0 1px 2px rgba(25,45,75,.06) !important;
+    box-sizing:border-box !important;
+    white-space:nowrap !important;
+    font-size:clamp(10px,3.1vw,14px) !important;
+    line-height:1.2 !important;
+    transform:none !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar > .clean-button{
+    border-color:#cfe8d9 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar > .dirty-button{
+    border-color:#f0d5d8 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar > .dnd-button{
+    border-color:#f1dfb9 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar > button.secondary{
+    border-color:#d9e0f2 !important;
+  }
+}
