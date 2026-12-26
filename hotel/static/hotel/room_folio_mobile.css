@@ -3,8 +3,6 @@
 .folio-mobile-overview { display: none; }
 
 @media (max-width: 760px) {
-  /* Hide only the three areas marked in the mobile screenshot. */
-  .folio-mobile-overview { display: none !important; }
   .folio-view { min-height: 100dvh; background: #edf5fd; }
   .folio-view .topbar { display: none; }
   .folio-view .workspace-inner { background: #edf5fd; }
