@@ -28,6 +28,26 @@
         <th>{% translate "Çıkış Tarihi" %}</th><th>{% translate "Pans." %}</th><th>{% translate "Uyruk" %}</th>
         <th class="room-type-col">♧</th><th>{% translate "Oda Tipi" %}</th><th>{% translate "Müşteri" %}</th>
         <th>{% translate "Ünvan" %}</th><th>{% translate "Doğum Tarihi" %}</th><th>{% translate "Kişi" %}</th><th class="phone-col">☎</th>
+      </tr>
+      <tr class="guest-column-filter-row" data-guest-filter-row>
+        <th class="select-col"><button type="button" class="guest-filter-clear" data-guest-filter-clear aria-label="{% translate 'Sütun filtrelerini temizle' %}" title="{% translate 'Filtreleri temizle' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8L3 4z"/></svg></button></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Oda sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Rezervasyon numarası sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Soyad sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Ad sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Grup sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Acente sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Giriş tarihi sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Çıkış tarihi sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Pansiyon sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Uyruk sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Oda simgesi sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Oda tipi sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Müşteri sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Ünvan sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Doğum tarihi sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Kişi sütununda filtrele' %}"></th>
+        <th><input type="search" data-column-filter placeholder="{% translate 'Filtrele...' %}" aria-label="{% translate 'Telefon sütununda filtrele' %}"></th>
       </tr></thead>
       <tbody>
       {% for guest in guests %}
