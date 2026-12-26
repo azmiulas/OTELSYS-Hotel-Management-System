@@ -488,10 +488,8 @@
 }
 
 
-/* Resize grips for the Clean / Dirty / DND action columns. */
-.housekeeping-table thead th[data-column-key="clean_action"],
-.housekeeping-table thead th[data-column-key="dirty_action"],
-.housekeeping-table thead th[data-column-key="dnd_action"]{
+/* Resize grips for every data column; the select-checkbox column stays fixed. */
+.housekeeping-table thead tr:first-child th:not([data-column-key="select"]){
   position:relative;
   overflow:visible;
   padding-right:12px !important;
