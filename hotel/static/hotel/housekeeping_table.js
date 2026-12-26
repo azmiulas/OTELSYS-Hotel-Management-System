@@ -381,3 +381,48 @@
   document.addEventListener("housekeeping:updated", applyFilters);
   applyFilters();
 })();
+
+/* Mobile pull-to-refresh: the room list is the only scroll viewport while
+   the page chrome stays fixed. Allow a deliberate downward pull at the very
+   top of that viewport to refresh the current screen. */
+(() => {
+  const viewport = document.querySelector(".housekeeping-table-wrap");
+  if (!viewport || !window.matchMedia("(max-width: 760px)").matches) return;
+
+  let startY = 0;
+  let startX = 0;
+  let startScrollTop = 0;
+  let tracking = false;
+  const threshold = 96;
+
+  viewport.addEventListener("touchstart", (event) => {
+    if (event.touches.length !== 1) {
+      tracking = false;
+      return;
+    }
+    startY = event.touches[0].clientY;
+    startX = event.touches[0].clientX;
+    startScrollTop = viewport.scrollTop;
+    tracking = startScrollTop <= 1;
+  }, { passive: true });
+
+  viewport.addEventListener("touchend", (event) => {
+    if (!tracking || !event.changedTouches.length) return;
+    const touch = event.changedTouches[0];
+    const deltaY = touch.clientY - startY;
+    const deltaX = Math.abs(touch.clientX - startX);
+    tracking = false;
+
+    if (
+      deltaY >= threshold &&
+      deltaY > deltaX * 1.25 &&
+      viewport.scrollTop <= 1
+    ) {
+      window.location.reload();
+    }
+  }, { passive: true });
+
+  viewport.addEventListener("touchcancel", () => {
+    tracking = false;
+  }, { passive: true });
+})();
