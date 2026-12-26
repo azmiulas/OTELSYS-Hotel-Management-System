@@ -84,7 +84,7 @@
 
     const moveColumn = (from, to) => {
       if (from < 1 || to < 1 || from === to) return;
-      [headerRow, ...table.tBodies[0].rows].forEach(row => {
+      [...table.tHead.rows, ...table.tBodies[0].rows].forEach(row => {
         const cells = [...row.cells];
         if (from >= cells.length || to >= cells.length) return;
         const moved = cells.splice(from, 1)[0];
@@ -114,6 +114,28 @@
       [th, ...[...table.tBodies[0].rows].map(row => row.cells[index]).filter(Boolean)]
         .forEach(cell => { cell.style.width = safeWidth + "px"; cell.style.minWidth = safeWidth + "px"; });
     };
+
+    const filterRow = table.querySelector("[data-guest-filter-row]");
+    const filterInputs = [...(filterRow?.querySelectorAll("[data-column-filter]") || [])];
+    const applyColumnFilters = () => {
+      const active = [...(filterRow?.cells || [])].map((cell, index) => ({
+        index, value: cell.querySelector("[data-column-filter]")?.value.trim().toLocaleLowerCase("tr") || ""
+      })).filter(item => item.value);
+      rows().forEach(row => {
+        const visible = active.every(({index, value}) => {
+          const cell = row.cells[index];
+          const content = (cell?.innerText || cell?.textContent || "").trim().toLocaleLowerCase("tr");
+          return content.includes(value);
+        });
+        row.hidden = !visible;
+      });
+    };
+    filterInputs.forEach(input => input.addEventListener("input", applyColumnFilters));
+    filterRow?.querySelector("[data-guest-filter-clear]")?.addEventListener("click", () => {
+      filterInputs.forEach(input => { input.value = ""; });
+      applyColumnFilters();
+      filterInputs[0]?.focus();
+    });
 
     let sortState = { key: "", direction: 1 };
     const sortValue = (row, index) => {
