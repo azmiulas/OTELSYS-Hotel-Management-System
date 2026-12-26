@@ -204,7 +204,7 @@
   .folio-mobile-financial .is-paid { color: #138044; }
   .folio-mobile-financial .is-balance { color: #b42332; }
   .folio-mobile-section-tabs {
-    position: sticky; top: 0; z-index: 41;
+    position: relative; top: auto; z-index: 1;
     display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px;
     padding: 4px; border: 1px solid #d3dfed; border-radius: 13px;
     background: rgba(255,255,255,.97); box-shadow: 0 3px 12px #24486b10;
