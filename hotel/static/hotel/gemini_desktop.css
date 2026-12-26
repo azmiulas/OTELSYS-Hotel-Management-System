@@ -152,3 +152,9 @@
   .gemini-launch { flex-basis: 38px; width: 38px; min-width: 38px; height: 38px; min-height: 38px; }
   .gemini-launch .gemini-help-icon { width: 22px; height: 22px; }
 }
+
+
+/* Help assistant dialog: branded lifebuoy heading; leave question field and all six cards untouched. */
+.gemini-beta-brand .gemini-help-heading-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:#eeeaff;color:#6653d5;font-size:0;}
+.gemini-beta-brand .gemini-help-heading-icon svg{display:block;width:34px;height:34px;}
+@media(max-width:700px){.gemini-beta-brand .gemini-help-heading-icon{flex-basis:38px;width:38px;height:38px}.gemini-beta-brand .gemini-help-heading-icon svg{width:31px;height:31px}}
