@@ -1,27 +1,6 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% if standalone_cash_report %}Kasa Günlük Bakiye Raporu{% else %}{% translate "Raporlar" %}{% endif %} · OTELSYS
-<script>
-/* Fit each generated report page to the available screen width without changing print size. */
-(() => {
-  const fitReportPages = () => {
-    if (window.matchMedia("print").matches) return;
-    document.querySelectorAll(".legacy-reports-page .report-content > .report-paper").forEach(paper => {
-      paper.style.setProperty("--report-preview-zoom", "1");
-      const shell = paper.parentElement;
-      const available = Math.max(180, shell.clientWidth - 24);
-      const pageWidth = paper.getBoundingClientRect().width / (parseFloat(getComputedStyle(paper).zoom) || 1);
-      const scale = Math.min(1, available / pageWidth);
-      paper.style.setProperty("--report-preview-zoom", String(scale));
-    });
-  };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fitReportPages, { once: true });
-  else fitReportPages();
-  window.addEventListener("resize", fitReportPages, { passive: true });
-  window.addEventListener("beforeprint", () => document.querySelectorAll(".report-paper").forEach(p => p.style.setProperty("--report-preview-zoom", "1")));
-  window.addEventListener("afterprint", fitReportPages);
-})();
-</script>
 
 {% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reports.css' %}?v=reports-responsive-modular-20261226">{% endblock %}
@@ -727,5 +706,27 @@ document.addEventListener("DOMContentLoaded", () => {
     empty.hidden = total !== 0;
   });
 });
+</script>
+
+<script>
+/* Fit each generated report page to the available screen width without changing print size. */
+(() => {
+  const fitReportPages = () => {
+    if (window.matchMedia("print").matches) return;
+    document.querySelectorAll(".legacy-reports-page .report-content > .report-paper").forEach(paper => {
+      paper.style.setProperty("--report-preview-zoom", "1");
+      const shell = paper.parentElement;
+      const available = Math.max(180, shell.clientWidth - 24);
+      const pageWidth = paper.getBoundingClientRect().width / (parseFloat(getComputedStyle(paper).zoom) || 1);
+      const scale = Math.min(1, available / pageWidth);
+      paper.style.setProperty("--report-preview-zoom", String(scale));
+    });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fitReportPages, { once: true });
+  else fitReportPages();
+  window.addEventListener("resize", fitReportPages, { passive: true });
+  window.addEventListener("beforeprint", () => document.querySelectorAll(".report-paper").forEach(p => p.style.setProperty("--report-preview-zoom", "1")));
+  window.addEventListener("afterprint", fitReportPages);
+})();
 </script>
 {% endblock %}
