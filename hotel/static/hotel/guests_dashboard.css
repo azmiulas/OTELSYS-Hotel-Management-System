@@ -133,3 +133,47 @@
   margin:0 auto;
   vertical-align:initial;
 }
+
+
+/* Guest column chooser: match the Oda Bakım visible-columns popup. */
+.guests-table .guest-column-picker-panel[hidden]{display:none!important}
+.guest-column-picker-panel{
+  position:fixed;z-index:500;display:flex;flex-direction:column;
+  width:320px;max-width:calc(100vw - 24px);max-height:min(68dvh,520px);
+  padding:14px;background:#fff;border:1px solid #dce3ed;border-radius:14px;
+  box-shadow:0 12px 32px rgba(24,42,68,.24);color:#263447;
+  overflow:hidden;box-sizing:border-box;
+}
+.guest-column-picker-header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:48px;margin-bottom:10px;
+}
+.guest-column-picker-header strong{font-size:16px;font-weight:750}
+.guest-column-picker-close{
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;
+  border:0;border-radius:10px;background:#f1f4f8;color:#344256;
+  font-size:30px;line-height:1;cursor:pointer;
+}
+.guest-column-picker-options{
+  display:flex;flex-direction:column;gap:2px;overflow-y:auto;min-height:0;
+}
+.guest-column-picker-option{
+  display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 6px;
+  border-radius:7px;color:#344256;font-size:15px;cursor:pointer;
+}
+.guest-column-picker-option input{
+  flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:#347fbd;
+}
+.guest-column-picker-reset{
+  flex:0 0 auto;width:100%;min-height:40px;margin-top:10px;padding:7px 10px;
+  border:1px solid #d7e0ec;border-radius:8px;background:#f7f9fc;
+  color:#334155;font:inherit;font-size:13px;font-weight:650;cursor:pointer;
+}
+.guests-table th[hidden],.guests-table td[hidden]{display:none!important}
+@media(max-width:760px){
+  .guest-column-picker-panel{
+    width:calc(100vw - 32px);max-width:360px;max-height:min(68dvh,520px);
+    padding:14px;border-radius:14px;
+  }
+  .guest-column-picker-option{min-height:48px;font-size:15px}
+}
