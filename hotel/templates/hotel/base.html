@@ -18,35 +18,17 @@
   <script src="{% static 'hotel/mobile_numeric_inputs.js' %}?v=keyboard-toggle-password-20261220" defer></script>
   {% block extra_head %}{% endblock %}
   <style>
-    .workspace-navigation .drawer-account{overflow:visible!important;z-index:10050!important}
-    .workspace-navigation .drawer-account-menu{position:relative!important;overflow:visible!important;z-index:10060!important}
-    .workspace-navigation .drawer-account-trigger{display:inline-flex!important;align-items:center!important;gap:10px!important;min-height:44px!important;padding:8px 4px!important;border:0!important;background:transparent!important;color:inherit!important;font:inherit!important;font-weight:600!important;cursor:pointer!important;touch-action:manipulation}
-    .workspace-navigation .drawer-account-trigger .drawer-account-chevron{margin-left:4px;transition:transform .15s}
-    .workspace-navigation .drawer-account-trigger[aria-expanded="true"] .drawer-account-chevron{transform:rotate(180deg)}
-    .workspace-navigation .drawer-account-dropdown{position:absolute!important;left:0!important;bottom:calc(100% + 8px)!important;top:auto!important;z-index:10070!important;min-width:220px!important;max-width:calc(100vw - 48px)!important;padding:7px!important;background:#fff!important;border:1px solid #e1e5ec!important;border-radius:12px!important;box-shadow:0 8px 24px rgba(20,32,55,.2)!important;visibility:visible!important;opacity:1!important;transform:none!important}
-    .workspace-navigation .drawer-account-dropdown[hidden]{display:none!important}
-    .workspace-navigation .drawer-account-dropdown:not([hidden]){display:block!important}
-    .workspace-navigation .drawer-account-dropdown a{display:flex!important;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;color:#17243a!important;text-decoration:none!important;font-weight:600}
+    .desktop-account-menu{position:relative;display:inline-flex;align-items:center;z-index:10060}
+    .desktop-account-trigger{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:8px 6px;touch-action:manipulation}
+    .desktop-account-trigger[aria-expanded=true] span{transform:rotate(180deg)}
+    .desktop-account-dropdown,.drawer-account-dropdown{position:fixed!important;z-index:11000!important;left:12px;top:8px;bottom:auto!important;min-width:220px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:7px;background:#fff;border:1px solid #e1e5ec;border-radius:12px;box-shadow:0 8px 24px rgba(20,32,55,.2)}
+    .desktop-account-dropdown[hidden],.drawer-account-dropdown[hidden]{display:none!important}
+    .desktop-account-dropdown a,.drawer-account-dropdown a{display:flex!important;align-items:center;gap:10px;padding:13px 14px;border-radius:8px;color:#17243a!important;text-decoration:none!important;font-weight:650;white-space:nowrap}
+    .desktop-account-dropdown a:hover,.drawer-account-dropdown a:hover{background:#eaf0ff}
+    @media(max-width:760px){.desktop-account-menu{display:none!important}}
   </style>
-  <script>
-    document.addEventListener("DOMContentLoaded",function(){
-      const trigger=document.querySelector(".drawer-account-trigger");
-      const menu=document.getElementById("drawer-account-dropdown");
-      if(!trigger||!menu)return;
-      trigger.addEventListener("click",function(event){
-        event.preventDefault();event.stopPropagation();
-        const opening=trigger.getAttribute("aria-expanded")!=="true";
-        trigger.setAttribute("aria-expanded",String(opening));
-        menu.hidden=!opening;
-      });
-      document.addEventListener("click",function(event){
-        if(!event.target.closest(".drawer-account-menu")){menu.hidden=true;trigger.setAttribute("aria-expanded","false");}
-      });
-      document.addEventListener("keydown",function(event){
-        if(event.key==="Escape"){menu.hidden=true;trigger.setAttribute("aria-expanded","false");}
-      });
-    });
-  </script>
+
+
 
   <style>
     .drawer-account{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -112,7 +94,7 @@
     </nav>{% endif %}
     <div class="account">
       <span class="business-day-label">{% if request.resolver_match.url_name != "housekeeping" %}{% translate "İş Günü" %}: {{ business_day.date|date:"d.m.Y" }} · {% endif %}{% translate "Saat" %}: {{ local_datetime|date:"H:i" }}</span>
-      <span class="topbar-user topbar-user-desktop">{{ request.user.get_username }}</span>
+      <div class="desktop-account-menu"><button class="desktop-account-trigger" type="button" aria-expanded="false" aria-controls="desktop-account-dropdown">{{ request.user.get_username }} <span aria-hidden="true">⌄</span></button><div class="desktop-account-dropdown" id="desktop-account-dropdown" hidden><a href="{% url 'password_change' %}">{% translate "Şifre Değiştir" %}</a></div></div>
       <form class="topbar-logout" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit"><span aria-hidden="true">↪</span> {% translate "Çıkış" %}</button></form>
       {% include "hotel/language_switch.html" with switch_class="header-language" %}
       <span class="account-username topbar-user-mobile">{{ request.user.get_username }}</span>
@@ -203,26 +185,36 @@
     </div>
   </div>
   <script>
-    document.querySelectorAll(".drawer-account-menu").forEach((menu) => {
-      const summary = menu.querySelector(":scope > summary");
-      const dropdown = menu.querySelector(":scope > .drawer-account-dropdown");
-      if (!summary || !dropdown) return;
-      menu.addEventListener("toggle", () => {
-        if (!menu.open) return;
-        requestAnimationFrame(() => {
-          const rect = summary.getBoundingClientRect();
-          const width = dropdown.getBoundingClientRect().width || 220;
-          const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
-          const top = Math.max(8, rect.top - dropdown.offsetHeight - 8);
-          dropdown.style.left = String(left) + "px";
-          dropdown.style.top = String(top) + "px";
+    document.addEventListener("DOMContentLoaded", function () {
+      document.querySelectorAll(".drawer-account-menu, .desktop-account-menu").forEach(function (account) {
+        const trigger = account.querySelector("button[aria-controls]");
+        const menu = document.getElementById(trigger && trigger.getAttribute("aria-controls"));
+        if (!trigger || !menu) return;
+        trigger.addEventListener("click", function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          const opening = trigger.getAttribute("aria-expanded") !== "true";
+          document.querySelectorAll(".drawer-account-menu button[aria-expanded='true'], .desktop-account-menu button[aria-expanded='true']").forEach(function (other) {
+            if (other !== trigger) { other.setAttribute("aria-expanded", "false"); const otherMenu = document.getElementById(other.getAttribute("aria-controls")); if (otherMenu) otherMenu.hidden = true; }
+          });
+          trigger.setAttribute("aria-expanded", String(opening));
+          menu.hidden = !opening;
+          if (opening) {
+            const rect = trigger.getBoundingClientRect();
+            menu.style.left = Math.max(12, Math.min(rect.left, window.innerWidth - Math.max(menu.offsetWidth, 220) - 12)) + "px";
+            menu.style.top = Math.max(8, rect.top - menu.offsetHeight - 8) + "px";
+          }
         });
-      });
-      document.addEventListener("click", (event) => {
-        if (menu.open && !menu.contains(event.target)) menu.open = false;
+        document.addEventListener("click", function (event) {
+          if (!account.contains(event.target)) { menu.hidden = true; trigger.setAttribute("aria-expanded", "false"); }
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") { menu.hidden = true; trigger.setAttribute("aria-expanded", "false"); }
+        });
       });
     });
   </script>
+
   <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'room_invoice' %} invoice-page{% elif request.resolver_match.url_name == 'room_block' %} room-block-page{% elif request.resolver_match.url_name == 'room_transfer' %} room-transfer-page{% elif request.resolver_match.url_name == 'reservation_day_list' %} reservation-day-main{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' or request.resolver_match.url_name == 'reservation_edit' %} reservation-entry-page{% elif request.resolver_match.url_name == 'guests_dashboard' %} guests-page{% endif %}">
   {% endif %}
     {% if messages %}
