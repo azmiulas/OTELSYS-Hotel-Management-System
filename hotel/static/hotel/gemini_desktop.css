@@ -158,3 +158,11 @@
 .gemini-beta-brand .gemini-help-heading-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:#eeeaff;color:#6653d5;font-size:0;}
 .gemini-beta-brand .gemini-help-heading-icon svg{display:block;width:34px;height:34px;}
 @media(max-width:700px){.gemini-beta-brand .gemini-help-heading-icon{flex-basis:38px;width:38px;height:38px}.gemini-beta-brand .gemini-help-heading-icon svg{width:31px;height:31px}}
+
+
+/* The OS mark is no longer a home link; only the lifebuoy inside its O opens help. */
+.topbar .brand-mark-wrap{position:relative;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;line-height:0}
+.topbar .brand-help-trigger{position:absolute;left:24%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:13px;height:13px;min-width:13px;min-height:13px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;cursor:pointer;z-index:2}
+.topbar .brand-help-trigger svg{display:block;width:100%;height:100%}
+.topbar .brand-help-trigger:focus-visible{outline:2px solid #1769e8;outline-offset:2px}
+@media(max-width:700px){.topbar .brand-help-trigger{width:12px;height:12px;min-width:12px;min-height:12px}}
