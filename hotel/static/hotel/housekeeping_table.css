@@ -982,3 +982,76 @@
   }
 }
 
+
+
+/* Final mobile sticky stack: one continuous, opaque pale-grey surface.
+   Keep the established sticky offsets and room-row scrolling unchanged. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) > .topbar,
+  body:has(.housekeeping-table) .housekeeping-summary,
+  body:has(.housekeeping-table) [data-status-sync-error]:not([hidden]),
+  body:has(.housekeeping-table) .housekeeping-toolbar,
+  body:has(.housekeeping-table) .housekeeping-table thead,
+  body:has(.housekeeping-table) .housekeeping-table thead tr,
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child,
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row,
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th,
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
+    background:#f1f3f5 !important;
+    background-color:#f1f3f5 !important;
+    background-image:none !important;
+    opacity:1 !important;
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+
+  /* Remove seams, colored edges and tiny exposed corners between layers. */
+  body:has(.housekeeping-table) > .topbar,
+  body:has(.housekeeping-table) .housekeeping-summary,
+  body:has(.housekeeping-table) [data-status-sync-error]:not([hidden]),
+  body:has(.housekeeping-table) .housekeeping-toolbar,
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th,
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
+    box-shadow:none !important;
+    border-color:#f1f3f5 !important;
+    background-clip:border-box !important;
+  }
+
+  body:has(.housekeeping-table) .housekeeping-summary{
+    margin:0 !important;
+    padding:8px 0 8px !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    margin:0 !important;
+    border:0 !important;
+    border-radius:0 !important;
+    padding:8px 12px !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table{
+    border-collapse:separate !important;
+    border-spacing:0 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead th{
+    border-top:0 !important;
+    border-bottom-color:#f1f3f5 !important;
+  }
+
+  /* Opening the funnel must not resize or displace any sticky layer.
+     The chooser remains a viewport-fixed overlay, outside the header flow. */
+  body:has(.housekeeping-table) .housekeeping-filter-row .hk-column-picker{
+    position:static !important;
+    z-index:130 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-filter-row .hk-column-picker-panel{
+    position:fixed !important;
+    top:50% !important;
+    left:12px !important;
+    right:12px !important;
+    width:auto !important;
+    max-width:360px !important;
+    max-height:min(72dvh,520px) !important;
+    margin-inline:auto !important;
+    transform:translateY(-50%) !important;
+    z-index:300 !important;
+  }
+}
