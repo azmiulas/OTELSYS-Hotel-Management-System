@@ -3094,3 +3094,11 @@ body.folio-view .folio-details .folio-detail-grid .folio-field > .otelsys-date-i
  .posting-approval-header>div { grid-column:1 / -1; grid-template-columns:auto 1fr auto 1fr auto 1fr; }
  .posting-approval-fields { max-width:none; grid-template-columns:78px 10px minmax(0,1fr); }
 }
+
+
+/* Mobile: Folyo actions are available in the fixed bottom action bar. Keep desktop toolbar unchanged. */
+@media (max-width: 760px) {
+  body.folio-view .folio-toolbar > .folio-mobile-hide-top-action {
+    display: none !important;
+  }
+}
