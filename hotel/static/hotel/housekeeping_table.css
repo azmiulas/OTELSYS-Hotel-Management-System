@@ -894,8 +894,7 @@
     background:#fff !important;
   }
   body:has(.housekeeping-table) .housekeeping-table-wrap{
-    overflow-x:hidden !important;
-    overflow-y:visible !important;
+    overflow:visible !important;
   }
   body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th{
     position:sticky !important;
