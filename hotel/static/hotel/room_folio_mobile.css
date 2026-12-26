@@ -713,3 +713,10 @@
   }
   .folio-page { padding-bottom: 100px; }
 }
+
+
+@media (max-width: 760px) {
+  .folio-ledger-body .movement-table { width: max-content !important; min-width: 760px; table-layout: fixed; }
+  .movement-table th.folio-column-header { min-height: 34px; padding-right: 14px; }
+  .folio-column-resizer { width: 16px; right: -3px; }
+}

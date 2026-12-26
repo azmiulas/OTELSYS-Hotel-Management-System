@@ -3102,3 +3102,12 @@ body.folio-view .folio-details .folio-detail-grid .folio-field > .otelsys-date-i
     display: none !important;
   }
 }
+
+
+/* Excel-like adjustable and reorderable Folyo Hareketleri columns. */
+.movement-table { table-layout: fixed; width: max-content; min-width: 100%; }
+.movement-table th.folio-column-header { position: relative; padding-right: 13px; user-select: none; touch-action: pan-y; }
+.folio-column-resizer { position: absolute; top: 0; right: -2px; z-index: 3; width: 12px; height: 100%; cursor: col-resize; touch-action: none; }
+.folio-column-resizer::after { content: ""; position: absolute; top: 18%; bottom: 18%; left: 5px; width: 2px; border-radius: 2px; background: transparent; }
+.movement-table th:hover .folio-column-resizer::after, .folio-column-resizer:active::after { background: #6b8fb7; }
+.movement-table th.folio-column-dragging { opacity: .55; outline: 2px dashed #286ca8; outline-offset: -3px; }

@@ -47,6 +47,88 @@ const movementRows = movementTable.querySelector("tbody");
 const selectionError = document.querySelector("[data-selection-error]");
 const movementMenu = document.querySelector("[data-movement-menu]");
 const ledgerBody = document.querySelector(".folio-ledger-body");
+ 
+// Excel-like movement ledger columns: resize, reorder and remember per user/folio.
+if (movementTable) {
+  const headers = [...movementTable.querySelectorAll("thead th")];
+  const bodyRows = [...movementTable.querySelectorAll("tbody tr")];
+  const key = (movementTable.dataset.selectionKey || "folio-ledger") + "-columns-v1";
+  const minWidth = 44;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (_) {}
+  headers.forEach((th, index) => {
+    th.dataset.columnIndex = String(index); th.draggable = false; th.classList.add("folio-column-header");
+    bodyRows.forEach(row => { if (row.cells[index]) row.cells[index].dataset.columnIndex = String(index); });
+  });
+  let colgroup = movementTable.querySelector("colgroup");
+  if (!colgroup) { colgroup = document.createElement("colgroup"); headers.forEach(() => colgroup.append(document.createElement("col"))); movementTable.insertBefore(colgroup, movementTable.firstChild); }
+  const defaults = [44,96,64,62,76,82,128,260,92,92,100,90];
+  const widths = Array.isArray(saved.widths) && saved.widths.length === headers.length ? saved.widths : defaults;
+  [...colgroup.children].forEach((col,i) => { col.style.width = Math.max(minWidth,Number(widths[i]) || defaults[i] || 90) + "px"; });
+  const order = Array.isArray(saved.order) && saved.order.length === headers.length && new Set(saved.order).size === headers.length ? saved.order : headers.map((_,i)=>i);
+  const persist = () => { try {
+    localStorage.setItem(key,JSON.stringify({
+      widths:(()=>{const values=[];[...movementTable.querySelectorAll("thead th")].forEach((th,i)=>{values[Number(th.dataset.columnIndex)]=Math.round(colgroup.children[i].getBoundingClientRect().width);});return values;})(),
+      order:[...movementTable.querySelectorAll("thead th")].map(th=>Number(th.dataset.columnIndex))
+    }));
+  } catch (_) {} };
+  const applyOrder = next => {
+    const head=movementTable.tHead && movementTable.tHead.rows[0]; if(!head)return;
+    const oldHeads=[...head.cells], oldCols=[...colgroup.children], rows=[...movementTable.tBodies].flatMap(body=>[...body.rows]);
+    next.forEach(index=>{
+      const th=oldHeads.find(cell=>Number(cell.dataset.columnIndex)===index);
+      const col=oldCols.find((_,i)=>Number(oldHeads[i] && oldHeads[i].dataset.columnIndex)===index);
+      if(th)head.append(th); if(col)colgroup.append(col);
+      rows.forEach(row=>{const cell=[...row.cells].find(item=>Number(item.dataset.columnIndex)===index);if(cell)row.append(cell);});
+    });
+  };
+  applyOrder(order);
+  headers.forEach(th=>{
+    const handle=document.createElement("span"); handle.className="folio-column-resizer";
+    handle.setAttribute("role","separator"); handle.setAttribute("aria-orientation","vertical"); handle.setAttribute("aria-label","Sütun genişliğini değiştir"); th.append(handle);
+    handle.addEventListener("pointerdown",event=>{
+      event.preventDefault();event.stopPropagation();
+      const current=[...movementTable.querySelectorAll("thead th")], col=[...colgroup.children][current.indexOf(th)];if(!col)return;
+      const x=event.clientX,w=col.getBoundingClientRect().width;
+      if(handle.setPointerCapture) handle.setPointerCapture(event.pointerId);
+      const move=e=>{col.style.width=Math.max(minWidth,w+e.clientX-x)+"px";};
+      const up=()=>{handle.removeEventListener("pointermove",move);handle.removeEventListener("pointerup",up);handle.removeEventListener("pointercancel",up);persist();};
+      handle.addEventListener("pointermove",move);handle.addEventListener("pointerup",up);handle.addEventListener("pointercancel",up);
+    });
+    th.addEventListener("keydown",event=>{
+      if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;event.preventDefault();
+      const col=[...colgroup.children][[...movementTable.querySelectorAll("thead th")].indexOf(th)];if(!col)return;
+      col.style.width=Math.max(minWidth,col.getBoundingClientRect().width+(event.key==="ArrowRight"?12:-12))+"px";persist();
+    });
+  });
+  let dragIndex=null,timer=null,point=null;
+  const finish=()=>{
+    clearTimeout(timer);timer=null;if(dragIndex===null)return;
+    const target=point&&document.elementFromPoint(point.x,point.y)?.closest("th.folio-column-header");
+    if(target&&Number(target.dataset.columnIndex)!==dragIndex){
+      const next=[...movementTable.querySelectorAll("thead th")].map(th=>Number(th.dataset.columnIndex));
+      const from=next.indexOf(dragIndex),to=next.indexOf(Number(target.dataset.columnIndex));
+      if(from>=0&&to>=0){next.splice(from,1);next.splice(to,0,dragIndex);applyOrder(next);persist();}
+    }
+    headers.forEach(th=>th.classList.remove("folio-column-dragging"));dragIndex=null;point=null;
+  };
+  document.addEventListener("pointermove",event=>{if(dragIndex!==null)point={x:event.clientX,y:event.clientY};});
+  document.addEventListener("pointerup",finish);
+  headers.forEach(th=>{
+    th.addEventListener("pointerdown",event=>{
+      if(event.target.closest(".folio-column-resizer")||event.button===2)return;
+      point={x:event.clientX,y:event.clientY};const index=Number(th.dataset.columnIndex);
+      timer=setTimeout(()=>{dragIndex=index;th.classList.add("folio-column-dragging");},220);
+    });
+    th.addEventListener("pointermove",event=>{
+      if(timer){point={x:event.clientX,y:event.clientY};if(Math.abs(event.movementX)+Math.abs(event.movementY)>7&&dragIndex===null){clearTimeout(timer);timer=null;}}
+      if(dragIndex!==null)point={x:event.clientX,y:event.clientY};
+    });
+    th.addEventListener("pointerup",finish);th.addEventListener("pointercancel",finish);
+    th.addEventListener("pointerleave",()=>{if(dragIndex===null){clearTimeout(timer);timer=null;}});
+  });
+}
+
 const storageKey = movementTable.dataset.selectionKey;
 const priceDialog = document.querySelector("[data-folio-price-dialog]");
 const priceForm = priceDialog?.querySelector("[data-folio-price-form]");
@@ -136,15 +218,14 @@ if (cancelDialog && cancelForm && cancelMenuButton) {
     const input = checked[0];
     const [kind, id] = input.value.split("-");
     if (!["payment", "manual"].includes(kind) || !id) return;
-    const cells = [...input.closest("tr").cells];
+    const row = input.closest("tr");
+    const cell = index => [...row.cells].find(item => Number(item.dataset.columnIndex) === index);
     const amountIndex = kind === "payment" ? 8 : 9;
-    const accountIndex = kind === "payment" ? 6 : 6;
     cancelForm.querySelector("[data-cancel-type]").value = kind;
     cancelForm.querySelector("[data-cancel-id]").value = id;
-    cancelDialog.querySelector("[data-cancel-date]").textContent = cells[1]?.textContent.trim() || "—";
-    cancelDialog.querySelector("[data-cancel-amount]").textContent =
-      `${cells[amountIndex]?.textContent.trim() || "—"} TL`;
-    cancelDialog.querySelector("[data-cancel-account]").textContent = cells[accountIndex]?.textContent.trim() || "—";
+    cancelDialog.querySelector("[data-cancel-date]").textContent = cell(1)?.textContent.trim() || "—";
+    cancelDialog.querySelector("[data-cancel-amount]").textContent = `${cell(amountIndex)?.textContent.trim() || "—"} TL`;
+    cancelDialog.querySelector("[data-cancel-account]").textContent = cell(6)?.textContent.trim() || "—";
     cancelDialog.showModal();
   });
   cancelDialog.querySelector("[data-cancel-close]")?.addEventListener("click", () => cancelDialog.close());
