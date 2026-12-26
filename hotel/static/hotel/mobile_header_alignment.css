@@ -93,3 +93,21 @@
     flex: 0 0 auto !important;
   }
 }
+
+
+/* Pin the Cheya/Aston selector to the actual right edge of the mobile header.
+   Absolute positioning avoids competing flex auto-margins from .account. */
+@media (max-width: 760px) {
+  body.rooms-view .topbar {
+    position: relative !important;
+  }
+  body.rooms-view .topbar > .header-tenant-switch {
+    position: absolute !important;
+    top: 50% !important;
+    right: 12px !important;
+    left: auto !important;
+    margin: 0 !important;
+    transform: translateY(-50%) !important;
+    z-index: 7 !important;
+  }
+}

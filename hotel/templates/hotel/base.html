@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="{% static 'hotel/navigation_redesign.css' %}?v=housekeeping-full-drawer-20261226">
   <link rel="stylesheet" href="{% static 'hotel/tenant_switch.css' %}?v=central-hotel-switch-20261223">
   <link rel="stylesheet" href="{% static 'hotel/gemini_desktop.css' %}?v=help-lifebuoy-fit-tenant-right-20261226">
-  <link rel="stylesheet" href="{% static 'hotel/mobile_header_alignment.css' %}?v=mobile-header-alignment-20261225">
+  <link rel="stylesheet" href="{% static 'hotel/mobile_header_alignment.css' %}?v=mobile-cheya-absolute-right-20261226">
 </head>
 <body{% if modal and request.resolver_match.url_name == "room_plan_check_out" or modal and request.resolver_match.url_name == "check_out" %} class="checkout-modal-embed"{% elif request.resolver_match.url_name == "rooms" %} class="rooms-view{% if is_housekeeping_role %} housekeeping-role{% endif %}"{% elif request.resolver_match.url_name == "room_folio" or request.resolver_match.url_name == "room_folio_print" %} class="folio-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% elif request.resolver_match.url_name == "night_audit" %} class="night-audit-view"{% endif %}>
   {% if not modal %}
