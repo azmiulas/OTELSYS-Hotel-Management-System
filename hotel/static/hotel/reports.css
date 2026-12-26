@@ -848,6 +848,9 @@ body:has(.legacy-reports-page) {
   background: #fff;
 }
 .legacy-reports-page .report-content:has(> .report-empty-state) { display: none; }
+.legacy-reports-page .reports-workspace:has(.report-content:not(:has(> .report-empty-state))) {
+  grid-template-rows: auto auto minmax(130px, .7fr) minmax(240px, 1fr);
+}
 .legacy-reports-page .report-empty-state { display: none; }
 .legacy-reports-page .report-content:has(> .report-toolbar) { padding: 12px; }
 .legacy-reports-page .report-toolbar { margin: 0 0 12px; padding: 0; }
@@ -856,7 +859,7 @@ body:has(.legacy-reports-page) {
   .legacy-reports-page .report-group { height: 100%; }
 }
 @media (max-width: 760px) {
-  html:has(body:has(.legacy-reports-page)),
+  html:has(.legacy-reports-page),
   body:has(.legacy-reports-page) {
     height: auto;
     min-height: 100%;
