@@ -216,6 +216,26 @@
     text-align: center; text-decoration: none;
   }
   .folio-mobile-section-tabs a span { font-size: 16px; line-height: 1; }
+  .folio-mobile-cancel-menu { position: relative; min-width: 0; }
+  .folio-mobile-cancel-menu > summary {
+    display: grid; min-height: 43px; place-content: center; justify-items: center; gap: 2px;
+    border-radius: 9px; color: #425b76; font-size: 10px; font-weight: 700;
+    text-align: center; list-style: none; cursor: pointer;
+  }
+  .folio-mobile-cancel-menu > summary::-webkit-details-marker { display: none; }
+  .folio-mobile-cancel-menu > summary span { font-size: 16px; line-height: 1; }
+  .folio-mobile-cancel-menu[open] > summary { background: #e8f2fb; color: #245f91; }
+  .folio-mobile-cancel-options {
+    position: absolute; top: calc(100% + 7px); left: 0; z-index: 80;
+    min-width: 165px; padding: 6px; border: 1px solid #d3dfed; border-radius: 11px;
+    background: #fff; box-shadow: 0 8px 24px #1c355533;
+  }
+  .folio-mobile-cancel-options .folio-checkin-cancel-form { margin: 0; }
+  .folio-mobile-cancel-options .folio-checkin-cancel {
+    width: 100%; min-height: 40px; border: 0; border-radius: 8px;
+    background: #fff; color: #263e58; font-size: 13px; font-weight: 700;
+  }
+  .folio-mobile-cancel-options .folio-checkin-cancel:disabled { opacity: .5; }
   .folio-mobile-section-tabs a:focus-visible { outline: 2px solid #286bd6; outline-offset: 1px; }
   .folio-mobile-actionbar {
     position: fixed; right: 0; bottom: 0; left: 0; z-index: 60;
