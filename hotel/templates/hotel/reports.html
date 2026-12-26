@@ -1,7 +1,7 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 {% block title %}{% if standalone_cash_report %}Kasa Günlük Bakiye Raporu{% else %}{% translate "Raporlar" %}{% endif %} · OTELSYS{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reports.css' %}?v=compact-report-filters-20261223">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'hotel/reports.css' %}?v=reports-responsive-modular-20261226">{% endblock %}
 {% block content %}
 <div class="reports-page legacy-reports-page{% if standalone_cash_report %} standalone-cash-report-page{% endif %}">
   {% if not standalone_cash_report %}<div class="reports-toolbar">
