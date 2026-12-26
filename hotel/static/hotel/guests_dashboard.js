@@ -72,6 +72,7 @@
     const keyOf = th => th.dataset.columnKey || th.textContent.trim().replace(/[↑↓↕]/g, "").trim();
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch (_) {}
+    const hiddenColumns = new Set(Array.isArray(saved.hidden) ? saved.hidden : []);
 
     const saveLayout = () => {
       const widths = {};
@@ -79,7 +80,7 @@
         const width = Math.round(th.getBoundingClientRect().width);
         if (width > 0) widths[keyOf(th)] = width;
       });
-      try { localStorage.setItem(storageKey, JSON.stringify({ order: headers().map(keyOf), widths })); } catch (_) {}
+      try { localStorage.setItem(storageKey, JSON.stringify({ order: headers().map(keyOf), widths, hidden: [...hiddenColumns] })); } catch (_) {}
     };
 
     const moveColumn = (from, to) => {
@@ -131,11 +132,110 @@
       });
     };
     filterInputs.forEach(input => input.addEventListener("input", applyColumnFilters));
-    filterRow?.querySelector("[data-guest-filter-clear]")?.addEventListener("click", () => {
-      filterInputs.forEach(input => { input.value = ""; });
-      applyColumnFilters();
-      filterInputs[0]?.focus();
-    });
+    const applyHiddenColumns = () => {
+      headers().forEach((header, index) => {
+        const key = keyOf(header);
+        if (header.classList.contains("select-col")) return;
+        const hidden = hiddenColumns.has(key);
+        [...table.rows].forEach(row => {
+          if (row.cells[index]) row.cells[index].hidden = hidden;
+        });
+      });
+    };
+    applyHiddenColumns();
+
+    // The funnel opens the same visible-columns chooser used by Oda Bakım.
+    const funnel = filterRow?.querySelector("[data-guest-filter-clear]");
+    if (funnel) {
+      funnel.setAttribute("aria-label", "Görünen sütunları düzenle");
+      funnel.setAttribute("title", "Görünen sütunlar");
+      const panel = document.createElement("section");
+      panel.className = "guest-column-picker-panel";
+      panel.hidden = true;
+      panel.setAttribute("role", "dialog");
+      panel.setAttribute("aria-label", "Görünen sütunlar");
+      const panelHeader = document.createElement("div");
+      panelHeader.className = "guest-column-picker-header";
+      const panelTitle = document.createElement("strong");
+      panelTitle.textContent = "Görünen sütunlar";
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "guest-column-picker-close";
+      close.textContent = "×";
+      close.setAttribute("aria-label", "Menüyü kapat");
+      panelHeader.append(panelTitle, close);
+      const options = document.createElement("div");
+      options.className = "guest-column-picker-options";
+      const optionInputs = new Map();
+      headers().forEach(header => {
+        if (header.classList.contains("select-col")) return;
+        const key = keyOf(header);
+        const label = document.createElement("label");
+        label.className = "guest-column-picker-option";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = !hiddenColumns.has(key);
+        checkbox.addEventListener("change", () => {
+          if (checkbox.checked) hiddenColumns.delete(key);
+          else hiddenColumns.add(key);
+          applyHiddenColumns();
+          saveLayout();
+        });
+        const caption = document.createElement("span");
+        caption.textContent = key;
+        label.append(checkbox, caption);
+        options.appendChild(label);
+        optionInputs.set(key, checkbox);
+      });
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.className = "guest-column-picker-reset";
+      reset.textContent = "Varsayılan düzene dön";
+      reset.addEventListener("click", () => {
+        hiddenColumns.clear();
+        optionInputs.forEach(input => { input.checked = true; });
+        applyHiddenColumns();
+        saveLayout();
+      });
+      panel.append(panelHeader, options, reset);
+      document.body.appendChild(panel);
+
+      const closePanel = () => { panel.hidden = true; funnel.setAttribute("aria-expanded", "false"); };
+      const openPanel = () => {
+        panel.hidden = false;
+        funnel.setAttribute("aria-expanded", "true");
+        const mobile = window.matchMedia("(max-width: 760px)").matches;
+        if (mobile) {
+          panel.style.position = "fixed";
+          panel.style.left = "50%";
+          panel.style.top = "50%";
+          panel.style.transform = "translate(-50%, -50%)";
+        } else {
+          const rect = funnel.getBoundingClientRect();
+          panel.style.position = "fixed";
+          panel.style.left = Math.max(12, Math.min(rect.left, window.innerWidth - 340)) + "px";
+          panel.style.top = Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - 480)) + "px";
+          panel.style.transform = "none";
+        }
+      };
+      funnel.setAttribute("aria-haspopup", "dialog");
+      funnel.setAttribute("aria-expanded", "false");
+      funnel.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        panel.hidden ? openPanel() : closePanel();
+      });
+      close.addEventListener("click", closePanel);
+      document.addEventListener("click", event => {
+        if (!panel.hidden && !panel.contains(event.target) && !funnel.contains(event.target)) closePanel();
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !panel.hidden) {
+          closePanel();
+          funnel.focus();
+        }
+      });
+    }
 
     let sortState = { key: "", direction: 1 };
     const sortValue = (row, index) => {
