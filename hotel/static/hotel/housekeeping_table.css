@@ -841,3 +841,36 @@
   box-shadow:0 0 0 2px #477fb733;
   transform:translateY(-1px);
 }
+
+
+/* Mobile housekeeping bulk actions: one compact row, without the helper label. */
+@media (max-width:760px){
+  .housekeeping-toolbar{
+    display:flex !important;
+    flex-wrap:nowrap !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    gap:6px !important;
+    width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+  .housekeeping-toolbar > span{
+    display:none !important;
+  }
+  .housekeeping-toolbar > button{
+    display:inline-flex !important;
+    flex:1 1 0 !important;
+    min-width:0 !important;
+    max-width:none !important;
+    justify-content:center !important;
+    align-items:center !important;
+    padding:0 5px !important;
+    margin:0 !important;
+    font-size:clamp(10px,2.8vw,13px) !important;
+    line-height:1.2 !important;
+    white-space:nowrap !important;
+    overflow:visible !important;
+    box-sizing:border-box !important;
+  }
+}
