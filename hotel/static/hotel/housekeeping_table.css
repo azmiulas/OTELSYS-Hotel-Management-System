@@ -1289,3 +1289,53 @@
     left:-13px !important;
   }
 }
+
+
+/* Restore natural mobile page scrolling. Sticky layers were stacking over
+   room rows after the four-column controls were aligned; keep the control
+   grids/frames, but let every section remain in normal document flow. */
+@media (max-width:760px){
+  html:has(.housekeeping-table),
+  body:has(.housekeeping-table){
+    height:auto !important;
+    min-height:100% !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+  }
+  body:has(.housekeeping-table) > .topbar,
+  body:has(.housekeeping-table) .housekeeping-summary,
+  body:has(.housekeeping-table) [data-status-sync-error]:not([hidden]),
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    position:static !important;
+    top:auto !important;
+    left:auto !important;
+    right:auto !important;
+    z-index:auto !important;
+    isolation:auto !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-summary{
+    width:100% !important;
+    max-width:100% !important;
+    margin:0 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    width:100% !important;
+    max-width:100% !important;
+    margin:0 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table-wrap{
+    position:static !important;
+    overflow:visible !important;
+    max-height:none !important;
+    height:auto !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead,
+  body:has(.housekeeping-table) .housekeeping-table thead tr,
+  body:has(.housekeeping-table) .housekeeping-table thead tr th,
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th,
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
+    position:static !important;
+    top:auto !important;
+    z-index:auto !important;
+  }
+}
