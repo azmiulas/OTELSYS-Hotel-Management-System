@@ -71,20 +71,15 @@
 <style id="housekeeping-room-tabs-mobile">
 .housekeeping-room-tabs { display:none; }
 @media (max-width:760px) {
-  body.rooms-view .housekeeping-room-tabs { display:flex; align-items:stretch; gap:8px; width:100%; box-sizing:border-box; padding:8px 12px; margin:0 0 4px; background:#fff; border-bottom:1px solid #e5e9f0; }
-  body.rooms-view .housekeeping-room-tabs > a,
-  body.rooms-view .housekeeping-room-tabs > details { position:relative; display:flex; flex:1 1 0; min-width:0; }
-  body.rooms-view .housekeeping-room-tabs > a,
-  body.rooms-view .housekeeping-room-tabs > details > summary { min-height:42px; box-sizing:border-box; align-items:center; justify-content:center; padding:0 10px; border:1px solid #dce3ed; border-radius:10px; background:#f7f9fc; color:#26364c; font-size:14px; font-weight:700; text-decoration:none; cursor:pointer; list-style:none; }
-  body.rooms-view .housekeeping-room-tabs > details > summary { display:flex; width:100%; }
+  body.rooms-view .housekeeping-room-tabs { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:8px; width:100%; box-sizing:border-box; padding:8px 12px; margin:0 0 4px; background:#fff; border-bottom:1px solid #e5e9f0; }
+  body.rooms-view .housekeeping-room-tabs > details, body.rooms-view .housekeeping-room-tabs > a { position:relative; display:block !important; width:100%; min-width:0; margin:0; }
+  body.rooms-view .housekeeping-room-tabs > a, body.rooms-view .housekeeping-room-tabs > details > summary { display:flex; width:100%; min-height:48px; box-sizing:border-box; align-items:center; justify-content:center; gap:10px; padding:0 10px; border:1px solid #f36b00; border-radius:12px; background:#ff7900; color:#fff; font-size:15px; font-weight:800; text-decoration:none; cursor:pointer; list-style:none; white-space:nowrap; box-shadow:0 2px 0 rgba(150,65,0,.12); } 
+  body.rooms-view .housekeeping-room-tabs svg { width:23px; height:23px; flex:0 0 23px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  body.rooms-view .housekeeping-room-tabs .housekeeping-tab-options svg { width:21px; height:21px; flex-basis:21px; color:#26364c; }
+  body.rooms-view .housekeeping-room-tabs .housekeeping-tab-options a { gap:10px; }
   body.rooms-view .housekeeping-room-tabs > details > summary::-webkit-details-marker { display:none; }
-  body.rooms-view .housekeeping-room-tabs > a[aria-current="page"] { border-color:#f0b34a; background:#fff8e8; color:#bd6900; }
-  body.rooms-view .housekeeping-room-tabs > details[open] > summary,
-  body.rooms-view .housekeeping-room-tabs > a:hover,
-  body.rooms-view .housekeeping-room-tabs > details > summary:hover,
-  body.rooms-view .housekeeping-room-tabs > a:focus-visible,
-  body.rooms-view .housekeeping-room-tabs > details > summary:focus-visible { border-color:#f0b34a; background:#fff8e8; color:#bd6900; outline:none; }
-  body.rooms-view .housekeeping-room-tabs .housekeeping-tab-options { position:absolute; z-index:130; display:block; min-width:170px; margin:4px 0 0; padding:5px; border:1px solid #ead6ad; border-radius:9px; background:#fff; box-shadow:0 10px 24px #18274424; list-style:none; }
+  body.rooms-view .housekeeping-room-tabs > a[aria-current="page"], body.rooms-view .housekeeping-room-tabs > details[open] > summary, body.rooms-view .housekeeping-room-tabs > a:hover, body.rooms-view .housekeeping-room-tabs > details > summary:hover, body.rooms-view .housekeeping-room-tabs > a:focus-visible, body.rooms-view .housekeeping-room-tabs > details > summary:focus-visible { border-color:#e76500; background:#e96d00; color:#fff; outline:none; }
+  body.rooms-view .housekeeping-room-tabs .housekeeping-tab-options { position:absolute; top:100%; left:0; z-index:130; display:block; min-width:170px; margin:4px 0 0; padding:5px; border:1px solid #ead6ad; border-radius:9px; background:#fff; box-shadow:0 10px 24px #18274424; list-style:none; }
   body.rooms-view .housekeeping-room-tabs .housekeeping-tab-options a { display:flex; min-height:40px; align-items:center; padding:0 10px; border-radius:6px; color:#26364c; text-decoration:none; }
   body.rooms-view .housekeeping-room-tabs .housekeeping-tab-options a:hover { background:#fff3dc; color:#bd6900; }
 }
@@ -94,13 +89,13 @@
 {% if is_housekeeping_role %}
 <nav class="housekeeping-room-tabs" aria-label="{% translate 'Oda ekranı bölümleri' %}">
   <details>
-    <summary>{% translate "Oda Bakım" %}</summary>
+    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.7 6.3 3-3a2.1 2.1 0 0 1 3 3l-3 3"/><path d="m16 8-8.8 8.8a3 3 0 0 0-.8 1.4L5.5 21l2.8-.9a3 3 0 0 0 1.4-.8L18.5 10"/><path d="m13 5 6 6"/></svg>{% translate "Oda Bakım" %}<span aria-hidden="true">⌄</span></summary>
     <ul class="housekeeping-tab-options">
-      <li><a href="{% url 'housekeeping' %}">{% translate "Oda Temizlik" %}</a></li>
-      <li><a href="{% url 'work_orders' %}">{% translate "Teknik Servis" %}</a></li>
+      <li><a href="{% url 'housekeeping' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 3 7 7"/><path d="m4 20 8-8"/><path d="m3 21 4-1 10-10-3-3L4 17z"/><path d="m14 4 3-3 4 4-3 3"/></svg>{% translate "Oda Temizlik" %}</a></li>
+      <li><a href="{% url 'work_orders' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3 3-3-3z"/><path d="m14 4 2-2 6 6-2 2"/></svg>{% translate "Teknik Servis" %}</a></li>
     </ul>
   </details>
-  <a href="{% url 'rooms' %}" aria-current="page">{% translate "Oda Planı" %}</a>
+  <a href="{% url 'rooms' %}" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6"/><path d="M3 13h18v5"/><path d="M6 13V9h5a3 3 0 0 1 3 3v1"/><path d="M3 18h18"/></svg>{% translate "Oda Planı" %}</a>
 </nav>
 {% endif %}
 <div class="rooms-sticky-controls">
