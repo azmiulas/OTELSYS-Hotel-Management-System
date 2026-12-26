@@ -69,8 +69,8 @@
   <nav class="folio-toolbar" aria-label="{% translate 'Folyo işlemleri' %}">
     {% if master_folio_selected %}
     <button type="button" disabled><span>▣</span> Checkout</button>
-    <button type="button" disabled><span>▣</span> {% translate "Folyo İşlem" %}</button>
-    <a href="{% url 'folio_preview' reservation.pk %}?folio=master"><span>▤</span> {% translate "Folyo" %}</a>
+    <button class="folio-mobile-hide-top-action" type="button" disabled><span>▣</span> {% translate "Folyo İşlem" %}</button>
+    <a class="folio-mobile-hide-top-action" href="{% url 'folio_preview' reservation.pk %}?folio=master"><span>▤</span> {% translate "Folyo" %}</a>
     <a href="{% url 'room_invoice' reservation.pk %}?folio=master"><span>▤</span> {% translate "Fatura" %}</a>
     <a href="{% url 'rooms' %}"{% if modal %} data-folio-close{% endif %}><span>×</span> {% translate "Kapat" %}</a>
     {% else %}
@@ -78,7 +78,7 @@
     {% if selected_plan and selected_plan.room_id and selected_plan.effective_status == "Rezervasyon" %}<a href="{% url 'room_plan_check_in' reservation.pk selected_plan.pk %}"><span>▣</span> Check-in</a>
     {% elif not scope_active and reservation.room_count > 1 %}<a href="{% url 'reservation_screen' reservation.pk %}?tab=rooms"><span>▣</span> {% translate "Oda seç" %}</a>
     {% elif not scope_active and reservation.status == "Rezervasyon" and not reservation.has_all_rooms_assigned %}<a target="_blank" rel="noopener" href="{% url 'room_block' %}?date={{ reservation.check_in|date:'Y-m-d' }}&amp;reservation={{ reservation.pk }}"><span>▣</span> {% translate "Odaları ata" %}</a>{% endif %}
-    <details class="folio-menu">
+    <details class="folio-menu folio-mobile-hide-top-action">
       <summary><span>▣</span> {% translate "Folyo İşlem" %}</summary>
       <div class="folio-menu-options">
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Otomatik Posting" %}</button>
@@ -87,8 +87,8 @@
     </details>
     {% if master_folio_selected %}<a href="{% url 'folio_preview' reservation.pk %}?folio=master"><span>▤</span> {% translate "Folyo" %}</a>
     <a href="{% url 'room_invoice' reservation.pk %}?folio=master"><span>▤</span> {% translate "Fatura" %}</a>
-    {% elif scope_active %}<button type="button" disabled title="{% translate 'Ayrı oda çıktısı henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Folyo" %}</button><button type="button" disabled title="{% translate 'Ayrı oda faturası henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Fatura" %}</button>
-    {% else %}<a href="{% url 'folio_preview' reservation.pk %}"><span>▤</span> {% translate "Folyo" %}</a>
+    {% elif scope_active %}<button class="folio-mobile-hide-top-action" type="button" disabled title="{% translate 'Ayrı oda çıktısı henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Folyo" %}</button><button type="button" disabled title="{% translate 'Ayrı oda faturası henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Fatura" %}</button>
+    {% else %}<a class="folio-mobile-hide-top-action" href="{% url 'folio_preview' reservation.pk %}"><span>▤</span> {% translate "Folyo" %}</a>
     <a href="{% url 'room_invoice' reservation.pk %}"><span>▤</span> {% translate "Fatura" %}</a>{% endif %}
     {% if selected_plan and selected_plan.effective_status == "Check-in" and selected_plan.checked_in_on == business_day.date %}
     <form class="folio-checkin-cancel-form" method="post" action="{% url 'cancel_room_plan_check_in' reservation.pk selected_plan.pk %}">{% csrf_token %}<button class="folio-checkin-cancel" type="submit"><span>■</span> {% translate "Checkin İptal" %}</button></form>
