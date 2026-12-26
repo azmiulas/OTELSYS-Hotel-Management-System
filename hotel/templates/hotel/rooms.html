@@ -194,7 +194,7 @@
         <div class="room-actions-divider"></div>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Mesaj Ekle" %}</button>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "İstek Ekle" %}</button>
-        <a href="{% url 'work_orders' %}?{% if item.work_order %}id={{ item.work_order.pk }}{% else %}room={{ item.room.pk }}{% endif %}" target="_blank" rel="noopener">{% if item.work_order %}{% translate "İş Emri Aç" %}{% else %}{% translate "İş Emri Ekle" %}{% endif %}</a>
+        <a href="{% url 'work_orders' %}?{% if item.work_order %}id={{ item.work_order.pk }}{% else %}room={{ item.room.pk }}{% endif %}" target="_blank" rel="noopener">{% if item.work_order %}{% translate "İş Emri Aç" %}{% else %}{% translate "Tadilata al" %}{% endif %}</a>
         <button type="button" disabled title="{% translate 'Henüz kullanılamıyor' %}">{% translate "Emanet Kasa" %}</button>
         <details class="room-status-submenu" data-room-status-submenu>
           <summary>{% translate "Oda Durum Değiştir" %} <span aria-hidden="true">›</span></summary>

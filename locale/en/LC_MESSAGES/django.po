@@ -2839,8 +2839,8 @@ msgid "İstek Ekle"
 msgstr "Add request"
 
 #: hotel/templates/hotel/rooms.html:74
-msgid "İş Emri Ekle"
-msgstr "Add work order"
+msgid "Tadilata al"
+msgstr "Move to renovation"
 
 #: hotel/templates/hotel/rooms.html:75
 msgid "Emanet Kasa"
