@@ -978,6 +978,9 @@ class ReservationWorkflowTests(TestCase):
         self.assertNotIn(f'href="{reverse("reservation_list")}"', drawer_shortcuts)
         self.assertContains(response, "navigation_drawer.js")
         self.assertContains(response, '<summary>Ön Büro</summary>', html=True)
+        front_office_menu = response.content.decode().split('aria-label="Ön Büro"', 1)[1].split("</ul>", 1)[0]
+        self.assertIn(f'href="{reverse("rooms")}"', front_office_menu)
+        self.assertNotIn(f'href="{reverse("reservation_plan")}"', front_office_menu)
         self.assertContains(response, f'href="{reverse("rooms")}" aria-current="page">Oda Planı <span>(CTRL+O)</span></a>')
         self.assertNotContains(response, '<li aria-disabled="true">Oda Planı')
         self.assertContains(response, f'href="{reverse("reservation_search_popup")}?tab=staying">Mevcut Odalar</a>')
