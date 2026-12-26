@@ -86,12 +86,24 @@
     {% elif scope_active %}<button class="folio-mobile-hide-top-action" type="button" disabled title="{% translate 'Ayrı oda çıktısı henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Folyo" %}</button><button class="folio-mobile-hide-top-action" type="button" disabled title="{% translate 'Ayrı oda faturası henüz kullanılamıyor.' %}"><span>▤</span> {% translate "Fatura" %}</button>
     {% else %}<a class="folio-mobile-hide-top-action" href="{% url 'folio_preview' reservation.pk %}"><span>▤</span> {% translate "Folyo" %}</a>
     <a class="folio-mobile-hide-top-action" href="{% url 'room_invoice' reservation.pk %}"><span>▤</span> {% translate "Fatura" %}</a>{% endif %}
-      <nav class="folio-mobile-section-tabs" aria-label="{% translate 'Folyo bölümleri' %}"><a href="#folio-movements"><span>☷</span>{% translate "Folyo" %}</a><a href="#folio-guests-mobile"><span>♙</span>{% translate "Misafirler" %}</a><a href="#folio-reservation-mobile"><span>▦</span>{% translate "Rezervasyon" %}</a><a href="#folio-notes-mobile"><span>▤</span>{% translate "Notlar" %}</a></nav>
-    {% if selected_plan and selected_plan.effective_status == "Check-in" and selected_plan.checked_in_on == business_day.date %}
-    <form class="folio-checkin-cancel-form" method="post" action="{% url 'cancel_room_plan_check_in' reservation.pk selected_plan.pk %}">{% csrf_token %}<button class="folio-checkin-cancel" type="submit"><span>■</span> {% translate "Checkin İptal" %}</button></form>
-    {% elif not selected_plan and not scope_active and not check_in_cancel_error %}
-    <form class="folio-checkin-cancel-form" method="post" action="{% url 'cancel_room_check_in' reservation.pk %}">{% csrf_token %}<button class="folio-checkin-cancel" type="submit"><span>■</span> {% translate "Checkin İptal" %}</button></form>
-    {% else %}<button class="folio-checkin-cancel" type="button" disabled title="{{ check_in_cancel_error|default:'Check-in iptali yalnızca bugün giriş yapılmış odalarda kullanılabilir.' }}"><span>■</span> {% translate "Checkin İptal" %}</button>{% endif %}
+      <nav class="folio-mobile-section-tabs" aria-label="{% translate 'Folyo bölümleri' %}">
+        <details class="folio-mobile-cancel-menu">
+          <summary><span>■</span>{% translate "İptal" %}</summary>
+          <div class="folio-mobile-cancel-options">
+            {% if selected_plan and selected_plan.effective_status == "Check-in" and selected_plan.checked_in_on == business_day.date %}
+            <form class="folio-checkin-cancel-form" method="post" action="{% url 'cancel_room_plan_check_in' reservation.pk selected_plan.pk %}">{% csrf_token %}<button class="folio-checkin-cancel" type="submit">{% translate "Check-in İptal" %}</button></form>
+            {% elif not selected_plan and not scope_active and not check_in_cancel_error %}
+            <form class="folio-checkin-cancel-form" method="post" action="{% url 'cancel_room_check_in' reservation.pk %}">{% csrf_token %}<button class="folio-checkin-cancel" type="submit">{% translate "Check-in İptal" %}</button></form>
+            {% else %}
+            <button class="folio-checkin-cancel" type="button" disabled title="{{ check_in_cancel_error|default:'Check-in iptali yalnızca bugün giriş yapılmış odalarda kullanılabilir.' }}">{% translate "Check-in İptal" %}</button>
+            {% endif %}
+          </div>
+        </details>
+        <a href="#folio-guests-mobile"><span>♙</span>{% translate "Misafirler" %}</a>
+        <a href="#folio-reservation-mobile"><span>▦</span>{% translate "Rezervasyon" %}</a>
+        <a href="#folio-notes-mobile"><span>▤</span>{% translate "Notlar" %}</a>
+      </nav>
+
     
     <dialog class="customer-checkout-confirm" data-customer-checkout-confirm aria-labelledby="customer-checkout-confirm-title"><h2 id="customer-checkout-confirm-title">{% translate "Onay Ekranı" %}</h2><p><strong data-customer-checkout-name></strong> {% translate "isimli müşteri Check-Out edilecektir. Onaylıyor musunuz?" %}</p><div class="customer-checkout-confirm-actions"><button type="button" data-customer-checkout-no>{% translate "Hayır" %}</button><button type="button" data-customer-checkout-yes>{% translate "Evet" %}</button></div></dialog>
     
