@@ -33,7 +33,7 @@
 .work-orders-page .wo-toolbar button {
   display:inline-flex; align-items:center; justify-content:center; gap:7px;
   min-height:40px; padding:0 16px; border:1px solid #cbd7e6; border-radius:10px;
-  background:#fff; color:#34445c; font:650 13px/1.2 inherit; cursor:pointer;
+  background:#fff; color:#34445c; font-family:inherit; font-size:13px; font-weight:650; line-height:1.2; cursor:pointer;
   transition:background .16s ease,border-color .16s ease,transform .16s ease;
 }
 .work-orders-page .wo-toolbar button:hover { background:#f3f7fd; border-color:#9db7d7; }
@@ -76,7 +76,7 @@
 .work-orders-page .wo-fields textarea {
   width:100%; min-width:0; min-height:39px; padding:8px 11px;
   border:1px solid #d1dce9; border-radius:9px; background:#fbfdff;
-  color:#17243a; font:500 13px/1.35 inherit; outline:none;
+  color:#17243a; font-family:inherit; font-size:13px; font-weight:500; line-height:1.35; outline:none;
   transition:border-color .15s ease,box-shadow .15s ease,background .15s ease;
 }
 .work-orders-page .wo-fields textarea { min-height:82px; resize:vertical; }
@@ -100,7 +100,7 @@
 .work-orders-page .wo-upload-icon { color:#2774d1; font-size:28px; line-height:1; }
 .work-orders-page .wo-upload strong { color:#244a78; font-size:13px; }
 .work-orders-page .wo-upload small { color:#7a8ba1; font-size:11px; }
-.work-orders-page .wo-upload input { width:100%; max-width:100%; color:#53657d; font:12px inherit; }
+.work-orders-page .wo-upload input { width:100%; max-width:100%; color:#53657d; font-family:inherit; font-size:12px; }
 .work-orders-page .wo-file-list { display:grid; gap:7px; margin:0; padding:0; list-style:none; }
 .work-orders-page .wo-file-list li { overflow:hidden; padding:9px 11px; border:1px solid #e0e8f2; border-radius:9px; background:#fff; }
 .work-orders-page .wo-file-list a { display:block; overflow:hidden; color:#225da7; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
