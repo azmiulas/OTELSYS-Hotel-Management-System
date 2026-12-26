@@ -68,6 +68,9 @@
 }
 </style>
 {% endblock %}
+
+
+{% block content %}
 <style id="housekeeping-room-tabs-mobile">
 .housekeeping-room-tabs { display:none; }
 @media (max-width:760px) {
@@ -84,8 +87,6 @@
   body.rooms-view .housekeeping-room-tabs .housekeeping-tab-options a:hover { background:#fff3dc; color:#bd6900; }
 }
 </style>
-
-{% block content %}
 {% if is_housekeeping_role %}
 <nav class="housekeeping-room-tabs" aria-label="{% translate 'Oda ekranı bölümleri' %}">
   <details>
