@@ -875,22 +875,19 @@
   }
 }
 
-/* Mobile Oda Bakım: keep everything above the room rows pinned while scrolling.
-   The app topbar occupies the first 115px on mobile; only the room list scrolls
-   beneath the summary, bulk actions, table headings and filter row. */
+/* Mobile housekeeping: stack pinned controls as one continuous header.
+   Heights are measured from the rendered elements by housekeeping.html. */
 @media (max-width:760px){
   body:has(.housekeeping-table) .housekeeping-summary{
     position:sticky !important;
-    top:115px !important;
-    z-index:50 !important;
+    top:0 !important;
+    z-index:60 !important;
     background:#f5f7fb !important;
-    padding-top:6px !important;
-    padding-bottom:8px !important;
   }
   body:has(.housekeeping-table) .housekeeping-toolbar{
     position:sticky !important;
-    top:190px !important;
-    z-index:49 !important;
+    top:var(--hk-summary-stack-height, 0px) !important;
+    z-index:59 !important;
     background:#fff !important;
   }
   body:has(.housekeeping-table) .housekeeping-table-wrap{
@@ -898,14 +895,14 @@
   }
   body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th{
     position:sticky !important;
-    top:323px !important;
-    z-index:48 !important;
+    top:var(--hk-summary-toolbar-stack-height, 0px) !important;
+    z-index:58 !important;
     background:#fff !important;
   }
   body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
     position:sticky !important;
-    top:381px !important;
-    z-index:47 !important;
+    top:var(--hk-filter-stack-top, 0px) !important;
+    z-index:57 !important;
     background:#f7f9fc !important;
   }
 }

@@ -69,6 +69,39 @@
   </div>
 </form>
 <script>
+  (() => {
+    const root = document.documentElement;
+    const summary = document.querySelector(".housekeeping-summary");
+    const toolbar = document.querySelector(".housekeeping-toolbar");
+    const headingRow = document.querySelector(".housekeeping-table thead tr:first-child");
+    const filterRow = document.querySelector(".housekeeping-table thead .housekeeping-filter-row");
+    const outerHeight = (element) => {
+      if (!element) return 0;
+      const style = getComputedStyle(element);
+      return element.getBoundingClientRect().height +
+        (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
+    };
+    const updateStickyOffsets = () => {
+      if (window.matchMedia("(max-width: 760px)").matches) {
+        const summaryHeight = outerHeight(summary);
+        const toolbarHeight = outerHeight(toolbar);
+        const headingHeight = outerHeight(headingRow);
+        root.style.setProperty("--hk-summary-stack-height", summaryHeight + "px");
+        root.style.setProperty("--hk-summary-toolbar-stack-height", (summaryHeight + toolbarHeight) + "px");
+        root.style.setProperty("--hk-filter-stack-top", (summaryHeight + toolbarHeight + headingHeight) + "px");
+      } else {
+        root.style.removeProperty("--hk-summary-stack-height");
+        root.style.removeProperty("--hk-summary-toolbar-stack-height");
+        root.style.removeProperty("--hk-filter-stack-top");
+      }
+    };
+    updateStickyOffsets();
+    window.addEventListener("resize", updateStickyOffsets, { passive: true });
+    if ("ResizeObserver" in window) {
+      const observer = new ResizeObserver(updateStickyOffsets);
+      [summary, toolbar, headingRow].filter(Boolean).forEach((element) => observer.observe(element));
+    }
+  })();
   document.querySelector("[data-select-all]")?.addEventListener("change", (event) => {
     document.querySelectorAll('input[name="room"]').forEach((checkbox) => {
       const row = checkbox.closest("tr");
