@@ -1,4 +1,5 @@
 from django.urls import path
+from django.contrib.auth import views as auth_views
 
 from . import views
 from . import gemini_views
@@ -10,6 +11,7 @@ urlpatterns = [
     path("", views.rooms_dashboard, name="rooms"),
     path("hotel/switch/", tenant_views.switch_hotel, name="switch_hotel"),
     path("management/users/", user_management_views.user_management, name="user_management"),
+    path("account/password/change/", auth_views.PasswordChangeView.as_view(template_name="hotel/password_change.html", success_url="/"), name="password_change"),
     path("help/", views.help_assistant, name="help_assistant"),
     path("reports/", views.reports, name="reports"),
     path("logs/", views.activity_log, name="activity_log"),
