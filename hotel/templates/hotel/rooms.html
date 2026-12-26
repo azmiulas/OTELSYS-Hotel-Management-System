@@ -89,13 +89,13 @@
 {% if is_housekeeping_role %}
 <nav class="housekeeping-room-tabs" aria-label="{% translate 'Oda ekranı bölümleri' %}">
   <details>
-    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.7 6.3 3-3a2.1 2.1 0 0 1 3 3l-3 3"/><path d="m16 8-8.8 8.8a3 3 0 0 0-.8 1.4L5.5 21l2.8-.9a3 3 0 0 0 1.4-.8L18.5 10"/><path d="m13 5 6 6"/></svg>{% translate "Oda Bakım" %}<span aria-hidden="true">⌄</span></summary>
+    <summary>{% translate "Oda Bakım" %}<span aria-hidden="true">⌄</span></summary>
     <ul class="housekeeping-tab-options">
-      <li><a href="{% url 'housekeeping' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 3 7 7"/><path d="m4 20 8-8"/><path d="m3 21 4-1 10-10-3-3L4 17z"/><path d="m14 4 3-3 4 4-3 3"/></svg>{% translate "Oda Temizlik" %}</a></li>
-      <li><a href="{% url 'work_orders' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3 3-3-3z"/><path d="m14 4 2-2 6 6-2 2"/></svg>{% translate "Teknik Servis" %}</a></li>
+      <li><a href="{% url 'housekeeping' %}">{% translate "Oda Temizlik" %}</a></li>
+      <li><a href="{% url 'work_orders' %}">{% translate "Teknik Servis" %}</a></li>
     </ul>
   </details>
-  <a href="{% url 'rooms' %}" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6"/><path d="M3 13h18v5"/><path d="M6 13V9h5a3 3 0 0 1 3 3v1"/><path d="M3 18h18"/></svg>{% translate "Oda Planı" %}</a>
+  <a href="{% url 'rooms' %}" aria-current="page">{% translate "Oda Planı" %}</a>
 </nav>
 {% endif %}
 <div class="rooms-sticky-controls">
