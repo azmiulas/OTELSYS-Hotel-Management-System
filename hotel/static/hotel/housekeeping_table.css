@@ -1,0 +1,1094 @@
+.housekeeping-table-wrap{max-width:100%;overflow:auto}
+.housekeeping-table{min-width:1120px;width:100%;table-layout:auto}
+.housekeeping-table thead th{white-space:nowrap}
+.housekeeping-table thead tr:first-child th{background:#fff}
+.housekeeping-table .housekeeping-filter-row th{padding:6px 8px;background:#f7f9fc;border-bottom:1px solid #dce3ed}
+.housekeeping-table .hk-column-filter{display:block;width:100%;min-width:56px;height:32px;padding:5px 8px;border:1px solid #d5dce7;border-radius:6px;background:#fff;color:#172033;font:inherit;font-size:12px;box-sizing:border-box}
+.housekeeping-table .hk-column-filter::placeholder{color:#98a2b3}
+.housekeeping-table .hk-column-filter:focus{outline:2px solid #315ee833;border-color:#315ee8}
+.housekeeping-table .housekeeping-filter-row th:first-child{min-width:38px}
+.housekeeping-table .housekeeping-filter-row th:nth-last-child(-n+3){min-width:56px}
+.housekeeping-toolbar .hk-filter-count{margin-left:auto;color:#64748b;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.housekeeping-table tbody tr[hidden]{display:none}
+@media(max-width:700px){.housekeeping-toolbar .hk-filter-count{flex-basis:100%;margin-left:0}}
+
+/* Desktop Oda Bakım: use the full viewport width without initial horizontal scrolling. */
+@media (min-width:901px){
+  main.page:has(.housekeeping-table){
+    width:100%;
+    max-width:none;
+    margin:0;
+    padding:22px clamp(12px,1.5vw,28px) 30px;
+  }
+  .housekeeping-table-wrap{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    overflow-x:auto;
+  }
+  .housekeeping-table{
+    width:100%;
+    min-width:0;
+    table-layout:fixed;
+  }
+  .housekeeping-table th,
+  .housekeeping-table td{
+    min-width:0;
+    padding:7px 8px;
+    overflow-wrap:anywhere;
+  }
+  .housekeeping-table thead th{
+    white-space:normal;
+    font-size:12px;
+  }
+  .housekeeping-table th:nth-child(1),
+  .housekeeping-table td:nth-child(1){width:3%;text-align:center}
+  .housekeeping-table th:nth-child(2),
+  .housekeeping-table td:nth-child(2){width:18%}
+  .housekeeping-table th:nth-child(3),
+  .housekeeping-table td:nth-child(3){width:8%}
+  .housekeeping-table th:nth-child(4),
+  .housekeeping-table td:nth-child(4){width:10%}
+  .housekeeping-table th:nth-child(5),
+  .housekeeping-table td:nth-child(5){width:5%}
+  .housekeeping-table th:nth-child(6),
+  .housekeeping-table td:nth-child(6){width:5%}
+  .housekeeping-table th:nth-child(7),
+  .housekeeping-table td:nth-child(7){width:5%}
+  .housekeeping-table th:nth-child(8),
+  .housekeeping-table td:nth-child(8){width:11%;white-space:nowrap}
+  .housekeeping-table th:nth-child(9),
+  .housekeeping-table td:nth-child(9){width:11%;white-space:nowrap}
+  .housekeeping-table th:nth-child(10),
+  .housekeeping-table td:nth-child(10),
+  .housekeeping-table th:nth-child(11),
+  .housekeeping-table td:nth-child(11),
+  .housekeeping-table th:nth-child(12),
+  .housekeeping-table td:nth-child(12){width:7%;text-align:center}
+  .housekeeping-table .hk-column-filter{
+    width:100%;
+    min-width:0;
+    padding:5px 6px;
+    font-size:11px;
+  }
+  .housekeeping-table .housekeeping-filter-row th:first-child{min-width:0}
+  .housekeeping-table .housekeeping-filter-row th:nth-last-child(-n+3){min-width:0}
+}
+
+/* Alternating white and pale-blue rows, like the Sistem Otel tables. */
+.housekeeping-table tbody tr:nth-child(odd){
+  background-color:#ffffff;
+  color:#24364b;
+}
+.housekeeping-table tbody tr:nth-child(even){
+  background-color:#eaf3fb;
+  color:#24364b;
+}
+
+/* Preserve the red warning row for dirty rooms above the zebra striping. */
+.housekeeping-table tbody tr.housekeeping-dirty:nth-child(odd),
+.housekeeping-table tbody tr.housekeeping-dirty:nth-child(even){
+  background:#f1282f;
+  color:#fff;
+}
+.housekeeping-table tbody tr.housekeeping-dirty td{
+  color:#fff;
+}
+
+/* Active row: blue selection band and the right-pointing row selector arrow. */
+.housekeeping-table tbody tr.is-selected:nth-child(odd),
+.housekeeping-table tbody tr.is-selected:nth-child(even){
+  background:linear-gradient(90deg,#3474bd 0%,#7895b8 100%);
+  color:#fff;
+  box-shadow:inset 0 1px #5b8bc3,inset 0 -1px #5b8bc3;
+}
+.housekeeping-table tbody tr.is-selected td{
+  color:#fff;
+}
+.housekeeping-table tbody tr.is-selected td:first-child{
+  position:relative;
+  padding-left:18px !important;
+}
+.housekeeping-table tbody tr.is-selected td:first-child::before{
+  content:"";
+  position:absolute;
+  left:5px;
+  top:50%;
+  transform:translateY(-50%);
+  width:0;
+  height:0;
+  border-top:5px solid transparent;
+  border-bottom:5px solid transparent;
+  border-left:6px solid #fff;
+  pointer-events:none;
+}
+
+
+/* Desktop Oda Bakım: keep the application chrome, page controls and
+   table header visible; scroll only the room rows. */
+@media (min-width:761px){
+  html:has(.housekeeping-table),
+  body:has(.housekeeping-table){
+    height:100%;
+    min-height:0;
+    overflow:hidden;
+  }
+  body:has(.housekeeping-table){
+    display:flex;
+    flex-direction:column;
+    height:100dvh;
+  }
+  body:has(.housekeeping-table) > .topbar,
+  body:has(.housekeeping-table) > .workspace-navigation{
+    flex:0 0 auto;
+  }
+  body:has(.housekeeping-table) > main.page:has(.housekeeping-table){
+    display:flex;
+    flex:1 1 0;
+    flex-direction:column;
+    width:100%;
+    height:auto;
+    max-height:none;
+    min-height:0;
+    margin:0;
+    overflow:hidden;
+    padding:12px clamp(12px,1.5vw,28px) 8px;
+  }
+  body:has(.housekeeping-table) > main.page:has(.housekeeping-table) > .page-heading,
+  body:has(.housekeeping-table) > main.page:has(.housekeeping-table) > .housekeeping-summary{
+    flex:0 0 auto;
+  }
+  body:has(.housekeeping-table) .housekeeping-form{
+    display:flex;
+    flex:1 1 0;
+    flex-direction:column;
+    gap:8px;
+    min-height:0;
+    overflow:hidden;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    flex:0 0 auto;
+  }
+  body:has(.housekeeping-table) .housekeeping-table-wrap{
+    display:block;
+    flex:1 1 0;
+    min-width:0;
+    min-height:0;
+    overflow:auto;
+    overscroll-behavior:contain;
+    position:relative;
+    scrollbar-gutter:stable;
+  }
+  body:has(.housekeeping-table) .housekeeping-table{
+    margin:0;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead th{
+    white-space:nowrap;
+    background:#fff;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th{
+    position:sticky;
+    top:0;
+    z-index:12;
+    height:34px;
+    background:#fff;
+    box-shadow:0 1px #dce3ed;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
+    position:sticky;
+    top:34px;
+    z-index:11;
+    height:44px;
+    background:#f7f9fc;
+    box-shadow:0 2px 3px rgba(23,32,51,.08);
+  }
+}
+
+
+/* Personal column chooser for Oda Bakım. */
+.housekeeping-toolbar{position:relative;overflow:visible}
+.hk-column-picker{position:relative;z-index:35;margin-left:4px}
+.hk-column-picker-trigger{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:36px;
+  padding:0 12px;
+  border:1px solid #d7dfeb;
+  border-radius:8px;
+  background:#f7f9fc;
+  color:#26364c;
+  font:inherit;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  list-style:none;
+  white-space:nowrap;
+}
+.hk-column-picker-trigger::-webkit-details-marker{display:none}
+.hk-column-picker-trigger::marker{content:""}
+.hk-column-picker[open] .hk-column-picker-trigger{
+  border-color:#9bb6d5;
+  background:#edf4fb;
+}
+.hk-column-picker-panel{
+  position:absolute;
+  top:calc(100% + 7px);
+  left:0;
+  z-index:100;
+  display:grid;
+  gap:10px;
+  width:230px;
+  max-height:min(60vh,420px);
+  overflow:auto;
+  padding:12px;
+  border:1px solid #d7dfeb;
+  border-radius:10px;
+  background:#fff;
+  box-shadow:0 12px 28px rgba(24,42,68,.18);
+}
+.hk-column-picker-title{color:#24364b;font-size:12px}
+.hk-column-picker-options{display:grid;gap:2px}
+.hk-column-picker-option{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:30px;
+  padding:4px 6px;
+  border-radius:6px;
+  color:#34445b;
+  font-size:12px;
+  cursor:pointer;
+}
+.hk-column-picker-option:hover{background:#eef5fb}
+.hk-column-picker-option input{margin:0;accent-color:#3474bd}
+.hk-column-picker-reset{
+  min-height:32px;
+  border:1px solid #d7dfeb;
+  border-radius:7px;
+  background:#f7f9fc;
+  color:#34445b;
+  font:inherit;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+}
+.hk-column-picker-reset:hover{background:#eaf3fb}
+.housekeeping-table [hidden]{display:none !important}
+@media(max-width:760px){
+  /* Keep the chooser inside the phone viewport instead of anchoring it to
+     the horizontally scrollable housekeeping table/toolbar. */
+  .hk-column-picker-panel{
+    position:fixed;
+    top:50%;
+    left:12px;
+    right:12px;
+    width:auto;
+    max-width:360px;
+    max-height:min(72dvh,520px);
+    margin-inline:auto;
+    box-sizing:border-box;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    transform:translateY(-50%);
+  }
+}
+
+
+/* Compact filter toggle stays in the first filter-row cell. */
+.housekeeping-filter-row th:first-child{
+  width:38px;
+  min-width:38px;
+  text-align:center;
+}
+.hk-filter-icon-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:32px;
+  height:32px;
+  padding:5px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#526174;
+  cursor:pointer;
+}
+.hk-filter-icon-button:hover,
+.hk-filter-icon-button:focus-visible{
+  background:#eaf3fb;
+  color:#24364b;
+  outline:2px solid #9bb6d5;
+  outline-offset:1px;
+}
+.hk-filter-icon-button svg{
+  display:block;
+  width:21px;
+  height:21px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.housekeeping-filter-row.filters-collapsed th:not(:first-child){
+  display:none;
+}
+
+
+/* DND is unavailable for rooms without an active reservation today. */
+.housekeeping-dnd-unavailable{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  vertical-align:middle;
+  cursor:help;
+}
+.housekeeping-dnd-unavailable .row-status-button:disabled{
+  opacity:.38;
+  color:#8b95a3;
+  background:#eef1f5;
+  border-color:#d8dee7;
+  cursor:not-allowed;
+  pointer-events:none;
+  box-shadow:none;
+}
+.housekeeping-dnd-unavailable::after{
+  content:attr(data-tooltip);
+  position:absolute;
+  right:0;
+  bottom:calc(100% + 8px);
+  z-index:40;
+  width:max-content;
+  max-width:220px;
+  padding:7px 10px;
+  border:1px solid #d7dfeb;
+  border-radius:7px;
+  background:#fff;
+  color:#334155;
+  box-shadow:0 5px 16px rgba(24,42,68,.16);
+  font-size:11px;
+  font-weight:600;
+  line-height:1.35;
+  white-space:normal;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .12s ease,visibility .12s ease;
+}
+.housekeeping-dnd-unavailable::before{
+  content:"";
+  position:absolute;
+  right:12px;
+  bottom:calc(100% + 3px);
+  z-index:41;
+  width:8px;
+  height:8px;
+  transform:rotate(45deg);
+  border-right:1px solid #d7dfeb;
+  border-bottom:1px solid #d7dfeb;
+  background:#fff;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.housekeeping-dnd-unavailable:hover::after,
+.housekeeping-dnd-unavailable:focus-visible::after,
+.housekeeping-dnd-unavailable:hover::before,
+.housekeeping-dnd-unavailable:focus-visible::before{
+  opacity:1;
+  visibility:visible;
+}
+
+
+/* The filter funnel is the column chooser trigger; no separate toolbar button. */
+.housekeeping-table .housekeeping-filter-row th:first-child{
+  width:42px;
+  min-width:42px;
+  padding:4px;
+  text-align:center;
+}
+.housekeeping-table .hk-column-picker{
+  display:inline-block;
+  margin:0;
+}
+.housekeeping-table .hk-column-picker-trigger{
+  width:34px;
+  min-width:34px;
+  height:34px;
+  min-height:34px;
+  padding:5px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#526174;
+  cursor:pointer;
+}
+.housekeeping-table .hk-column-picker-trigger:hover,
+.housekeeping-table .hk-column-picker[open] .hk-column-picker-trigger{
+  background:#eaf3fb;
+  color:#24364b;
+}
+.housekeeping-table .hk-column-picker-trigger svg{
+  display:block;
+  width:22px;
+  height:22px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+@media(max-width:760px){
+  .housekeeping-table .hk-column-picker-panel{
+    position:fixed;
+    top:50%;
+    left:12px;
+    right:12px;
+    width:auto;
+    max-width:360px;
+    max-height:min(72dvh,520px);
+    margin-inline:auto;
+    box-sizing:border-box;
+    transform:translateY(-50%);
+  }
+}
+
+
+.hk-column-picker-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:30px;
+}
+.hk-column-picker-close{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 32px;
+  width:32px;
+  height:32px;
+  padding:0;
+  border:0;
+  border-radius:7px;
+  background:#f1f4f8;
+  color:#34445b;
+  font-size:25px;
+  line-height:1;
+  cursor:pointer;
+}
+.hk-column-picker-close:hover,
+.hk-column-picker-close:focus-visible{
+  background:#e3ebf5;
+  outline:2px solid #9bb6d5;
+  outline-offset:1px;
+}
+
+
+/* Resize grips for every data column; the select-checkbox column stays fixed. */
+.housekeeping-table thead tr:first-child th:not([data-column-key="select"]){
+  position:relative;
+  overflow:visible;
+  padding-right:12px !important;
+}
+.hk-column-resize-handle{
+  position:absolute;
+  z-index:15;
+  top:0;
+  right:-5px;
+  bottom:0;
+  width:12px;
+  cursor:col-resize;
+  touch-action:none;
+  user-select:none;
+}
+.hk-column-resize-handle::after{
+  content:"";
+  position:absolute;
+  top:22%;
+  bottom:22%;
+  left:5px;
+  width:2px;
+  border-radius:2px;
+  background:#9aaabd;
+  opacity:.55;
+}
+.hk-column-resize-handle:hover::after,
+.hk-column-resize-handle:focus-visible::after{
+  width:3px;
+  background:#3474bd;
+  opacity:1;
+}
+.hk-column-resize-handle:focus-visible{
+  outline:2px solid #3474bd;
+  outline-offset:-2px;
+}
+
+
+/* Content-sized housekeeping columns: compact checkbox, then only the
+   width required by each heading/value. Filter controls must not inflate
+   the columns or displace the funnel from the select-checkbox column. */
+.housekeeping-table{
+  width:max-content !important;
+  min-width:0 !important;
+  table-layout:auto !important;
+}
+.housekeeping-table th,
+.housekeeping-table td{
+  box-sizing:border-box;
+  width:max-content;
+  min-width:0 !important;
+  max-width:none;
+  padding:7px 9px;
+  white-space:nowrap;
+}
+.housekeeping-table th[data-column-key="select"],
+.housekeeping-table td:first-child,
+.housekeeping-table .housekeeping-filter-row th:first-child{
+  width:36px !important;
+  min-width:36px !important;
+  max-width:36px !important;
+  padding:4px 0 !important;
+  text-align:center !important;
+}
+.housekeeping-table th[data-column-key="room"],
+.housekeeping-table td:nth-child(3){
+  width:max-content !important;
+  min-width:max-content !important;
+  padding-left:9px;
+  padding-right:9px;
+}
+.housekeeping-table .housekeeping-filter-row th{
+  width:max-content;
+  min-width:0 !important;
+  padding:5px 6px;
+}
+.housekeeping-table .hk-column-filter{
+  width:64px;
+  min-width:0;
+  max-width:72px;
+  height:32px;
+  padding:5px 7px;
+}
+.housekeeping-table .hk-column-picker{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:36px;
+  height:32px;
+  margin:0;
+}
+.housekeeping-table .hk-column-picker-trigger{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:28px;
+  min-width:28px;
+  height:28px;
+  min-height:28px;
+  padding:3px;
+}
+.housekeeping-table .housekeeping-filter-row th:first-child .hk-column-picker-panel{
+  text-align:left;
+}
+@media(min-width:761px){
+  .housekeeping-table{
+    width:max-content !important;
+    min-width:0 !important;
+    table-layout:auto !important;
+  }
+  .housekeeping-table th,
+  .housekeeping-table td{
+    width:max-content !important;
+    min-width:0 !important;
+    padding:7px 9px !important;
+    white-space:nowrap !important;
+  }
+  .housekeeping-table th[data-column-key="select"],
+  .housekeeping-table td:first-child,
+  .housekeeping-table .housekeeping-filter-row th:first-child{
+    width:36px !important;
+    min-width:36px !important;
+    max-width:36px !important;
+    padding:4px 0 !important;
+  }
+}
+
+
+/* Mobile: fit the currently visible housekeeping columns in one viewport.
+   Checkbox | Room | Status | Clean | Dirty | DND. Hidden columns remain
+   available from the column chooser and retain their desktop sizing. */
+@media (max-width:760px){
+  .housekeeping-table-wrap{
+    width:100%;
+    max-width:100%;
+    overflow-x:hidden;
+  }
+  .housekeeping-table{
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    table-layout:fixed !important;
+  }
+  .housekeeping-table th,
+  .housekeeping-table td{
+    box-sizing:border-box !important;
+    min-width:0 !important;
+    max-width:none !important;
+    padding:6px 4px !important;
+    overflow:hidden;
+    text-overflow:clip;
+    white-space:nowrap !important;
+  }
+  /* Fixed checkbox column */
+  .housekeeping-table th[data-column-key="select"],
+  .housekeeping-table td:first-child,
+  .housekeeping-table .housekeeping-filter-row th:first-child{
+    width:34px !important;
+    min-width:34px !important;
+    max-width:34px !important;
+    padding:3px 0 !important;
+    text-align:center !important;
+  }
+  /* Room and status columns: compact but readable (e.g. 100A / Temiz). */
+  .housekeeping-table th[data-column-key="room"],
+  .housekeeping-table td:nth-child(3){
+    width:62px !important;
+    min-width:62px !important;
+    max-width:62px !important;
+    padding-left:3px !important;
+    padding-right:3px !important;
+    text-align:center;
+  }
+  .housekeeping-table th[data-column-key="status"],
+  .housekeeping-table td:nth-child(4){
+    width:78px !important;
+    min-width:78px !important;
+    max-width:78px !important;
+    padding-left:2px !important;
+    padding-right:2px !important;
+    text-align:center;
+  }
+  /* Action columns are sized to their labels and compact square controls. */
+  .housekeeping-table th[data-column-key="clean_action"],
+  .housekeeping-table td:nth-child(10),
+  .housekeeping-table th[data-column-key="dirty_action"],
+  .housekeeping-table td:nth-child(11),
+  .housekeeping-table th[data-column-key="dnd_action"],
+  .housekeeping-table td:nth-child(12){
+    width:52px !important;
+    min-width:52px !important;
+    max-width:52px !important;
+    padding-left:2px !important;
+    padding-right:2px !important;
+    text-align:center;
+  }
+  .housekeeping-table tbody .row-status-button{
+    box-sizing:border-box;
+    width:34px !important;
+    min-width:34px !important;
+    max-width:34px !important;
+    height:34px !important;
+    min-height:34px !important;
+    padding:0 !important;
+    margin:0 auto !important;
+  }
+  .housekeeping-table .housekeeping-status{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    max-width:100%;
+    min-width:0;
+    padding:5px 7px;
+    overflow:hidden;
+    text-overflow:clip;
+    white-space:nowrap;
+    font-size:11px;
+  }
+  .housekeeping-table .housekeeping-filter-row th:not(:first-child) .hk-column-filter{
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    padding:4px 5px;
+    font-size:11px;
+  }
+}
+
+
+/* Final mobile fit: keep the DND action fully visible and leave a small
+   breathing margin at the right edge. Logical keys are assigned to every
+   cell by housekeeping_table.js, so user column reordering is supported. */
+@media (max-width:760px){
+  .housekeeping-table-wrap{
+    width:100%;
+    max-width:100%;
+    overflow-x:hidden;
+    padding-right:0;
+    box-sizing:border-box;
+  }
+  .housekeeping-table{
+    width:calc(100% - 8px) !important;
+    min-width:0 !important;
+    max-width:calc(100% - 8px) !important;
+    margin-right:8px !important;
+    table-layout:fixed !important;
+  }
+  .housekeeping-table th,
+  .housekeeping-table td{
+    box-sizing:border-box !important;
+    min-width:0 !important;
+    max-width:none !important;
+    padding:4px 2px !important;
+    overflow:hidden !important;
+    white-space:nowrap !important;
+  }
+  .housekeeping-table [data-column-key="select"]{
+    width:32px !important;
+    min-width:32px !important;
+    max-width:32px !important;
+    text-align:center !important;
+  }
+  .housekeeping-table [data-column-key="room"]{
+    width:58px !important;
+    min-width:58px !important;
+    max-width:58px !important;
+    text-align:center !important;
+    font-size:12px !important;
+  }
+  .housekeeping-table [data-column-key="status"]{
+    width:68px !important;
+    min-width:68px !important;
+    max-width:68px !important;
+    text-align:center !important;
+  }
+  .housekeeping-table [data-column-key="clean_action"],
+  .housekeeping-table [data-column-key="dirty_action"],
+  .housekeeping-table [data-column-key="dnd_action"]{
+    width:52px !important;
+    min-width:52px !important;
+    max-width:52px !important;
+    padding-left:1px !important;
+    padding-right:1px !important;
+    text-align:center !important;
+    font-size:9px !important;
+    letter-spacing:0 !important;
+  }
+  .housekeeping-table [data-column-key="clean_action"] .row-status-button,
+  .housekeeping-table [data-column-key="dirty_action"] .row-status-button,
+  .housekeeping-table [data-column-key="dnd_action"] .row-status-button{
+    width:32px !important;
+    min-width:32px !important;
+    max-width:32px !important;
+    height:32px !important;
+    min-height:32px !important;
+    margin:0 auto !important;
+    padding:0 !important;
+  }
+  .housekeeping-table [data-column-key="status"] .housekeeping-status{
+    max-width:100% !important;
+    padding:4px 5px !important;
+    font-size:11px !important;
+  }
+  .housekeeping-table .hk-column-picker-trigger{
+    width:28px !important;
+    min-width:28px !important;
+    height:28px !important;
+    min-height:28px !important;
+    padding:3px !important;
+  }
+  .housekeeping-table .hk-column-resize-handle{
+    right:-3px;
+    width:7px;
+  }
+  .housekeeping-table .hk-column-resize-handle::after{
+    left:3px;
+  }
+  .housekeeping-table .housekeeping-filter-row [data-column-key="room"] .hk-column-filter{
+    width:100% !important;
+    max-width:100% !important;
+    padding:3px !important;
+    font-size:10px !important;
+  }
+  .housekeeping-table .housekeeping-filter-row [data-column-key="status"] .hk-column-filter{
+    width:100% !important;
+    max-width:100% !important;
+    padding:3px !important;
+    font-size:10px !important;
+  }
+}
+
+
+/* Summary counters are interactive status filters. */
+.housekeeping-summary .housekeeping-count{
+  appearance:none;
+  -webkit-appearance:none;
+  border:1px solid #dce3eb;
+  font:inherit;
+  cursor:pointer;
+  transition:box-shadow .15s ease,border-color .15s ease,transform .15s ease;
+}
+.housekeeping-summary .housekeeping-count:focus-visible{
+  outline:2px solid #315ee8;
+  outline-offset:2px;
+}
+.housekeeping-summary .housekeeping-count.is-active{
+  border-color:#477fb7;
+  box-shadow:0 0 0 2px #477fb733;
+  transform:translateY(-1px);
+}
+
+
+/* Mobile housekeeping bulk actions: one compact row, without the helper label. */
+@media (max-width:760px){
+  .housekeeping-toolbar{
+    display:flex !important;
+    flex-wrap:nowrap !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    gap:6px !important;
+    width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+  .housekeeping-toolbar > span{
+    display:none !important;
+  }
+  .housekeeping-toolbar > button{
+    display:inline-flex !important;
+    flex:1 1 0 !important;
+    min-width:0 !important;
+    max-width:none !important;
+    justify-content:center !important;
+    align-items:center !important;
+    padding:0 5px !important;
+    margin:0 !important;
+    font-size:clamp(10px,2.8vw,13px) !important;
+    line-height:1.2 !important;
+    white-space:nowrap !important;
+    overflow:visible !important;
+    box-sizing:border-box !important;
+  }
+}
+
+/* Mobile housekeeping: pin the full app chrome and page controls.
+   The housekeeping route has no body class, so scope by its table instead. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) > .topbar{
+    position:sticky !important;
+    top:0 !important;
+    z-index:120 !important;
+    flex:0 0 auto !important;
+    background:#fff !important;
+    opacity:1 !important;
+    isolation:isolate !important;
+    box-shadow:0 1px 0 #dce3ed !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-summary{
+    position:sticky !important;
+    top:var(--hk-topbar-height, 0px) !important;
+    z-index:110 !important;
+    margin-bottom:0 !important;
+    padding:8px 0 16px !important;
+    background:#f5f7fb !important;
+    opacity:1 !important;
+    isolation:isolate !important;
+  }
+  body:has(.housekeeping-table) [data-status-sync-error]:not([hidden]){
+    position:sticky !important;
+    top:var(--hk-summary-top, 0px) !important;
+    z-index:109 !important;
+    margin:0 !important;
+    padding:8px 12px !important;
+    background:#f5f7fb !important;
+    opacity:1 !important;
+    isolation:isolate !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    position:sticky !important;
+    top:var(--hk-toolbar-top, 0px) !important;
+    z-index:108 !important;
+    margin:0 !important;
+    padding:8px 12px !important;
+    background:#fff !important;
+    opacity:1 !important;
+    isolation:isolate !important;
+    box-shadow:0 1px 0 #e1e6ee !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table-wrap{
+    overflow:visible !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th{
+    position:sticky !important;
+    top:var(--hk-heading-top, 0px) !important;
+    z-index:107 !important;
+    background:#fff !important;
+    opacity:1 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
+    position:sticky !important;
+    top:var(--hk-filter-top, 0px) !important;
+    z-index:106 !important;
+    background:#f7f9fc !important;
+    opacity:1 !important;
+  }
+}
+
+
+/* Mobile housekeeping: make every pinned header layer fully opaque.
+   Apply the fill to the table section, rows and individual sticky cells so
+   no room-row content can bleed through table painting gaps. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) > .topbar,
+  body:has(.housekeeping-table) .housekeeping-summary,
+  body:has(.housekeeping-table) [data-status-sync-error]:not([hidden]),
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    background-color:#fff !important;
+    background-image:none !important;
+    opacity:1 !important;
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-summary{
+    background-color:#f5f7fb !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead,
+  body:has(.housekeeping-table) .housekeeping-table thead tr,
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child,
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row{
+    background-color:#fff !important;
+    background-image:none !important;
+    opacity:1 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th,
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th *{
+    background-color:#fff !important;
+    background-image:none !important;
+    opacity:1 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th,
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th *{
+    background-color:#f7f9fc !important;
+    background-image:none !important;
+    opacity:1 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead th{
+    background-clip:padding-box !important;
+    isolation:isolate !important;
+  }
+}
+
+
+
+/* Final mobile sticky stack: one continuous, opaque pale-grey surface.
+   Keep the established sticky offsets and room-row scrolling unchanged. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) > .topbar,
+  body:has(.housekeeping-table) .housekeeping-summary,
+  body:has(.housekeeping-table) [data-status-sync-error]:not([hidden]),
+  body:has(.housekeeping-table) .housekeeping-toolbar,
+  body:has(.housekeeping-table) .housekeeping-table thead,
+  body:has(.housekeeping-table) .housekeeping-table thead tr,
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child,
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row,
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th,
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
+    background:#f1f3f5 !important;
+    background-color:#f1f3f5 !important;
+    background-image:none !important;
+    opacity:1 !important;
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+
+  /* Remove seams, colored edges and tiny exposed corners between layers. */
+  body:has(.housekeeping-table) > .topbar,
+  body:has(.housekeeping-table) .housekeeping-summary,
+  body:has(.housekeeping-table) [data-status-sync-error]:not([hidden]),
+  body:has(.housekeeping-table) .housekeeping-toolbar,
+  body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th,
+  body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
+    box-shadow:none !important;
+    border-color:#f1f3f5 !important;
+    background-clip:border-box !important;
+  }
+
+  body:has(.housekeeping-table) .housekeeping-summary{
+    margin:0 !important;
+    padding:8px 0 8px !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    margin:0 !important;
+    border:0 !important;
+    border-radius:0 !important;
+    padding:8px 12px !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table{
+    border-collapse:separate !important;
+    border-spacing:0 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-table thead th{
+    border-top:0 !important;
+    border-bottom-color:#f1f3f5 !important;
+  }
+
+  /* Opening the funnel must not resize or displace any sticky layer.
+     The chooser remains a viewport-fixed overlay, outside the header flow. */
+  body:has(.housekeeping-table) .housekeeping-filter-row .hk-column-picker{
+    position:static !important;
+    z-index:130 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-filter-row .hk-column-picker-panel{
+    position:fixed !important;
+    top:50% !important;
+    left:12px !important;
+    right:12px !important;
+    width:auto !important;
+    max-width:360px !important;
+    max-height:min(72dvh,520px) !important;
+    margin-inline:auto !important;
+    transform:translateY(-50%) !important;
+    z-index:300 !important;
+  }
+}
+
+/* Mobile housekeeping: extend the pinned summary surface to the viewport's
+   right edge. The counters occupy only part of the row; the remaining strip
+   must stay opaque so scrolling dirty-room colors cannot show through. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) .housekeeping-summary{
+    position:sticky !important;
+    left:0 !important;
+    right:0 !important;
+    width:100vw !important;
+    max-width:none !important;
+    margin-left:calc(50% - 50vw) !important;
+    margin-right:0 !important;
+    box-sizing:border-box !important;
+    background:#f1f3f5 !important;
+    background-color:#f1f3f5 !important;
+    background-image:none !important;
+    opacity:1 !important;
+    overflow:visible !important;
+    z-index:110 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-summary::before,
+  body:has(.housekeeping-table) .housekeeping-summary::after{
+    content:none !important;
+  }
+}
+
+
+/* Mobile housekeeping: center the Clean / Dirty / DND counters together.
+   Keep their existing dimensions and the full-width opaque summary surface. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) .housekeeping-summary{
+    display:flex !important;
+    justify-content:center !important;
+    align-items:center !important;
+    flex-wrap:nowrap !important;
+    gap:8px !important;
+  }
+}
