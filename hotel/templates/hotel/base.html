@@ -76,7 +76,7 @@
     <button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>
     <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}" aria-label="OtelSys"><img class="brand-mark" src="{% static 'hotel/otelsys-os-mark.svg' %}" alt="" aria-hidden="true"><span class="brand-name"><b>Otel</b><b>Sys</b></span></a>
     {% if request.user.username == "dilor" %}<form class="dilor-mobile-logout" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış" %}</button></form>{% endif %}
-    {% if not is_housekeeping_role %}<form class="tenant-switch-form header-tenant-switch" method="post" action="{% url 'switch_hotel' %}">
+    {% if request.user.is_superuser and not is_housekeeping_role %}<form class="tenant-switch-form header-tenant-switch" method="post" action="{% url 'switch_hotel' %}">
       {% csrf_token %}
       <label for="header-tenant-switch-select">{% translate "Otel değiştir" %}</label>
       <select id="header-tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}" onchange="this.form.requestSubmit()">
@@ -163,7 +163,7 @@
     <div class="drawer-footer-controls">
       {% include "hotel/language_switch.html" with switch_class="drawer-language" %}
       {% if can_manage_hotel_users %}<a class="drawer-user-management" href="{% url 'user_management' %}"{% if request.resolver_match.url_name == "user_management" %} aria-current="page"{% endif %}>{% translate "Kullanıcı Yönetimi" %}</a>{% endif %}
-      {% if not is_housekeeping_role %}<form class="tenant-switch-form drawer-mobile-tenant-switch" method="post" action="{% url 'switch_hotel' %}">
+      {% if request.user.is_superuser and not is_housekeeping_role %}<form class="tenant-switch-form drawer-mobile-tenant-switch" method="post" action="{% url 'switch_hotel' %}">
         {% csrf_token %}
         <select id="drawer-tenant-switch-select" name="hotel" aria-label="{% translate 'Otel seçin' %}" onchange="this.form.requestSubmit()">
           {% if "default" in tenant_choices %}<option value="default"{% if tenant_database == "default" %} selected{% endif %}>Cheya</option>{% endif %}
