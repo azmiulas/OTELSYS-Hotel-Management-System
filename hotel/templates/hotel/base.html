@@ -17,6 +17,39 @@
   <link rel="stylesheet" href="{% static 'hotel/mobile_numeric_inputs.css' %}?v=keyboard-toggle-password-20261220">
   <script src="{% static 'hotel/mobile_numeric_inputs.js' %}?v=keyboard-toggle-password-20261220" defer></script>
   {% block extra_head %}{% endblock %}
+  <style>
+    .drawer-account{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .drawer-account-menu{position:relative;min-width:0}
+    .drawer-account-menu>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;min-height:42px;font-weight:600}
+    .drawer-account-menu>summary::-webkit-details-marker{display:none}
+    .drawer-account-user-icon{font-size:22px;line-height:1}
+    .drawer-account-chevron{margin-left:4px;font-size:18px;transition:transform .15s}
+    .drawer-account-menu[open] .drawer-account-chevron{transform:rotate(180deg)}
+    .drawer-account-dropdown{position:absolute;left:0;bottom:calc(100% + 8px);z-index:1200;min-width:220px;padding:7px;background:#fff;border:1px solid #e1e5ec;border-radius:12px;box-shadow:0 8px 24px rgba(20,32,55,.16)}
+    .drawer-account-dropdown a{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;color:#17243a;text-decoration:none;font-weight:600}
+    .drawer-account-dropdown a:hover,.drawer-account-dropdown a[aria-current=page]{background:#eaf0ff}
+    .password-change-page{max-width:760px;margin:32px auto;padding:0 18px}
+    .password-change-card{background:#fff;border:1px solid #e0e4eb;border-radius:22px;padding:28px;box-shadow:0 8px 28px rgba(22,34,56,.06)}
+    .password-change-heading{display:flex;align-items:center;gap:16px;margin-bottom:26px}
+    .password-change-icon{display:grid;place-items:center;width:60px;height:60px;border-radius:14px;background:#edf1ff;color:#3158df;font-size:28px}
+    .password-change-heading h1{margin:0;font-size:clamp(24px,4vw,32px);color:#17243a}
+    .password-change-heading p{margin:6px 0 0;color:#6d7788}
+    .password-change-form{display:grid;gap:18px}
+    .password-change-field label{display:block;margin-bottom:7px;font-weight:650;color:#17243a}
+    .password-change-input{position:relative}
+    .password-change-input input{box-sizing:border-box;width:100%;min-height:50px;padding:11px 52px 11px 14px;border:1px solid #cfd5df;border-radius:12px;background:#fff;color:#17243a;font:inherit}
+    .password-change-input input:focus{outline:2px solid #9eb4ff;border-color:#4167e8}
+    .password-visibility-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:8px;background:transparent;color:#34445f;font-size:19px;cursor:pointer}
+    .password-visibility-toggle:focus-visible{outline:2px solid #4167e8}
+    .password-change-errors{padding:12px 14px;border-radius:10px;background:#fff0f0;color:#a52a2a}
+    .password-change-errors ul{margin:6px 0 0;padding-left:20px}
+    .password-change-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:8px}
+    .password-change-actions a,.password-change-actions button{min-height:48px;padding:0 20px;border-radius:12px;font:inherit;font-weight:650;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+    .password-change-cancel{border:1px solid #d7dce5;color:#34445f;background:#fff}
+    .password-change-submit{border:1px solid #1749dc;color:#fff;background:#1749dc;cursor:pointer}
+    @media(max-width:600px){.password-change-page{margin:16px auto;padding:0 12px}.password-change-card{padding:20px 16px;border-radius:18px}.password-change-actions{display:grid;grid-template-columns:1fr 1.5fr}.password-change-actions a,.password-change-actions button{padding:0 10px}}
+  </style>
+
   {% if request.resolver_match.url_name == "night_audit" %}<style>.topbar .business-day-label { visibility: hidden; }</style>{% endif %}
   <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}?v=mobile-user-management-footer-20261226">
   <link rel="stylesheet" href="{% static 'hotel/navigation_redesign.css' %}?v=housekeeping-full-drawer-20261226">
@@ -125,7 +158,15 @@
         </select>
       </form>{% endif %}
     </div>
-    <div class="drawer-account"><span>{{ request.user.get_username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış yap" %}</button></form></div>
+    <div class="drawer-account">
+      <details class="drawer-account-menu">
+        <summary><span class="drawer-account-user-icon" aria-hidden="true">♙</span><span>{{ request.user.get_username }}</span><span class="drawer-account-chevron" aria-hidden="true">⌄</span></summary>
+        <div class="drawer-account-dropdown">
+          <a href="{% url 'password_change' %}"{% if request.resolver_match.url_name == "password_change" %} aria-current="page"{% endif %}><span aria-hidden="true">♧</span> {% translate "Şifre Değiştir" %}</a>
+        </div>
+      </details>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış yap" %}</button></form>
+    </div>
     </div>
   </div>
   <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'room_invoice' %} invoice-page{% elif request.resolver_match.url_name == 'room_block' %} room-block-page{% elif request.resolver_match.url_name == 'room_transfer' %} room-transfer-page{% elif request.resolver_match.url_name == 'reservation_day_list' %} reservation-day-main{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' or request.resolver_match.url_name == 'reservation_edit' %} reservation-entry-page{% elif request.resolver_match.url_name == 'guests_dashboard' %} guests-page{% endif %}">
