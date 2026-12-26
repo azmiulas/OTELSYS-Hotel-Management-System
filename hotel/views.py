@@ -3981,10 +3981,6 @@ def housekeeping(request):
                 housekeeping_status=Room.HousekeepingStatus.CLEAN,
                 housekeeping_updated_at=timezone.now(),
             )
-            messages.success(
-                request,
-                _("%(count)s oda temiz olarak işaretlendi. DND odaları olduğu gibi bırakıldı.") % {"count": updated},
-            )
             return redirect("housekeeping")
 
         if action not in status_actions:
