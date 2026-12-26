@@ -1339,3 +1339,33 @@
     z-index:auto !important;
   }
 }
+
+
+/* Match mobile bulk-action buttons to the exact footprint of the summary cards.
+   The form has a wider containing box than the summary row, so constrain its
+   toolbar to the same usable width while retaining the existing four columns
+   and the same inter-column spacing. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) .housekeeping-summary{
+    width:calc(100% - 30px) !important;
+    max-width:calc(100% - 30px) !important;
+    margin-left:0 !important;
+    margin-right:0 !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    width:calc(100% - 30px) !important;
+    max-width:calc(100% - 30px) !important;
+    margin-left:0 !important;
+    margin-right:0 !important;
+    left:0 !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+  body:has(.housekeeping-table) .housekeeping-toolbar > button{
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    min-height:52px !important;
+    box-sizing:border-box !important;
+  }
+}
