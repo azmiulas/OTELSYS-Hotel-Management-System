@@ -1279,3 +1279,13 @@
     border-color:#d9e0f2 !important;
   }
 }
+
+
+/* Nudge the mobile bulk-action row onto the same left edge as the counters.
+   Keep its four-column widths, button sizes and inter-button gaps unchanged. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) .housekeeping-toolbar{
+    position:relative !important;
+    left:-13px !important;
+  }
+}
