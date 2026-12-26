@@ -875,32 +875,49 @@
   }
 }
 
-/* Mobile housekeeping: pin the complete app header and all content above
-   the first room row as one measured stack. */
+/* Mobile housekeeping: pin the full app chrome and page controls.
+   The housekeeping route has no body class, so scope by its table instead. */
 @media (max-width:760px){
-  body.housekeeping-role .topbar{
+  body:has(.housekeeping-table) > .topbar{
     position:sticky !important;
     top:0 !important;
-    z-index:100 !important;
+    z-index:120 !important;
+    flex:0 0 auto !important;
     background:#fff !important;
+    opacity:1 !important;
+    isolation:isolate !important;
+    box-shadow:0 1px 0 #dce3ed !important;
   }
   body:has(.housekeeping-table) .housekeeping-summary{
     position:sticky !important;
     top:var(--hk-topbar-height, 0px) !important;
-    z-index:90 !important;
+    z-index:110 !important;
+    margin-bottom:0 !important;
+    padding:8px 0 16px !important;
     background:#f5f7fb !important;
+    opacity:1 !important;
+    isolation:isolate !important;
   }
   body:has(.housekeeping-table) [data-status-sync-error]:not([hidden]){
     position:sticky !important;
     top:var(--hk-summary-top, 0px) !important;
-    z-index:89 !important;
+    z-index:109 !important;
+    margin:0 !important;
+    padding:8px 12px !important;
     background:#f5f7fb !important;
+    opacity:1 !important;
+    isolation:isolate !important;
   }
   body:has(.housekeeping-table) .housekeeping-toolbar{
     position:sticky !important;
     top:var(--hk-toolbar-top, 0px) !important;
-    z-index:88 !important;
+    z-index:108 !important;
+    margin:0 !important;
+    padding:8px 12px !important;
     background:#fff !important;
+    opacity:1 !important;
+    isolation:isolate !important;
+    box-shadow:0 1px 0 #e1e6ee !important;
   }
   body:has(.housekeeping-table) .housekeeping-table-wrap{
     overflow:visible !important;
@@ -908,13 +925,15 @@
   body:has(.housekeeping-table) .housekeeping-table thead tr:first-child th{
     position:sticky !important;
     top:var(--hk-heading-top, 0px) !important;
-    z-index:87 !important;
+    z-index:107 !important;
     background:#fff !important;
+    opacity:1 !important;
   }
   body:has(.housekeeping-table) .housekeeping-table thead tr.housekeeping-filter-row th{
     position:sticky !important;
     top:var(--hk-filter-top, 0px) !important;
-    z-index:86 !important;
+    z-index:106 !important;
     background:#f7f9fc !important;
+    opacity:1 !important;
   }
 }
