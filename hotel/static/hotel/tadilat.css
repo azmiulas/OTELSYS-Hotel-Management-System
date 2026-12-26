@@ -1,0 +1,166 @@
+/* Tadilat screen only — isolated from every other OTELSYS page. */
+.work-orders-page {
+  --wo-ink: #17243a;
+  --wo-muted: #68778d;
+  --wo-blue: #1769d2;
+  --wo-blue-dark: #124b91;
+  --wo-line: #d8e2ef;
+  --wo-soft: #f3f7fc;
+  color: var(--wo-ink);
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 22px clamp(14px, 2.2vw, 32px) 40px;
+}
+.work-orders-page *,
+.work-orders-page *::before,
+.work-orders-page *::after { box-sizing: border-box; }
+.work-orders-page .wo-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  margin: 0 0 18px;
+}
+.work-orders-page .wo-heading-copy { display:flex; align-items:center; gap:14px; min-width:0; }
+.work-orders-page .wo-heading-icon {
+  display:grid; place-items:center; flex:0 0 48px; width:48px; height:48px;
+  border-radius:15px; color:#1457ad; background:#e7f0ff; font-size:24px;
+}
+.work-orders-page .eyebrow { margin:0 0 4px; color:#77869a; font-size:11px; font-weight:800; letter-spacing:.16em; }
+.work-orders-page h1 { margin:0; color:#17243a; font-size:clamp(24px,2.5vw,32px); line-height:1.15; letter-spacing:-.035em; }
+.work-orders-page .wo-toolbar {
+  display:flex; align-items:center; flex-wrap:wrap; gap:9px;
+  margin:0 0 16px; padding:12px 14px; border:1px solid var(--wo-line);
+  border-radius:15px; background:#fff; box-shadow:0 4px 16px rgba(28,55,91,.055);
+}
+.work-orders-page .wo-toolbar button {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:40px; padding:0 16px; border:1px solid #cbd7e6; border-radius:10px;
+  background:#fff; color:#34445c; font:650 13px/1.2 inherit; cursor:pointer;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+.work-orders-page .wo-toolbar button:hover { background:#f3f7fd; border-color:#9db7d7; }
+.work-orders-page .wo-toolbar button:active { transform:translateY(1px); }
+.work-orders-page .wo-toolbar button.primary {
+  color:#fff; border-color:#1769d2; background:linear-gradient(135deg,#2479e8,#1458bc);
+  box-shadow:0 4px 10px rgba(23,105,210,.18);
+}
+.work-orders-page .wo-toolbar button.primary:hover { background:#124fae; }
+.work-orders-page .wo-closed {
+  display:inline-flex; align-items:center; gap:9px; margin-left:auto; padding:8px 10px;
+  color:#526178; font-size:13px; font-weight:600; cursor:pointer;
+}
+.work-orders-page .wo-closed input { width:17px; height:17px; accent-color:var(--wo-blue); }
+.work-orders-page .wo-panels {
+  display:grid; grid-template-columns:minmax(0,1.18fr) minmax(0,.92fr) minmax(230px,.82fr);
+  gap:14px; align-items:stretch;
+}
+.work-orders-page .wo-panel {
+  min-width:0; overflow:hidden; border:1px solid #d6e1ee; border-radius:16px;
+  background:#fff; box-shadow:0 5px 18px rgba(24,51,85,.055);
+}
+.work-orders-page .wo-panel h2 {
+  display:flex; align-items:center; gap:10px; min-height:48px; margin:0; padding:11px 16px;
+  color:#174b89; background:linear-gradient(110deg,#e8f2ff,#f5f9ff);
+  border-bottom:1px solid #dce8f6; font-size:15px; font-weight:750; letter-spacing:-.01em;
+}
+.work-orders-page .wo-panel h2 .wo-section-icon {
+  display:grid; place-items:center; width:27px; height:27px; border-radius:8px;
+  background:#d7e8ff; color:#145bb6; font-size:15px;
+}
+.work-orders-page .wo-fields {
+  display:grid; grid-template-columns:minmax(102px, .42fr) minmax(0,1fr);
+  gap:10px 12px; align-items:center; padding:17px;
+  font-size:13px;
+}
+.work-orders-page .wo-fields label { color:#34445b; font-weight:650; line-height:1.35; }
+.work-orders-page .wo-fields input:not([type=checkbox]):not([type=file]),
+.work-orders-page .wo-fields select,
+.work-orders-page .wo-fields textarea {
+  width:100%; min-width:0; min-height:39px; padding:8px 11px;
+  border:1px solid #d1dce9; border-radius:9px; background:#fbfdff;
+  color:#17243a; font:500 13px/1.35 inherit; outline:none;
+  transition:border-color .15s ease,box-shadow .15s ease,background .15s ease;
+}
+.work-orders-page .wo-fields textarea { min-height:82px; resize:vertical; }
+.work-orders-page .wo-fields input:focus,
+.work-orders-page .wo-fields select:focus,
+.work-orders-page .wo-fields textarea:focus {
+  border-color:#6ca4ec; background:#fff; box-shadow:0 0 0 3px rgba(36,121,232,.12);
+}
+.work-orders-page .wo-fields input[readonly] { color:#68778d; background:#f0f4f9; }
+.work-orders-page .wo-action-fields { background:#fff; }
+.work-orders-page .wo-action-fields .wo-fields { align-content:start; }
+.work-orders-page .wo-complete { display:flex; align-items:center; gap:9px; min-height:39px; color:#34445b; font-weight:650; }
+.work-orders-page .wo-complete input { width:18px; height:18px; accent-color:var(--wo-blue); }
+.work-orders-page .wo-date-time { display:grid; grid-template-columns:minmax(0,1fr) 64px; gap:4px; }
+.work-orders-page .wo-files { display:flex; flex-direction:column; gap:12px; padding:17px; min-height:220px; background:#fff; }
+.work-orders-page .wo-upload {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  min-height:170px; padding:18px; border:1.5px dashed #9db8dc; border-radius:13px;
+  background:linear-gradient(145deg,#f8fbff,#eef5ff); color:#48617f; text-align:center;
+}
+.work-orders-page .wo-upload-icon { color:#2774d1; font-size:28px; line-height:1; }
+.work-orders-page .wo-upload strong { color:#244a78; font-size:13px; }
+.work-orders-page .wo-upload small { color:#7a8ba1; font-size:11px; }
+.work-orders-page .wo-upload input { width:100%; max-width:100%; color:#53657d; font:12px inherit; }
+.work-orders-page .wo-file-list { display:grid; gap:7px; margin:0; padding:0; list-style:none; }
+.work-orders-page .wo-file-list li { overflow:hidden; padding:9px 11px; border:1px solid #e0e8f2; border-radius:9px; background:#fff; }
+.work-orders-page .wo-file-list a { display:block; overflow:hidden; color:#225da7; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+.work-orders-page .wo-history { margin-top:18px; overflow:hidden; border:1px solid #d6e1ee; border-radius:16px; background:#fff; box-shadow:0 5px 18px rgba(24,51,85,.05); }
+.work-orders-page .wo-history-heading {
+  display:flex; align-items:center; gap:10px; min-height:48px; padding:11px 16px;
+  color:#174b89; background:linear-gradient(110deg,#e8f2ff,#f5f9ff);
+  border-bottom:1px solid #dce8f6; font-size:15px; font-weight:750;
+}
+.work-orders-page .wo-history-heading span { display:grid; place-items:center; width:27px; height:27px; border-radius:8px; background:#d7e8ff; color:#145bb6; }
+.work-orders-page .wo-list-wrap { overflow:auto; max-width:100%; }
+.work-orders-page .wo-list { width:100%; min-width:860px; border-collapse:separate; border-spacing:0; background:#fff; font-size:12px; white-space:nowrap; }
+.work-orders-page .wo-list th {
+  position:sticky; top:0; z-index:1; padding:12px 13px; border-bottom:1px solid #dce5f0;
+  background:#f3f7fc; color:#52647c; text-align:left; font-size:11px; font-weight:750; letter-spacing:.035em;
+}
+.work-orders-page .wo-list td { padding:11px 13px; border-bottom:1px solid #edf1f6; color:#33445c; }
+.work-orders-page .wo-list tbody tr:last-child td { border-bottom:0; }
+.work-orders-page .wo-list tbody tr:hover { background:#f6faff; }
+.work-orders-page .wo-list tr.selected { background:#e9f2ff; }
+.work-orders-page .wo-list tr.selected td { color:#174b89; }
+.work-orders-page .wo-list a { display:block; color:#1769c2; font-weight:700; text-decoration:none; }
+.work-orders-page .wo-list a:hover { text-decoration:underline; }
+.work-orders-page .wo-empty { padding:22px; color:#75849a; text-align:center; }
+@media (max-width: 1050px) {
+  .work-orders-page .wo-panels { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .work-orders-page .wo-files-panel { grid-column:1/-1; }
+  .work-orders-page .wo-files { min-height:0; }
+  .work-orders-page .wo-upload { min-height:130px; }
+}
+@media (max-width: 640px) {
+  .work-orders-page { padding:17px 12px 30px; }
+  .work-orders-page .wo-heading { margin-bottom:13px; }
+  .work-orders-page .wo-heading-icon { flex-basis:42px; width:42px; height:42px; border-radius:13px; }
+  .work-orders-page h1 { font-size:25px; }
+  .work-orders-page .wo-toolbar {
+    position:relative; gap:7px; margin-bottom:13px; padding:9px;
+    border-radius:13px; box-shadow:0 3px 12px rgba(28,55,91,.05);
+  }
+  .work-orders-page .wo-toolbar button { flex:1 1 auto; min-height:43px; padding:0 11px; font-size:13px; }
+  .work-orders-page .wo-closed { flex:1 0 100%; margin:0; padding:5px 3px 1px; }
+  .work-orders-page .wo-panels { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .work-orders-page .wo-panel { border-radius:14px; }
+  .work-orders-page .wo-panel h2 { min-height:46px; padding:10px 13px; font-size:14px; }
+  .work-orders-page .wo-fields {
+    grid-template-columns:minmax(0,1fr); gap:6px; padding:13px;
+  }
+  .work-orders-page .wo-fields label { margin-top:5px; font-size:12px; }
+  .work-orders-page .wo-fields input:not([type=checkbox]):not([type=file]),
+  .work-orders-page .wo-fields select { min-height:45px; padding:10px 12px; font-size:14px; }
+  .work-orders-page .wo-fields textarea { min-height:96px; padding:10px 12px; font-size:14px; }
+  .work-orders-page .wo-complete { min-height:44px; }
+  .work-orders-page .wo-files-panel { grid-column:auto; }
+  .work-orders-page .wo-files { padding:13px; }
+  .work-orders-page .wo-upload { min-height:145px; }
+  .work-orders-page .wo-history { margin-top:14px; border-radius:14px; }
+  .work-orders-page .wo-history-heading { min-height:46px; padding:10px 13px; }
+  .work-orders-page .wo-list { min-width:760px; }
+  .work-orders-page .wo-list th,.work-orders-page .wo-list td { padding:10px 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-orders-page * { scroll-behavior:auto !important; transition:none !important; }
+}
