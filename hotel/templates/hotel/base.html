@@ -25,7 +25,7 @@
     .drawer-account-user-icon{font-size:22px;line-height:1}
     .drawer-account-chevron{margin-left:4px;font-size:18px;transition:transform .15s}
     .drawer-account-menu[open] .drawer-account-chevron{transform:rotate(180deg)}
-    .drawer-account-dropdown{position:absolute;left:0;bottom:calc(100% + 8px);z-index:1200;min-width:220px;padding:7px;background:#fff;border:1px solid #e1e5ec;border-radius:12px;box-shadow:0 8px 24px rgba(20,32,55,.16)}
+    .drawer-account-menu{z-index:1300}.drawer-account-menu>summary{position:relative;z-index:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.drawer-account-dropdown{position:fixed;left:12px;top:8px;bottom:auto;z-index:1400;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;min-width:220px;padding:7px;background:#fff;border:1px solid #e1e5ec;border-radius:12px;box-shadow:0 8px 24px rgba(20,32,55,.16)}
     .drawer-account-dropdown a{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;color:#17243a;text-decoration:none;font-weight:600}
     .drawer-account-dropdown a:hover,.drawer-account-dropdown a[aria-current=page]{background:#eaf0ff}
     .password-change-page{max-width:760px;margin:32px auto;padding:0 18px}
@@ -169,6 +169,27 @@
     </div>
     </div>
   </div>
+  <script>
+    document.querySelectorAll(".drawer-account-menu").forEach((menu) => {
+      const summary = menu.querySelector(":scope > summary");
+      const dropdown = menu.querySelector(":scope > .drawer-account-dropdown");
+      if (!summary || !dropdown) return;
+      menu.addEventListener("toggle", () => {
+        if (!menu.open) return;
+        requestAnimationFrame(() => {
+          const rect = summary.getBoundingClientRect();
+          const width = dropdown.getBoundingClientRect().width || 220;
+          const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+          const top = Math.max(8, rect.top - dropdown.offsetHeight - 8);
+          dropdown.style.left = String(left) + "px";
+          dropdown.style.top = String(top) + "px";
+        });
+      });
+      document.addEventListener("click", (event) => {
+        if (menu.open && !menu.contains(event.target)) menu.open = false;
+      });
+    });
+  </script>
   <main class="page{% if request.resolver_match.url_name == 'rooms' %} rooms-page{% elif request.resolver_match.url_name == 'room_folio' %} folio-page{% elif request.resolver_match.url_name == 'room_invoice' %} invoice-page{% elif request.resolver_match.url_name == 'room_block' %} room-block-page{% elif request.resolver_match.url_name == 'room_transfer' %} room-transfer-page{% elif request.resolver_match.url_name == 'reservation_day_list' %} reservation-day-main{% elif request.resolver_match.url_name == 'reservation_plan' %} reservation-plan-page{% elif request.resolver_match.url_name == 'reservation_create' or request.resolver_match.url_name == 'reservation_screen' or request.resolver_match.url_name == 'reservation_edit' %} reservation-entry-page{% elif request.resolver_match.url_name == 'guests_dashboard' %} guests-page{% endif %}">
   {% endif %}
     {% if messages %}
