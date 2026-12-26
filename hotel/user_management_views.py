@@ -4,7 +4,6 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
-from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect, render
@@ -135,11 +134,8 @@ def user_management(request):
             errors.append("Bu kullanıcı rolünü atama yetkiniz bulunmuyor.")
         if User.objects.using(alias).filter(username__iexact=username).exists():
             errors.append("Bu otelde bu kullanıcı adı zaten kullanılıyor.")
-        candidate = User(username=username, first_name=first_name, last_name=last_name, email=email)
-        try:
-            validate_password(password, user=candidate)
-        except ValidationError as error:
-            errors.extend(error.messages)
+        if not password:
+            errors.append("İlk giriş şifresi zorunludur.")
         if errors:
             for error in errors:
                 messages.error(request, error)

@@ -1,7 +1,22 @@
 {% extends "hotel/base.html" %}
 {% load static i18n %}
 
-{% block title %}{% translate "Kullanıcı Yönetimi" %} · OTELSYS{% endblock %}
+{% block title %}{% translate "Kullanıcı Yönetimi" %} · OTELSYS<script>
+  document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = document.getElementById(button.dataset.passwordToggle);
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.setAttribute("aria-pressed", String(show));
+      button.setAttribute("aria-label", show ? "Şifreyi gizle" : "Şifreyi göster");
+      button.innerHTML = show
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 3-.5"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    });
+  });
+</script>
+{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'hotel/user_management.css' %}?v=3">
@@ -42,7 +57,7 @@
       <label>{% translate "Soyad" %}<input name="last_name" autocomplete="family-name" maxlength="150"></label>
       <label>{% translate "Kullanıcı adı" %}<input name="username" autocomplete="off" maxlength="150" required></label>
       <label>{% translate "E-posta" %}<input type="email" name="email" autocomplete="email"></label>
-      <label>{% translate "İlk giriş şifresi" %}<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+      <label>{% translate "İlk giriş şifresi" %}<span class="user-password-field"><input id="new-user-password" type="password" name="password" autocomplete="new-password" required><button class="user-password-toggle" type="button" aria-label="Şifreyi göster" aria-pressed="false" data-password-toggle="new-user-password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
       <label>{% translate "Görev / Rol" %}
         <select name="role" required>
           <option value="">{% translate "Rol seçin" %}</option>
