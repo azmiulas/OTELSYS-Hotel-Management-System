@@ -1135,3 +1135,19 @@
     width:100% !important;
   }
 }
+
+
+/* Mobile column chooser: compact dropdown anchored below the funnel.
+   The script portals it to body to escape sticky/scrolling table ancestors. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) > .hk-column-picker-panel{
+    width:min(280px,calc(100vw - 24px)) !important;
+    max-width:calc(100vw - 24px) !important;
+    max-height:min(55dvh,420px) !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    transform:none !important;
+    border-radius:10px !important;
+    box-shadow:0 10px 26px rgba(24,42,68,.2) !important;
+  }
+}
