@@ -90,6 +90,7 @@ if (movementTable) {
       event.preventDefault();event.stopPropagation();
       const current=[...movementTable.querySelectorAll("thead th")], col=[...colgroup.children][current.indexOf(th)];if(!col)return;
       const x=event.clientX,w=col.getBoundingClientRect().width;
+      if(handle.setPointerCapture) handle.setPointerCapture(event.pointerId);
       const move=e=>{col.style.width=Math.max(minWidth,w+e.clientX-x)+"px";};
       const up=()=>{handle.removeEventListener("pointermove",move);handle.removeEventListener("pointerup",up);handle.removeEventListener("pointercancel",up);persist();};
       handle.addEventListener("pointermove",move);handle.addEventListener("pointerup",up);handle.addEventListener("pointercancel",up);
