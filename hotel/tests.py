@@ -7861,7 +7861,7 @@ class ReservationWorkflowTests(TestCase):
         labels = [
             "Walk-in", "Check-in", "Hızlı Check-in", "Oda Blokaj",
             "Check-in İptal", "Checkout", "Grup Checkout", "Rezervasyondaki Diğer Odaları Seç",
-            "Mesaj Ekle", "İstek Ekle", "İş Emri Ekle", "Emanet Kasa", "Oda Durum Değiştir",
+            "Mesaj Ekle", "İstek Ekle", "Tadilata al", "Emanet Kasa", "Oda Durum Değiştir",
             "Posting", "Ödeme", "Oda Detay", "Folyo Görüntüle", "Rezervasyonu Aç", "Reg.Kart",
             "Müşteri Fotoğrafları", "Oda Fotoğrafları",
         ]
