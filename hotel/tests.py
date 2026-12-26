@@ -8926,3 +8926,38 @@ class HousekeepingDndAvailabilityTests(TestCase):
         self.assertEqual(self.occupied_room.housekeeping_status, Room.HousekeepingStatus.DND)
         self.assertEqual(self.empty_room.housekeeping_status, Room.HousekeepingStatus.CLEAN)
         self.assertContains(response, "1 dolu oda DND olarak işaretlendi; 1 boş oda atlandı.")
+
+
+class TadilatMobileStickyLayoutTests(TestCase):
+    def test_mobile_toolbar_stays_outside_the_internal_scroll_region(self):
+        from pathlib import Path
+
+        template = (
+            Path(__file__).resolve().parent
+            / "templates" / "hotel" / "work_orders.html"
+        ).read_text(encoding="utf-8")
+        toolbar_index = template.index('class="wo-toolbar"')
+        scroll_index = template.index('class="wo-content-scroll"')
+        form_index = template.index('id="wo-form"')
+        history_index = template.index('class="wo-history"')
+        self.assertLess(toolbar_index, scroll_index)
+        self.assertLess(scroll_index, form_index)
+        self.assertLess(form_index, history_index)
+        self.assertIn('form="wo-form"', template)
+
+    def test_mobile_scroll_region_is_the_only_tadilat_content_scroller(self):
+        from pathlib import Path
+
+        stylesheet = (
+            Path(__file__).resolve().parent
+            / "static" / "hotel" / "tadilat.css"
+        ).read_text(encoding="utf-8")
+        mobile_rules = stylesheet.split(
+            "/* Mobile: keep the page heading", 1
+        )[1]
+        self.assertIn(".work-orders-page {", mobile_rules)
+        self.assertIn("height:calc(100dvh - 140px)", mobile_rules)
+        self.assertIn("overflow:hidden", mobile_rules)
+        self.assertIn(".work-orders-page .wo-content-scroll", mobile_rules)
+        self.assertIn("overflow-y:auto", mobile_rules)
+        self.assertIn("overscroll-behavior:contain", mobile_rules)
