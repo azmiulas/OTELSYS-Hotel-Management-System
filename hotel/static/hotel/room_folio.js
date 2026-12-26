@@ -118,6 +118,7 @@ const cancelDialog = document.querySelector("[data-folio-cancel-dialog]");
 const cancelForm = cancelDialog?.querySelector("[data-folio-cancel-form]");
 const cancelMenuButton = movementMenu?.querySelector?.("[data-movement-cancel]");
 const transferMenuButton = movementMenu?.querySelector?.("[data-movement-transfer]");
+const transferAllMenuButton = movementMenu?.querySelector?.("[data-movement-transfer-all]");
 const postingViewButton = movementMenu?.querySelector("[data-movement-posting-view]");
 const printMovementsButton = movementMenu?.querySelector("[data-movement-print]");
 if (printMovementsButton) {
@@ -206,6 +207,26 @@ transferMenuButton?.addEventListener("click", () => {
   transferFrame.src = url.href;
   transferDialog.showModal();
 });
+
+transferAllMenuButton?.addEventListener("click", () => {
+  movementMenu.hidden = true;
+  const inputs = [...movementRows.querySelectorAll(".movement-select")];
+  if (!inputs.length || !transferMenuButton || !transferDialog || !transferFrame) return;
+  inputs.forEach(input => {
+    if (!input.checked) {
+      input.checked = true;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    } else {
+      selectedMovements.add(input.value);
+    }
+  });
+  if (storageAvailable) {
+    try { sessionStorage.setItem(storageKey, JSON.stringify([...selectedMovements])); }
+    catch (error) { storageAvailable = false; selectionError.hidden = false; }
+  }
+  transferMenuButton.click();
+});
+
 transferDialog?.addEventListener("click", event => {
   if (event.target === transferDialog) transferDialog.close();
 });
