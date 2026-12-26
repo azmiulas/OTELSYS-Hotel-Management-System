@@ -702,3 +702,28 @@
 @media (min-width: 761px) {
   .housekeeping-mobile-drawer { display: none !important; }
 }
+
+/* Keep the desktop navigation row intact while fitting Oda Bakım
+   beside Ön Büro. Only desktop button spacing is tightened; mobile drawer
+   sizing and page layout remain unchanged. */
+@media (min-width: 1101px) {
+  .workspace-navigation .workspace-primary-row {
+    gap: 0;
+  }
+  .workspace-navigation .workspace-primary-row > :is(a, button, details) {
+    padding-left: 3px;
+    padding-right: 3px;
+    font-size: 12px;
+  }
+  .workspace-navigation .workspace-primary-row > :is(a, button, details) .nav-icon {
+    width: 1.35em;
+    min-width: 1.35em;
+    margin-right: 4px;
+    font-size: 1.35em;
+  }
+  .workspace-navigation .workspace-primary-row > details > summary {
+    padding-left: 3px;
+    padding-right: 3px;
+    font-size: 12px;
+  }
+}
