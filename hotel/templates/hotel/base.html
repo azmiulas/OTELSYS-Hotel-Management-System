@@ -67,7 +67,7 @@
   <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}?v=mobile-user-management-footer-20261226">
   <link rel="stylesheet" href="{% static 'hotel/navigation_redesign.css' %}?v=housekeeping-full-drawer-20261226">
   <link rel="stylesheet" href="{% static 'hotel/tenant_switch.css' %}?v=central-hotel-switch-20261223">
-  <link rel="stylesheet" href="{% static 'hotel/gemini_desktop.css' %}?v=gemini-room-card-sync-20261224">
+  <link rel="stylesheet" href="{% static 'hotel/gemini_desktop.css' %}?v=help-buoy-clockwise-20261226">
   <link rel="stylesheet" href="{% static 'hotel/mobile_header_alignment.css' %}?v=mobile-header-alignment-20261225">
 </head>
 <body{% if modal and request.resolver_match.url_name == "room_plan_check_out" or modal and request.resolver_match.url_name == "check_out" %} class="checkout-modal-embed"{% elif request.resolver_match.url_name == "rooms" %} class="rooms-view{% if is_housekeeping_role %} housekeeping-role{% endif %}"{% elif request.resolver_match.url_name == "room_folio" or request.resolver_match.url_name == "room_folio_print" %} class="folio-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% elif request.resolver_match.url_name == "night_audit" %} class="night-audit-view"{% endif %}>
@@ -99,7 +99,7 @@
       {% include "hotel/language_switch.html" with switch_class="header-language" %}
       <span class="account-username topbar-user-mobile">{{ request.user.get_username }}</span>
     </div>
-    <button class="gemini-launch" type="button" data-gemini-open aria-label="Gemini asistanını aç"><span class="gemini-spark" aria-hidden="true">✦</span> Gemini <span class="gemini-dot" aria-hidden="true"></span></button>
+    <button class="gemini-launch" type="button" data-gemini-open aria-label="Yardım asistanını aç"><svg class="gemini-help-icon" viewBox="0 0 48 48" role="img" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#1769e8"/><circle cx="24" cy="24" r="9.5" fill="#fff"/><g fill="#fff"><rect x="19" y="3.5" width="10" height="10" rx="3"/><rect x="19" y="34.5" width="10" height="10" rx="3"/><rect x="3.5" y="19" width="10" height="10" rx="3"/><rect x="34.5" y="19" width="10" height="10" rx="3"/></g><circle cx="24" cy="24" r="19.2" fill="none" stroke="#0b4db5" stroke-width="1.2"/></svg></button>
   </header>
   <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
   {% endif %}
