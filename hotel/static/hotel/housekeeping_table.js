@@ -287,9 +287,40 @@
     if (filterToggleCell) filterToggleCell.appendChild(picker);
     toolbar.appendChild(count);
 
-    // Close the chooser when the user taps outside it or presses Escape.
+    // On phones, render the chooser at document level to escape sticky table
+    // ancestors, then anchor a compact panel below the funnel button.
+    const mobilePicker = window.matchMedia("(max-width: 760px)");
+    const placeMobilePanel = () => {
+      if (!picker.open || !mobilePicker.matches || panel.parentElement !== document.body) return;
+      const anchor = trigger.getBoundingClientRect();
+      const width = Math.min(280, Math.max(220, window.innerWidth - 24));
+      panel.style.setProperty("position", "fixed", "important");
+      panel.style.setProperty("left", Math.max(12, Math.min(anchor.left, window.innerWidth - width - 12)) + "px", "important");
+      panel.style.setProperty("right", "auto", "important");
+      panel.style.setProperty("width", width + "px", "important");
+      panel.style.setProperty("max-width", "calc(100vw - 24px)", "important");
+      panel.style.setProperty("max-height", "min(55dvh, 420px)", "important");
+      panel.style.setProperty("top", "12px", "important");
+      panel.style.setProperty("transform", "none", "important");
+      panel.style.setProperty("z-index", "300", "important");
+      const height = panel.getBoundingClientRect().height;
+      const top = Math.max(12, Math.min(anchor.bottom + 8, window.innerHeight - height - 12));
+      panel.style.setProperty("top", top + "px", "important");
+    };
+    picker.addEventListener("toggle", () => {
+      if (picker.open && mobilePicker.matches) {
+        document.body.appendChild(panel);
+        placeMobilePanel();
+      } else if (!picker.open && panel.parentElement !== picker) {
+        panel.removeAttribute("style");
+        picker.appendChild(panel);
+      }
+    });
+    window.addEventListener("resize", placeMobilePanel, {passive:true});
+
+    // Close on outside taps or Escape, including taps inside the portaled panel.
     document.addEventListener("click", event => {
-      if (picker.open && !picker.contains(event.target)) picker.open = false;
+      if (picker.open && !picker.contains(event.target) && !panel.contains(event.target)) picker.open = false;
     });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && picker.open) {
