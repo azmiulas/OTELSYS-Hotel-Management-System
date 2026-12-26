@@ -67,7 +67,7 @@
   <link rel="stylesheet" href="{% static 'hotel/navigation_drawer.css' %}?v=mobile-user-management-footer-20261226">
   <link rel="stylesheet" href="{% static 'hotel/navigation_redesign.css' %}?v=housekeeping-full-drawer-20261226">
   <link rel="stylesheet" href="{% static 'hotel/tenant_switch.css' %}?v=central-hotel-switch-20261223">
-  <link rel="stylesheet" href="{% static 'hotel/gemini_desktop.css' %}?v=help-buoy-clockwise-20261226">
+  <link rel="stylesheet" href="{% static 'hotel/gemini_desktop.css' %}?v=help-assistant-header-20261226">
   <link rel="stylesheet" href="{% static 'hotel/mobile_header_alignment.css' %}?v=mobile-header-alignment-20261225">
 </head>
 <body{% if modal and request.resolver_match.url_name == "room_plan_check_out" or modal and request.resolver_match.url_name == "check_out" %} class="checkout-modal-embed"{% elif request.resolver_match.url_name == "rooms" %} class="rooms-view{% if is_housekeeping_role %} housekeeping-role{% endif %}"{% elif request.resolver_match.url_name == "room_folio" or request.resolver_match.url_name == "room_folio_print" %} class="folio-view"{% elif request.resolver_match.url_name == "reservation_create" or request.resolver_match.url_name == "reservation_screen" %} class="reservation-entry-view{% if modal %} reservation-modal-view{% endif %}"{% elif request.resolver_match.url_name == "reservation_plan" %} class="reservation-plan-view"{% elif request.resolver_match.url_name == "night_audit" %} class="night-audit-view"{% endif %}>
@@ -265,7 +265,7 @@
   <dialog class="gemini-dialog" id="otelsys-gemini-dialog" aria-labelledby="otelsys-gemini-title">
     <div class="gemini-beta-inner">
       <div class="gemini-beta-head">
-        <div class="gemini-beta-brand"><span aria-hidden="true">✦</span><div><strong id="otelsys-gemini-title">OTELSYS Gemini Asistanı</strong><small>Gün Sonu ve rezervasyon müsaitlik desteği</small></div><span class="gemini-beta-pill">Beta</span></div>
+        <div class="gemini-beta-brand"><span class="gemini-help-heading-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="7"/><circle cx="24" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="5"/><path d="M10.6 10.6 17.6 17.6M30.4 30.4l7 7M37.4 10.6l-7 7M17.6 30.4l-7 7" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></span><div><strong id="otelsys-gemini-title">OTELSYS Yardım Asistanı</strong><small>Gün sonu, rezervasyon ve sistem desteği</small></div></div>
         <button class="gemini-dialog-close" type="button" data-gemini-close aria-label="{% translate 'Kapat' %}">×</button>
       </div>
       <div class="gemini-question-slot">
