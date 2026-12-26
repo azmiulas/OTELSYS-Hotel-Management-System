@@ -71,35 +71,40 @@
 <script>
   (() => {
     const root = document.documentElement;
+    const topbar = document.querySelector("body.housekeeping-role .topbar");
     const summary = document.querySelector(".housekeeping-summary");
+    const syncError = document.querySelector("[data-status-sync-error]");
     const toolbar = document.querySelector(".housekeeping-toolbar");
     const headingRow = document.querySelector(".housekeeping-table thead tr:first-child");
     const filterRow = document.querySelector(".housekeeping-table thead .housekeeping-filter-row");
-    const outerHeight = (element) => {
-      if (!element) return 0;
+    const height = (element) => {
+      if (!element || element.hidden) return 0;
       const style = getComputedStyle(element);
       return element.getBoundingClientRect().height +
         (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
     };
     const updateStickyOffsets = () => {
-      if (window.matchMedia("(max-width: 760px)").matches) {
-        const summaryHeight = outerHeight(summary);
-        const toolbarHeight = outerHeight(toolbar);
-        const headingHeight = outerHeight(headingRow);
-        root.style.setProperty("--hk-summary-stack-height", summaryHeight + "px");
-        root.style.setProperty("--hk-summary-toolbar-stack-height", (summaryHeight + toolbarHeight) + "px");
-        root.style.setProperty("--hk-filter-stack-top", (summaryHeight + toolbarHeight + headingHeight) + "px");
-      } else {
-        root.style.removeProperty("--hk-summary-stack-height");
-        root.style.removeProperty("--hk-summary-toolbar-stack-height");
-        root.style.removeProperty("--hk-filter-stack-top");
+      if (!window.matchMedia("(max-width: 760px)").matches) {
+        ["--hk-topbar-height","--hk-summary-top","--hk-toolbar-top","--hk-heading-top","--hk-filter-top"].forEach(key => root.style.removeProperty(key));
+        return;
       }
+      const topbarHeight = height(topbar);
+      const summaryHeight = height(summary);
+      const errorHeight = height(syncError);
+      const toolbarHeight = height(toolbar);
+      const headingHeight = height(headingRow);
+      root.style.setProperty("--hk-topbar-height", topbarHeight + "px");
+      root.style.setProperty("--hk-summary-top", (topbarHeight + summaryHeight) + "px");
+      root.style.setProperty("--hk-toolbar-top", (topbarHeight + summaryHeight + errorHeight) + "px");
+      root.style.setProperty("--hk-heading-top", (topbarHeight + summaryHeight + errorHeight + toolbarHeight) + "px");
+      root.style.setProperty("--hk-filter-top", (topbarHeight + summaryHeight + errorHeight + toolbarHeight + headingHeight) + "px");
     };
     updateStickyOffsets();
-    window.addEventListener("resize", updateStickyOffsets, { passive: true });
+    window.addEventListener("resize", updateStickyOffsets, {passive:true});
+    window.addEventListener("load", updateStickyOffsets, {once:true});
     if ("ResizeObserver" in window) {
       const observer = new ResizeObserver(updateStickyOffsets);
-      [summary, toolbar, headingRow].filter(Boolean).forEach((element) => observer.observe(element));
+      [topbar,summary,syncError,toolbar,headingRow,filterRow].filter(Boolean).forEach(element=>observer.observe(element));
     }
   })();
   document.querySelector("[data-select-all]")?.addEventListener("change", (event) => {
