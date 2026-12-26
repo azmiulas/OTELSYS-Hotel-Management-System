@@ -1092,3 +1092,46 @@
     gap:8px !important;
   }
 }
+
+
+/* Mobile column chooser: compact, viewport-bounded dialog. Keep the picker
+   independent from sticky table headers and prevent desktop-sized overlays
+   on narrow screens, including cached/late-loaded table layouts. */
+@media (max-width:760px){
+  body:has(.housekeeping-table) .hk-column-picker-panel{
+    position:fixed !important;
+    inset:50% auto auto 50% !important;
+    width:calc(100vw - 32px) !important;
+    max-width:360px !important;
+    max-height: min(68dvh, 480px) !important;
+    margin:0 !important;
+    padding:12px !important;
+    box-sizing:border-box !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    transform:translate(-50%,-50%) !important;
+    z-index:300 !important;
+    border-radius:12px !important;
+    box-shadow:0 12px 32px rgba(24,42,68,.24) !important;
+  }
+  body:has(.housekeeping-table) .hk-column-picker-options{
+    display:grid !important;
+    gap:2px !important;
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  body:has(.housekeeping-table) .hk-column-picker-option{
+    min-height:34px !important;
+    padding:3px 6px !important;
+    gap:9px !important;
+    font-size:13px !important;
+  }
+  body:has(.housekeeping-table) .hk-column-picker-option input{
+    flex:0 0 auto !important;
+    width:18px !important;
+    height:18px !important;
+  }
+  body:has(.housekeeping-table) .hk-column-picker-reset{
+    min-height:40px !important;
+    width:100% !important;
+  }
+}
