@@ -190,27 +190,55 @@
         const trigger = account.querySelector("button[aria-controls]");
         const menu = document.getElementById(trigger && trigger.getAttribute("aria-controls"));
         if (!trigger || !menu) return;
+
+        // Portal the popup to <body>. The mobile drawer uses transforms and
+        // clipped flex containers; keeping the popup inside it causes it to
+        // sit beneath the language/user-management footer or be clipped.
+        document.body.appendChild(menu);
+
+        function closeMenu() {
+          menu.hidden = true;
+          trigger.setAttribute("aria-expanded", "false");
+        }
+        function positionMenu() {
+          const rect = trigger.getBoundingClientRect();
+          const width = Math.max(menu.offsetWidth, 220);
+          const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+          const menuHeight = menu.offsetHeight;
+          const above = rect.top - menuHeight - 8;
+          const below = rect.bottom + 8;
+          const top = above >= 8 ? above : Math.min(below, window.innerHeight - menuHeight - 8);
+          menu.style.left = left + "px";
+          menu.style.top = Math.max(8, top) + "px";
+        }
+
         trigger.addEventListener("click", function (event) {
           event.preventDefault();
           event.stopPropagation();
           const opening = trigger.getAttribute("aria-expanded") !== "true";
           document.querySelectorAll(".drawer-account-menu button[aria-expanded='true'], .desktop-account-menu button[aria-expanded='true']").forEach(function (other) {
-            if (other !== trigger) { other.setAttribute("aria-expanded", "false"); const otherMenu = document.getElementById(other.getAttribute("aria-controls")); if (otherMenu) otherMenu.hidden = true; }
+            if (other !== trigger) {
+              other.setAttribute("aria-expanded", "false");
+              const otherMenu = document.getElementById(other.getAttribute("aria-controls"));
+              if (otherMenu) otherMenu.hidden = true;
+            }
           });
           trigger.setAttribute("aria-expanded", String(opening));
           menu.hidden = !opening;
-          if (opening) {
-            const rect = trigger.getBoundingClientRect();
-            menu.style.left = Math.max(12, Math.min(rect.left, window.innerWidth - Math.max(menu.offsetWidth, 220) - 12)) + "px";
-            menu.style.top = Math.max(8, rect.top - menu.offsetHeight - 8) + "px";
-          }
+          if (opening) positionMenu();
         });
         document.addEventListener("click", function (event) {
-          if (!account.contains(event.target)) { menu.hidden = true; trigger.setAttribute("aria-expanded", "false"); }
+          if (!account.contains(event.target) && !menu.contains(event.target)) closeMenu();
         });
         document.addEventListener("keydown", function (event) {
-          if (event.key === "Escape") { menu.hidden = true; trigger.setAttribute("aria-expanded", "false"); }
+          if (event.key === "Escape") closeMenu();
         });
+        window.addEventListener("resize", function () {
+          if (!menu.hidden) positionMenu();
+        });
+        window.addEventListener("scroll", function () {
+          if (!menu.hidden) positionMenu();
+        }, true);
       });
     });
   </script>
