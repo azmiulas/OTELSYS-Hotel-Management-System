@@ -7051,16 +7051,16 @@ class ReservationWorkflowTests(TestCase):
         self.assertNotContains(response, 'guest-page-size')
 
     def test_guests_dashboard_renders_all_checked_in_guests_without_pagination(self):
-        first = self.create_reservation(status=Reservation.Status.CHECKED_IN)
-        second = self.create_reservation(status=Reservation.Status.CHECKED_IN)
-        self.create_saved_guest(first, first_name="Mina", last_name="Kaya")
-        self.create_saved_guest(second, first_name="Deniz", last_name="Yilmaz")
+        reservation = self.create_reservation(status=Reservation.Status.CHECKED_IN)
+        self.create_saved_guest(reservation, first_name="Mina", last_name="Kaya")
+        self.create_saved_guest(reservation, first_name="Deniz", last_name="Yilmaz")
 
         response = self.client.get(reverse("guests_dashboard"))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Mina")
         self.assertContains(response, "Deniz")
+        self.assertEqual(response.context["total_guests"], 2)
         self.assertNotContains(response, 'name="page_size"')
         self.assertNotContains(response, 'class="guest-page-size"')
 
