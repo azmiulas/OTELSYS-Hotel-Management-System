@@ -347,7 +347,7 @@
     let visible = 0;
     rows.forEach(row => {
       const rowStatus = row.querySelector(".housekeeping-status");
-      const matchesSummary = !selectedSummaryStatus ||
+      const matchesSummary = !selectedSummaryStatus || selectedSummaryStatus === "all" ||
         Boolean(rowStatus?.classList.contains(selectedSummaryStatus));
       const matches = matchesSummary && activeFilters.every(filter =>
         normalize(row.cells[filter.column]?.textContent).includes(filter.value)
