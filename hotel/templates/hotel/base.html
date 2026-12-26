@@ -74,7 +74,7 @@
   {% if not modal %}
   <header class="topbar">
     <button class="drawer-open" type="button" aria-label="{% translate 'Menüyü aç' %}" aria-controls="workspace-drawer" aria-expanded="false" data-drawer-open><span aria-hidden="true">☰</span></button>
-    <a class="brand" target="_blank" rel="noopener" href="{% url 'rooms' %}" aria-label="OtelSys"><img class="brand-mark" src="{% static 'hotel/otelsys-os-mark.svg' %}" alt="" aria-hidden="true"><span class="brand-name"><b>Otel</b><b>Sys</b></span></a>
+    <div class="brand" aria-label="OtelSys"><span class="brand-mark-wrap"><img class="brand-mark" src="{% static 'hotel/otelsys-os-mark.svg' %}" alt="" aria-hidden="true"><button class="brand-help-trigger" type="button" data-gemini-open aria-label="Yardım asistanını aç"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#1769e8"/><circle cx="24" cy="24" r="9.5" fill="#fff"/><g fill="#fff"><rect x="19" y="3.5" width="10" height="10" rx="3"/><rect x="19" y="34.5" width="10" height="10" rx="3"/><rect x="3.5" y="19" width="10" height="10" rx="3"/><rect x="34.5" y="19" width="10" height="10" rx="3"/></g></svg></button></span><span class="brand-name"><b>Otel</b><b>Sys</b></span></div>
     {% if request.user.username == "dilor" %}<form class="dilor-mobile-logout" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Çıkış" %}</button></form>{% endif %}
     {% if request.user.is_superuser and not is_housekeeping_role %}<form class="tenant-switch-form header-tenant-switch" method="post" action="{% url 'switch_hotel' %}">
       {% csrf_token %}
@@ -99,7 +99,7 @@
       {% include "hotel/language_switch.html" with switch_class="header-language" %}
       <span class="account-username topbar-user-mobile">{{ request.user.get_username }}</span>
     </div>
-    <button class="gemini-launch" type="button" data-gemini-open aria-label="Yardım asistanını aç"><svg class="gemini-help-icon" viewBox="0 0 48 48" role="img" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#1769e8"/><circle cx="24" cy="24" r="9.5" fill="#fff"/><g fill="#fff"><rect x="19" y="3.5" width="10" height="10" rx="3"/><rect x="19" y="34.5" width="10" height="10" rx="3"/><rect x="3.5" y="19" width="10" height="10" rx="3"/><rect x="34.5" y="19" width="10" height="10" rx="3"/></g><circle cx="24" cy="24" r="19.2" fill="none" stroke="#0b4db5" stroke-width="1.2"/></svg></button>
+    
   </header>
   <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
   {% endif %}
